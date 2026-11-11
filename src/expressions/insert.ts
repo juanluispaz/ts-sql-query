@@ -63,9 +63,9 @@ export interface CustomizableExecutableInsertFromSelect<TABLE extends ITableOrVi
     returning: ReturningFromSelectFnType<TABLE>
     returningOneColumn: ReturningOneColumnFromSelectFnType<TABLE>
     onConflictDoNothing: OnConflictDoNothingFnType<TABLE, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
-    onConflictDoUpdateDynamicSet: OnConflictDoUpdateDynamicSetFnType<TABLE, SHAPE, CustomizableExecutableInsertFromSelectOnConflict<TABLE>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
-    onConflictDoUpdateSet: OnConflictDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableInsertFromSelectOnConflict<TABLE>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
-    onConflictDoUpdateSetIfValue: OnConflictDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableInsertFromSelectOnConflict<TABLE>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
+    onConflictDoUpdateDynamicSet: OnConflictWithoutTargetDoUpdateDynamicSetFnType<TABLE, SHAPE, CustomizableExecutableInsertFromSelectOnConflict<TABLE>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
+    onConflictDoUpdateSet: OnConflictWithoutTargetDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableInsertFromSelectOnConflict<TABLE>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
+    onConflictDoUpdateSetIfValue: OnConflictWithoutTargetDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableInsertFromSelectOnConflict<TABLE>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE>>
     onConflictOn: OnConflictOnColumnFnType<TABLE, OnConflictDoInsertFromSelect<TABLE, SHAPE>>
     onConflictOnConstraint: OnConflictOnConstraintFnType<TABLE, OnConflictDoInsertFromSelect<TABLE, SHAPE>>
 }
@@ -94,9 +94,9 @@ export interface CustomizableExecutableSimpleInsert<TABLE extends ITableOrView<a
     returning: ReturningFnType<TABLE>
     returningOneColumn: ReturningOneColumnFnType<TABLE>
     onConflictDoNothing: OnConflictDoNothingFnType<TABLE, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
-    onConflictDoUpdateDynamicSet: OnConflictDoUpdateDynamicSetFnType<TABLE, SHAPE, CustomizableExecutableSimpleInsertOnConflict<TABLE>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
-    onConflictDoUpdateSet: OnConflictDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableSimpleInsertOnConflict<TABLE>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
-    onConflictDoUpdateSetIfValue: OnConflictDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableSimpleInsertOnConflict<TABLE>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
+    onConflictDoUpdateDynamicSet: OnConflictWithoutTargetDoUpdateDynamicSetFnType<TABLE, SHAPE, CustomizableExecutableSimpleInsertOnConflict<TABLE>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
+    onConflictDoUpdateSet: OnConflictWithoutTargetDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableSimpleInsertOnConflict<TABLE>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
+    onConflictDoUpdateSetIfValue: OnConflictWithoutTargetDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableSimpleInsertOnConflict<TABLE>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE>>
     onConflictOn: OnConflictOnColumnFnType<TABLE, OnConflictDoSimpleInsert<TABLE, SHAPE>>
     onConflictOnConstraint: OnConflictOnConstraintFnType<TABLE, OnConflictDoSimpleInsert<TABLE, SHAPE>>
 }
@@ -125,9 +125,9 @@ export interface CustomizableExecutableMultipleInsert<TABLE extends ITableOrView
     returning: ReturningFnType<TABLE>
     returningOneColumn: ReturningOneColumnFnType<TABLE>
     onConflictDoNothing: OnConflictDoNothingFnType<TABLE, CustomizableExecutableMultipleInsertOnConfict<TABLE>>
-    onConflictDoUpdateDynamicSet: OnConflictDoUpdateDynamicSetFnType<TABLE, SHAPE, CustomizableExecutableMultipleInsertOnConfict<TABLE>, CustomizableExecutableMultipleInsertOnConfictOptional<TABLE>>
-    onConflictDoUpdateSet: OnConflictDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableMultipleInsertOnConfict<TABLE>, CustomizableExecutableMultipleInsertOnConfictOptional<TABLE>>
-    onConflictDoUpdateSetIfValue: OnConflictDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableMultipleInsertOnConfict<TABLE>, CustomizableExecutableMultipleInsertOnConfictOptional<TABLE>>
+    onConflictDoUpdateDynamicSet: OnConflictWithoutTargetDoUpdateDynamicSetFnType<TABLE, SHAPE, CustomizableExecutableMultipleInsertOnConfict<TABLE>, CustomizableExecutableMultipleInsertOnConfictOptional<TABLE>>
+    onConflictDoUpdateSet: OnConflictWithoutTargetDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableMultipleInsertOnConfict<TABLE>, CustomizableExecutableMultipleInsertOnConfictOptional<TABLE>>
+    onConflictDoUpdateSetIfValue: OnConflictWithoutTargetDoUpdateSetFnType<TABLE, SHAPE, CustomizableExecutableMultipleInsertOnConfict<TABLE>, CustomizableExecutableMultipleInsertOnConfictOptional<TABLE>>
     onConflictOn: OnConflictOnColumnFnType<TABLE, OnConflictDoMultipleInsert<TABLE, SHAPE>>
     onConflictOnConstraint: OnConflictOnConstraintFnType<TABLE, OnConflictDoMultipleInsert<TABLE, SHAPE>>
 }
@@ -1060,6 +1060,40 @@ type OnConflictDoUpdateSetFnType<TABLE extends ITableOrView<any>, SHAPE, NEXT, N
         TABLE[typeof database] extends (NoopDB | PostgreSql | Sqlite | MariaDB | MySql)
         ? (columns: OnConflictUpdateSets<TABLE, SHAPE>) => InsertOnConflictSetsExpression<TABLE, NEXT, NEXT_WHERE> & NEXT
         : never
+
+// PostgreSQL requires a conflict target for "on conflict do update"
+type OnConflictWithoutTargetDoUpdateDynamicSetFnType<TABLE extends ITableOrView<any>, SHAPE, NEXT, NEXT_WHERE> =
+        TABLE[typeof database] extends PostgreSql
+        ? (
+            SHAPE extends ResolvedShape<TABLE>
+            ? DeprecatedShapedOnConflictWithoutTargetDoUpdateDynamicSetFn<TABLE, SHAPE, NEXT, NEXT_WHERE>
+            : DeprecatedOnConflictWithoutTargetDoUpdateDynamicSetFn<TABLE, NEXT, NEXT_WHERE>
+        )
+        : OnConflictDoUpdateDynamicSetFnType<TABLE, SHAPE, NEXT, NEXT_WHERE>
+
+type DeprecatedOnConflictWithoutTargetDoUpdateDynamicSetFn<TABLE extends ITableOrView<any>, NEXT, NEXT_WHERE> = {
+    /** @deprecated PostgreSQL requires a conflict target for "on conflict do update"; use onConflictOn(column).doUpdateDynamicSet(...) (or onConflictOnConstraint) instead. It is not available in ts-sql-query v2 */
+    (): InsertOnConflictSetsExpression<TABLE, NEXT, NEXT_WHERE> & NEXT
+    /** @deprecated PostgreSQL requires a conflict target for "on conflict do update"; use onConflictOn(column).doUpdateDynamicSet(...) (or onConflictOnConstraint) instead. It is not available in ts-sql-query v2 */
+    (columns: OnConflictUpdateSets<TABLE, undefined>): InsertOnConflictSetsExpression<TABLE, NEXT, NEXT_WHERE> & NEXT
+}
+
+type DeprecatedShapedOnConflictWithoutTargetDoUpdateDynamicSetFn<TABLE extends ITableOrView<any>, SHAPE, NEXT, NEXT_WHERE> = {
+    /** @deprecated PostgreSQL requires a conflict target for "on conflict do update"; use onConflictOn(column).doUpdateDynamicSet(...) (or onConflictOnConstraint) instead. It is not available in ts-sql-query v2 */
+    (): ShapedInsertOnConflictSetsExpression<TABLE, SHAPE, NEXT, NEXT_WHERE> & NEXT
+    /** @deprecated PostgreSQL requires a conflict target for "on conflict do update"; use onConflictOn(column).doUpdateDynamicSet(...) (or onConflictOnConstraint) instead. It is not available in ts-sql-query v2 */
+    (columns: OnConflictUpdateSets<TABLE, SHAPE>): ShapedInsertOnConflictSetsExpression<TABLE, SHAPE, NEXT, NEXT_WHERE> & NEXT
+}
+
+type OnConflictWithoutTargetDoUpdateSetFnType<TABLE extends ITableOrView<any>, SHAPE, NEXT, NEXT_WHERE> =
+        TABLE[typeof database] extends PostgreSql
+        ? DeprecatedOnConflictWithoutTargetDoUpdateSetFn<TABLE, SHAPE, NEXT, NEXT_WHERE>
+        : OnConflictDoUpdateSetFnType<TABLE, SHAPE, NEXT, NEXT_WHERE>
+
+type DeprecatedOnConflictWithoutTargetDoUpdateSetFn<TABLE extends ITableOrView<any>, SHAPE, NEXT, NEXT_WHERE> = {
+    /** @deprecated PostgreSQL requires a conflict target for "on conflict do update"; use onConflictOn(column).doUpdateSet(...) (or onConflictOnConstraint) instead. It is not available in ts-sql-query v2 */
+    (columns: OnConflictUpdateSets<TABLE, SHAPE>): InsertOnConflictSetsExpression<TABLE, NEXT, NEXT_WHERE> & NEXT
+}
 
 type OnConflictDoUpdateDynamicWhereFnType<TABLE extends ITableOrView<any>, NEXT> =
         TABLE[typeof database] extends (NoopDB | PostgreSql | Sqlite)

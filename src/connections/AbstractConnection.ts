@@ -11,7 +11,7 @@ import type { int, double, LocalDate, LocalTime, LocalDateTime, stringInt, strin
 import type { QueryRunner } from "../queryRunners/QueryRunner"
 import type { IConnection } from "../utils/IConnection"
 import type { BooleanFragmentExpression, StringIntFragmentExpression, StringNumberFragmentExpression, IntFragmentExpression, NumberFragmentExpression, StringDoubleFragmentExpression, DoubleFragmentExpression, TypeSafeStringFragmentExpression, StringFragmentExpression, LocalDateFragmentExpression, DateFragmentExpression, LocalTimeFragmentExpression, TimeFragmentExpression, LocalDateTimeFragmentExpression, DateTimeFragmentExpression, EqualableFragmentExpression, ComparableFragmentExpression, FragmentBuilder1TypeSafe, FragmentBuilder0, FragmentBuilder1TypeUnsafe, FragmentBuilder2TypeSafe, FragmentBuilder2TypeUnsafe, FragmentBuilder3TypeSafe, FragmentBuilder3TypeUnsafe, FragmentBuilder4TypeSafe, FragmentBuilder4TypeUnsafe, FragmentBuilder5TypeSafe, FragmentBuilder5TypeUnsafe, FragmentBuilder0IfValue, FragmentBuilder1IfValueTypeSafe, FragmentBuilder1IfValueTypeUnsafe, FragmentBuilder2IfValueTypeSafe, FragmentBuilder2IfValueTypeUnsafe, FragmentBuilder3IfValueTypeSafe, FragmentBuilder3IfValueTypeUnsafe, FragmentBuilder4IfValueTypeSafe, FragmentBuilder4IfValueTypeUnsafe, FragmentBuilder5IfValueTypeSafe, FragmentBuilder5IfValueTypeUnsafe, BigintFragmentExpression, TypeSafeBigintFragmentExpression, TypeSafeUuidFragmentExpression, UuidFragmentExpression, CustomIntFragmentExpression, CustomDoubleFragmentExpression, CustomUuidFragmentExpression, CustomLocalDateFragmentExpression, CustomLocalTimeFragmentExpression, CustomLocalDateTimeFragmentExpression, FragmentBuilderMaybeOptional0, FragmentBuilderMaybeOptional1TypeSafe, FragmentBuilderMaybeOptional1TypeUnsafe, FragmentBuilderMaybeOptional2TypeSafe, FragmentBuilderMaybeOptional2TypeUnsafe, FragmentBuilderMaybeOptional3TypeSafe, FragmentBuilderMaybeOptional3TypeUnsafe, FragmentBuilderMaybeOptional4TypeSafe, FragmentBuilderMaybeOptional4TypeUnsafe, FragmentBuilderMaybeOptional5TypeSafe, FragmentBuilderMaybeOptional5TypeUnsafe } from "../expressions/fragment"
-import type { AnyDB, TypeSafeDB, TypeUnsafeDB } from "../databases"
+import type { AnyDB, TypeSafeDB, TypeUnsafeDB, MySql, Oracle, Sqlite, SqlServer } from "../databases"
 import { InsertQueryBuilder } from "../queryBuilders/InsertQueryBuilder"
 import { UpdateQueryBuilder } from "../queryBuilders/UpdateQueryBuilder"
 import { DeleteQueryBuilder } from "../queryBuilders/DeleteQueryBuilder"
@@ -359,6 +359,9 @@ export abstract class AbstractConnection<DB extends AnyDB> implements IConnectio
         return result as any // cast to any to improve typescript performace
     }
 
+    /** @deprecated SQLite doesn't support the default keyword; omit the column instead. It is not available for SQLite in ts-sql-query v2 */
+    default(this: IConnection<Sqlite>): Default
+    default(): Default
     default(): Default {
         return new DefaultImpl()
     }
@@ -1175,6 +1178,14 @@ export abstract class AbstractConnection<DB extends AnyDB> implements IConnectio
         const valuePrivate = __getValueSourcePrivate(value)
         return new AggregateFunctions1or2ValueSource('_stringConcat', separator, value, valuePrivate.__valueType, valuePrivate.__valueTypeName, 'optional', valuePrivate.__typeAdapter)
     }
+    /** @deprecated SQL Server doesn't support stringConcatDistinct. It is not available for SQL Server in ts-sql-query v2 */
+    stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(this: IConnection<SqlServer>, value: ITypeSafeStringValueSource<TABLE_OR_VIEW, any>, separator?: string): TypeSafeStringValueSource<TABLE_OR_VIEW, 'optional'>
+    /** @deprecated SQL Server doesn't support stringConcatDistinct. It is not available for SQL Server in ts-sql-query v2 */
+    stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(this: IConnection<SqlServer>, value: IStringValueSource<TABLE_OR_VIEW, any>, separator?: string): StringValueSource<TABLE_OR_VIEW, 'optional'>
+    /** @deprecated SQLite doesn't support a separator in stringConcatDistinct; use stringConcatDistinct(value) instead. It is not available for SQLite in ts-sql-query v2 */
+    stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(this: IConnection<Sqlite>, value: ITypeSafeStringValueSource<TABLE_OR_VIEW, any>, separator: string): TypeSafeStringValueSource<TABLE_OR_VIEW, 'optional'>
+    /** @deprecated SQLite doesn't support a separator in stringConcatDistinct; use stringConcatDistinct(value) instead. It is not available for SQLite in ts-sql-query v2 */
+    stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(this: IConnection<Sqlite>, value: IStringValueSource<TABLE_OR_VIEW, any>, separator: string): StringValueSource<TABLE_OR_VIEW, 'optional'>
     stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(value: ITypeSafeStringValueSource<TABLE_OR_VIEW, any>): TypeSafeStringValueSource<TABLE_OR_VIEW, 'optional'>
     stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(value: IStringValueSource<TABLE_OR_VIEW, any>): StringValueSource<TABLE_OR_VIEW, 'optional'>
     stringConcatDistinct<TABLE_OR_VIEW extends ITableOrViewRef<DB>>(value: ITypeSafeStringValueSource<TABLE_OR_VIEW, any>, separator: string): TypeSafeStringValueSource<TABLE_OR_VIEW, 'optional'>
@@ -1190,9 +1201,15 @@ export abstract class AbstractConnection<DB extends AnyDB> implements IConnectio
     aggregateAsArrayOfOneColumn<VALUE extends IValueSource<ITableOrViewRef<DB>, any, any, any>>(value: VALUE): AggregatedArrayValueSource<VALUE[typeof tableOrView], Array<VALUE[typeof valueType]>, 'required'> {
         return new AggregateValueAsArrayValueSource(value, 'InnerResultObject', 'required', false)
     }
+    /** @deprecated MySQL, Oracle and SQL Server don't support a distinct array aggregation. It is not available for these databases in ts-sql-query v2 */
+    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<DB>>(this: IConnection<MySql | Oracle | SqlServer>, columns: COLUMNS): AggregatedArrayValueSourceProjectableAsNullable<TableOrViewOfAggregatedArray<COLUMNS>, Array<{ [P in keyof InnerResultObjectValuesForAggregatedArray<COLUMNS>]: InnerResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof InnerResultNullableObjectValuesForAggregatedArray<COLUMNS>]: InnerResultNullableObjectValuesForAggregatedArray<COLUMNS>[P] }>, 'required'>
+    aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<DB>>(columns: COLUMNS): AggregatedArrayValueSourceProjectableAsNullable<TableOrViewOfAggregatedArray<COLUMNS>, Array<{ [P in keyof InnerResultObjectValuesForAggregatedArray<COLUMNS>]: InnerResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof InnerResultNullableObjectValuesForAggregatedArray<COLUMNS>]: InnerResultNullableObjectValuesForAggregatedArray<COLUMNS>[P] }>, 'required'>
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<DB>>(columns: COLUMNS): AggregatedArrayValueSourceProjectableAsNullable<TableOrViewOfAggregatedArray<COLUMNS>, Array<{ [P in keyof InnerResultObjectValuesForAggregatedArray<COLUMNS>]: InnerResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof InnerResultNullableObjectValuesForAggregatedArray<COLUMNS>]: InnerResultNullableObjectValuesForAggregatedArray<COLUMNS>[P] }>, 'required'> {
         return new AggregateValueAsArrayValueSource(columns, 'InnerResultObject', 'required', true)
     }
+    /** @deprecated MySQL, Oracle and SQL Server don't support a distinct array aggregation. It is not available for these databases in ts-sql-query v2 */
+    aggregateAsArrayOfOneColumnDistinct<VALUE extends IValueSource<ITableOrViewRef<DB>, any, any, any>>(this: IConnection<MySql | Oracle | SqlServer>, value: VALUE): AggregatedArrayValueSource<VALUE[typeof tableOrView], Array<VALUE[typeof valueType]>, 'required'>
+    aggregateAsArrayOfOneColumnDistinct<VALUE extends IValueSource<ITableOrViewRef<DB>, any, any, any>>(value: VALUE): AggregatedArrayValueSource<VALUE[typeof tableOrView], Array<VALUE[typeof valueType]>, 'required'>
     aggregateAsArrayOfOneColumnDistinct<VALUE extends IValueSource<ITableOrViewRef<DB>, any, any, any>>(value: VALUE): AggregatedArrayValueSource<VALUE[typeof tableOrView], Array<VALUE[typeof valueType]>, 'required'> {
         return new AggregateValueAsArrayValueSource(value, 'InnerResultObject', 'required', true)
     }

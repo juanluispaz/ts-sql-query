@@ -17,6 +17,14 @@
 - Add `PickValuesPathWithAllProperties` and `PickValuesPathWithAllPropertiesProjectedAsNullable`, and deprecate `PickValuesPathWitAllProperties` and `PickValuesPathWitAllPropertiesProjectedAsNullable` due to a typo in their names.
 - Add `MockQueryExecutor` and deprecate `QueryExecutor` (in `MockQueryRunner`).
 - Export `QueryType` and `PromiseProvider` from `ts-sql-query/queryRunners/QueryRunner`.
+- Deprecate in PostgreSQL `onConflictDoUpdateSet`, `onConflictDoUpdateSetIfValue` and `onConflictDoUpdateDynamicSet` without a conflict target, because PostgreSQL requires it; use `onConflictOn(column)` or `onConflictOnConstraint(constraint)` followed by `doUpdateSet`, `doUpdateSetIfValue` or `doUpdateDynamicSet` instead.
+- Deprecate the features that the database rejects at runtime:
+    - `recursiveUnion` and `recursiveUnionOn` in Oracle and SQL Server; use `recursiveUnionAll` and `recursiveUnionAllOn` instead.
+    - `aggregateAsArrayDistinct` and `aggregateAsArrayOfOneColumnDistinct` in MySQL, Oracle and SQL Server.
+    - `stringConcatDistinct` in SQL Server.
+    - `stringConcatDistinct` with a separator in SQLite; use `stringConcatDistinct(value)` instead.
+    - `connection.default()` in SQLite; omit the column instead.
+    - `orderingSiblingsOnly` after the `orderBy` of a compound query in Oracle.
 
 **Bug fixes**:
 

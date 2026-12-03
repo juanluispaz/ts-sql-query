@@ -115,9 +115,9 @@ The rules of a [dynamic condition](../../dynamic/helper-types/conditions.md) wer
 | `compose`, `composeDeletingInternalProperty`, `composeDeletingExternalProperty`, `withOne`, `withMany`, ... `split`, `splitOptional`, `splitRequired`, `guidedSplitOptional`, `guidedSplitRequired`, and `mapForGuidedSplit`, `prefixCapitalized`, `prefixDotted`, `prefixMapFor...` | [Complex projections](../../queries/complex-projections.md) or [aggregate as an object array](../../queries/aggregate-as-object-array.md) | v1.61.0, 2 Mar 2024; announced as legacy, to be removed, since v1.54.0, 26 Jun 2023 |
 | Columns `'stringInt'`, `'stringDouble'`, `.asStringInt()`, `.asStringDouble()` | `'bigint'`, or a class of yours that extends [`IntegersType` or `RealsType`](../../advanced/data-types/own-data-types.md#the-families); `.asInt()`, `.asBigint()`, `.asDouble()` | v1.60.0, 25 Feb 2024 |
 
-### The conditions of a delete
+### The conditions of a delete or an update
 
-`where` and `on` can be called several times, and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued the last `where` or `on` of the query are gone, and so are `dynamicWhere()` and `dynamicOn()`, which started a condition to be continued with them:
+`where` and `on` can be called several times, and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued the last `where` or `on` of the query are gone, and so are `dynamicWhere()` and `dynamicOn()`, which started a condition to be continued with them. In an update, `set` and `where` can come in any order:
 
 | v1 | v2 |
 |---|---|
@@ -279,7 +279,7 @@ Everything in this section compiles, and nothing warns you about it. Each item s
 8. **An old property in your connection class is ignored.** [Properties](#properties-of-the-connection-that-no-longer-exist).
 9. **A query runner rejects a configuration, or ignores a setting of the driver.** [Query runners](#query-runners).
 10. **`MockQueryRunner` throws outside a transaction.** [Tests with MockQueryRunner](#tests-with-mockqueryrunner).
-11. **A method called on a delete without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A delete is immutable](#a-delete-is-immutable).
+11. **A method called on a delete or an update without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A delete or an update is immutable](#a-delete-or-an-update-is-immutable).
 
 ### Set the version of your database
 
@@ -311,9 +311,9 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 
 This only chooses the syntax. The changes in values and transactions apply whatever the version.
 
-### A delete is immutable
+### A delete or an update is immutable
 
-Each method of a delete returns a new query and leaves the one it is called on as it was, so the same query can be the starting point of several, as when a function returns a delete and each caller adds its own `where`. In v1 the methods changed the query they were called on and returned it. Code that calls a method on a query in a variable and doesn't use what it returns still compiles, and the change is lost:
+Each method of a delete or an update returns a new query and leaves the one it is called on as it was, so the same query can be the starting point of several, as when a function returns a delete or an update and each caller adds its own `where`. In v1 the methods changed the query they were called on and returned it. Code that calls a method on a query in a variable and doesn't use what it returns still compiles, and the change is lost:
 
 ```ts
 const companyId: number | undefined = 1
@@ -325,7 +325,7 @@ if (companyId !== undefined) {
 await query.executeDelete()
 ```
 
-Write the condition in the chain, with an `IfValue` method (`.where(tCustomer.companyId.equalsIfValue(companyId))`), or build it in a variable and give it to one `where`. A delete started with `deleteFrom` doesn't let you fall into this: without its `where` it doesn't compile.
+Write the condition in the chain, with an `IfValue` method (`.where(tCustomer.companyId.equalsIfValue(companyId))`), or build it in a variable and give it to one `where`. A delete started with `deleteFrom`, or an update started with `update`, doesn't let you fall into this with the `where`: without it the query doesn't compile. The values of an update can still be lost this way: `query.set(...)` without using what it returns.
 
 ### Transactions
 

@@ -97,8 +97,8 @@ The value of a column can be:
 
 An update without a `where` changes all the rows of the table, and it's usually a mistake that is hard to undo. The library stops it in two moments:
 
-- **When you compile:** calling `executeUpdate` or `returning` before `where` or `dynamicWhere` is a TypeScript error that says the update needs a where.
-- **When you execute:** a condition can end up empty, for example a `dynamicWhere()` with no conditions added, or a `where` with only conditions that are [ignored because they have no value](dynamic-queries.md#optional-conditions-the-ifvalue-methods). The promise of the execute method then rejects with the reason `MISSING_WHERE`, and nothing is sent to the database.
+- **When you compile:** calling `executeUpdate` or `returning` before `where` is a TypeScript error that says the update needs a where.
+- **When you execute:** a condition can end up empty, for example [a condition built in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable) to which nothing was added, or a `where` with only conditions that are [ignored because they have no value](dynamic-queries.md#optional-conditions-the-ifvalue-methods). The promise of the execute method then rejects with the reason `MISSING_WHERE`, and nothing is sent to the database.
 
 When changing all the rows is what you want, start the query with `updateAllowingNoWhere` instead of `update`:
 
@@ -685,7 +685,7 @@ const addACMECompanyNameToLastName = connection.update(tCustomer)
         lastName: tCustomer.lastName.concat(' - ').concat(tCompany.name)
     })
     .where(tCustomer.companyId.equals(tCompany.id))
-    .and(tCompany.name.containsInsensitive('ACME'))
+    .where(tCompany.name.containsInsensitive('ACME'))
     .executeUpdate()
 ```
 
@@ -755,7 +755,7 @@ const addACMECompanyNameToLastName: Promise<number>
 
 ### Using joins
 
-After `from` you can add `join`, `innerJoin`, `leftJoin` or `leftOuterJoin`, each one with its `on`. Their `on` relates the tables in the `from` and the joins; the condition that relates them with the updated table goes in the `where`. As in a select, the table of a left join is the one returned by [`forUseInLeftJoin`](select.md#select-with-left-join).
+After `from` you can add `join`, `innerJoin`, `leftJoin` or `leftOuterJoin`, each one with its `on`. Their `on` relates the tables in the `from` and the joins; the condition that relates them with the updated table goes in the `where`. As in a select, the table of a left join is the one returned by [`forUseInLeftJoin`](select.md#select-with-left-join). The joins go after a single table of `from`: the tables of `from` are written separated by commas, and a join binds only to the table right before it, so after a second `from` the joins aren't offered.
 
 [MariaDB](../databases/mariadb/index.md) and [MySQL](../databases/mysql/index.md) also offer the join right after `update`, with no `from`, and its `on` can use the updated table:
 
@@ -952,7 +952,9 @@ const updateCustomer: Promise<number>
 
 ## Other options
 
-- `where` can be called once: add more conditions with `and` and `or`, or build them with your own `if`s in [a condition in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable). A condition can use a [subquery](cte-subqueries.md).
+- `where` can be called several times, and the conditions are joined with `and`; to combine them with `or`, write it in the condition: `.where(a.or(b))`. To build them with your own `if`s, see [a condition in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable). A condition can use a [subquery](cte-subqueries.md). After a join, `on` can be called several times too.
+- `set` and `where` can come in any order; the update can be executed once it has both (or no `where` is needed, with `updateAllowingNoWhere`).
+- Each method returns a new query and leaves the one it is called on as it was: a function can return an update, and each caller adds its own `where` or values to it.
 - `customizeQuery` adds raw SQL to the query and names its execution: see [Customizing an update](sql-fragments.md#customizing-an-update).
 - `query()` and `params()` return the SQL and the parameters without executing the query.
 

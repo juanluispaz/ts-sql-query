@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -106,9 +106,9 @@ function newAggregateSelect(node: NodeStrategy<AggregateSelectValueSource>, type
 /** A select used as an aggregated array */
 const aggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
     ...valueSourceNode,
-    // An aggregate (its null, below, is not)
-    __hasAggregation() {
-        return true
+    // An aggregate (its null, below, is not), of the rows of its own select
+    __hasAggregation(_vs, sqlBuilder) {
+        return !__isAggregationOfThisQueryOnly(sqlBuilder)
     },
     __toSql(vs, sqlBuilder, context) {
         return sqlBuilder._inlineSelectAsValue(vs.__selectData, context)

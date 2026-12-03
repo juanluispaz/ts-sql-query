@@ -3,7 +3,7 @@ import type { SqlBuilder, JoinData, ToSql, SelectData, CompoundOperator, Compoun
 import { flattenQueryColumns, hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { __createAggregateFunction0, __createAggregateSelect, __createInlineSelect, __priorOf, createColumnsFrom, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
@@ -1360,6 +1360,9 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         return true
     }
     __hasAggregation(sqlBuilder: HasIsValue): boolean {
+        if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
+            return false // a select used inside another one aggregates its own rows
+        }
         // Mirrors `__isAllowed`, skipping the tables/views (which never carry
         // an aggregate). Walks join conditions, where, having, group by, order
         // by, projected columns, limit/offset and customization fragments,
@@ -1612,6 +1615,9 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
         return true
     }
     __hasAggregation(sqlBuilder: HasIsValue): boolean {
+        if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
+            return false // a select used inside another one aggregates its own rows
+        }
         // Mirrors `__isAllowed`: a compound select aggregates when either
         // member query (or an order-by / customization expression) does.
         if (__hasAggregation(this.__firstQuery, sqlBuilder) || __hasAggregation(this.__secondQuery, sqlBuilder)) {

@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, HasOperation, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { isSelectQueryObject } from '../utils/symbols.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -49,6 +49,9 @@ export const inlineSelectValueSourceNode: NodeStrategy<InlineSelectValueSource> 
         return vs.__selectData.__isAllowed(sqlBuilder)
     },
     __hasAggregation(vs: InlineSelectValueSource, sqlBuilder: HasIsValue): boolean {
+        if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
+            return false // it aggregates its own rows
+        }
         return vs.__selectData.__hasAggregation(sqlBuilder)
     },
 }

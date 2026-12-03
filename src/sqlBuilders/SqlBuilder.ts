@@ -1,5 +1,6 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { ITable, IWithView, HasIsValue, AnyTableOrView } from '../utils/ITableOrView.js'
+import { __aggregationOfThisQueryOnly } from '../utils/ITableOrView.js'
 import type { DefaultTypeAdapter, ProjectionOutput, DataTypeClass } from '../TypeAdapter.js'
 import type { OrderByMode, SelectCustomization } from '../expressions/select.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -107,6 +108,11 @@ export function hasAggregationQueryColumns(columns: QueryColumns, sqlBuilder: Ha
         }
     }
     return false
+}
+
+/** Whether a column of the select is an aggregate of the select itself, not only of a subquery inside it */
+export function hasAggregationOfThisQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue): boolean {
+    return hasAggregationQueryColumns(columns, __aggregationOfThisQueryOnly(sqlBuilder))
 }
 
 export function isUsableValue(prop: string, value: any, _columns: QueryColumns) {

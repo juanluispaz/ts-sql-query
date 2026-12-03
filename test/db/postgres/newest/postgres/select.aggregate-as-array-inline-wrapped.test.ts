@@ -1741,4 +1741,86 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; titles: string[] }>>()
         expect(row).toEqual({ id: 1, titles: ['Update hero copy', 'Redesign navbar'] })
     })
+
+    test('inline-aggregate-of-object-with-only-aggregates', async () => {
+        // A select whose columns are all aggregates, without group by, gives one row: written inside the aggregate of
+        // the array, its aggregates would be nested, so it is wrapped like a grouped select.
+        // org 1 owns projects 1 and 2: 2 projects, the highest id 2.
+        ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 2, highestId: 2 }]) })
+        const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .select({
+                projects:  ctx.conn.count(tProject.id),
+                highestId: ctx.conn.max(tProject.id),
+            })
+            .forUseAsInlineAggregatedArrayValue()
+
+        const row = await ctx.conn.selectFrom(tOrganization)
+            .where(tOrganization.id.equals(1))
+            .select({
+                id: tOrganization.id,
+                projectStats,
+            })
+            .executeSelectOne()
+        assertType<Exact<typeof row, {
+            id:           number
+            projectStats: Array<{ projects: number; highestId?: number }>
+        }>>()
+        expect(row).toEqual({ id: 1, projectStats: [{ projects: 2, highestId: 2 }] })
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ((select json_agg(json_build_object('projects', a_1_.projects, 'highestId', a_1_.highestId)) from (select count(id) as projects, max(id) as highestId from project where organization_id = organization.id) as a_1_))::text as "projectStats" from organization where id = $1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+    })
+
+    test('inline-aggregate-of-one-column-with-only-an-aggregate', async () => {
+        // The one-column form: the count of the projects of org 1, alone in the array.
+        ctx.mockNext({ id: 1, projectCounts: JSON.stringify([2]) })
+        const projectCounts = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .selectOneColumn(ctx.conn.count(tProject.id))
+            .forUseAsInlineAggregatedArrayValue()
+
+        const row = await ctx.conn.selectFrom(tOrganization)
+            .where(tOrganization.id.equals(1))
+            .select({
+                id: tOrganization.id,
+                projectCounts,
+            })
+            .executeSelectOne()
+        assertType<Exact<typeof row, { id: number; projectCounts: number[] }>>()
+        expect(row).toEqual({ id: 1, projectCounts: [2] })
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ((select json_agg(a_1_.result) from (select count(id) as result from project where organization_id = organization.id) as a_1_))::text as "projectCounts" from organization where id = $1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+    })
+
+    test('inline-aggregate-of-uncorrelated-select-with-only-aggregates', async () => {
+        // The same without referring to the outer query: the 4 projects of every organization.
+        ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 4 }]) })
+        const projectStats = ctx.conn.selectFrom(tProject)
+            .select({ projects: ctx.conn.count(tProject.id) })
+            .forUseAsInlineAggregatedArrayValue()
+
+        const row = await ctx.conn.selectFrom(tOrganization)
+            .where(tOrganization.id.equals(1))
+            .select({
+                id: tOrganization.id,
+                projectStats,
+            })
+            .executeSelectOne()
+        assertType<Exact<typeof row, { id: number; projectStats: Array<{ projects: number }> }>>()
+        expect(row).toEqual({ id: 1, projectStats: [{ projects: 4 }] })
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ((select json_agg(json_build_object('projects', a_1_.projects)) from (select count(id) as projects from project) as a_1_))::text as "projectStats" from organization where id = $1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+    })
 })

@@ -96,6 +96,29 @@ export function __isAllowed(value: any, sqlBuilder: HasIsValue): boolean {
     return true
 }
 
+/** The mark of the SQL builder that asks __hasAggregation for the aggregates of the query itself, not of its subqueries */
+const aggregationOfThisQueryOnly: unique symbol = Symbol('aggregationOfThisQueryOnly')
+
+/**
+ * The SQL builder to give __hasAggregation to learn whether the query itself aggregates: a subquery inside it (an
+ * inline select, an inline aggregated array) aggregates its own rows, not those of the query. Made once per SQL
+ * builder, which it inherits from.
+ */
+export function __aggregationOfThisQueryOnly(sqlBuilder: HasIsValue): HasIsValue {
+    let result: HasIsValue | undefined = (sqlBuilder as any)[aggregationOfThisQueryOnly]
+    if (!result) {
+        result = Object.create(sqlBuilder) as HasIsValue
+        Object.defineProperty(result, aggregationOfThisQueryOnly, { value: result, enumerable: false })
+        Object.defineProperty(sqlBuilder, aggregationOfThisQueryOnly, { value: result, enumerable: false })
+    }
+    return result
+}
+
+/** Whether __hasAggregation is asked only for the aggregates of the query itself (see __aggregationOfThisQueryOnly) */
+export function __isAggregationOfThisQueryOnly(sqlBuilder: HasIsValue): boolean {
+    return (sqlBuilder as any)[aggregationOfThisQueryOnly] === sqlBuilder
+}
+
 export function __hasAggregation(value: any, sqlBuilder: HasIsValue): boolean {
     if (value === undefined || value === null) {
         return false

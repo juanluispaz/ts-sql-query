@@ -5,7 +5,7 @@ import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
 import type { ToSql, SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, PlainSelectData, CompoundSelectData, SqlOperation, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn } from './SqlBuilder.js'
+import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns } from './SqlBuilder.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { DefaultImpl } from '../expressions/Default.js'
@@ -6968,6 +6968,11 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return true
         }
         if (query.__having) {
+            return true
+        }
+        // A select of aggregates without group by: written inside the aggregate of the array, its aggregates would be
+        // nested, which no database accepts
+        if (hasAggregationOfThisQueryColumns(query.__columns, this)) {
             return true
         }
         if (!this._supportOrderByWhenAggregateArray) {

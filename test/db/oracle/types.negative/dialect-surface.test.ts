@@ -255,32 +255,32 @@ function _typeNegatives() {
     // Rule: OracleConnection takes the extra tables of a DELETE in using(...), not in
     // a join.
     const joinMessage18 = connection.deleteFrom(tIssue).join
-    assertType<Exact<typeof joinMessage18, { "join in a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage18, { "join right after the table of a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on a DELETE on Oracle
     void connection.deleteFrom(tIssue).join(tProject)
 
-    // Rule: OracleConnection does not join the extra tables of a DELETE.
+    // Rule: OracleConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const innerJoinMessage19 = connection.deleteFrom(tIssue).innerJoin
-    assertType<Exact<typeof innerJoinMessage19, { "join in a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof innerJoinMessage19, { "join right after the table of a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on Oracle
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
-    // Rule: OracleConnection does not join the extra tables of a DELETE.
+    // Rule: OracleConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftJoinMessage20 = connection.deleteFrom(tIssue).leftJoin
-    assertType<Exact<typeof leftJoinMessage20, { "join in a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftJoinMessage20, { "join right after the table of a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on Oracle
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
-    // Rule: OracleConnection does not join the extra tables of a DELETE.
+    // Rule: OracleConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftOuterJoinMessage21 = connection.deleteFrom(tIssue).leftOuterJoin
-    assertType<Exact<typeof leftOuterJoinMessage21, { "join in a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftOuterJoinMessage21, { "join right after the table of a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on Oracle
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
-    // Rule: OracleConnection does not join the extra tables of a DELETE, also when the
+    // Rule: OracleConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine), also when the
     // DELETE is allowed to have no WHERE.
     const joinMessage22 = connection.deleteAllowingNoWhereFrom(tIssue).join
-    assertType<Exact<typeof joinMessage22, { "join in a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage22, { "join right after the table of a delete is not available on Oracle; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on a DELETE on Oracle
     void connection.deleteAllowingNoWhereFrom(tIssue).join(tProject)
 }

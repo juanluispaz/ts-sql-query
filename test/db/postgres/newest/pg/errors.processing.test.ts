@@ -94,19 +94,32 @@ describe(ctx.label, () => {
     })
 
 
-    test('delete-where-called-twice-throws-illegal-state', () => {
-        // The DELETE counterpart of the UPDATE where-twice guard: holding the
-        // pre-WHERE stage and calling `.where(...)` twice reaches the
-        // `if (this.__where)` re-entry guard in DeleteQueryBuilder.
-        const q = ctx.conn.deleteFrom(tIssue)
-        q.where(tIssue.id.equals(1))
-        let caught: unknown
-        try {
-            q.where(tIssue.id.equals(2))
-        } catch (e) { caught = e }
-        expect(caught).toBeInstanceOf(TsSqlError)
-        const r = caught instanceof TsSqlError ? caught.errorReason : undefined
-        expect(r?.reason).toBe('INTERNAL')
-        expect(r && r.reason === 'INTERNAL' ? r.internalErrorType : undefined).toBe('illegal state')
+    test('delete-where-on-the-same-query-gives-independent-queries', () => {
+        // A query is immutable: where(...) returns a new query and leaves the one it is called on as it was. Two
+        // wheres on the same starting query give two queries, each with the condition of the start and its own,
+        // joined with and; the starting query keeps only its condition.
+        const base = ctx.conn.deleteFrom(tIssue).where(tIssue.projectId.equals(1))
+        const first = base.where(tIssue.id.equals(1))
+        const second = base.where(tIssue.id.equals(2))
+        expect(base.query()).toMatchInlineSnapshot(`"delete from issue where project_id = $1"`)
+        expect([...base.params()]).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        expect(first.query()).toMatchInlineSnapshot(`"delete from issue where project_id = $1 and id = $2"`)
+        expect([...first.params()]).toMatchInlineSnapshot(`
+          [
+            1,
+            1,
+          ]
+        `)
+        expect(second.query()).toMatchInlineSnapshot(`"delete from issue where project_id = $1 and id = $2"`)
+        expect([...second.params()]).toMatchInlineSnapshot(`
+          [
+            1,
+            2,
+          ]
+        `)
     })
 })

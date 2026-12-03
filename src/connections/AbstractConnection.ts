@@ -4,7 +4,7 @@ import { isUtcTimeZoneName } from '../utils/processTimeZone.js'
 import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } from '../utils/sqlDataTypeNames.js'
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression, UpdateExpressionAllowingNoWhere } from '../expressions/update.js'
-import type { DeleteExpression, DeleteExpressionAllowingNoWhere } from '../expressions/delete.js'
+import type { DeleteExpression } from '../expressions/delete.js'
 import type { NoTableOrViewRequired, ITableOrView, ITable, SameDB, HasSource, ForUseInLeftJoin, AnyTableOrView } from '../utils/ITableOrView.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectExpressionSubquery } from '../expressions/select.js'
 import type { DataTypeClass, ProjectionOutput, SqlDataType, TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
@@ -584,10 +584,10 @@ export abstract class AbstractConnection</*in|out*/ DB extends NDB> implements I
     updateAllowingNoWhere<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpressionAllowingNoWhere<T, NoTableOrViewRequired<DB> | T> {
         return new UpdateQueryBuilder(this.__sqlBuilder, table, true) as any
     }
-    deleteFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T> {
+    deleteFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {
         return new DeleteQueryBuilder(this.__sqlBuilder, table, false) as any
     }
-    deleteAllowingNoWhereFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpressionAllowingNoWhere<T, NoTableOrViewRequired<DB> | T> {
+    deleteAllowingNoWhereFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where optional', 'no using or join'> {
         return new DeleteQueryBuilder(this.__sqlBuilder, table, true) as any
     }
     selectFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T | NoTableOrViewRequired<DB>, NoTableOrViewRequired<DB>, never> {

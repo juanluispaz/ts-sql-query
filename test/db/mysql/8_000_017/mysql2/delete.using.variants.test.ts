@@ -47,8 +47,8 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.id.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tOrganization.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?"`)
@@ -76,8 +76,8 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tIssue.priority.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tIssue.priority.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and issue.priority = ?"`)
@@ -106,7 +106,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(activeProjects)
                 .where(tIssue.projectId.equals(activeProjects.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with active_projects as (select id as id from project where archived_at is null) delete from issue using issue, active_projects where issue.project_id = active_projects.id and issue.id = ?"`)
@@ -383,7 +383,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(ids)
                 .where(tIssue.projectId.equals(ids.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectIds(id) as (values row(?)) delete from issue using issue, projectIds where issue.project_id = projectIds.id and issue.id = ?"`)

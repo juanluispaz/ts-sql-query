@@ -152,7 +152,7 @@ describe(ctx.label, () => {
             const affected = await connection.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.id.equals(99999))
+                .where(tProject.id.equals(99999))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/*+ hint */`,

@@ -31,6 +31,20 @@ export class AbstractQueryBuilder {
     }
 
     /**
+     * A copy of this query for a method to change: a query is immutable, each method returns a new one and leaves the
+     * one it is called on as it was, so the same query can be the starting point of several. The copy shares the
+     * arrays and objects of this one: a method replaces the one it changes with a new one, never changes it in place.
+     * The rendering cache isn't shared.
+     */
+    __derive(): this {
+        const result: this = Object.assign(Object.create(Object.getPrototypeOf(this)), this)
+        result.__query = ''
+        result.__params = []
+        result.__withsGenerated = false
+        return result
+    }
+
+    /**
      * Drop the cached rendering of the statement, so the next `query()` builds it again.
      * Every method that mutates the builder must call this.
      *

@@ -2270,16 +2270,22 @@ type UpdateShape = { [propertyNameInValues: string]: string /* column name in th
 
 
 
+/** A delete is immutable: each method returns a new delete and leaves the one it is called on as it was */
 interface DeleteExpression {
-    /** Creates the where dynamically */
-    dynamicWhere(): this
-    /** Specifies the where */
+    /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
 
-    /** Extends the where or the on clause of a join using an and */
-    and(condition: BooleanValueSource): this
-    /** Extends the where or the on clause of a join using an or */
-    or(condition: BooleanValueSource): this
+    // Not available on SQLite
+    /** Adds a table or view to the using clause */
+    using(table: Table | View): this
+    // Right after deleteFrom, only on MariaDB and MySQL; after a table of using, on the databases that have using
+    /** Adds a join; its condition goes in on */
+    join(table: Table | View): this
+    innerJoin(table: Table | View): this
+    leftJoin(table: Table | View): this
+    leftOuterJoin(table: Table | View): this
+    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
+    on(condition: BooleanValueSource): this
 
     /**
      * Executes the delete returning the number of deleted rows

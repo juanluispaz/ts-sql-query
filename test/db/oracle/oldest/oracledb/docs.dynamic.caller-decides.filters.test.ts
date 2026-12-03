@@ -121,7 +121,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const empty = () => connection.dynamicConditionFor({ id: tIssue.id }).withValues(JSON.parse('{"id":{"equals":null}}'))
 
-        expect(connection.deleteFrom(tIssue).where(empty()).and(tIssue.projectId.equals(1)).query())
+        expect(connection.deleteFrom(tIssue).where(empty()).where(tIssue.projectId.equals(1)).query())
             .toMatchInlineSnapshot(`"delete from issue where project_id = :0"`)
         expect(connection.update(tIssue).set({ title: 'x' }).where(empty()).and(tIssue.projectId.equals(1)).query())
             .toMatchInlineSnapshot(`"update issue set title = :0 where project_id = :1"`)

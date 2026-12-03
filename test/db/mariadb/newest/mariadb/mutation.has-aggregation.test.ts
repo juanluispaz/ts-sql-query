@@ -1219,7 +1219,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(4))
+                .where(tIssue.id.equals(4))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
@@ -1267,7 +1267,7 @@ describe(ctx.label, () => {
                         .and(tOrganization.id.lessThan(userCount)),
                 )
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(4))
+                .where(tIssue.id.equals(4))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,
@@ -1308,7 +1308,7 @@ describe(ctx.label, () => {
 
             const query = connection.deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
-                    .and(tIssue.priority.lessOrEqual(userCount))
+                .where(tIssue.priority.lessOrEqual(userCount))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,

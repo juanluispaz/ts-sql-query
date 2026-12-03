@@ -290,32 +290,32 @@ function _typeNegatives() {
     // Rule: SqlServerConnection takes the extra tables of a DELETE in using(...), not in
     // a join.
     const joinMessage21 = connection.deleteFrom(tIssue).join
-    assertType<Exact<typeof joinMessage21, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage21, { "join right after the table of a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).join(tProject)
 
-    // Rule: SqlServerConnection does not join the extra tables of a DELETE.
+    // Rule: SqlServerConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const innerJoinMessage22 = connection.deleteFrom(tIssue).innerJoin
-    assertType<Exact<typeof innerJoinMessage22, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof innerJoinMessage22, { "join right after the table of a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
-    // Rule: SqlServerConnection does not join the extra tables of a DELETE.
+    // Rule: SqlServerConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftJoinMessage23 = connection.deleteFrom(tIssue).leftJoin
-    assertType<Exact<typeof leftJoinMessage23, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftJoinMessage23, { "join right after the table of a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
-    // Rule: SqlServerConnection does not join the extra tables of a DELETE.
+    // Rule: SqlServerConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftOuterJoinMessage24 = connection.deleteFrom(tIssue).leftOuterJoin
-    assertType<Exact<typeof leftOuterJoinMessage24, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftOuterJoinMessage24, { "join right after the table of a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
-    // Rule: SqlServerConnection does not join the extra tables of a DELETE, also when the
+    // Rule: SqlServerConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine), also when the
     // DELETE is allowed to have no WHERE.
     const joinMessage25 = connection.deleteAllowingNoWhereFrom(tIssue).join
-    assertType<Exact<typeof joinMessage25, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage25, { "join right after the table of a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on a DELETE on SQL Server
     void connection.deleteAllowingNoWhereFrom(tIssue).join(tProject)
 }

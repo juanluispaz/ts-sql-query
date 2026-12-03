@@ -51,8 +51,8 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.id.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tOrganization.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?"`)
@@ -80,8 +80,8 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tIssue.priority.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tIssue.priority.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project, organization where issue.project_id = project.id and project.organization_id = organization.id and issue.priority = ?"`)

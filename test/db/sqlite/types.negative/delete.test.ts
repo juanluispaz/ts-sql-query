@@ -83,10 +83,11 @@ function _typeNegatives() {
     // @ts-expect-error deleteFrom(...) without where exposes no returning
     void connection.deleteFrom(tIssue).returning({ id: tIssue.id })
 
-    // Rule: where(...) is given once; more conditions are added with and(...) / or(...).
-    void connection.deleteFrom(tIssue).where(tIssue.id.equals(1)).and(tIssue.priority.equals(2))
-    // @ts-expect-error a second where is not offered; use and(...)
+    // Rule: where(...) can be called several times; the conditions are joined with and. The query
+    // has no chain-level and(...) / or(...): conditions combine inside the expression.
     void connection.deleteFrom(tIssue).where(tIssue.id.equals(1)).where(tIssue.priority.equals(2))
+    // @ts-expect-error and(...) is not a method of the query: call where(...) again
+    void connection.deleteFrom(tIssue).where(tIssue.id.equals(1)).and(tIssue.priority.equals(2))
 
     // Rule: where(...) reads only the table of the delete.
     void connection.deleteFrom(tIssue).where(tIssue.projectId.equals(1))

@@ -63,7 +63,7 @@ describe(ctx.label, () => {
 
         const query = connection.deleteFrom(tIssue)
             .using(tProject)
-            .innerJoin(gatedOrgs).dynamicOn()
+            .innerJoin(gatedOrgs)
             .where(tIssue.projectId.equals(tProject.id))
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -80,7 +80,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId).allowWhen(false, 'delete-join-on gate blocks'))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -103,9 +103,9 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const query = connection.deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).dynamicOn()
+                .innerJoin(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* gated ${tIssue.id.allowWhen(false, 'delete-before-query gate blocks')} */ `,
                 })

@@ -116,8 +116,7 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.status.equals('closed'))
-                .or(tIssue.assigneeId.isNull())
+                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = @0 or assignee_id is null"`)
@@ -140,9 +139,7 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
-                .dynamicWhere()
-                .or(tIssue.status.equals('closed'))
-                .or(tIssue.assigneeId.isNull())
+                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = @0 or assignee_id is null"`)
@@ -165,9 +162,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
-                .dynamicWhere()
-                .and(tIssue.projectId.equals(1))
-                .and(tIssue.priority.greaterThan(1))
+                .where(tIssue.projectId.equals(1))
+                .where(tIssue.priority.greaterThan(1))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where project_id = @0 and priority > @1"`)
@@ -183,8 +179,8 @@ describe(ctx.label, () => {
     })
 
 
-    test('delete-dynamic-where-no-condition-throws-missing-where', async () => {
-        // A bare `.dynamicWhere()` with no `.and()`/`.or()` carries no predicate. On
+    test('delete-empty-where-condition-throws-missing-where', async () => {
+        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate. On
         // DELETE that does not run a whole-table delete: the MISSING_WHERE safety guard
         // throws (opting into a no-WHERE delete is the separate `deleteAllowingNoWhereFrom(...)`
         // entry point). The guard throws before dispatch, so no row is touched and it
@@ -192,7 +188,7 @@ describe(ctx.label, () => {
         let caught: unknown
         try {
             await ctx.conn.deleteFrom(tIssue)
-                .dynamicWhere()
+                .where(ctx.conn.dynamicBooleanExpressionUsing(tIssue))
                 .executeDelete()
         } catch (e) {
             caught = e

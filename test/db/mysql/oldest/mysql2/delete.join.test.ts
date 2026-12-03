@@ -35,7 +35,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project inner join organization on organization.id = project.organization_id where issue.project_id = project.id and project.id = ?"`)
@@ -101,7 +101,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .leftJoin(tOrg).on(tOrg.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project left join organization on organization.id = project.organization_id where issue.project_id = project.id and project.id = ?"`)
@@ -128,7 +128,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .leftOuterJoin(tOrg).on(tOrg.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project left outer join organization on organization.id = project.organization_id where issue.project_id = project.id and project.id = ?"`)
@@ -236,9 +236,9 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
-                    .and(tOrganization.name.equals('Acme Corp'))
+                .on(tOrganization.name.equals('Acme Corp'))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project inner join organization on organization.id = project.organization_id and organization.name = ? where issue.project_id = project.id and project.id = ?"`)
@@ -263,10 +263,9 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).dynamicOn()
-                    .and(tOrganization.id.equals(tProject.organizationId))
+                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project inner join organization on organization.id = project.organization_id where issue.project_id = project.id and project.id = ?"`)
@@ -291,11 +290,9 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).dynamicOn()
-                    .or(tOrganization.id.equals(tProject.organizationId))
-                    .or(tOrganization.name.equals('never-matches'))
+                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId).or(tOrganization.name.equals('never-matches')))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project inner join organization on organization.id = project.organization_id or organization.name = ? where issue.project_id = project.id and project.id = ?"`)
@@ -376,7 +373,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
-                    .and(tProject.slug.equals('mktg-site'))
+                .on(tProject.slug.equals('mktg-site'))
                 .where(tIssue.status.equals('open'))
                 .executeDelete()
 
@@ -434,9 +431,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
-                .innerJoin(tProject).dynamicOn()
-                    .or(tProject.id.equals(tIssue.projectId))
-                    .or(tProject.slug.equals('never-matches'))
+                .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId).or(tProject.slug.equals('never-matches')))
                 .where(tProject.slug.equals('mktg-site'))
                 .executeDelete()
 
@@ -485,8 +480,7 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
-                .innerJoin(tProject).dynamicOn()
-                    .and(tProject.id.equals(tIssue.projectId))
+                .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
                 .where(tProject.slug.equals('mktg-site'))
                 .executeDelete()
 
@@ -610,7 +604,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .join(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project join organization on organization.id = project.organization_id where issue.project_id = project.id and project.id = ?"`)
@@ -638,7 +632,7 @@ describe(ctx.label, () => {
                 .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
                 .innerJoin(tProjectRelease).on(tProjectRelease.projectId.equals(tProject.id))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using issue, project inner join organization on organization.id = project.organization_id inner join project_release on project_release.project_id = project.id where issue.project_id = project.id and issue.id = ?"`)

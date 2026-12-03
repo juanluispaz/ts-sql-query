@@ -187,32 +187,32 @@ function _typeNegatives() {
     // Rule: PostgreSqlConnection takes the extra tables of a DELETE in using(...), not in
     // a join.
     const joinMessage12 = connection.deleteFrom(tIssue).join
-    assertType<Exact<typeof joinMessage12, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage12, { "join right after the table of a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).join(tProject)
 
-    // Rule: PostgreSqlConnection does not join the extra tables of a DELETE.
+    // Rule: PostgreSqlConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const innerJoinMessage13 = connection.deleteFrom(tIssue).innerJoin
-    assertType<Exact<typeof innerJoinMessage13, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof innerJoinMessage13, { "join right after the table of a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
-    // Rule: PostgreSqlConnection does not join the extra tables of a DELETE.
+    // Rule: PostgreSqlConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftJoinMessage14 = connection.deleteFrom(tIssue).leftJoin
-    assertType<Exact<typeof leftJoinMessage14, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftJoinMessage14, { "join right after the table of a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
-    // Rule: PostgreSqlConnection does not join the extra tables of a DELETE.
+    // Rule: PostgreSqlConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftOuterJoinMessage15 = connection.deleteFrom(tIssue).leftOuterJoin
-    assertType<Exact<typeof leftOuterJoinMessage15, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftOuterJoinMessage15, { "join right after the table of a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
-    // Rule: PostgreSqlConnection does not join the extra tables of a DELETE, also when the
+    // Rule: PostgreSqlConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine), also when the
     // DELETE is allowed to have no WHERE.
     const joinMessage16 = connection.deleteAllowingNoWhereFrom(tIssue).join
-    assertType<Exact<typeof joinMessage16, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage16, { "join right after the table of a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on a DELETE on PostgreSQL
     void connection.deleteAllowingNoWhereFrom(tIssue).join(tProject)
 }

@@ -247,25 +247,25 @@ function _typeNegatives() {
     // @ts-expect-error join is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).join(tProject)
 
-    // Rule: SqliteConnection does not join the extra tables of a DELETE.
+    // Rule: SqliteConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const innerJoinMessage16 = connection.deleteFrom(tIssue).innerJoin
     assertType<Exact<typeof innerJoinMessage16, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
-    // Rule: SqliteConnection does not join the extra tables of a DELETE.
+    // Rule: SqliteConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftJoinMessage17 = connection.deleteFrom(tIssue).leftJoin
     assertType<Exact<typeof leftJoinMessage17, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
-    // Rule: SqliteConnection does not join the extra tables of a DELETE.
+    // Rule: SqliteConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine).
     const leftOuterJoinMessage18 = connection.deleteFrom(tIssue).leftOuterJoin
     assertType<Exact<typeof leftOuterJoinMessage18, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
-    // Rule: SqliteConnection does not join the extra tables of a DELETE, also when the
+    // Rule: SqliteConnection doesn't write a join right after the table of a DELETE (a join after using(...) is fine), also when the
     // DELETE is allowed to have no WHERE.
     const joinMessage19 = connection.deleteAllowingNoWhereFrom(tIssue).join
     assertType<Exact<typeof joinMessage19, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()

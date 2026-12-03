@@ -194,7 +194,7 @@ describe(ctx.label, () => {
                 .where(tIssue.projectId.in(
                     ctx.conn.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id),
                 ))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .returning({ id: tIssue.id })
                 .executeDeleteMany()
 

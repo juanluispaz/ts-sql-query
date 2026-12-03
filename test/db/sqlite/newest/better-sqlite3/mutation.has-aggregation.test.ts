@@ -1322,7 +1322,7 @@ describe(ctx.label, () => {
 
             const query = connection.deleteFrom(tIssue)
                 .where(tIssue.id.equals(4))
-                    .and(tIssue.priority.lessOrEqual(userCount))
+                .where(tIssue.priority.lessOrEqual(userCount))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterDeleteKeyword: connection.rawFragment`/* hint */`,

@@ -3,7 +3,7 @@ import type { SqlBuilder, DeleteData, JoinData, ToSql, QueryColumns } from '../s
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
 import { __addWiths, __hasAggregation, __isAllowed } from '../utils/ITableOrView.js'
-import type { DeleteExpression, ExecutableDelete, DynamicExecutableDeleteExpression, DeleteExpressionAllowingNoWhere, DeleteCustomization, CustomizableExecutableDelete, ComposableCustomizableExecutableDelete, ReturnableExecutableDelete, ExecutableDeleteReturning, DeleteReturningColumns, DeleteWhereExpression, DeleteWhereExpressionAllowingNoWhere, DeleteWhereJoinExpression, DynamicOnExpression, OnExpression, DeleteExpressionWithoutJoin, DeleteUsingExpression, DeleteWhereJoinExpressionAllowingNoWhere, DynamicOnExpressionAllowingNoWhere, OnExpressionAllowingNoWhere, DeleteExpressionWithoutJoinAllowingNoWhere, DeleteUsingExpressionAllowingNoWhere, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
+import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable, DeleteReturningColumns } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { AbstractQueryBuilder, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
@@ -15,7 +15,7 @@ import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
-export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, DeleteExpression<any, any>, DeleteExpressionAllowingNoWhere<any, any>, CustomizableExecutableDelete<any, any>, ExecutableDelete<any, any>, DynamicExecutableDeleteExpression<any, any>, DeleteData, ComposableCustomizableExecutableDelete<any, any, any, any>, ReturnableExecutableDelete<any, any>, ExecutableDeleteReturning<any, any, any, any>, DeleteWhereExpression<any, any>, DeleteWhereExpressionAllowingNoWhere<any, any>, DeleteWhereJoinExpression<any, any>, DynamicOnExpression<any, any>, OnExpression<any, any>, DeleteExpressionWithoutJoin<any, any>, DeleteUsingExpression<any, any>, DeleteWhereJoinExpressionAllowingNoWhere<any, any>, DynamicOnExpressionAllowingNoWhere<any, any>, OnExpressionAllowingNoWhere<any, any>, DeleteExpressionWithoutJoinAllowingNoWhere<any, any>, DeleteUsingExpressionAllowingNoWhere<any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
+export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
     [source]: any
     [from]: any
     [using]: any
@@ -215,164 +215,100 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         return this.__toSql(sqlBuilder, context, forceTypeCast)
     }
 
-    dynamicWhere(): this {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        return this
-    }
-    where(condition: ILogicalValueSource<any, any>): this {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__where) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__where = asAlwaysIfValueSource(condition)
-        return this
-    }
-    and(condition: ILogicalValueSource<any, any>): this {
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.and(asAlwaysIfValueSource(condition))
-            } else {
-                this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__where) {
-            this.__where = this.__where.and(asAlwaysIfValueSource(condition))
-        } else {
-            this.__where = asAlwaysIfValueSource(condition)
-        }
-        return this
-    }
-    or(condition: ILogicalValueSource<any, any>): this {
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.or(asAlwaysIfValueSource(condition))
-            } else {
-                this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__where) {
-            this.__where = this.__where.or(asAlwaysIfValueSource(condition))
-        } else {
-            this.__where = asAlwaysIfValueSource(condition)
-        }
-        return this
+    override __derive(): this {
+        const result = super.__derive()
+        result.__withs = []
+        return result
     }
 
-
+    where(condition: ILogicalValueSource<any, any>): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        const where = asAlwaysIfValueSource(condition)
+        result.__where = result.__where ? result.__where.and(where) : where
+        return result
+    }
 
     using(table: AnyTableOrView): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (!this.__using) {
-            this.__using = []
-        }
-        this.__using.push(table)
-        return this
+        const result = this.__derive()
+        result.__finishJoin()
+        const tables = result.__using ? result.__using.slice() : []
+        tables.push(table)
+        result.__using = tables
+        return result
     }
     join(table: AnyTableOrView): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'join',
-            __tableOrView: table
-        }
-        return this
+        return this.__join('join', table)
     }
     innerJoin(table: AnyTableOrView): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'innerJoin',
-            __tableOrView: table
-        }
-        return this
+        return this.__join('innerJoin', table)
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftJoin',
-            __tableOrView: source as any
-        }
-        return this
+        return this.__join('leftJoin', source as any)
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftOuterJoin',
-            __tableOrView: source as any
-        }
-        return this
+        return this.__join('leftOuterJoin', source as any)
     }
-    dynamicOn(): any {
-        this.__invalidateQuery()
-        return this
+    __join(joinType: JoinData['__joinType'], table: AnyTableOrView): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__lastJoin = {
+            __joinType: joinType,
+            __tableOrView: table
+        }
+        return result
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        this.__invalidateQuery()
-        if (!this.__lastJoin) {
+        const lastJoin = this.__lastJoin
+        if (!lastJoin) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
-        this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-        if (!this.__joins) {
-            this.__joins = []
+        const result = this.__derive()
+        const on = asAlwaysIfValueSource(condition)
+        result.__lastJoin = {
+            __joinType: lastJoin.__joinType,
+            __tableOrView: lastJoin.__tableOrView,
+            __on: lastJoin.__on ? lastJoin.__on.and(on) : on
         }
-        return this
+        return result
     }
+    // Moves the join being written to the list of joins; the list is replaced, never changed, because other queries
+    // derived from the same one share it
     __finishJoin() {
-        if (this.__lastJoin) {
-            if (!this.__joins) {
-                this.__joins = []
-            }
-            this.__joins.push(this.__lastJoin)
+        const lastJoin = this.__lastJoin
+        if (lastJoin) {
+            const joins = this.__joins ? this.__joins.slice() : []
+            joins.push(lastJoin)
+            this.__joins = joins
             this.__lastJoin = undefined
         }
     }
 
-
-    
-    customizeQuery(customization: DeleteCustomization<any, any>): this {
-        this.__finishJoin()
-        this.__customization = customization
-        return this
+    customizeQuery(customization: DeleteCustomization<any, any>): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__customization = customization
+        return result
     }
 
-    returning(columns: DeleteReturningColumns<any>): this {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        this.__columns = columns as QueryColumns
-        return this
+    returning(columns: DeleteReturningColumns<any>): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__columns = columns as QueryColumns
+        return result
     }
     projectingOptionalValuesAsNullable(): any {
-        this.__projectOptionalValuesAsNullable = true
-        return this
+        const result = this.__derive()
+        result.__projectOptionalValuesAsNullable = true
+        return result
     }
-    
-    returningOneColumn(column: AnyValueSource): this {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        this.__oneColumn = true
-        this.__columns = { 'result': column }
-        return this
+
+    returningOneColumn(column: AnyValueSource): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__oneColumn = true
+        result.__columns = { 'result': column }
+        return result
     }
 
     __generateWiths(): void {

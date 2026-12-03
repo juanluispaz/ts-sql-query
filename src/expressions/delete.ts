@@ -1,12 +1,12 @@
 import type { ForUseInLeftJoin, HasSource, IRawFragment, ITableOrView, OfDB, OfSameDB } from '../utils/ITableOrView.js'
 import type { NNoTableOrViewRequiredFrom, NSource } from '../utils/sourceName.js'
-import type { source, from, using } from '../utils/symbols.js'
+import type { source, from, using, type, resultType } from '../utils/symbols.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableDeleteQuery, ValueSourceOf, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface DeleteCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
     afterDeleteKeyword?: IRawFragment<USING[typeof source]>
@@ -27,151 +27,97 @@ export interface ExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|
     params(): any[]
 }
 
-export interface CustomizableExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ExecutableDelete<TABLE, USING> {
-    customizeQuery(customization: DeleteCustomization<TABLE, USING>): ExecutableDelete<TABLE, USING>
+/*
+ * Whether the delete has its where: `deleteFrom` requires one before it can be executed, `deleteAllowingNoWhereFrom`
+ * doesn't. `where` can be called several times; the conditions are joined with `and`.
+ */
+export type DeleteWhereState = 'where required' | 'where given' | 'where optional'
+
+/*
+ * The other tables of the delete, in the order the SQL writes them: the tables of `using`, separated by commas, and then
+ * the joins. A join binds only to the table written right before it, so it can't follow several tables of `using` (its
+ * `on` couldn't refer to the first ones), and a table of `using` can't follow a join. `on` goes right after its join, and
+ * can be called several times; the conditions are joined with `and`.
+ */
+export type DeleteFromState = 'no using or join' | 'one using' | 'several using' | 'join open' | 'joins'
+
+/**
+ * A delete as it is built. Each method returns a new query and leaves the one it is called on as it was, so a query can
+ * be refined in several ways from the same starting point.
+ */
+export interface DeleteExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ WHERE extends DeleteWhereState, /*in|out*/ FROM extends DeleteFromState> extends DeleteExpressionBase<TABLE, USING> {
+    // What makes it a delete ready to execute, which a fragment can contain, once it has its where
+    [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
+    [type]: WHERE extends 'where required' ? 'DeleteQueryWithoutWhere' : 'ExecutableDeleteQuery'
+    [resultType]: number
+
+    using: UsingFn<TABLE, USING, WHERE, FROM>
+    join: JoinFn<TABLE, USING, WHERE, FROM>
+    innerJoin: JoinFn<TABLE, USING, WHERE, FROM>
+    leftJoin: LeftJoinFn<TABLE, USING, WHERE, FROM>
+    leftOuterJoin: LeftJoinFn<TABLE, USING, WHERE, FROM>
+    on: OnFn<TABLE, USING, WHERE, FROM>
+    where(condition: ILogicalValueSource<USING[typeof source], any>): DeleteExpression<TABLE, USING, 'where given', CloseJoin<FROM>>
+
+    executeDelete: WhereFirst<TABLE, WHERE, 'executeDelete', (min?: number, max?: number) => Promise<number>>
+    query: WhereFirst<TABLE, WHERE, 'query', () => string>
+    params: WhereFirst<TABLE, WHERE, 'params', () => any[]>
+    customizeQuery: WhereFirst<TABLE, WHERE, 'customizeQuery', (customization: DeleteCustomization<TABLE, USING>) => ExecutableDelete<TABLE, USING>>
+    returning: WhereFirst<TABLE, WHERE, 'returning', ReturningFnType<TABLE, USING>>
+    returningOneColumn: WhereFirst<TABLE, WHERE, 'returningOneColumn', ReturningOneColumnFnType<TABLE, USING>>
 }
 
-export interface DynamicExecutableDeleteExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ReturnableExecutableDelete<TABLE, USING> {
-    and(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableDeleteExpression<TABLE, USING>
-    or(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableDeleteExpression<TABLE, USING>
-}
+type WhereFirst<TABLE extends HasSource<any>, WHERE extends DeleteWhereState, WHAT extends string, FN> =
+    WHERE extends 'where required' ? NeedsWhere<TABLE, WHAT, 'delete'> : FN
 
-export interface DeleteWhereExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING> {
-    dynamicWhere() : DynamicExecutableDeleteExpression<TABLE, USING>
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableDeleteExpression<TABLE, USING>
+type CloseJoin<FROM extends DeleteFromState> = FROM extends 'join open' ? 'joins' : FROM
 
-    executeDelete: NeedsWhere<TABLE, 'executeDelete', 'delete'>
-    returning: NeedsWhere<TABLE, 'returning', 'delete'>
-    returningOneColumn: NeedsWhere<TABLE, 'returningOneColumn', 'delete'>
-}
+type UsingFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
+    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'mariaDB' | 'mySql' | 'oracle'>
+    ? (
+        FROM extends 'join open' | 'joins'
+        ? CompileError<'using after a join is not available: write the tables of using before the joins'>
+        : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, FROM extends 'no using or join' ? 'one using' : 'several using'>
+    )
+    : NotOnThisDatabase<TABLE, 'using in a delete', 'MariaDB, MySQL, Oracle, PostgreSQL and SQL Server', 'Refer to the other table with a subquery in the where'>
 
-export interface DeleteExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpression<TABLE, USING> {
-    using: UsingFnType<TABLE, USING>
-    join: OnExpressionFnType<TABLE, USING>
-    innerJoin: OnExpressionFnType<TABLE, USING>
-    leftJoin: LeftJoinOnExpressionFnType<TABLE, USING>
-    leftOuterJoin: LeftJoinOnExpressionFnType<TABLE, USING>
-}
+type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
+    FROM extends 'several using'
+    ? CompileError<'a join after several tables of using is not available: it would bind only to the last one; write the condition in the where'>
+    : FROM extends 'no using or join'
+    ? (
+        // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
+        // database with using does
+        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+        : DeleteJoinNotAvailable<TABLE>
+    )
+    : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
 
-export interface DeleteWhereExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ReturnableExecutableDelete<TABLE, USING> {
-    dynamicWhere() : DynamicExecutableDeleteExpression<TABLE, USING>
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableDeleteExpression<TABLE, USING>
-}
+type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
+    FROM extends 'several using'
+    ? CompileError<'a join after several tables of using is not available: it would bind only to the last one; write the condition in the where'>
+    : FROM extends 'no using or join'
+    ? (
+        // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
+        // database with using does
+        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+        : DeleteJoinNotAvailable<TABLE>
+    )
+    : <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
 
-export interface DeleteExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpressionAllowingNoWhere<TABLE, USING> {
-    using: UsingFnTypeAllowingNoWhere<TABLE, USING>
-    join: OnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-    innerJoin: OnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-    leftJoin: LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-    leftOuterJoin: LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-}
+type OnFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
+    FROM extends 'join open'
+    ? (condition: ILogicalValueSource<USING[typeof source], any>) => DeleteExpression<TABLE, USING, WHERE, 'join open'>
+    : CompileError<'on goes right after its join: join(...).on(...)'>
 
-
-
-
-
-export interface DeleteWhereJoinExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpression<TABLE, USING> {
-    join<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-    innerJoin<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-    leftJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-    leftOuterJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-}
-
-export interface DynamicOnExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereJoinExpression<TABLE, USING> {
-    and(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpression<TABLE, USING>
-    or(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpression<TABLE, USING>
-}
-
-export interface OnExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereJoinExpression<TABLE, USING> {
-    dynamicOn(): DynamicOnExpression<TABLE, USING>
-    on(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpression<TABLE, USING>
-}
-
-export interface DeleteExpressionWithoutJoin</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpression<TABLE, USING> {
-    using<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): DeleteExpressionWithoutJoin<TABLE, USING | T2>
-}
-
-export interface DeleteUsingExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereJoinExpression<TABLE, USING> {
-    using<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): DeleteExpressionWithoutJoin<TABLE, USING | T2>
-}
-
-type DeleteUsingNotAvailable<TABLE extends HasSource<any>> =
-    NotOnThisDatabase<TABLE, 'using in a delete', 'MariaDB, MySQL, Oracle, PostgreSQL and SQL Server', 'Refer to the other table with a subquery in the where'>
-
-// Only MariaDB and MySQL write the other tables of a delete as joins; the others take them with using(...), with the
-// condition in the where (SQLite has neither)
+// Only MariaDB and MySQL write a join right after the table of the delete; the others take the other tables with
+// using(...), and the joins after it (SQLite has neither)
 type DeleteJoinNotAvailable<TABLE extends HasSource<any>> =
     TABLE extends OfDB<'sqlite'>
     ? NotOnThisDatabase<TABLE, 'join in a delete', 'MariaDB and MySQL', 'Refer to the other table with a subquery in the where'>
-    : NotOnThisDatabase<TABLE, 'join in a delete', 'MariaDB and MySQL', 'Add the other table with using(...) and write the condition in the where'>
-
-type UsingFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'mariaDB' | 'mySql' | 'oracle'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteUsingExpression<TABLE, USING | T2>
-    : DeleteUsingNotAvailable<TABLE>
-
-type OnExpressionFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => OnExpression<TABLE, USING | T2>
-    : DeleteJoinNotAvailable<TABLE>
-
-type LeftJoinOnExpressionFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => OnExpression<TABLE, USING | T2>
-    : DeleteJoinNotAvailable<TABLE>
-
-
-
-
-
-export interface DeleteWhereJoinExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpressionAllowingNoWhere<TABLE, USING> {
-    join<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    innerJoin<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    leftJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    leftOuterJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-}
-
-export interface DynamicOnExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereJoinExpressionAllowingNoWhere<TABLE, USING> {
-    and(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-    or(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-}
-
-export interface OnExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereJoinExpressionAllowingNoWhere<TABLE, USING> {
-    dynamicOn(): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-    on(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-}
-
-export interface DeleteExpressionWithoutJoinAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpressionAllowingNoWhere<TABLE, USING> {
-    using<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): DeleteExpressionWithoutJoinAllowingNoWhere<TABLE, USING | T2>
-}
-
-export interface DeleteUsingExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereJoinExpressionAllowingNoWhere<TABLE, USING> {
-    using<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): DeleteExpressionWithoutJoinAllowingNoWhere<TABLE, USING | T2>
-}
-
-type UsingFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'mariaDB' | 'mySql' | 'oracle'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteUsingExpressionAllowingNoWhere<TABLE, USING | T2>
-    : DeleteUsingNotAvailable<TABLE>
-
-type OnExpressionFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    : DeleteJoinNotAvailable<TABLE>
-
-type LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    : DeleteJoinNotAvailable<TABLE>
-
-
-
-
-
-export interface ReturnableExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableDelete<TABLE, USING> {
-    returning: ReturningFnType<TABLE, USING>
-    returningOneColumn: ReturningOneColumnFnType<TABLE, USING>
-}
+    : NotOnThisDatabase<TABLE, 'join right after the table of a delete', 'MariaDB and MySQL', 'Add the other table with using(...), and join after it if needed'>
 
 export interface ExecutableDeleteReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     executeDeleteNoneOrOne(): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>

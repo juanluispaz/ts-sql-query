@@ -640,7 +640,7 @@ The result type is:
 const affectedCount: number
 ```
 
-This `where` can be extended with `and` and `or`, or built with `dynamicWhere()`. When the row doesn't meet it, nothing changes and `executeInsert()` returns `0`. So an insert with this `where` may not return a row, and `executeInsertOne()` isn't available after `returning(...)`:
+This `where` can be called several times, and the conditions are joined with `and`; to combine them with `or`, write it in the condition: `.where(a.or(b))`, or build it in [a condition in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable). When the row doesn't meet it, nothing changes and `executeInsert()` returns `0`. So an insert with this `where` may not return a row, and `executeInsertOne()` isn't available after `returning(...)`:
 
 ```ts
 const tCustomerForInsert = tCustomer.valuesForInsert();
@@ -1045,7 +1045,7 @@ const insertedCount: number
 
 ### A conflict on a partial unique index
 
-When the unique index is partial (it only covers the rows that match a condition), the `where` that follows `onConflictOn(...)` gives that condition, so the database can pick the index. This `where` doesn't decide what is updated; for that, see [Updating only some of the conflicting rows](#updating-only-some-of-the-conflicting-rows). It can be extended with `and` and `or`, or built with `dynamicWhere()`.
+When the unique index is partial (it only covers the rows that match a condition), the `where` that follows `onConflictOn(...)` gives that condition, so the database can pick the index. This `where` doesn't decide what is updated; for that, see [Updating only some of the conflicting rows](#updating-only-some-of-the-conflicting-rows). It can be called several times too, and the conditions are joined with `and`.
 
 ```ts
 const insertedCount = await connection.insertInto(tCustomer).set({

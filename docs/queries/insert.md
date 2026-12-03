@@ -1087,3 +1087,5 @@ What an insert can do when the row conflicts with an existing one (do nothing, o
 ## Other options
 
 `query()` and `params()` give you the SQL and the parameters of an insert without executing it, and `customizeQuery(...)` adds SQL fragments to it: see [Customizing an insert](sql-fragments.md#customizing-an-insert).
+
+Each method returns a new query and leaves the one it is called on as it was: a function can return an insert, and each caller adds its own values to it.

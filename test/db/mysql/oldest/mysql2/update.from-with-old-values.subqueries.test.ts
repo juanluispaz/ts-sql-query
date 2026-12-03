@@ -48,7 +48,7 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('subselect-using-from-table-in-set-reads-the-pre-update-row', async () => {
         // Tag the project with the name of the assignee of issue 2. The subquery
@@ -88,7 +88,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('subselect-using-from-table-in-returning-with-order-by-and-limit', async () => {
         // The latest activity logged on the issue, read in RETURNING. The order by
@@ -131,7 +131,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('subselect-using-from-table-with-optional-left-join-inside-the-subquery', async () => {
         // Two subqueries share an optional left join to the issue's worklog,
@@ -184,7 +184,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('compound-subselect-using-from-table-in-returning', async () => {
         // The notification contact of the assignee: the email for a verified
@@ -234,7 +234,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('inline-aggregated-array-subselect-using-from-table-in-returning', async () => {
         // The issue's worklog as inline aggregated arrays: flat, with a nested
@@ -316,7 +316,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('aggregating-subselects-using-from-table-in-returning', async () => {
         // Aggregates inside correlated subqueries: the worklog count, the
@@ -400,7 +400,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
 
     //     test('subselects-using-from-table-over-a-view-values-cte-and-customized-table', async () => {
     //         // Correlated subqueries whose own FROM is a view, a VALUES source, a CTE
@@ -492,7 +492,7 @@ describe(ctx.label, () => {
     //         })
     //     })
 
-    //     NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    //     NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('predicate-wrappers-over-from-table-columns-in-returning', async () => {
         // Boolean projections over issue 2 next to the pre-update project name.
@@ -584,7 +584,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('value-wrappers-over-from-table-columns-in-set-and-returning', async () => {
         // Text projections over issue 2, and a SET that copies a constant slug
@@ -655,7 +655,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('virtual-columns-of-the-from-table-in-set-and-returning', async () => {
         // A worklog-driven update of its issue: the virtual columns of the FROM
@@ -697,7 +697,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
 
     //     test('subselect-using-from-table-embedding-mutations-in-a-fragment', async () => {
     //         // Each statement embedded in the fragment is still walked for the
@@ -743,7 +743,7 @@ describe(ctx.label, () => {
     //         })
     //     })
 
-    //     NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    //     NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
     test('subselect-using-two-from-tables-in-returning', async () => {
         // A FROM list of two tables: the subquery reads both, so a column of

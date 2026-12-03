@@ -17,7 +17,7 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-old-and-new-single-column-via-oldValues', async () => {
         // Update project 1's name; return both the previous and the
@@ -54,7 +54,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-old-and-new-two-columns-via-oldValues', async () => {
         // Two-column audit projection: pre/post name and pre/post
@@ -117,7 +117,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-one-column-old-value-via-oldValues', async () => {
         // The bare single-column `returningOneColumn(oldProject.name)` form off an
@@ -145,7 +145,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-computed-expression-over-old-value-via-oldValues', async () => {
         // A value-source EXPRESSION computed OVER an old column in RETURNING (not a
@@ -177,7 +177,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-old-and-new-adapter-column-via-oldValues', async () => {
         // An ADAPTER column read through the `oldValues()` synthetic old-row
@@ -210,7 +210,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-old-and-new-folded-into-nested-audit-object-via-oldValues', async () => {
         // `oldValues()` folded into a nested sub-object:
@@ -243,7 +243,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-old-optional-column-as-nullable-via-oldValues', async () => {
         // An OPTIONAL old column returned via `oldValues()` driven through
@@ -275,7 +275,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('returning-old-optional-column-default-projector-drops-null-via-oldValues', async () => {
         // An optional old column (`tProject.archivedAt`) read via `oldValues()`
@@ -307,7 +307,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('allowing-no-where-returning-old-and-new-via-oldValues', async () => {
         // `updateAllowingNoWhere(t)` lifts the MISSING_WHERE guard, so this whole-table UPDATE
@@ -344,7 +344,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('old-values-discovery-steps-past-a-correlated-inline-subquery', async () => {
         // The organization name (a subquery over the UPDATED row) comes before
@@ -470,7 +470,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
     test('old-values-discovery-steps-past-a-compound-inline-subquery', async () => {
         // The verified organizations on the 'pro' plan (an INTERSECT, only

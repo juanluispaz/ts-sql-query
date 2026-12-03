@@ -48,7 +48,7 @@ describe(ctx.label, () => {
     beforeEach(() => { ctx.reset() })
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-in-with-old-value-single-operand', async () => {
         // Idempotency probe on a rename: `name in (old.name)` answers "was this
@@ -78,7 +78,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-in-n-with-old-value-later-in-array-operand', async () => {
         // Normalising a project's display name to its slug, and reporting whether
@@ -109,7 +109,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-is-not-with-old-value-operand', async () => {
         // The NULL-safe comparison family — the audit-friendly "did this UPDATE
@@ -138,7 +138,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-value-when-null-with-old-value-operand', async () => {
         // `coalesce(body, old.title)`. Clearing an issue's body should still give
@@ -170,7 +170,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-between-with-old-value-lower-bound-operand', async () => {
         // A two-operand comparator with the pre-update value as the UPPER bound, so
@@ -203,7 +203,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-replace-all-with-old-value-find-operand', async () => {
         // The same two-operand family through a non-comparator, with the
@@ -234,7 +234,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-replace-all-if-value-with-old-value-replacement-operand', async () => {
         // The IfValue sibling of the test above, and the only *IfValue wrapper
@@ -266,7 +266,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-value-when-no-value-with-old-value-fallback-operand', async () => {
         // The fallback arm of a dynamic predicate projected into RETURNING. With no
@@ -299,7 +299,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-in-n-on-old-value-receiver-column', async () => {
         // The mirror of test 2: the old-values column is the operator's RECEIVER
@@ -329,7 +329,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-equals-if-value-with-old-value-receiver-and-a-present-value', async () => {
         // The `*IfValueOrNoop` old-values arm the file's `valueWhenNoValue` test
@@ -364,7 +364,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection` (pending https://sqlite.org/forum/forumpost/2d49770b89); audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
     test('returning-concat-if-value-with-old-value-receiver', async () => {
         // The `concatIfValue` twin — a value-present `*IfValueOrIgnore` operator
@@ -395,7 +395,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*
     test('returning-lower-of-collated-old-value', async () => {
         // Two single-operand wrappers stacked over the old column: the
@@ -428,7 +428,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*
     test('returning-is-null-over-old-value', async () => {
         // Renaming a project and reporting whether it was active before the
@@ -460,7 +460,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*
     test('returning-in-if-value-on-old-value-receiver', async () => {
         // A dynamic id filter over the pre-update row, resolved with
@@ -496,7 +496,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*
     test('returning-correlated-subqueries-before-old-value', async () => {
         // Correlated subqueries over the updated row projected AHEAD of the old
@@ -564,7 +564,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*
     test('returning-scalar-wrappers-without-old-value-before-old-value', async () => {
         // Expressions over the NEW row only, projected ahead of the old column:
@@ -628,7 +628,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT.
     /*
     test('returning-from-view-values-and-cte-columns-before-old-value', async () => {
         // UPDATE … FROM a view, a VALUES rename list and a CTE, with a column of

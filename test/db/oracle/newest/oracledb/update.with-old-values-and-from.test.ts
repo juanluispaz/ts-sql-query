@@ -20,7 +20,7 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT
     /*
     test('returning-old-and-new-with-from-table-projects-required-columns-in-old-subquery', async () => {
         // Update tProject.name from organization.name; RETURNING the
@@ -79,7 +79,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
 
     //     test('returning-old-and-new-with-from-and-customize-query-three-way-stack', async () => {
     //         // UPDATE … FROM combined with `oldValues()` in RETURNING and `customizeQuery`
@@ -137,7 +137,7 @@ describe(ctx.label, () => {
     //         })
     //     })
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT
     /*
     test('returning-old-values-with-primary-key-in-set-uses-for-update-of', async () => {
         // Including a PRIMARY KEY column in `.set()` flips the builder's
@@ -183,7 +183,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT
     /*
     test('returning-old-new-and-from-column-folded-into-nested-audit-object', async () => {
         // `oldValues()` folded into a nested sub-object, combined with UPDATE … FROM:
@@ -218,7 +218,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT
     /*
     test('returning-one-column-old-value-with-from-table', async () => {
         // `returningOneColumn(oldProject.name)` on an UPDATE … FROM: the pre-update `name` (via
@@ -243,7 +243,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT
     /*
     test('returning-old-and-new-with-values-from-source', async () => {
         // UPDATE … FROM a `Values` source with `oldValues()` in RETURNING: the
@@ -278,7 +278,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT.
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT.
     /*
     test('returning-old-value-with-from-then-inner-join-projects-join-brought-in-column', async () => {
         // `oldValues()` combined with `.from(j1).innerJoin(j2).on(...)` (a JOIN after
@@ -328,7 +328,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT.
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT.
     /*
     test('returning-old-optional-and-assignee-with-from-inner-join-projecting-nullable', async () => {
         // `oldValues()` in RETURNING combined with `UPDATE … FROM(join)` under
@@ -367,7 +367,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT.
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT.
     /*
     test('returning-old-value-with-from-then-left-join-drops-nested-object-on-join-miss', async () => {
         // `oldValues()` combined with `.from(issue).leftJoin(app_user).on(...)`. The
@@ -407,7 +407,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is typed `never`); pre-update snapshots need a separate SELECT.
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`oldValues()` is a compile error); pre-update snapshots need a separate SELECT.
     /*
     test('returning-old-value-with-from-then-left-join-projects-nullable-assignee-on-miss', async () => {
         // `oldValues()` × `.from(issue).leftJoin(app_user)` under

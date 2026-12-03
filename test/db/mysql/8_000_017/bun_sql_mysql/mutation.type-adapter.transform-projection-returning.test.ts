@@ -260,7 +260,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is typed `never` on `MySqlConnection`.
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`.
     /*
     test('transform-projection-returning/update-returning-converts-the-old-value', async () => {
         await ctx.withRollback(async () => {

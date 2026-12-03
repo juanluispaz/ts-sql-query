@@ -311,7 +311,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is typed `never`).
+    // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error).
     /*
     test('transform-projection-returning/update-returning-converts-the-old-value', async () => {
         await ctx.withRollback(async () => {

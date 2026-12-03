@@ -276,7 +276,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is typed `never` on `SqliteConnection`.
+    // NOT-APPLICABLE: SQLite has no native pre/post column references, so `tTable.oldValues()` is a compile error on `SqliteConnection`.
     /*
     test('transform-projection-returning/update-returning-converts-the-old-value', async () => {
         await ctx.withRollback(async () => {

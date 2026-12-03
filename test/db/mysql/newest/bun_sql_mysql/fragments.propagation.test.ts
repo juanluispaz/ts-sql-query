@@ -32,7 +32,7 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — `tTable.oldValues()` is typed `never` on this dialect (no `RETURNING OLD.col` equivalent).
+    // NOT-APPLICABLE: MySQL has no RETURNING — `tTable.oldValues()` is a compile error on this dialect (no `RETURNING OLD.col` equivalent).
     /*
 test('fragment-with-old-values-column-bubbles-up-in-update-returning', async () => {
         // A typed fragment that interpolates `oldProject.name` is the
@@ -115,7 +115,7 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — `tTable.oldValues()` is typed `never` on this dialect (no `RETURNING OLD.col` equivalent).
+    // NOT-APPLICABLE: MySQL has no RETURNING — `tTable.oldValues()` is a compile error on this dialect (no `RETURNING OLD.col` equivalent).
     /*
 test('fragment-from-joined-table-registers-required-column-in-update-from-old-values', async () => {
         // UPDATE … FROM … RETURNING with `oldValues()` and a typed

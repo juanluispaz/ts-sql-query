@@ -5,6 +5,7 @@ import { test, expect } from '../../../lib/testRunner.js'
 import { Table } from '../../../../src/Table.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tProject, vProjectOverview } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime, so we don't need a real instance and don't
@@ -126,9 +127,13 @@ function _typeNegatives() {
     // executable until where(...) is given; updateAllowingNoWhere(...) lifts that.
     void connection.updateAllowingNoWhere(tIssue).set({ title: 'x' }).executeUpdate()
     void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).executeUpdate()
+    const executeUpdateMessage4 = connection.update(tIssue).set({ title: 'x' }).executeUpdate
+    assertType<Exact<typeof executeUpdateMessage4, { "executeUpdate needs a where first: add where(...), or start with updateAllowingNoWhere(...) to update every row": never }>>()
     // @ts-expect-error update(...).set(...) without where exposes no executeUpdate
     void connection.update(tIssue).set({ title: 'x' }).executeUpdate()
     void connection.updateAllowingNoWhere(tIssue).set({ title: 'x' }).returning({ id: tIssue.id })
+    const returningMessage5 = connection.update(tIssue).set({ title: 'x' }).returning
+    assertType<Exact<typeof returningMessage5, { "returning needs a where first: add where(...), or start with updateAllowingNoWhere(...) to update every row": never }>>()
     // @ts-expect-error update(...).set(...) without where exposes no returning
     void connection.update(tIssue).set({ title: 'x' }).returning({ id: tIssue.id })
 

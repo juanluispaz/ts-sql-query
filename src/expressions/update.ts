@@ -9,7 +9,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableUpdateQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface UpdateCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
     afterUpdateKeyword?: IRawFragment<USING[typeof source]>
@@ -216,6 +216,10 @@ export interface NotExecutableUpdateExpression</*in|out*/ TABLE extends HasSourc
 
     dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
+
+    executeUpdate: NeedsWhere<TABLE, 'executeUpdate', 'update'>
+    returning: NeedsWhere<TABLE, 'returning', 'update'>
+    returningOneColumn: NeedsWhere<TABLE, 'returningOneColumn', 'update'>
 }
 
 export interface ShapedNotExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends UpdateExpressionBase<TABLE, USING> {
@@ -278,6 +282,10 @@ export interface ShapedNotExecutableUpdateExpression</*in|out*/ TABLE extends Ha
 
     dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
+
+    executeUpdate: NeedsWhere<TABLE, 'executeUpdate', 'update'>
+    returning: NeedsWhere<TABLE, 'returning', 'update'>
+    returningOneColumn: NeedsWhere<TABLE, 'returningOneColumn', 'update'>
 }
 
 export interface DynamicExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ReturnableExecutableUpdate<TABLE, USING> {

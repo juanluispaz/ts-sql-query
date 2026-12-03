@@ -10,7 +10,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableInsertQuery, IExecutableSelectQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { CompileError, NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { CompileError, NeedsRequiredColumns, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface InsertCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
     afterInsertKeyword?: IRawFragment<USING[typeof source]>
@@ -319,6 +319,11 @@ export interface MissingKeysInsertExpression</*in|out*/ TABLE extends HasSource<
     disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): MissingKeysInsertExpression<TABLE, USING, MISSING_KEYS>
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): MissingKeysInsertExpression<TABLE, USING, MISSING_KEYS>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): MissingKeysInsertExpression<TABLE, USING, MISSING_KEYS>
+
+    executeInsert: NeedsRequiredColumns<TABLE, 'executeInsert', MISSING_KEYS>
+    returning: NeedsRequiredColumns<TABLE, 'returning', MISSING_KEYS>
+    returningOneColumn: NeedsRequiredColumns<TABLE, 'returningOneColumn', MISSING_KEYS>
+    returningLastInsertedId: NeedsRequiredColumns<TABLE, 'returningLastInsertedId', MISSING_KEYS>
 }
 
 export interface ShapedMissingKeysInsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ MISSING_KEYS, /*in|out*/ MISSING_KEYS_IN_SHAPE> extends InsertExpressionBase<TABLE, USING> {
@@ -378,6 +383,11 @@ export interface ShapedMissingKeysInsertExpression</*in|out*/ TABLE extends HasS
     disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedMissingKeysInsertExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedMissingKeysInsertExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedMissingKeysInsertExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+
+    executeInsert: NeedsRequiredColumns<TABLE, 'executeInsert', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+    returning: NeedsRequiredColumns<TABLE, 'returning', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+    returningOneColumn: NeedsRequiredColumns<TABLE, 'returningOneColumn', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+    returningLastInsertedId: NeedsRequiredColumns<TABLE, 'returningLastInsertedId', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
 }
 
 export interface ExecutableMultipleInsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableMultipleInsert<TABLE, USING, undefined> {
@@ -553,6 +563,11 @@ export interface MissingKeysMultipleInsertExpression</*in|out*/ TABLE extends Ha
     disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): MissingKeysMultipleInsertExpression<TABLE, USING, MISSING_KEYS>
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): MissingKeysMultipleInsertExpression<TABLE, USING, MISSING_KEYS>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): MissingKeysMultipleInsertExpression<TABLE, USING, MISSING_KEYS>
+
+    executeInsert: NeedsRequiredColumns<TABLE, 'executeInsert', MISSING_KEYS>
+    returning: NeedsRequiredColumns<TABLE, 'returning', MISSING_KEYS>
+    returningOneColumn: NeedsRequiredColumns<TABLE, 'returningOneColumn', MISSING_KEYS>
+    returningLastInsertedId: NeedsRequiredColumns<TABLE, 'returningLastInsertedId', MISSING_KEYS>
 }
 
 export interface ShapedMissingKeysMultipleInsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ MISSING_KEYS, /*in|out*/ MISSING_KEYS_IN_SHAPE> extends InsertExpressionBase<TABLE, USING> {
@@ -612,6 +627,11 @@ export interface ShapedMissingKeysMultipleInsertExpression</*in|out*/ TABLE exte
     disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedMissingKeysMultipleInsertExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedMissingKeysMultipleInsertExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedMissingKeysMultipleInsertExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+
+    executeInsert: NeedsRequiredColumns<TABLE, 'executeInsert', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+    returning: NeedsRequiredColumns<TABLE, 'returning', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+    returningOneColumn: NeedsRequiredColumns<TABLE, 'returningOneColumn', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
+    returningLastInsertedId: NeedsRequiredColumns<TABLE, 'returningLastInsertedId', MISSING_KEYS, MISSING_KEYS_IN_SHAPE>
 }
 
 export interface InsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends InsertExpressionBase<TABLE, USING> {

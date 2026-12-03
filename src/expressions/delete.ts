@@ -6,7 +6,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableDeleteQuery, ValueSourceOf, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface DeleteCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
     afterDeleteKeyword?: IRawFragment<USING[typeof source]>
@@ -39,6 +39,10 @@ export interface DynamicExecutableDeleteExpression</*in|out*/ TABLE extends HasS
 export interface DeleteWhereExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING> {
     dynamicWhere() : DynamicExecutableDeleteExpression<TABLE, USING>
     where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableDeleteExpression<TABLE, USING>
+
+    executeDelete: NeedsWhere<TABLE, 'executeDelete', 'delete'>
+    returning: NeedsWhere<TABLE, 'returning', 'delete'>
+    returningOneColumn: NeedsWhere<TABLE, 'returningOneColumn', 'delete'>
 }
 
 export interface DeleteExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteWhereExpression<TABLE, USING> {

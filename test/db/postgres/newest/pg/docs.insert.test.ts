@@ -218,7 +218,7 @@ describe(ctx.label, () => {
 
     test('docs-extra:insert/set-when-does-not-set-required', async () => {
         // A required column set only through a `When` variant stays missing: the
-        // execute methods appear once `set` provides it.
+        // execute methods name it as missing until `set` provides it.
         ctx.mockNext(1)
 
         await ctx.withRollback(async () => {
@@ -228,10 +228,10 @@ describe(ctx.label, () => {
                 .dynamicSet()
                 .set({ name: 'Pied Piper' })
                 .setWhen(true, { plan: 'pro' })
-            assertType<Exact<'executeInsert' extends keyof typeof missingPlan ? true : false, false>>()
+            assertType<Exact<typeof missingPlan.executeInsert, { "executeInsert needs a value for the required column plan: give it with set(...)": never }>>()
 
             const withPlan = missingPlan.set({ plan: 'free' })
-            assertType<Exact<'executeInsert' extends keyof typeof withPlan ? true : false, true>>()
+            assertType<Exact<ReturnType<typeof withPlan.executeInsert>, Promise<number>>>()
 
             const insertedCount = await withPlan.executeInsert()
 

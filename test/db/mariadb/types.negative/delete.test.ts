@@ -4,6 +4,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tProject, tOrganization, vProjectOverview } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime, so we don't need a real instance and don't
@@ -67,9 +68,13 @@ function _typeNegatives() {
     // Rule: deleteFrom(...) protects against a missing where: it is not executable until
     // where(...) is given; deleteAllowingNoWhereFrom(...) lifts that.
     void connection.deleteAllowingNoWhereFrom(tIssue).executeDelete()
+    const executeDeleteMessage4 = connection.deleteFrom(tIssue).executeDelete
+    assertType<Exact<typeof executeDeleteMessage4, { "executeDelete needs a where first: add where(...), or start with deleteAllowingNoWhereFrom(...) to delete every row": never }>>()
     // @ts-expect-error deleteFrom(...) without where exposes no executeDelete
     void connection.deleteFrom(tIssue).executeDelete()
     void connection.deleteAllowingNoWhereFrom(tIssue).returning({ id: tIssue.id })
+    const returningMessage5 = connection.deleteFrom(tIssue).returning
+    assertType<Exact<typeof returningMessage5, { "returning needs a where first: add where(...), or start with deleteAllowingNoWhereFrom(...) to delete every row": never }>>()
     // @ts-expect-error deleteFrom(...) without where exposes no returning
     void connection.deleteFrom(tIssue).returning({ id: tIssue.id })
 

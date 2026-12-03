@@ -4,6 +4,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tProject, vProjectOverview } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime, so we don't need a real instance and don't
@@ -43,6 +44,8 @@ function _typeNegatives() {
     // Rule: sqlite does NOT support DELETE … USING (covered explicitly
     // in test/db/sqlite/.../delete.using.test.ts). Calling using() on a
     // sqlite connection must not typecheck.
+    const usingMessage4 = connection.deleteFrom(tIssue).using
+    assertType<Exact<typeof usingMessage4, { "using in a delete is not available on SQLite; it is on MariaDB, MySQL, Oracle, PostgreSQL and SQL Server. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error sqlite has no DELETE … USING — using() is excluded
     void connection.deleteFrom(tIssue).using(tProject)
     // Rule: `executeDeleteNoneOrOne` / `executeDeleteOne` / `executeDeleteMany`
@@ -70,9 +73,13 @@ function _typeNegatives() {
     // Rule: deleteFrom(...) protects against a missing where: it is not executable until
     // where(...) is given; deleteAllowingNoWhereFrom(...) lifts that.
     void connection.deleteAllowingNoWhereFrom(tIssue).executeDelete()
+    const executeDeleteMessage5 = connection.deleteFrom(tIssue).executeDelete
+    assertType<Exact<typeof executeDeleteMessage5, { "executeDelete needs a where first: add where(...), or start with deleteAllowingNoWhereFrom(...) to delete every row": never }>>()
     // @ts-expect-error deleteFrom(...) without where exposes no executeDelete
     void connection.deleteFrom(tIssue).executeDelete()
     void connection.deleteAllowingNoWhereFrom(tIssue).returning({ id: tIssue.id })
+    const returningMessage6 = connection.deleteFrom(tIssue).returning
+    assertType<Exact<typeof returningMessage6, { "returning needs a where first: add where(...), or start with deleteAllowingNoWhereFrom(...) to delete every row": never }>>()
     // @ts-expect-error deleteFrom(...) without where exposes no returning
     void connection.deleteFrom(tIssue).returning({ id: tIssue.id })
 

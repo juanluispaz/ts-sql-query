@@ -645,7 +645,7 @@ const customerId: number
 
 The `disallow...` methods throw at the moment you call them, before anything reaches the database: the error you passed, or, with a message, a [`TsSqlProcessingError`](../api/error-management/library-raised-errors.md) with the reason `DISALLOWED_BY_QUERY_RULE` that tells which property it was. They are for rules of your application; the database still checks its own.
 
-The types follow what you do: removing a required column with `ignoreIfSet` or `keepOnly` is a compilation error at the execute method, until you set that column again. With a [shape](shapes.md), the methods use the names of the shape.
+The types follow what you do: removing a required column with `ignoreIfSet` or `keepOnly` is a compilation error at the execute method, whose message names each column missing, until you set that column again. With a [shape](shapes.md), the methods use the names of the shape.
 
 In the methods that receive names of columns, the name of a [group of columns](../configuration/mapping.md#grouping-columns) means all its columns, and the path of a column in a group means that column: `ignoreIfSet('ubication')`, `keepOnly('name', 'ubication.comment')`. A group without value counts as all its columns without value: `setIfValue({ ubication: null })` writes none of them.
 

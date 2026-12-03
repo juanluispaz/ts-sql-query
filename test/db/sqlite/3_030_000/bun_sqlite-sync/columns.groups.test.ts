@@ -316,7 +316,7 @@ describe(ctx.label, () => {
             .dynamicSet()
             .set({ location: { projectId: 1, number: 100 }, text: { title: 'a', status: 'open' }, priority: 1, body: 'gone' })
             .keepOnly('location.projectId', 'location.number', 'text.title', 'text.status', 'priority')
-        assertType<Exact<'executeInsert' extends keyof typeof query ? true : false, true>>()
+        assertType<Exact<ReturnType<typeof query.executeInsert>, Promise<number>>>()
         expect(query.params()).toEqual([1, 100, 'a', 'open', 1])
     })
 

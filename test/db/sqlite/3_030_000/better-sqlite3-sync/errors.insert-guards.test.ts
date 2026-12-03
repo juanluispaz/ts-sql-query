@@ -50,21 +50,7 @@ describe(ctx.label, () => {
         expect(reasonOf(caught)).toBe('INTERNAL')
     })
 
-    test('insert-guards/and-without-on-conflict-throws-internal', () => {
-        let caught: unknown
-        try {
-            (ctx.conn.insertInto(tProject).set(baseSet) as any).and(tProject.id.equals(1))
-        } catch (e) { caught = e }
-        expect(reasonOf(caught)).toBe('INTERNAL')
-    })
 
-    test('insert-guards/or-without-on-conflict-throws-internal', () => {
-        let caught: unknown
-        try {
-            (ctx.conn.insertInto(tProject).set(baseSet) as any).or(tProject.id.equals(1))
-        } catch (e) { caught = e }
-        expect(reasonOf(caught)).toBe('INTERNAL')
-    })
 
     test('insert-guards/double-on-conflict-do-update-set-throws-internal', () => {
         // Reaching the duplicate-clause guard requires misusing the

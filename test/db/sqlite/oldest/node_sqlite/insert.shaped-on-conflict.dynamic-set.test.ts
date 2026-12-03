@@ -502,9 +502,8 @@ describe(ctx.label, () => {
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ projectName: 'Renamed via shape' })
-                .dynamicWhere()
-                    .and(tProject.name.notEquals('Renamed via shape'))
-                    .and(tProject.archivedAt.isNull())
+                .where(tProject.name.notEquals('Renamed via shape'))
+                .where(tProject.archivedAt.isNull())
                 .executeInsert()
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
@@ -515,7 +514,7 @@ describe(ctx.label, () => {
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ projectName: 'Renamed via shape' })
                 .where(tProject.name.notEquals('Renamed via shape'))
-                    .and(tProject.archivedAt.isNull())
+                .where(tProject.archivedAt.isNull())
             expect(viaWhere.query()).toBe(dynamicSql)
             expect(viaWhere.params()).toEqual(dynamicParams)
 

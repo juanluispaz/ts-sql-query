@@ -159,11 +159,6 @@ function _typeNegatives() {
     // @ts-expect-error where is not available after onConflictDoUpdateSet on MariaDB
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).where(tOrganization.plan.notEquals('pro'))
 
-    // Rule: MariaDB's ON DUPLICATE KEY UPDATE has no WHERE.
-    const dynamicWhereMessage8 = insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere
-    assertType<Exact<typeof dynamicWhereMessage8, { "dynamicWhere in the update of an on conflict is not available on MariaDB; it is on PostgreSQL and SQLite": never }>>()
-    // @ts-expect-error dynamicWhere is not available after onConflictDoUpdateSet on MariaDB
-    void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere()
 }
 
 test('dialect-surface-negative-types', () => {

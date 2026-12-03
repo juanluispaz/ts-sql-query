@@ -206,11 +206,6 @@ function _typeNegatives() {
     // @ts-expect-error where is not available after onConflictDoUpdateSet on MySQL
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).where(tOrganization.plan.notEquals('pro'))
 
-    // Rule: MySQL's ON DUPLICATE KEY UPDATE has no WHERE.
-    const dynamicWhereMessage10 = insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere
-    assertType<Exact<typeof dynamicWhereMessage10, { "dynamicWhere in the update of an on conflict is not available on MySQL; it is on PostgreSQL and SQLite": never }>>()
-    // @ts-expect-error dynamicWhere is not available after onConflictDoUpdateSet on MySQL
-    void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere()
 
     // Positive control: the insert that ignores a conflict, executed as is.
     void insertOrg.onConflictDoNothing().executeInsert()

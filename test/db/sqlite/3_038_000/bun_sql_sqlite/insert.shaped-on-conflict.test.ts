@@ -206,7 +206,7 @@ describe(ctx.label, () => {
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ projectName: 'Renamed via shape' })
                 .where(tProject.name.notEquals('Renamed via shape'))
-                    .and(tProject.archivedAt.isNull())
+                .where(tProject.archivedAt.isNull())
                 .executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values (?1, ?2, ?3) on conflict (organization_id, slug) do update set name = ?4 where project.name <> ?5 and project.archived_at is null"`)

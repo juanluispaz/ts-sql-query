@@ -1840,9 +1840,7 @@ describe(ctx.label, () => {
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ projectName: 'Marketing site v6' })
-                .where(tProject.name.notEquals('Marketing site v6'))
-                    .and(tProject.archivedAt.isNull())
-                    .or(tProject.published.equals(false))
+                .where(tProject.name.notEquals('Marketing site v6').and(tProject.archivedAt.isNull()).or(tProject.published.equals(false)))
                 .executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, name, slug) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 where (project.name <> $5 and project.archived_at is null) or (project.published = 't') = $6"`)

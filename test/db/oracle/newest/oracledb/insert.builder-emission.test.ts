@@ -77,30 +77,35 @@ describe(ctx.label, () => {
         expect(built.query()).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
     })
 
-    test('mutating-a-built-insert-drops-the-cache-and-rebinds-params-from-scratch', () => {
-        // The counterpart of the memoisation above: a mutator INVALIDATES that cache,
-        // and invalidating it has to include the params array the previous rendering
-        // filled. The builder appends into that array as it renders, so keeping it
-        // would leave the first rendering's five values sitting in front of the
-        // second's and shift every placeholder past them — the re-rendered statement
-        // would bind the wrong values. Both renderings are pinned so the second one is
-        // read as a fresh statement, not as a continuation of the first.
+    test('refining-a-built-insert-renders-the-new-query-from-scratch', () => {
+        // The counterpart of the memoisation above: a query that was already rendered caches its SQL and the params
+        // its rendering filled. A method returns a new query, which renders from scratch: it doesn't continue the
+        // params of the one it comes from (that would shift every placeholder), and that one keeps its values.
         const built = ctx.conn.insertInto(tIssue)
             .dynamicSet()
             .set({ projectId: 1, number: 9452, title: 'Before', status: 'open', priority: 1 })
 
         expect(built.query()).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
 
-        built.set({ title: 'After', priority: 5 })
+        const refined = built.set({ title: 'After', priority: 5 })
 
-        expect(built.query()).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
-        expect(built.params()).toMatchInlineSnapshot(`
+        expect(refined.query()).toMatchInlineSnapshot(`"insert into issue (project_id, "number", title, status, priority) values (:0, :1, :2, :3, :4)"`)
+        expect([...refined.params()]).toMatchInlineSnapshot(`
           [
             1,
             9452,
             "After",
             "open",
             5,
+          ]
+        `)
+        expect([...built.params()]).toMatchInlineSnapshot(`
+          [
+            1,
+            9452,
+            "Before",
+            "open",
+            1,
           ]
         `)
     })

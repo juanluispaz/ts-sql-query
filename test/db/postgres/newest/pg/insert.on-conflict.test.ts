@@ -631,8 +631,7 @@ describe(ctx.label, () => {
             const inserted = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
-                .dynamicWhere()
-                    .and(tProject.published.equals(true))
+                .where(tProject.published.equals(true))
                 .doNothing()
                 .executeInsert()
 
@@ -839,7 +838,7 @@ describe(ctx.label, () => {
                 .onConflictOnConstraint(ctx.conn.rawFragment`app_user_email_key`)
                 .doUpdateSet({ fullName: 'Ada Lovelace v2' })
                 .where(tAppUser.fullName.notEquals('Ada Lovelace v2'))
-                .and(tAppUser.email.equals('ada@acme.test'))
+                .where(tAppUser.email.equals('ada@acme.test'))
                 .executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values ($1, $2) on conflict on constraint app_user_email_key do update set full_name = $3 where app_user.full_name <> $4 and app_user.email = $5"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

@@ -686,8 +686,7 @@ describe(ctx.label, () => {
             const inserted = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
-                .dynamicWhere()
-                    .and(tProject.published.equals(true))
+                .where(tProject.published.equals(true))
                 .doNothing()
                 .executeInsert()
 

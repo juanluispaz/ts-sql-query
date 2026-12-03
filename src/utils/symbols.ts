@@ -19,6 +19,7 @@ export const columnsType: unique symbol = Symbol('columnsType')
 export const selectColumnsType: unique symbol = Symbol('selectColumnsType')
 export const compoundableColumns: unique symbol = Symbol('compoundableColumns')
 export const missingGroupBy: unique symbol = Symbol('missingGroupBy')
+export const recursivePartShape: unique symbol = Symbol('recursivePartShape')
 
 // Columns
 export const valueType: unique symbol = Symbol('valueType')

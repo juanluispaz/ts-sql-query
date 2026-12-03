@@ -177,6 +177,22 @@ function _typeNegatives() {
         // @ts-expect-error the recursive arm projects a column the anchor does not have
         .recursiveUnionAll((parent) => connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id, title: tIssue.title, extra: tIssue.priority }))
 
+    // Rule: the recursive part has no aggregate on any database; a group by only on MariaDB and PostgreSQL, and
+    // distinct only on MariaDB, PostgreSQL and SQLite.
+    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id })
+        // @ts-expect-error the recursive part has an aggregate
+        .recursiveUnionAll((parent) => connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: connection.max(tIssue.id).valueWhenNull(0) }))
+    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id })
+        // @ts-expect-error a group by in the recursive part is not available on this database
+        .recursiveUnionAll((parent) => connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id }).groupBy('id'))
+    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id })
+        // @ts-expect-error a select distinct as the recursive part is not available on this database
+        .recursiveUnionAll((parent) => connection.selectDistinctFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id }))
+    // Rule: recursiveUnionAllOn repeats the columns of the select in the recursive part, so they have no aggregate.
+    void connection.selectFrom(tIssue).select({ id: tIssue.id, n: connection.countAll() }).groupBy('id')
+        // @ts-expect-error the columns repeated in the recursive part have an aggregate
+        .recursiveUnionAllOn((parent) => parent.id.equals(tIssue.parentId))
+
     // Rule: the recursive arm must keep the anchor's optionality; an optional
     // column where the anchor's is required must not compile.
     void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, title: tIssue.title })

@@ -1,6 +1,6 @@
 import type { ForUseInLeftJoin, HasSource, IRawFragment, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../utils/ITableOrView.js'
 import type { WithView } from '../utils/tableOrViewUtils.js'
-import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy } from '../utils/symbols.js'
+import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy, recursivePartShape } from '../utils/symbols.js'
 import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../utils/sourceName.js'
 import type { DataToProject, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
@@ -156,6 +156,8 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
     [type]: SelectQueryMark<CLAUSES>
     // Whether the select needs a group by it doesn't have: read where the select is used inside another query
     [missingGroupBy]: MissingGroupBy<COLUMNS, CLAUSES, REQUIRED[typeof source]>
+    // What the recursive part of a recursive select can't have, read when the select is that part
+    [recursivePartShape]: RecursivePartShape<CLAUSES, COLUMNS>
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
     // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
@@ -222,8 +224,8 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
 
     recursiveUnion: Gate<CLAUSES, RecursiveMessage<CLAUSES, 'recursiveUnion'>, RecursiveUnionFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
     recursiveUnionAll: Gate<CLAUSES, RecursiveMessage<CLAUSES, 'recursiveUnionAll'>, RecursiveUnionAllFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
-    recursiveUnionOn: Gate<CLAUSES, RecursiveMessage<CLAUSES, 'recursiveUnionOn'>, RecursiveUnionOnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
-    recursiveUnionAllOn: Gate<CLAUSES, RecursiveMessage<CLAUSES, 'recursiveUnionAllOn'>, RecursiveUnionAllOnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    recursiveUnionOn: Gate<CLAUSES, RecursiveOnMessage<CLAUSES, COLUMNS, 'recursiveUnionOn'>, RecursiveUnionOnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    recursiveUnionAllOn: Gate<CLAUSES, RecursiveOnMessage<CLAUSES, COLUMNS, 'recursiveUnionAllOn'>, RecursiveUnionAllOnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
 
     forUseInQueryAs: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseInQueryAs'>, ForUseInQueryAs<REQUIRED, CLAUSES, COLUMNS>>
     forUseAsInlineQueryValue: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseAsInlineQueryValue'>, ForUseAsInlineQueryValue<REQUIRED[typeof source], CLAUSES, COLUMNS>>
@@ -266,6 +268,7 @@ export interface CompoundSelectExpression</*in|out*/ REQUIRED extends HasSource<
     [source]: REQUIRED[typeof source]
     [type]: 'ExecutableSelectQuery'
     [missingGroupBy]: false
+    [recursivePartShape]: { aggregates: false, clauses: CLAUSES }
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
     // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
@@ -495,6 +498,27 @@ type RECURSIVE_UNION_DBS = 'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqli
 type RecursiveMessage<CLAUSES, WHAT extends string> =
     First<NeedsColumns<CLAUSES, WHAT>, 'recursive' extends CLAUSES ? `${WHAT} can't follow another recursive union: a select has one recursive part` : never>
 
+/*
+ * The recursive part of a recursive select can't have an aggregate on any database; a group by (and so a having) only
+ * on MariaDB and PostgreSQL; distinct only on MariaDB, PostgreSQL and SQLite. Checked on the select the function
+ * returns, and for recursiveUnionOn, which repeats the columns of the select in its recursive part, on those columns.
+ */
+type RecursivePartShape<CLAUSES, COLUMNS> = { aggregates: 'aggregate' extends SelectColumnsKinds<COLUMNS> ? true : false, clauses: CLAUSES }
+type RecursivePartCheck<SELECT, REQUIRED extends HasSource<any>> =
+    SELECT extends { [recursivePartShape]: { aggregates: true } }
+    ? CompileError<'The recursive part of a recursive select has an aggregate, which no database accepts there'>
+    : SELECT extends { [recursivePartShape]: { clauses: infer C } }
+    ? (
+        'group by' extends C
+        ? ([REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'postgreSql'>] ? unknown : NotOnThisDatabase<REQUIRED, 'a group by in the recursive part of a recursive select', 'MariaDB and PostgreSQL'>)
+        : 'distinct' extends C
+        ? ([REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'postgreSql' | 'sqlite'>] ? unknown : NotOnThisDatabase<REQUIRED, 'a select distinct as the recursive part of a recursive select', 'MariaDB, PostgreSQL and SQLite'>)
+        : unknown
+    )
+    : unknown
+type RecursiveOnMessage<CLAUSES, COLUMNS, WHAT extends string> =
+    First<RecursiveMessage<CLAUSES, WHAT>, 'aggregate' extends SelectColumnsKinds<COLUMNS> ? `${WHAT} repeats the columns of the select in the recursive part, where no database accepts an aggregate: use recursiveUnion(...) or recursiveUnionAll(...) with a recursive part of its own` : never>
+
 // What follows recursiveUnion orders and pages the recursive query, not its first part
 type RecursiveClauses<CLAUSES> = Exclude<CLAUSES, 'join open' | 'order by' | 'ordering siblings' | 'limit' | 'offset'> | 'recursive'
 
@@ -502,7 +526,7 @@ type RecursiveView<REQUIRED extends HasSource<any>, COLUMNS> = WithView<NRecursi
 
 type RecursiveUnionFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     [REQUIRED] extends [OfDB<RECURSIVE_UNION_DBS>]
-    ? <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+    ? <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
     : NotOnThisDatabase<REQUIRED, 'recursiveUnion', 'MariaDB, MySQL, PostgreSQL and SQLite', 'Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAll(...)'>
 
 type RecursiveUnionOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
@@ -511,7 +535,7 @@ type RecursiveUnionOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<
     : NotOnThisDatabase<REQUIRED, 'recursiveUnionOn', 'MariaDB, MySQL, PostgreSQL and SQLite', 'Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAllOn(...)'>
 
 type RecursiveUnionAllFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
-    <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+    <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
 
 type RecursiveUnionAllOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     (fn: (view: RecursiveView<REQUIRED, COLUMNS>) => IValueSource<NRecursiveFrom<REQUIRED[typeof source]> | ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>

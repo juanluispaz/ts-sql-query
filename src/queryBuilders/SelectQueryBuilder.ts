@@ -7,7 +7,7 @@ import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregation
 import { __addWiths } from '../utils/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { __createAggregateFunction0, __createAggregateSelect, __createInlineSelect, __priorOf, createColumnsFrom, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import { columnsType, resultType, type, compoundableColumns, missingGroupBy, isSelectQueryObject, source, from, using } from '../utils/symbols.js'
+import { columnsType, resultType, type, compoundableColumns, missingGroupBy, recursivePartShape, isSelectQueryObject, source, from, using } from '../utils/symbols.js'
 import { WithViewImpl } from '../internal/WithViewImpl.js'
 import { View } from '../View.js'
 import { AbstractQueryBuilder, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
@@ -28,6 +28,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     [type]: any
     [compoundableColumns]: any
     declare [missingGroupBy]: any
+    declare [recursivePartShape]: any
 
     [resultType]: any
     [columnsType]: any

@@ -264,9 +264,9 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MariaDB cannot combine INSERT … ON DUPLICATE KEY UPDATE with RETURNING (RETURNING is only supported on plain/IGNORE/REPLACE inserts), so the do-update returning executor is typed `never` on the mariadb dialect. The do-NOTHING returning arm (INSERT IGNORE … RETURNING) IS supported and runs live above.
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
     // test('customize-insert-on-conflict-do-update-returning-object-with-hooks', async () => {
-    //     // ON CONFLICT DO UPDATE always writes the conflicting row, so its
+    //     // ON DUPLICATE KEY UPDATE always writes the conflicting row, so its
     //     // RETURNING yields a non-null object (`executeInsertOne`), unlike the
     //     // do-nothing form which is None-or-One. The seed already holds
     //     // (org 1, slug 'mktg-site'), so the conflict fires, the existing row is
@@ -277,8 +277,7 @@ describe(ctx.label, () => {
     //     await ctx.withRollback(async () => {
     //         const row = await connection.insertInto(tProject)
     //             .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-    //             .onConflictOn(tProject.organizationId, tProject.slug)
-    //             .doUpdateSet({ name: 'Reactivated' })
+    //             .onConflictDoUpdateSet({ name: 'Reactivated' })
     //             .returning({ id: tProject.id, name: tProject.name, slug: tProject.slug })
     //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
     //             .executeInsertOne()
@@ -290,7 +289,7 @@ describe(ctx.label, () => {
     //     })
     // })
 
-    // NOT-APPLICABLE: MariaDB cannot combine INSERT … ON DUPLICATE KEY UPDATE with RETURNING (RETURNING is only supported on plain/IGNORE/REPLACE inserts), so the do-update returning executor is typed `never` on the mariadb dialect.
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
     // test('customize-insert-on-conflict-do-update-returning-one-column-none-or-one', async () => {
     //     // `returningOneColumn(col)` + `executeInsertNoneOrOne()` on an ON CONFLICT
     //     // DO UPDATE yields `scalar | null`. The seed holds (org 1, slug
@@ -301,8 +300,7 @@ describe(ctx.label, () => {
     //     await ctx.withRollback(async () => {
     //         const slug = await connection.insertInto(tProject)
     //             .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-    //             .onConflictOn(tProject.organizationId, tProject.slug)
-    //             .doUpdateSet({ name: 'Reactivated' })
+    //             .onConflictDoUpdateSet({ name: 'Reactivated' })
     //             .returningOneColumn(tProject.slug)
     //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
     //             .executeInsertNoneOrOne()
@@ -314,9 +312,9 @@ describe(ctx.label, () => {
     //     })
     // })
 
-    // NOT-APPLICABLE: MariaDB cannot combine INSERT … ON DUPLICATE KEY UPDATE with RETURNING (RETURNING is only supported on plain/IGNORE/REPLACE inserts), so the do-update returning executor is typed `never` on the mariadb dialect.
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).
     // test('customize-insert-on-conflict-do-update-from-select-returning', async () => {
-    //     // INSERT ... SELECT ... ON CONFLICT DO UPDATE ... RETURNING. The source
+    //     // INSERT ... SELECT ... ON DUPLICATE KEY UPDATE ... RETURNING. The source
     //     // select re-reads project 1 (org 1, slug 'mktg-site'), so inserting it
     //     // conflicts with itself, the DO UPDATE fires and RETURNING yields the
     //     // updated row. Deterministic in both modes.
@@ -333,8 +331,7 @@ describe(ctx.label, () => {
     //             })
     //         const rows = await connection.insertInto(tProject)
     //             .from(source)
-    //             .onConflictOn(tProject.organizationId, tProject.slug)
-    //             .doUpdateSet({ name: 'Reactivated' })
+    //             .onConflictDoUpdateSet({ name: 'Reactivated' })
     //             .returning({ id: tProject.id, name: tProject.name })
     //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
     //             .executeInsertMany()

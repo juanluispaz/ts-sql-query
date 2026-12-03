@@ -261,87 +261,100 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MariaDB cannot combine INSERT … ON DUPLICATE KEY UPDATE with RETURNING (RETURNING is only supported on plain/IGNORE/REPLACE inserts), so the do-update returning executor is typed `never` on the mariadb dialect. The do-NOTHING returning arm (INSERT IGNORE … RETURNING) IS supported and runs live above.
-    // test('customize-insert-on-conflict-do-update-returning-object-with-hooks', async () => {
-    //     // ON CONFLICT DO UPDATE always writes the conflicting row, so its
-    //     // RETURNING yields a non-null object (`executeInsertOne`), unlike the
-    //     // do-nothing form which is None-or-One. The seed already holds
-    //     // (org 1, slug 'mktg-site'), so the conflict fires, the existing row is
-    //     // updated and the updated columns come back.
-    //     const expected = { id: 1, name: 'Reactivated', slug: 'mktg-site' }
-    //     ctx.mockNext(expected)
-    //     const connection = ctx.conn
-    //     await ctx.withRollback(async () => {
-    //         const row = await connection.insertInto(tProject)
-    //             .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-    //             .onConflictOn(tProject.organizationId, tProject.slug)
-    //             .doUpdateSet({ name: 'Reactivated' })
-    //             .returning({ id: tProject.id, name: tProject.name, slug: tProject.slug })
-    //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-    //             .executeInsertOne()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot()
-    //         expect(ctx.lastParams).toMatchInlineSnapshot()
-    //         assertType<Exact<typeof row, { id: number; name: string; slug: string }>>()
-    //         expect(row).toEqual(expected)
-    //     })
-    // })
+    test('customize-insert-on-conflict-do-update-returning-object-with-hooks', async () => {
+        // ON DUPLICATE KEY UPDATE always writes the conflicting row, so its
+        // RETURNING yields a non-null object (`executeInsertOne`), unlike the
+        // do-nothing form which is None-or-One. The seed already holds
+        // (org 1, slug 'mktg-site'), so the conflict fires, the existing row is
+        // updated and the updated columns come back.
+        const expected = { id: 1, name: 'Reactivated', slug: 'mktg-site' }
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        await ctx.withRollback(async () => {
+            const row = await connection.insertInto(tProject)
+                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                .onConflictDoUpdateSet({ name: 'Reactivated' })
+                .returning({ id: tProject.id, name: tProject.name, slug: tProject.slug })
+                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                .executeInsertOne()
 
-    // NOT-APPLICABLE: MariaDB cannot combine INSERT … ON DUPLICATE KEY UPDATE with RETURNING (RETURNING is only supported on plain/IGNORE/REPLACE inserts), so the do-update returning executor is typed `never` on the mariadb dialect.
-    // test('customize-insert-on-conflict-do-update-returning-one-column-none-or-one', async () => {
-    //     // `returningOneColumn(col)` + `executeInsertNoneOrOne()` on an ON CONFLICT
-    //     // DO UPDATE yields `scalar | null`. The seed holds (org 1, slug
-    //     // 'mktg-site'), so the conflict fires, the row is updated and its slug
-    //     // comes back.
-    //     ctx.mockNext('mktg-site')
-    //     const connection = ctx.conn
-    //     await ctx.withRollback(async () => {
-    //         const slug = await connection.insertInto(tProject)
-    //             .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
-    //             .onConflictOn(tProject.organizationId, tProject.slug)
-    //             .doUpdateSet({ name: 'Reactivated' })
-    //             .returningOneColumn(tProject.slug)
-    //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-    //             .executeInsertNoneOrOne()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot()
-    //         expect(ctx.lastParams).toMatchInlineSnapshot()
-    //         assertType<Exact<typeof slug, string | null>>()
-    //         expect(slug).toBe('mktg-site')
-    //     })
-    // })
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ? returning id as id, name as name, slug as slug"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+                "mktg-site",
+                "ignored",
+                "Reactivated",
+              ]
+            `)
+            assertType<Exact<typeof row, { id: number; name: string; slug: string }>>()
+            expect(row).toEqual(expected)
+        })
+    })
 
-    // NOT-APPLICABLE: MariaDB cannot combine INSERT … ON DUPLICATE KEY UPDATE with RETURNING (RETURNING is only supported on plain/IGNORE/REPLACE inserts), so the do-update returning executor is typed `never` on the mariadb dialect.
-    // test('customize-insert-on-conflict-do-update-from-select-returning', async () => {
-    //     // INSERT ... SELECT ... ON CONFLICT DO UPDATE ... RETURNING. The source
-    //     // select re-reads project 1 (org 1, slug 'mktg-site'), so inserting it
-    //     // conflicts with itself, the DO UPDATE fires and RETURNING yields the
-    //     // updated row. Deterministic in both modes.
-    //     const expected = [{ id: 1, name: 'Reactivated' }]
-    //     ctx.mockNext(expected)
-    //     const connection = ctx.conn
-    //     await ctx.withRollback(async () => {
-    //         const source = connection.selectFrom(tProject)
-    //             .where(tProject.id.equals(1))
-    //             .select({
-    //                 organizationId: tProject.organizationId,
-    //                 slug:           tProject.slug,
-    //                 name:           tProject.name,
-    //             })
-    //         const rows = await connection.insertInto(tProject)
-    //             .from(source)
-    //             .onConflictOn(tProject.organizationId, tProject.slug)
-    //             .doUpdateSet({ name: 'Reactivated' })
-    //             .returning({ id: tProject.id, name: tProject.name })
-    //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-    //             .executeInsertMany()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot()
-    //         expect(ctx.lastParams).toMatchInlineSnapshot()
-    //         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
-    //         expect(rows).toEqual(expected)
-    //     })
-    // })
+    test('customize-insert-on-conflict-do-update-returning-one-column-none-or-one', async () => {
+        // `returningOneColumn(col)` + `executeInsertNoneOrOne()` on an ON CONFLICT
+        // DO UPDATE yields `scalar | null`. The seed holds (org 1, slug
+        // 'mktg-site'), so the conflict fires, the row is updated and its slug
+        // comes back.
+        ctx.mockNext('mktg-site')
+        const connection = ctx.conn
+        await ctx.withRollback(async () => {
+            const slug = await connection.insertInto(tProject)
+                .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
+                .onConflictDoUpdateSet({ name: 'Reactivated' })
+                .returningOneColumn(tProject.slug)
+                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                .executeInsertNoneOrOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, slug, name) values (?, ?, ?) on duplicate key update name = ? returning slug as result"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+                "mktg-site",
+                "ignored",
+                "Reactivated",
+              ]
+            `)
+            assertType<Exact<typeof slug, string | null>>()
+            expect(slug).toBe('mktg-site')
+        })
+    })
+
+    test('customize-insert-on-conflict-do-update-from-select-returning', async () => {
+        // INSERT ... SELECT ... ON DUPLICATE KEY UPDATE ... RETURNING. The source
+        // select re-reads project 1 (org 1, slug 'mktg-site'), so inserting it
+        // conflicts with itself, the DO UPDATE fires and RETURNING yields the
+        // updated row. Deterministic in both modes.
+        const expected = [{ id: 1, name: 'Reactivated' }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        await ctx.withRollback(async () => {
+            const source = connection.selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({
+                    organizationId: tProject.organizationId,
+                    slug:           tProject.slug,
+                    name:           tProject.name,
+                })
+            const rows = await connection.insertInto(tProject)
+                .from(source)
+                .onConflictDoUpdateSet({ name: 'Reactivated' })
+                .returning({ id: tProject.id, name: tProject.name })
+                .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+                .executeInsertMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, slug, name) select organization_id as organizationId, slug as slug, name as name from project where id = ? on duplicate key update name = ? returning id as id, name as name"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+                "Reactivated",
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
+            expect(rows).toEqual(expected)
+        })
+    })
 
     test('customize-insert-default-values-with-hooks', async () => {
         // The three RawFragment hooks on an INSERT … DEFAULT VALUES: the fragments

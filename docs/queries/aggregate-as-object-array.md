@@ -1350,4 +1350,6 @@ A [type adapter](../configuration/data-types.md) runs for each value of the arra
 
 What is not offered doesn't compile on that connection. On an older version than the one in the table, the database rejects the query.
 
+An inline query whose columns are all aggregates, without group by, `distinct`, order or limit, gives one row: its array is built from that row with the constructor of an array of one element (`json_build_array` on PostgreSQL, `json_array` on the others; SQL Server uses `for json path` or its aggregate), without a subquery of its own. So on MariaDB and MySQL it can refer to the outer query also on the versions the table leaves out: MariaDB 10.3 and MySQL 5.7 run it.
+
 On SQL Server, `json_arrayagg` needs SQL Server 2025: with a lower [`compatibilityVersion`](../databases/sqlserver/index.md) the library builds the JSON with `string_agg` and `string_escape`.

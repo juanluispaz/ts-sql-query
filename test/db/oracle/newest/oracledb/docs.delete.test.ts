@@ -150,7 +150,7 @@ describe(ctx.label, () => {
             const deleteIssue = await connection.deleteFrom(tIssue)
                 .using(issueForDelete)
                 .where(tIssue.title.equals(issueForDelete.title))
-                .and(tIssue.status.equals(issueForDelete.status))
+                .where(tIssue.status.equals(issueForDelete.status))
                 .executeDelete()
             // doc-end
 

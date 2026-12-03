@@ -1,10 +1,9 @@
-// `HAVING` chains and `dynamicHaving()`:
-//   1. `.having(c1).and(c2).or(c3)` — chaining `.and()` / `.or()` on a
-//      committed HAVING predicate.
-//   2. `.dynamicHaving()` followed by `.and(...)` — builds the HAVING
-//      expression incrementally (twin of `dynamicWhere`).
-//   3. `.dynamicHaving()` with no `.and(...)` follow-up — the HAVING
-//      keyword is elided entirely.
+// Conditions of the `having`:
+//   1. a condition combined with `and` / `or` inside one `having`.
+//   2. a condition built in a variable with `dynamicHavingExpressionUsing`
+//      and given to the `having`.
+//   3. that condition left empty: the `having` keyword is left out.
+//   4. several `having` calls, joined with `and`.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
@@ -16,8 +15,8 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    test('having-and-then-or-chains-after-initial-having', async () => {
-        // `.having(c1).and(c2).or(c3)` composes `(c1 AND c2) OR c3`.
+    test('having-condition-combined-with-and-then-or', async () => {
+        // `having(c1.and(c2).or(c3))` renders `(c1 and c2) or c3`.
         // Per status group: closed→count 1 (max priority 2), in_progress→1
         // (max 1), open→2 (max 3). (count>0 AND count<10) is true for all
         // three, so every group survives; ordered by status.
@@ -50,11 +49,13 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    test('dynamic-having-then-and-emits-having-clause', async () => {
-        // `.dynamicHaving()` opens a HAVING without committing a predicate;
-        // the subsequent `.and(cond)` builds it. Only the open status group
-        // has count > 1.
+    test('dynamic-having-expression-with-and-emits-having-clause', async () => {
+        // The having condition is built in a variable with
+        // `dynamicHavingExpressionUsing`; one `and` gives the bare condition.
+        // Only the open status group has count > 1.
         const expected = [{ status: 'open', total: 2 }]
+        let havingCondition = ctx.conn.dynamicHavingExpressionUsing(tIssue)
+        havingCondition = havingCondition.and(ctx.conn.count(tIssue.id).greaterThan(1))
         ctx.mockNext(expected)
 
         const result = await ctx.conn.selectFrom(tIssue)
@@ -63,7 +64,7 @@ describe(ctx.label, () => {
                 total:  ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
-            .having(ctx.conn.count(tIssue.id).greaterThan(1))
+            .having(havingCondition)
             .orderBy('status')
             .executeSelectMany()
 
@@ -78,10 +79,11 @@ describe(ctx.label, () => {
         else expect(result).toEqual(expected)
     })
 
-    test('dynamic-having-with-no-conditions-emits-no-having-clause', async () => {
-        // `.dynamicHaving()` followed by no `.and(...)` — the HAVING
-        // slot stays empty; the builder MUST elide the `HAVING` keyword
-        // entirely (twin of `dynamicWhere()` with no condition).
+    test('dynamic-having-expression-with-no-conditions-emits-no-having-clause', async () => {
+        // A having condition built with `dynamicHavingExpressionUsing` that
+        // receives no `and` or `or` is empty, so the `having` keyword is left
+        // out and every status group comes back.
+        const havingCondition = ctx.conn.dynamicHavingExpressionUsing(tIssue)
         const expected = [
             { status: 'closed',      total: 1 },
             { status: 'in_progress', total: 1 },
@@ -95,7 +97,7 @@ describe(ctx.label, () => {
                 total:  ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
-            
+            .having(havingCondition)
             .orderBy('status')
             .executeSelectMany()
 
@@ -106,18 +108,18 @@ describe(ctx.label, () => {
         else expect(result).toEqual(expected)
     })
 
-    test('dynamic-having-then-or-seeds-having-clause', async () => {
-        // The `.or(...)` SEEDING arm of `dynamicHaving()`: an empty HAVING opened by
-        // `dynamicHaving()` is seeded by the FIRST `.or(cond)` (the `.and(cond)` seeding
-        // arm and the no-condition elision are covered above). On an empty predicate the
-        // seeding `.or(...)` renders the bare condition. Only the open status group has
-        // count > 1.
+    test('dynamic-having-expression-with-or-emits-having-clause', async () => {
+        // The having condition is built in a variable with
+        // `dynamicHavingExpressionUsing`; a first `or` on the empty condition
+        // gives the bare condition. Only the open status group has count > 1.
         const expected = [{ status: 'open', total: 2 }]
+        let havingCondition = ctx.conn.dynamicHavingExpressionUsing(tIssue)
+        havingCondition = havingCondition.or(ctx.conn.count(tIssue.id).greaterThan(1))
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue)
             .select({ status: tIssue.status, total: ctx.conn.count(tIssue.id) })
             .groupBy('status')
-            .having(ctx.conn.count(tIssue.id).greaterThan(1))
+            .having(havingCondition)
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as "status", count(id) as "total" from issue group by status having count(id) > :0 order by "status""`)
@@ -210,7 +212,7 @@ describe(ctx.label, () => {
         // are exercised in a HAVING elsewhere). Grouping the four issues by
         // project, the priority stats are project 1 {2,1}: sum 3, avg 1.5,
         // min 1; project 2 {3}: sum 3, avg 3, min 3; project 3 {2}: sum 2,
-        // avg 2, min 2. The AND-chained predicate
+        // avg 2, min 2. The three `having` calls join with `and`:
         // `sum >= 3 AND avg > 1.5 AND min >= 2` is satisfied only by project 2
         // (project 1 fails the avg bound, project 3 fails the sum bound), whose
         // group count is 1.

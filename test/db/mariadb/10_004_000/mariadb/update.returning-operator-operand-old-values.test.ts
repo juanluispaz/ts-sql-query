@@ -660,8 +660,8 @@ describe(ctx.label, () => {
                 .from(orgPlans)
                 .set({ name: renames.name })
                 .where(tProject.id.equals(renames.id))
-                .and(vProjectOverview.id.equals(tProject.id))
-                .and(orgPlans.id.equals(tProject.organizationId))
+                .where(vProjectOverview.id.equals(tProject.id))
+                .where(orgPlans.id.equals(tProject.organizationId))
                 .returning({
                     orgName:   vProjectOverview.organizationName,
                     renamedTo: renames.name,

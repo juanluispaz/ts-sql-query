@@ -51,7 +51,7 @@ describe(ctx.label, () => {
                 .from(tAppUser)
                 .set({ verified: tAppUser.verified })
                 .where(tOrganization.id.equals(2))
-                .and(tAppUser.id.equals(1))
+                .where(tAppUser.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update "organization" set "organization".verified = app_user.verified from app_user where "organization".id = :0 and app_user.id = :1"`)
@@ -108,7 +108,7 @@ describe(ctx.label, () => {
                 .from(tColMatrixColumn)
                 .set({ verified: tColMatrixColumn.mBool })
                 .where(tOrganization.id.equals(2))
-                .and(tColMatrixColumn.id.equals(1))
+                .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update "organization" set "organization".verified = case when (col_matrix.m_bool = 1) then 'Y' else 'N' end from col_matrix where "organization".id = :0 and col_matrix.id = :1"`)
@@ -143,7 +143,7 @@ describe(ctx.label, () => {
                 .from(tColMatrixColumn)
                 .set({ approved: tColMatrixColumn.mBool })
                 .where(tIssueWorklog.id.in([2, 3]))
-                .and(tColMatrixColumn.id.equals(1))
+                .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set issue_worklog.approved = case col_matrix.m_bool when 1 then 'A' when 0 then 'R' else null end from col_matrix where issue_worklog.id in (:0, :1) and col_matrix.id = :2"`)
@@ -401,7 +401,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ mBool: tOrganization.verified })
                 .where(tColMatrixColumn.id.equals(1))
-                .and(tOrganization.id.equals(2))
+                .where(tOrganization.id.equals(2))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update col_matrix set col_matrix.m_bool = case when "organization".verified = 'Y' then 1 else 0 end from "organization" where col_matrix.id = :0 and "organization".id = :1"`)

@@ -93,7 +93,7 @@ describe(ctx.label, () => {
                 .from(verifiedOrgs)
                 .set({ name: verifiedOrgs.name })
                 .where(tProject.organizationId.equals(verifiedOrgs.id))
-                .and(tProject.id.equals(99999))
+                .where(tProject.id.equals(99999))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with verified_orgs as (select id as id, name as name from organization where (verified = 'Y') = $1) update project set name = verified_orgs.name from verified_orgs where project.organization_id = verified_orgs.id and project.id = $2"`)
@@ -270,7 +270,7 @@ describe(ctx.label, () => {
                 .from(orgs)
                 .set({ name: orgs.name })
                 .where(tProject.organizationId.equals(orgs.id))
-                .and(tProject.id.equals(99999))
+                .where(tProject.id.equals(99999))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot()
@@ -294,7 +294,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returningOneColumn(tOrganization.name)
                 .executeUpdateOne()
 

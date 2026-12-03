@@ -7,11 +7,11 @@
 // emits the dialect's multi-table UPDATE form; the emitted SQL is
 // pinned by the snapshot below.
 //
-// Pins the UpdateQueryBuilder `innerJoin` / `leftJoin` / `leftOuterJoin` /
-// `dynamicOn` / `on` / `and`-on-join branches that aren't reached by the
-// plain `.from(table)` form. The `.and()` after `.on()` exercises a
-// different code path than `.where().and()` because it lands on
-// `__lastJoin.__on` instead of `__where`.
+// Covers `innerJoin` / `leftJoin` / `leftOuterJoin` with their `on`, which
+// the plain `.from(table)` form doesn't reach: an `on` called twice joins
+// both conditions with `and` in the join predicate (not in the WHERE), an
+// `or` inside one condition stays in the join predicate, and an `on` can
+// receive a condition built in a variable.
 //
 // Mock-mode pins the SQL; real-DB mode wraps each update in
 // `ctx.withRollback` so the seed survives.
@@ -233,10 +233,9 @@ describe(ctx.label, () => {
         })
     })
 
-    test('update-from-table-then-inner-join-on-and-compound-join-condition', async () => {
-        // `.on(c).and(c2)` on the from-then-join limb — the `.and()` chained after
-        // `.on()` accumulates into the JOIN predicate (`__lastJoin.__on`), NOT the
-        // outer WHERE. This dispatch differs from `.where().and()`. Restrict the
+    test('update-from-table-then-inner-join-repeated-on-compound-join-condition', async () => {
+        // `.on(c).on(c2)` on the from-then-join limb: the second `on` is joined
+        // with `and` into the join predicate, not into the WHERE. Restrict the
         // join to the assignee named 'Ada Lovelace'; issue 1's assignee is Ada, so
         // project 1's name still updates → 1 row.
         ctx.mockNext(1)
@@ -263,16 +262,20 @@ describe(ctx.label, () => {
         })
     })
 
-    test('update-from-table-then-inner-join-dynamic-on-and', async () => {
-        // `innerJoin(...).dynamicOn()` opens an empty join predicate on the
-        // from-then-join limb; the first `.and(...)` becomes the initial `on`
-        // condition (the empty-`on` branch, distinct from `.on(...)`). Update
-        // project 1's name to its issue-1 assignee's name → 1 row.
+    test('update-from-table-then-inner-join-on-condition-built-in-variable', async () => {
+        // The join condition is built in a variable with
+        // `dynamicBooleanExpressionUsing` and given to `on`: the first `and`
+        // on the empty condition becomes the whole join predicate, the same
+        // SQL as writing it in `on` directly. Update project 1's name to its
+        // issue-1 assignee's name → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
+            let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tAppUser, tIssue)
+            joinCondition = joinCondition.and(tAppUser.id.equals(tIssue.assigneeId))
+
             const affected = await ctx.conn.update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser).on(joinCondition)
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
@@ -290,10 +293,9 @@ describe(ctx.label, () => {
         })
     })
 
-    test('update-from-table-then-inner-join-dynamic-on-or', async () => {
-        // `innerJoin(...).dynamicOn()` followed by `.or(...)` accumulates a
-        // compound OR join predicate on the from-then-join limb (the `or(...)`
-        // branch landing on `__lastJoin.__on`). The predicate matches when the
+    test('update-from-table-then-inner-join-on-or-compound-join-condition', async () => {
+        // `.on(c1.or(c2))` on the from-then-join limb: the `or` stays inside the
+        // join predicate, not in the WHERE. The predicate matches when the
         // user is the issue's assignee OR is named 'never-matches'; issue 1 →
         // Ada, so project 1 updates → 1 row.
         ctx.mockNext(1)
@@ -323,9 +325,9 @@ describe(ctx.label, () => {
     /*
     test('update-with-inner-join-on-condition', async () => {
         // Bump priority of every issue whose project is archived.
-        // The JOIN condition lives in `.on(...)`, not in WHERE — pins
-        // the `__lastJoin.__on` setter branch that `.from(...)` cannot
-        // reach. Seed: project 4 ('Legacy app') is archived; issues 1, 2, 3
+        // The JOIN condition lives in `.on(...)`, not in WHERE, which an
+        // update with only `.from(...)` doesn't have.
+        // Seed: project 4 ('Legacy app') is archived; issues 1, 2, 3
         // belong to projects 1, 1, 2 (active); issue 4 belongs to
         // project 3 (active). So zero issues match → affected = 0 on real DB.
         ctx.mockNext(0)
@@ -387,19 +389,15 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on PostgreSQL (its grammar has no JOIN-on-UPDATE form); the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
-    test('update-with-multi-condition-on-clause-via-and', async () => {
-        // The `on(...)` chain followed by `.and(...)` accumulates into
-        // a compound JOIN predicate (NOT into the outer WHERE). Pins
-        // the `.and()` branch on `UpdateQueryBuilder`
-        // that lands on `__lastJoin.__on` (instead of the where slot).
-        // Distinct code path from `.where().and()` — same .and() method,
-        // different dispatch.
+    test('update-with-multi-condition-on-clause-via-repeated-on', async () => {
+        // `.on(c).on(c2)`: the second `on` is joined with `and` into the
+        // join predicate, not into the WHERE.
         ctx.mockNext(1)
 
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.update(tIssue)
                 .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
-                    .and(tProject.slug.equals('mktg-site'))
+                .on(tProject.slug.equals('mktg-site'))
                 .set({ priority: 5 })
                 .where(tIssue.status.equals('open'))
                 .executeUpdate()
@@ -457,22 +455,18 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on PostgreSQL (its grammar has no JOIN-on-UPDATE form); the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
-    test('update-with-dynamic-on-builds-compound-join-condition-via-or', async () => {{
-        // `innerJoin(...).dynamicOn()` opens an empty join predicate that
-        // the following `.or(...)` calls accumulate into the JOIN's `on`
-        // clause (not the outer WHERE). Pins the `dynamicOn()` branch plus
-        // the `or(...)`-on-`__lastJoin` branch on UPDATE. The compound
-        // predicate matches a project when EITHER its id pairs with the
-        // issue OR its slug is 'never-matches'; combined with the WHERE it
-        // updates issues of the 'mktg-site' project (issues 1, 2) → 2 rows.
+    test('update-with-on-or-compound-join-condition', async () => {
+        // `.on(c1.or(c2))`: the `or` stays inside the join predicate, not in
+        // the WHERE. The predicate matches a project when EITHER its id pairs
+        // with the issue OR its slug is 'never-matches'; combined with the
+        // WHERE it updates issues of the 'mktg-site' project (issues 1, 2)
+        // → 2 rows.
         ctx.mockNext(2)
 
-        await ctx.withRollback(async () => {{
+        await ctx.withRollback(async () => {
             const affected = await ctx.conn.update(tIssue)
-                .innerJoin(tProject).dynamicOn()
-                    .or(tProject.id.equals(tIssue.projectId))
-                    .or(tProject.slug.equals('never-matches'))
-                .set({{ priority: 5 }})
+                .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId).or(tProject.slug.equals('never-matches')))
+                .set({ priority: 5 })
                 .where(tProject.slug.equals('mktg-site'))
                 .executeUpdate()
 
@@ -486,8 +480,8 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(2)
-        }})
-    }})
+        })
+    })
     */
 
     // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on PostgreSQL (its grammar has no JOIN-on-UPDATE form); the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
@@ -522,19 +516,20 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on PostgreSQL (its grammar has no JOIN-on-UPDATE form); the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
-    test('update-with-dynamic-on-then-and-builds-join-condition', async () => {
-        // `innerJoin(...).dynamicOn()` opens an empty join predicate; the
-        // first `.and(...)` becomes the initial `on` condition (the
-        // empty-`on` branch — distinct from `.on(...)`, which sets it
-        // directly, and from `.on(...).and(...)`, which starts from a
-        // populated `on`). Updates the 'mktg-site' project's issues
-        // (1, 2) → 2 rows.
+    test('update-with-on-condition-built-in-variable', async () => {
+        // The join condition is built in a variable with
+        // `dynamicBooleanExpressionUsing` and given to `on`: the first `and`
+        // on the empty condition becomes the whole join predicate, the same
+        // SQL as writing it in `on` directly. Updates the 'mktg-site'
+        // project's issues (1, 2) → 2 rows.
         ctx.mockNext(2)
 
         await ctx.withRollback(async () => {
+            let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tIssue, tProject)
+            joinCondition = joinCondition.and(tProject.id.equals(tIssue.projectId))
+
             const affected = await ctx.conn.update(tIssue)
-                .innerJoin(tProject).dynamicOn()
-                    .and(tProject.id.equals(tIssue.projectId))
+                .innerJoin(tProject).on(joinCondition)
                 .set({ priority: 5 })
                 .where(tProject.slug.equals('mktg-site'))
                 .executeUpdate()

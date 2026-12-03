@@ -39,12 +39,10 @@ describe(ctx.label, () => {
         })
     })
 
-    test('update-where-then-or-extends-the-where-predicate', async () => {
-        // The builder-level `.or(...)` chained after `.where(...)` extends
-        // the UPDATE's WHERE clause itself — distinct from `a.or(b)` built
-        // on a single value source before it reaches `.where(...)`. Bumps
-        // the priority of every issue that is either closed or unassigned:
-        // seed ids 3 (no assignee) and 4 (closed) → 2 rows, both changed.
+    test('update-where-with-or-condition', async () => {
+        // `.where(a.or(b))`: the WHERE matches either predicate. Bumps the
+        // priority of every issue that is either closed or unassigned: seed
+        // ids 3 (no assignee) and 4 (closed) → 2 rows, both changed.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.update(tIssue)
@@ -64,17 +62,20 @@ describe(ctx.label, () => {
         })
     })
 
-    test('update-dynamic-where-then-or-builds-the-same-predicate', async () => {
-        // Paired dynamic form: `.dynamicWhere()` opens an empty WHERE, so
-        // the first `.or(...)` becomes the initial predicate (the
-        // empty-WHERE branch) and the second `.or(...)` extends it (the
-        // existing-WHERE branch). Emits SQL + params identical to the
-        // static `.where(...).or(...)` above.
+    test('update-where-condition-built-in-variable-with-or-builds-the-same-predicate', async () => {
+        // The same condition built in a variable with
+        // `dynamicBooleanExpressionUsing`: the first `or` on the empty
+        // condition is the condition itself and the second `or` extends it.
+        // Emits SQL + params identical to `.where(a.or(b))` above.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
+            let condition = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
+            condition = condition.or(tIssue.status.equals('closed'))
+            condition = condition.or(tIssue.assigneeId.isNull())
+
             const affected = await ctx.conn.update(tIssue)
                 .set({ priority: 9 })
-                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
+                .where(condition)
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = @0 where status = @1 or assignee_id is null"`)
@@ -89,12 +90,11 @@ describe(ctx.label, () => {
         })
     })
 
-    test('update-dynamic-where-then-and-builds-conjunction', async () => {
-        // `.dynamicWhere()` opens an empty WHERE; the first `.and(...)`
-        // becomes the initial predicate (the empty-WHERE branch) and the
-        // second `.and(...)` conjoins to it. Closes issues in project 1
-        // whose priority is above 1: seed id 1 (project 1, priority 2)
-        // matches; id 2 (priority 1) is excluded → 1 row.
+    test('update-repeated-where-builds-conjunction', async () => {
+        // `where` called twice: the two conditions are joined with `and`.
+        // Closes issues in project 1 whose priority is above 1: seed id 1
+        // (project 1, priority 2) matches; id 2 (priority 1) is excluded
+        // → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.update(tIssue)
@@ -118,11 +118,12 @@ describe(ctx.label, () => {
 
 
     test('update-empty-where-condition-throws-missing-where', async () => {
-        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate. On
-        // UPDATE that does not run a whole-table update: the MISSING_WHERE safety guard
-        // throws (opting into a no-WHERE update is the separate `updateAllowingNoWhere(...)`
-        // entry point). The guard throws before dispatch, so no row is touched and it
-        // fires the same in mock and real mode.
+        // A where whose condition ends up empty (built in a variable, nothing
+        // added) carries no predicate. On UPDATE that does not run a
+        // whole-table update: it rejects with MISSING_WHERE (opting into a
+        // no-WHERE update is the separate `updateAllowingNoWhere(...)` entry
+        // point). Nothing is sent, so no row is touched and it behaves the
+        // same in mock and real mode.
         let caught: unknown
         try {
             await ctx.conn.update(tIssue)

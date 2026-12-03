@@ -30,6 +30,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { tAppUser, tIssue, tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { sync } from '../../../../../src/extras/sync.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -56,9 +57,9 @@ describe(ctx.label, () => {
 
     test('update-join-cte-with-gated-column-reports-disallowed', async () => {
         // The same trick one limb further in: the JOINED source rather than the
-        // FROM source. `dynamicOn()` with no condition leaves the join's `on`
-        // empty and no column of the CTE is referenced anywhere else, so the
-        // joined-source limb is the only path to the gate.
+        // FROM source. The join has no `on` and no column of the CTE is
+        // referenced anywhere else, so the joined-source limb is the only path
+        // to the gate.
         const connection = ctx.conn
         const gatedUsers = connection.selectFrom(tAppUser)
             .select({ id: tAppUser.id.allowWhen(false, 'update-join-cte gate blocks') })
@@ -100,11 +101,10 @@ describe(ctx.label, () => {
     })
 
     test('update-from-join-without-on-gated-before-query-fragment-throws', async () => {
-        // A join opened with `dynamicOn()` and never given a condition leaves the
-        // `on` slot empty: the walk must SKIP it and carry on. The only closed
-        // gate sits further along, in the `beforeQuery` fragment. Were the empty
-        // slot read unconditionally the walk would fail on it instead of
-        // reporting a verdict.
+        // A join without an `on` leaves the `on` slot empty: the walk must SKIP
+        // it and carry on. The only closed gate sits further along, in the
+        // `beforeQuery` fragment. Were the empty slot read unconditionally the
+        // walk would fail on it instead of reporting a verdict.
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
@@ -121,7 +121,7 @@ describe(ctx.label, () => {
             expect(isQueryAllowed(query)).toBe(false)
 
             try {
-                await query.executeUpdate()
+                sync(query.executeUpdate())
             } catch (e) {
                 thrown = e
             }

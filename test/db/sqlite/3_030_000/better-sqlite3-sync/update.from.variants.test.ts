@@ -274,7 +274,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returningOneColumn(tOrganization.name)
                 .executeUpdateOne()
 

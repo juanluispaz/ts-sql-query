@@ -292,11 +292,9 @@ describe(ctx.label, () => {
     })
 
     test('group-by-before-select-projecting-optional-values-as-nullable', async () => {
-        // The groupBy-BEFORE-select shape: `.groupBy(<value source>)` is called on
-        // the where-expression before `.select(...)`, so the select returns a
-        // `WhereableExecutableSelectExpressionWithGroupByProjectableAsNullable` and
-        // `.projectingOptionalValuesAsNullable()` is reached there (the other
-        // projectingOptional* variants come from the select-first shape). The
+        // The groupBy-BEFORE-select shape: `.groupBy(<value source>)` is called
+        // before `.select(...)`, and `.projectingOptionalValuesAsNullable()`
+        // follows the select. The
         // optional `maxAssignee` aggregate (max over a nullable column) surfaces as
         // `number | null` (present-null) instead of the default `number | undefined`
         // (absent). Grouping the 4 issues by project: project 1 → max(assignee 1,2)

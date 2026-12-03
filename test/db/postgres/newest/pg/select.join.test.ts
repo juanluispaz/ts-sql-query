@@ -118,17 +118,18 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    test('left-join-with-dynamic-on-builds-join-condition', async () => {
-        // `leftJoin(...).dynamicOn()` opens an empty JOIN predicate that the
-        // following `.and(...)` accumulates into the ON clause — the SELECT
-        // builder's `dynamicOn` (the DELETE/UPDATE builders' dynamicOn is
-        // covered in delete.join / update.join). Issue 1 is assigned to
-        // app_user 1 (Ada Lovelace), so the join matches.
+    test('left-join-with-on-condition-built-in-a-variable', async () => {
+        // The condition of the left join is built in a variable with
+        // `dynamicBooleanExpressionUsing`, which receives the table of the left
+        // join, and one `and`. Issue 1 is assigned to app_user 1 (Ada
+        // Lovelace), so the join matches.
         const expected = { id: 1, assigneeName: 'Ada Lovelace' }
         ctx.mockNext(expected)
         const assignee = tAppUser.forUseInLeftJoin()
+        let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tIssue, assignee)
+        joinCondition = joinCondition.and(assignee.id.equals(tIssue.assigneeId))
         const row = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+            .leftJoin(assignee).on(joinCondition)
             .where(tIssue.id.equals(1))
             .select({
                 id:           tIssue.id,
@@ -146,12 +147,9 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    test('left-join-with-dynamic-on-or-accumulates-disjunction', async () => {
-        // The `.or(...)` arm of the SELECT join's dynamic-ON predicate (the
-        // sibling of the `.and(...)` arm above). `dynamicOn()` opens an empty
-        // JOIN predicate; the first `.and(...)` seeds it and the following
-        // `.or(...)` accumulates a disjunction into the ON clause. The second
-        // disjunct (`assignee.id = 0`) never matches any seeded app_user, so
+    test('left-join-with-or-in-on-condition', async () => {
+        // The on of a left join with two conditions joined with `or`. The
+        // second one (`assignee.id = 0`) never matches any seeded app_user, so
         // the join behaves like the plain assignee match: issue 1 is assigned
         // to app_user 1 (Ada Lovelace).
         const expected = { id: 1, assigneeName: 'Ada Lovelace' }
@@ -270,23 +268,24 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    test('inner-join-with-dynamic-on-builds-join-condition', async () => {
-        // `innerJoin(...).dynamicOn()` opens an empty INNER JOIN predicate that
-        // the following `.and(...)` accumulates into the ON clause. Issue 1
-        // belongs to project 1 (Marketing site).
+    test('inner-join-with-repeated-on-joins-conditions-with-and', async () => {
+        // Two `on` calls on the same inner join: their conditions are joined
+        // with `and`. Issue 1 belongs to project 1 (Marketing site), of
+        // organization 1.
         const expected = { id: 1, projectName: 'Marketing site' }
         ctx.mockNext(expected)
         const row = await ctx.conn.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId)).on(tProject.organizationId.equals(1))
             .where(tIssue.id.equals(1))
             .select({
                 id:          tIssue.id,
                 projectName: tProject.name,
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, project.name as "projectName" from issue inner join project on project.id = issue.project_id where issue.id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id, project.name as "projectName" from issue inner join project on project.id = issue.project_id and project.organization_id = $1 where issue.id = $2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
+            1,
             1,
           ]
         `)
@@ -294,16 +293,16 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    test('inner-join-with-dynamic-on-or-seeds-join-condition', async () => {
-        // The `.or(...)` SEEDING arm of the SELECT inner-join's dynamic-ON predicate:
-        // `innerJoin(...).dynamicOn()` opens an empty predicate and the FIRST `.or(...)`
-        // seeds it. On an empty predicate a seeding `.or(...)` renders the bare
-        // condition (the `.and(...)` seeding arm and the `.and().or()` accumulation on a
-        // leftJoin are covered above). Issue 1 belongs to project 1 (Marketing site).
+    test('inner-join-with-on-condition-built-in-a-variable-starting-with-or', async () => {
+        // The condition of the inner join is built in a variable with
+        // `dynamicBooleanExpressionUsing`; a first `or` on the empty condition
+        // gives the bare condition. Issue 1 belongs to project 1 (Marketing site).
         const expected = { id: 1, projectName: 'Marketing site' }
         ctx.mockNext(expected)
+        let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tIssue, tProject)
+        joinCondition = joinCondition.or(tProject.id.equals(tIssue.projectId))
         const row = await ctx.conn.selectFrom(tIssue)
-            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+            .innerJoin(tProject).on(joinCondition)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, projectName: tProject.name })
             .executeSelectOne()
@@ -382,9 +381,8 @@ describe(ctx.label, () => {
 
     test('optional-join-discovery-skips-a-join-with-no-on-condition', () => {
         // The discovery loop walks the NON-optional joins to seed the required set,
-        // but a join opened with `dynamicOn()` and never given a condition leaves its
-        // `on` slot empty — the walk must skip it instead of dereferencing an absent
-        // value source. Only `optionalJoin`-carrying queries run the loop, so the
+        // but a join never given an `on` has no condition — the walk must skip it
+        // instead of dereferencing an absent value source. Only `optionalJoin`-carrying queries run the loop, so the
         // ON-less join is paired with an optional left join whose column IS projected
         // (that join must still be kept).
         //
@@ -478,9 +476,10 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    test('join-with-a-dynamic-on-whose-only-condition-has-no-value-emits-on-true', async () => {
-        // The same candidate list built with `dynamicOn()`: the only condition added
-        // has no value, so the accumulated ON is empty and renders as true.
+    test('join-with-an-on-condition-in-a-variable-whose-only-condition-has-no-value-emits-on-true', async () => {
+        // The same candidate list with the condition of the join built in a
+        // variable with `dynamicBooleanExpressionUsing`: the only condition added
+        // has no value, so the condition is empty and the ON renders as true.
         const userFilter: number | undefined = undefined
         const expected = [
             { project: 'Marketing site', email: 'ada@acme.test' },
@@ -488,8 +487,10 @@ describe(ctx.label, () => {
             { project: 'Marketing site', email: 'grace@acme.test' },
         ]
         ctx.mockNext(expected)
+        let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tAppUser)
+        joinCondition = joinCondition.and(tAppUser.id.equalsIfValue(userFilter))
         const rows = await ctx.conn.selectFrom(tProject)
-            .join(tAppUser).on(tAppUser.id.equalsIfValue(userFilter))
+            .join(tAppUser).on(joinCondition)
             .where(tProject.id.equals(1))
             .select({ project: tProject.name, email: tAppUser.email })
             .orderBy('email')

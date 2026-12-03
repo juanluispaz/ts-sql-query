@@ -193,7 +193,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1, at: '2024-01-14 09:15:30.123456+00', wall: '2024-01-14 09:15:30.123456', back: '2024-01-14 09:15:30.123456+00', wallBack: '2024-01-14 09:15:30.123456' }])
         const rows = await ctx.conn.selectFrom(tInstantValue)
             .where(tInstantValue.id.equals(1))
-            .and(tInstantValue.instantAt.toLocalDateTime().toInstant().equals(tInstantValue.instantAt))
+            .where(tInstantValue.instantAt.toLocalDateTime().toInstant().equals(tInstantValue.instantAt))
             .select({
                 id: tInstantValue.id,
                 at: tInstantValue.instantAt.toLocalDateTime(),

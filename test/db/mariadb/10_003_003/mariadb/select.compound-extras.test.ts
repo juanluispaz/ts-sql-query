@@ -123,9 +123,9 @@ describe(ctx.label, () => {
     // suite already chains union-after-union; these cover the set-difference and
     // intersect families through that compounded interface.
 
-    test('compounded-interface-except-after-union', async () => {
-        // `a.union(b).except(c)` — `except` is invoked on the compounded
-        // expression `a.union(b)` returns. UNION and EXCEPT share precedence and
+    test('except-after-union', async () => {
+        // `a.union(b).except(c)` — `except` is called on the compound
+        // `a.union(b)`. UNION and EXCEPT share precedence and
         // associate left-to-right, so the flat SQL is `(a ∪ b) − c`.
         // a (id<=2) = {open, in_progress}; b (id=4) = {closed}; union dedups to
         // {open, in_progress, closed}; except c (status='open') leaves
@@ -150,10 +150,10 @@ describe(ctx.label, () => {
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the EXCEPT ALL / INTERSECT ALL compound variants require MariaDB 10.5+; earlier releases reject them with ER_PARSE_ERROR (1064).
     /*
-    test('compounded-interface-minus-all-after-union', async () => {
+    test('minus-all-after-union', async () => {
         // `a.union(b).minusAll(c)` — the dialect-aliased multiset difference
-        // (`except all` on most dialects, `minus all` on Oracle) reached through
-        // the compounded interface. union dedups {open, in_progress, closed};
+        // (`except all` on most dialects, `minus all` on Oracle) after a union.
+        // union dedups {open, in_progress, closed};
         // `except all` of c (status='open' = one 'open') removes a single 'open',
         // leaving {in_progress, closed}.
         const expected = [{ status: 'closed' }, { status: 'in_progress' }]
@@ -163,20 +163,14 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ status: tIssue.status })
         const result = await a.union(b).minusAll(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id <= ? union select status as status from issue where id = ? except all select status as status from issue where status = ?"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            2,
-            4,
-            "open",
-          ]
-        `)
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastParams).toMatchInlineSnapshot()
         expect(result.map(r => r.status).sort()).toEqual(['closed', 'in_progress'])
     })
     */
 
-    test('compounded-interface-intersect-after-union', async () => {
-        // `a.union(b).intersect(c)` — `intersect` on the compounded interface.
+    test('intersect-after-union', async () => {
+        // `a.union(b).intersect(c)` — `intersect` after a union.
         // a (id<=2) = {open, in_progress}; b (id=4) = {closed}; c (id<=3) = {open,
         // in_progress}: the intersect drops the unmatched 'closed'.
         const expected = [{ status: 'in_progress' }, { status: 'open' }]
@@ -198,9 +192,9 @@ describe(ctx.label, () => {
     })
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the EXCEPT ALL / INTERSECT ALL compound variants require MariaDB 10.5+; earlier releases reject them with ER_PARSE_ERROR (1064).
     /*
-    test('compounded-interface-intersect-all-after-union', async () => {
-        // `a.union(b).intersectAll(c)` — the `*All` intersect reached through the
-        // compounded interface. union dedups {open, in_progress, closed}; INTERSECT
+    test('intersect-all-after-union', async () => {
+        // `a.union(b).intersectAll(c)` — the `*All` intersect after a union.
+        // union dedups {open, in_progress, closed}; INTERSECT
         // ALL against c (id<=3 = {open, open, in_progress}) keeps min-multiplicity
         // per row, so the single 'closed' (absent from c) drops, leaving
         // {open, in_progress}.
@@ -211,23 +205,17 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.lessOrEqual(3)).select({ status: tIssue.status })
         const result = await a.union(b).intersectAll(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id <= ? union select status as status from issue where id = ? intersect all select status as status from issue where id <= ?"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            2,
-            4,
-            3,
-          ]
-        `)
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastParams).toMatchInlineSnapshot()
         expect(result.map(r => r.status).sort()).toEqual(['in_progress', 'open'])
     })
     */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the EXCEPT ALL / INTERSECT ALL compound variants require MariaDB 10.5+; earlier releases reject them with ER_PARSE_ERROR (1064).
     /*
-    test('compounded-interface-except-all-after-union', async () => {
-        // `a.union(b).exceptAll(c)` — the `*All` set-difference reached through
-        // the compounded interface (`except all` on most dialects, `minus all` on
+    test('except-all-after-union', async () => {
+        // `a.union(b).exceptAll(c)` — the `*All` set-difference after a union
+        // (`except all` on most dialects, `minus all` on
         // Oracle). union dedups {open, in_progress, closed}; EXCEPT ALL of c
         // (status='open') removes a single 'open', leaving {in_progress, closed}.
         const expected = [{ status: 'closed' }, { status: 'in_progress' }]
@@ -237,22 +225,16 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ status: tIssue.status })
         const result = await a.union(b).exceptAll(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id <= ? union select status as status from issue where id = ? except all select status as status from issue where status = ?"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            2,
-            4,
-            "open",
-          ]
-        `)
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastParams).toMatchInlineSnapshot()
         expect(result.map(r => r.status).sort()).toEqual(['closed', 'in_progress'])
     })
     */
 
-    test('compounded-interface-minus-after-union', async () => {
+    test('minus-after-union', async () => {
         // `a.union(b).minus(c)` — the dialect-aliased set-difference (`except` on
-        // most dialects, `minus` on Oracle), deduplicated, reached through the
-        // compounded interface. union dedups {open, in_progress, closed}; minus c
+        // most dialects, `minus` on Oracle), deduplicated, after a union.
+        // union dedups {open, in_progress, closed}; minus c
         // (status='open') removes 'open', leaving {in_progress, closed}.
         const expected = [{ status: 'closed' }, { status: 'in_progress' }]
         ctx.mockNext(expected)

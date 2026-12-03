@@ -32,8 +32,8 @@
 // [`select.value-source.allow-when.test.ts`](./select.value-source.allow-when.test.ts)
 // covers the bare value-source case. This file covers the *composite*
 // paths: subquery-as-value, CTE-in-from, a CTE joined or listed in
-// `subSelectUsing(...)`, join.on (including a `dynamicOn()` that never got a
-// condition), having, groupBy, orderBy. Mutations live in
+// `subSelectUsing(...)`, join.on (including a join without
+// `on`), having, groupBy, orderBy. Mutations live in
 // [`mutation.allow-when.test.ts`](./mutation.allow-when.test.ts).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -431,9 +431,9 @@ describe(ctx.label, () => {
         expect((thrown as Error).message).toContain('joined cte gate blocks')
     })
 
-    test('dynamic-on-without-conditions-introspects-allowed', () => {
-        // `dynamicOn()` opens the join's condition and no `.and(...)` follows,
-        // so the join carries no condition for the walker to visit.
+    test('join-without-on-introspects-allowed', () => {
+        // A join never given an `on` carries no condition for the walker to
+        // visit; the query is reported as allowed.
         const connection = ctx.conn
         const query = connection.selectFrom(tOrganization)
             .join(tAppUser)

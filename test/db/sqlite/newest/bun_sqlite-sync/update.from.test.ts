@@ -66,7 +66,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                    .and(tProject.id.equals(1))
+                    .where(tProject.id.equals(1))
                 .returning({
                     id:    tProject.id,
                     audit: { org: tOrganization.name, plan: tOrganization.plan },
@@ -138,7 +138,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: 'Website' })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                    .and(tProject.id.equals(1))
+                    .where(tProject.id.equals(1))
                 .returning({
                     id:         tProject.id,
                     tag:        tProject.name.concat('/').concat(tOrganization.name),

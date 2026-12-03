@@ -61,7 +61,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: tProject.name.concat(' / ').concat(assigneeName.valueWhenNull('unassigned')) })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -104,7 +104,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -152,7 +152,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -193,12 +193,12 @@ describe(ctx.label, () => {
             const oldProject = tProject.oldValues()
             const contact = ctx.conn.subSelectUsing(tIssue).from(tAppUser)
                 .where(tAppUser.id.equals(tIssue.assigneeId))
-                .and(tAppUser.verified.equals(true))
+                .where(tAppUser.verified.equals(true))
                 .selectOneColumn(tAppUser.email)
                 .union(
                     ctx.conn.subSelectUsing(tIssue).from(tAppUser)
                         .where(tAppUser.id.equals(tIssue.assigneeId))
-                        .and(tAppUser.verified.equals(false))
+                        .where(tAppUser.verified.equals(false))
                         .selectOneColumn(tAppUser.fullName),
                 )
                 .forUseAsInlineQueryValue()
@@ -206,7 +206,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -280,7 +280,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -360,7 +360,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -450,7 +450,7 @@ describe(ctx.label, () => {
     //             .from(tIssue)
     //             .set({ name: 'Marketing site v2' })
     //             .where(tIssue.id.equals(2))
-    //             .and(tProject.id.equals(tIssue.projectId))
+    //             .where(tProject.id.equals(tIssue.projectId))
     //             .returning({
     //                 id:      tProject.id,
     //                 oldName: oldProject.name,
@@ -520,7 +520,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:                 tProject.id,
                     oldName:            oldProject.name,
@@ -608,7 +608,7 @@ describe(ctx.label, () => {
                     name: tIssue.title.toLowerCase(),
                 })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:         tProject.id,
                     oldName:    oldProject.name,
@@ -670,7 +670,7 @@ describe(ctx.label, () => {
                 .from(tIssueWorklog)
                 .set({ title: tIssue.title.concat(' - ').concat(tIssueWorklog.activityTagged) })
                 .where(tIssueWorklog.id.equals(2))
-                .and(tIssue.id.equals(tIssueWorklog.issueId))
+                .where(tIssue.id.equals(tIssueWorklog.issueId))
                 .returning({
                     id:          tIssue.id,
                     oldTitle:    oldIssue.title,
@@ -755,8 +755,8 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: 'Marketing site v2' })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
-                .and(tOrganization.id.equals(tProject.organizationId))
+                .where(tProject.id.equals(tIssue.projectId))
+                .where(tOrganization.id.equals(tProject.organizationId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,

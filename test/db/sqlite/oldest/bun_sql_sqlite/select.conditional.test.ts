@@ -101,10 +101,9 @@ describe(ctx.label, () => {
         expect(result).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
     })
 
-    test('dynamicWhere/single-and-equivalent-to-where', async () => {
-        // `dynamicWhere()` opens an empty WHERE; the first `.and(...)` becomes
-        // the initial predicate. Emits SQL + params identical to a direct
-        // `.where(...)`.
+    test('dynamic-boolean-expression/single-and-equivalent-to-where', async () => {
+        // A condition built in a variable with one `and` gives the same SQL and
+        // params as the condition written directly in the where.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const ref = await ctx.conn.selectFrom(tIssue)
@@ -115,9 +114,11 @@ describe(ctx.label, () => {
         const refSql = ctx.lastSql
         const refParams = ctx.lastParams
 
+        let condition = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
+        condition = condition.and(tIssue.status.equals('open'))
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('open'))
+            .where(condition)
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -134,10 +135,9 @@ describe(ctx.label, () => {
         expect(result).toEqual(ref)
     })
 
-    test('dynamicWhere/and-and-chain-equivalent', async () => {
-        // The `.and(...).and(...)` chain on the DynamicWhere expression: the
-        // first `.and` is the empty-WHERE branch (initial predicate) and the
-        // second conjoins to it. Equal to the static `.where(...).and(...)`.
+    test('dynamic-boolean-expression/and-and-equivalent-to-repeated-where', async () => {
+        // A condition built in a variable with two `and`s gives the same SQL and
+        // params as two `where` calls.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const ref = await ctx.conn.selectFrom(tIssue)
@@ -149,10 +149,12 @@ describe(ctx.label, () => {
         const refSql = ctx.lastSql
         const refParams = ctx.lastParams
 
+        let condition = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
+        condition = condition.and(tIssue.projectId.equals(1))
+        condition = condition.and(tIssue.priority.greaterThan(1))
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .where(tIssue.priority.greaterThan(1))
+            .where(condition)
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -170,10 +172,9 @@ describe(ctx.label, () => {
         expect(result).toEqual(ref)
     })
 
-    test('dynamicWhere/or-or-chain-equivalent', async () => {
-        // The `.or(...).or(...)` chain on the DynamicWhere expression — the
-        // first `.or` is the empty-WHERE branch, the second extends it. Equal
-        // to the static `.where(...).or(...)`.
+    test('dynamic-boolean-expression/or-or-equivalent-to-or-in-where', async () => {
+        // A condition built in a variable with two `or`s gives the same SQL and
+        // params as the two conditions joined with `or` in the where.
         const expected = [{ id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const ref = await ctx.conn.selectFrom(tIssue)
@@ -184,9 +185,12 @@ describe(ctx.label, () => {
         const refSql = ctx.lastSql
         const refParams = ctx.lastParams
 
+        let condition = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
+        condition = condition.or(tIssue.status.equals('closed'))
+        condition = condition.or(tIssue.assigneeId.isNull())
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
+            .where(condition)
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
@@ -203,10 +207,10 @@ describe(ctx.label, () => {
         expect(result).toEqual(ref)
     })
 
-    test('dynamicWhere/no-condition-elides-where', async () => {
-        // `dynamicWhere()` with no `.and()/.or()` carries no predicate, so the
-        // WHERE clause is elided entirely — the query returns every row, the
-        // same SQL a plain `selectFrom(...).select(...)` (no where) emits.
+    test('dynamic-boolean-expression/no-condition-elides-where', async () => {
+        // A condition built in a variable that receives no `and` or `or` is
+        // empty, so the where is left out: the query returns every row, with
+        // the same SQL as a select without where.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const ref = await ctx.conn.selectFrom(tIssue)
@@ -215,9 +219,10 @@ describe(ctx.label, () => {
             .executeSelectMany()
         const refSql = ctx.lastSql
 
+        const condition = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue)
-            
+            .where(condition)
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()

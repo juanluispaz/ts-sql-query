@@ -620,18 +620,20 @@ describe(ctx.label, () => {
         })
     })
 
-    test('on-conflict-on-columns-dynamic-where-do-nothing', async () => {
-        // The conflict-target `dynamicWhere()` variant of the test above: an
-        // empty `dynamicWhere()` seeded by a single `.and(...)` builds the same
-        // partial-index predicate as the direct `.where(...)` form, terminated by
-        // `.doNothing()`. Pins the `dynamicWhere` dispatch on the conflict target
-        // paired with DO NOTHING.
+    test('on-conflict-on-columns-where-condition-built-in-variable-do-nothing', async () => {
+        // The test above with the conflict-target (partial-index) predicate
+        // built in a variable with `dynamicBooleanExpressionUsing`: a single
+        // `and` on the empty condition builds the same predicate as the direct
+        // `.where(...)`, followed by `.doNothing()`.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
+            let arbiterCondition = ctx.conn.dynamicBooleanExpressionUsing(tProject)
+            arbiterCondition = arbiterCondition.and(tProject.published.equals(true))
+
             const inserted = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
-                .where(tProject.published.equals(true))
+                .where(arbiterCondition)
                 .doNothing()
                 .executeInsert()
 
@@ -827,9 +829,9 @@ describe(ctx.label, () => {
     })
 
     test('on-conflict-on-constraint-do-update-where', async () => {
-        // `onConflictOnConstraint(name).doUpdateSet(...).where(cond).and(cond)` — the
-        // partial-UPDATE-WHERE (with an `.and` chain) off a named-constraint conflict
-        // target. `ada@acme.test` collides via `app_user_email_key`; the WHERE (full_name
+        // `onConflictOnConstraint(name).doUpdateSet(...).where(cond).where(cond)` —
+        // the partial-UPDATE-WHERE (two `where`, joined with `and`) off a
+        // named-constraint conflict target. `ada@acme.test` collides via `app_user_email_key`; the WHERE (full_name
         // differs AND email matches) is satisfied, so DO UPDATE runs.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -858,7 +860,7 @@ describe(ctx.label, () => {
 
     test('on-conflict-on-constraint-do-update-with-single-partial-where', async () => {
         // `onConflictOnConstraint(name).doUpdateSet(...).where(pred)` — a SINGLE
-        // partial-UPDATE-WHERE (no `.and` chain) off a named-constraint conflict
+        // partial-UPDATE-WHERE (one `where`) off a named-constraint conflict
         // target. `ada@acme.test` collides via `app_user_email_key`; the WHERE (email
         // matches) is satisfied, so DO UPDATE runs.
         ctx.mockNext(1)

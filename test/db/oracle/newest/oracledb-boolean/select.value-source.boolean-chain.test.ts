@@ -1,21 +1,10 @@
-// Method-chained boolean composition on boolean value sources:
-// `.and(other)` / `.or(other)` / `.negate()` invoked directly on a
-// boolean value source (the result of `.equals(...)`, `.in(...)`, …)
-// rather than via the SELECT builder's `.where(...).and(...)` chain
-// already covered by `select.where.operators.test.ts`.
+// Boolean composition on boolean value sources: `.and(other)` /
+// `.or(other)` / `.negate()` called on a boolean value source (the result
+// of `.equals(...)`, `.in(...)`, …). Each returns a new boolean value
+// source that can go anywhere a condition goes (a `where`, an `on`, a
+// `having`, `connection.exists(...)`, a column of the projection).
 //
-// These map to `_and`/`_or`
-// (the `SqlOperation1ValueSource` branch
-// Their behaviour is observably different from the builder-side
-// `.and(...)` because the chained `.and(...)` returns a fresh
-// boolean value source you can pass around (e.g. into
-// `connection.exists(...)`, `dynamicConditionFor` extensions, ad-hoc
-// projection columns), where the builder-side `.and(...)` mutates the
-// current `__where`/`__on`/`__having` slot in place.
-//
-// Snapshots pin the parenthesisation each dialect applies; that's
-// the load-bearing detail readers care about when reaching for these
-// chains in production code.
+// The snapshots pin the parentheses each dialect writes.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'

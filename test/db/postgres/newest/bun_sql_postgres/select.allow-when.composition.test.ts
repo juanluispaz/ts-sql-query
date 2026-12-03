@@ -430,9 +430,9 @@ describe(ctx.label, () => {
         expect((thrown as Error).message).toContain('joined cte gate blocks')
     })
 
-    test('dynamic-on-without-conditions-introspects-allowed', () => {
-        // `dynamicOn()` opens the join's condition and no `.and(...)` follows,
-        // so the join carries no condition for the walker to visit.
+    test('join-without-on-introspects-allowed', () => {
+        // A join never given an `on` carries no condition for the walker to
+        // visit; the query is reported as allowed.
         const connection = ctx.conn
         const query = connection.selectFrom(tOrganization)
             .join(tAppUser)

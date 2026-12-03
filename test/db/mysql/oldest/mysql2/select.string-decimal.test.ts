@@ -305,7 +305,7 @@ describe(ctx.label, () => {
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from exact_amount where price <=> cast(? as decimal(2, 1)) order by result"`)
             const otherThan = await ctx.conn.selectFrom(tExactAmount)
                 .where(tExactAmount.id.in([1, 4, 6]))
-                .and(tExactAmount.price.isNot('1.5'))
+                .where(tExactAmount.price.isNot('1.5'))
                 .selectOneColumn(tExactAmount.id)
                 .executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from exact_amount where id in (?, ?, ?) and not (price <=> cast(? as decimal(2, 1)))"`)

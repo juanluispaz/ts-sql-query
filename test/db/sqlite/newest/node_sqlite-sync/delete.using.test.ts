@@ -20,7 +20,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.name.containsInsensitive('Marketing'))
+                .where(tProject.name.containsInsensitive('Marketing'))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot()

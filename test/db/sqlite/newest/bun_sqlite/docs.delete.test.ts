@@ -103,7 +103,7 @@ describe(ctx.label, () => {
             const deletePublicApiIssues = await connection.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.name.containsInsensitive('PUBLIC'))
+                .where(tProject.name.containsInsensitive('PUBLIC'))
                 .executeDelete()
             // doc-end
 
@@ -137,7 +137,7 @@ describe(ctx.label, () => {
             const deleteIssue = await connection.deleteFrom(tIssue)
                 .using(issueForDelete)
                 .where(tIssue.title.equals(issueForDelete.title))
-                .and(tIssue.status.equals(issueForDelete.status))
+                .where(tIssue.status.equals(issueForDelete.status))
                 .executeDelete()
             // doc-end
 

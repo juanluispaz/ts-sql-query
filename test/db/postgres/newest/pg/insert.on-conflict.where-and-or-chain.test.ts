@@ -1,15 +1,9 @@
-// Chains `.and(...)` / `.or(...)` after `.where(...)` on the ON CONFLICT
-// branches of an INSERT — exercises code paths
-// that the existing `insert.on-conflict-do-update-extras.test.ts`
-// leaves alone (it only uses `.where(c1)` with no follow-up chain).
-//
-// The `and()` / `or()` methods on the on-conflict builder are a
-// SEPARATE dispatch from the regular `WHERE`'s `and()` / `or()`:
-// they branch on whether `__onConflictUpdateSets` or
-// `__onConflictOnColumns` is set, and they accumulate the predicate
-// on `__onConflictUpdateWhere` or `__onConflictOnColumnsWhere`
-// respectively. The two dispatch branches are not reachable via
-// any other test in the matrix.
+// Compound conditions (`and` and `or` combined) in the two `where` of an
+// INSERT ... ON CONFLICT: the conflict-target (partial-index) predicate of
+// `onConflictOn(cols).where(...)` and the DO UPDATE predicate of
+// `doUpdateSet(...).where(...)`. Each is written inline in the `where` or
+// built in a variable with `dynamicBooleanExpressionUsing`; both forms emit
+// the same SQL.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
@@ -21,12 +15,9 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    test('do-update-set-where-then-and-or-builds-compound-update-predicate', async () => {
-        // `onConflictOn(cols).doUpdateSet(...).where(c1).and(c2).or(c3)`
-        // — pins `and()` and `or()` dispatch on
-        // `__onConflictUpdateSets`.
-        // The emitted predicate is `c1 AND c2 OR c3` with the
-        // parenthesisation chosen by the builder.
+    test('do-update-set-where-with-and-or-builds-compound-update-predicate', async () => {
+        // `onConflictOn(cols).doUpdateSet(...).where(c1.and(c2).or(c3))`: the
+        // DO UPDATE predicate is `(c1 and c2) or c3`, read left to right.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.insertInto(tProject)
@@ -53,13 +44,10 @@ describe(ctx.label, () => {
         })
     })
 
-    test('on-columns-where-then-and-or-builds-compound-partial-index-predicate', async () => {
-        // `onConflictOn(cols).where(c1).and(c2).or(c3).doUpdateSet(...)`
-        // — pins `and()` and `or()` dispatch on
-        // `__onConflictOnColumns`.
-        // This is the PARTIAL-INDEX-TARGET predicate (between the
-        // conflict-target columns and the DO UPDATE clause), distinct
-        // from the partial-UPDATE predicate covered by test 1.
+    test('on-columns-where-with-and-or-builds-compound-partial-index-predicate', async () => {
+        // `onConflictOn(cols).where(c1.and(c2).or(c3)).doUpdateSet(...)`: the
+        // conflict-target (partial-index) predicate, between the conflict
+        // columns and DO UPDATE, is `(c1 and c2) or c3`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.insertInto(tProject)
@@ -86,18 +74,24 @@ describe(ctx.label, () => {
         })
     })
 
-    test('do-update-set-dynamic-where-matches-the-direct-where', async () => {
-        // `dynamicWhere()` after `.doUpdateSet(...)` starts an empty DO UPDATE
-        // predicate; the first `.and(...)` seeds it, so the chain builds the
-        // same `c1 and c2 or c3` as the direct `.where(c1).and(c2).or(c3)` form,
-        // which is built (not executed) and compared.
+    test('do-update-set-where-condition-built-in-variable-matches-the-direct-where', async () => {
+        // The DO UPDATE predicate is built in a variable with
+        // `dynamicBooleanExpressionUsing` (`and`, `and`, then `or`) and given to
+        // `where`: it builds the same `(c1 and c2) or c3` as the direct
+        // `.where(c1.and(c2).or(c3))`, which is built (not executed) and
+        // compared.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
+            let updateCondition = ctx.conn.dynamicBooleanExpressionUsing(tProject)
+            updateCondition = updateCondition.and(tProject.name.notEquals('Marketing site v6'))
+            updateCondition = updateCondition.and(tProject.archivedAt.isNull())
+            updateCondition = updateCondition.or(tProject.published.equals(false))
+
             const affected = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v6' })
-                .where(tProject.name.notEquals('Marketing site v6').and(tProject.archivedAt.isNull()).or(tProject.published.equals(false)))
+                .where(updateCondition)
                 .executeInsert()
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams
@@ -127,17 +121,23 @@ describe(ctx.label, () => {
         })
     })
 
-    test('on-columns-dynamic-where-matches-the-direct-where', async () => {
-        // `dynamicWhere()` placed before `.doUpdateSet(...)` builds the
-        // conflict-target (partial-index) predicate rather than the DO UPDATE
-        // predicate. It builds the same chain as the direct `.where(...)` form,
-        // which is built (not executed) and compared.
+    test('on-columns-where-condition-built-in-variable-matches-the-direct-where', async () => {
+        // The conflict-target (partial-index) predicate is built in a variable
+        // with `dynamicBooleanExpressionUsing` (`and`, `and`, then `or`) and
+        // given to the `where` before `.doUpdateSet(...)`: it builds the same
+        // `(c1 and c2) or c3` as the direct `.where(c1.and(c2).or(c3))`, which
+        // is built (not executed) and compared.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
+            let arbiterCondition = ctx.conn.dynamicBooleanExpressionUsing(tProject)
+            arbiterCondition = arbiterCondition.and(tProject.published.equals(true))
+            arbiterCondition = arbiterCondition.and(tProject.archivedAt.isNull())
+            arbiterCondition = arbiterCondition.or(tProject.name.equals('Marketing site'))
+
             const affected = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
-                .where(tProject.published.equals(true).and(tProject.archivedAt.isNull()).or(tProject.name.equals('Marketing site')))
+                .where(arbiterCondition)
                 .doUpdateSet({ name: 'Marketing site v7' })
                 .executeInsert()
             const dynamicSql = ctx.lastSql
@@ -200,10 +200,10 @@ describe(ctx.label, () => {
         })
     })
 
-    test('do-update-set-where-and-or-chain-then-returning-object', async () => {
-        // The `.where(c1).and(c2).or(c3)` compound DO UPDATE predicate followed by
-        // `.returning({obj})` — the and/or-chained WHERE node still carries the
-        // full RETURNING surface. The update fires (name differs, not archived),
+    test('do-update-set-compound-where-then-returning-object', async () => {
+        // The compound DO UPDATE predicate `.where(c1.and(c2).or(c3))` followed
+        // by `.returning({obj})`: the statement keeps the full RETURNING
+        // surface after the `where`. The update fires (name differs, not archived),
         // so {id, name} come back; None-or-One because the WHERE can suppress.
         const expected = { id: 1, name: 'Upd chain' }
         ctx.mockNext(expected)
@@ -307,18 +307,23 @@ describe(ctx.label, () => {
     })
 
 
-    test('do-update-set-dynamic-where-first-or-seeds-the-predicate', async () => {
-        // `doUpdateSet(...).dynamicWhere().or(c1).or(c2)` — the FIRST `.or(...)`
-        // seeds an empty DO UPDATE predicate (the no-predicate-yet arm of `or()`),
-        // which the `.and()`-first dynamic sibling never reaches. Built and compared
-        // to the direct `.where(c1).or(c2)` form, then executed.
+    test('do-update-set-where-condition-built-in-variable-starting-with-or', async () => {
+        // The DO UPDATE predicate is built in a variable with
+        // `dynamicBooleanExpressionUsing`, starting with `or`: the first `or` on
+        // the empty condition is the condition itself, so `.or(c1).or(c2)`
+        // builds `c1 or c2`, the same as the direct `.where(c1.or(c2))`, which
+        // is built (not executed) and compared.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
+            let updateCondition = ctx.conn.dynamicBooleanExpressionUsing(tProject)
+            updateCondition = updateCondition.or(tProject.name.notEquals('Marketing site v9'))
+            updateCondition = updateCondition.or(tProject.published.equals(false))
+
             const affected = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ name: 'Marketing site v9' })
-                .where(tProject.name.notEquals('Marketing site v9').or(tProject.published.equals(false)))
+                .where(updateCondition)
                 .executeInsert()
             const dynSql = ctx.lastSql
             const dynParams = ctx.lastParams
@@ -347,17 +352,22 @@ describe(ctx.label, () => {
         })
     })
 
-    test('on-columns-dynamic-where-first-or-seeds-the-arbiter-predicate', async () => {
-        // `onConflictOn(cols).dynamicWhere().or(c1).or(c2).doUpdateSet(...)` — the
-        // FIRST `.or(...)` seeds the conflict-target (partial-index) predicate. A
-        // plain UNIQUE index satisfies any arbiter predicate, so pg + sqlite accept
-        // the OR form.
+    test('on-columns-where-condition-built-in-variable-starting-with-or', async () => {
+        // The conflict-target (partial-index) predicate is built in a variable
+        // with `dynamicBooleanExpressionUsing`, starting with `or`: the first
+        // `or` on the empty condition is the condition itself, so
+        // `.or(c1).or(c2)` builds `c1 or c2`. A plain UNIQUE index satisfies
+        // any arbiter predicate, so the OR form is accepted.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
+            let arbiterCondition = ctx.conn.dynamicBooleanExpressionUsing(tProject)
+            arbiterCondition = arbiterCondition.or(tProject.published.equals(true))
+            arbiterCondition = arbiterCondition.or(tProject.name.equals('Marketing site'))
+
             const affected = await ctx.conn.insertInto(tProject)
                 .values({ organizationId: 1, slug: 'mktg-site', name: 'ignored' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
-                .where(tProject.published.equals(true).or(tProject.name.equals('Marketing site')))
+                .where(arbiterCondition)
                 .doUpdateSet({ name: 'Marketing site v10' })
                 .executeInsert()
 

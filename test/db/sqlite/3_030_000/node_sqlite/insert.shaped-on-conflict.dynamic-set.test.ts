@@ -8,8 +8,8 @@
 // take the renamed key (the shaped twin's `ColumnsForSetOfWithShape`). The
 // `*When` dispatch family of this same node is pinned by
 // [insert.shaped-on-conflict.set-when-helpers.test.ts](./insert.shaped-on-conflict.set-when-helpers.test.ts);
-// this file covers the NON-`When` family plus `extendShape` and `dynamicWhere`
-// on the shaped conflict node.
+// this file covers the NON-`When` family plus `extendShape` and the `where`
+// of the DO UPDATE on the shaped conflict node.
 //
 // Shape used throughout: { orgId: 'organizationId', projectName: 'name',
 // projectSlug: 'slug', archived: 'archivedAt' }. Seed (org 1, slug
@@ -489,21 +489,25 @@ describe(ctx.label, () => {
         })
     })
 
-    test('shaped-do-update-set-dynamic-where-matches-the-direct-where', async () => {
-        // `dynamicWhere()` after the shaped `.doUpdateSet({renamedKey})` starts
-        // an empty DO UPDATE predicate; the first `.and(...)` seeds it, so the
-        // chain builds the same `c1 and c2` partial-UPDATE predicate as the
-        // direct `.where(c1).and(c2)` form, which is built (not executed) and
-        // compared. The renamed `projectName` maps back to `name`.
+    test('shaped-do-update-set-where-condition-built-in-variable-matches-the-direct-where', async () => {
+        // The DO UPDATE predicate after the shaped `.doUpdateSet({renamedKey})`
+        // is built in a variable with `dynamicBooleanExpressionUsing` (two
+        // `and`) and given to `where`: it builds the same `c1 and c2`
+        // partial-UPDATE predicate as the direct `.where(c1).where(c2)`, which
+        // is built (not executed) and compared. The renamed `projectName` maps
+        // back to `name`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
+            let updateCondition = ctx.conn.dynamicBooleanExpressionUsing(tProject)
+            updateCondition = updateCondition.and(tProject.name.notEquals('Renamed via shape'))
+            updateCondition = updateCondition.and(tProject.archivedAt.isNull())
+
             const affected = await ctx.conn.insertInto(tProject)
                 .shapedAs({ orgId: 'organizationId', projectName: 'name', projectSlug: 'slug', archived: 'archivedAt' })
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ projectName: 'Renamed via shape' })
-                .where(tProject.name.notEquals('Renamed via shape'))
-                .where(tProject.archivedAt.isNull())
+                .where(updateCondition)
                 .executeInsert()
             const dynamicSql = ctx.lastSql
             const dynamicParams = ctx.lastParams

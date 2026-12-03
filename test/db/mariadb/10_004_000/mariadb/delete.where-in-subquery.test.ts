@@ -106,17 +106,21 @@ describe(ctx.label, () => {
         })
     })
 
-    test('delete-where-then-or-extends-the-where-predicate', async () => {
-        // The builder-level `.or(...)` chained after `.where(...)` extends
-        // the DELETE's WHERE clause itself — distinct from the
-        // `a.or(b)`-on-a-single-value-source form above, which builds one
-        // compound predicate before `.where(...)`. Deletes every issue that
-        // is either closed or unassigned: seed ids 3 (no assignee) and 4
+    test('delete-where-condition-built-in-variable-with-or', async () => {
+        // An `or` condition built in a variable with
+        // `dynamicBooleanExpressionUsing`: the first `or` on the empty
+        // condition is the condition itself and the second `or` extends it,
+        // the same SQL as `.where(a.or(b))`. Deletes every issue that is
+        // either closed or unassigned: seed ids 3 (no assignee) and 4
         // (closed) → 2 rows.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
+            let condition = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
+            condition = condition.or(tIssue.status.equals('closed'))
+            condition = condition.or(tIssue.assigneeId.isNull())
+
             const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
+                .where(condition)
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = ? or assignee_id is null"`)
@@ -130,35 +134,11 @@ describe(ctx.label, () => {
         })
     })
 
-    test('delete-dynamic-where-then-or-builds-the-same-predicate', async () => {
-        // Paired dynamic form: `.dynamicWhere()` opens an empty WHERE, so
-        // the first `.or(...)` becomes the initial predicate (the
-        // empty-WHERE branch) and the second `.or(...)` extends it (the
-        // existing-WHERE branch). Emits SQL + params identical to the
-        // static `.where(...).or(...)` above.
-        ctx.mockNext(2)
-        await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
-                .executeDelete()
-
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where status = ? or assignee_id is null"`)
-            expect(ctx.lastParams).toMatchInlineSnapshot(`
-              [
-                "closed",
-              ]
-            `)
-            assertType<Exact<typeof affected, number>>()
-            expect(affected).toBe(2)
-        })
-    })
-
-    test('delete-dynamic-where-then-and-builds-conjunction', async () => {
-        // `.dynamicWhere()` opens an empty WHERE; the first `.and(...)`
-        // becomes the initial predicate (the empty-WHERE branch) and the
-        // second `.and(...)` conjoins to it. Deletes issues in project 1
-        // whose priority is above 1: seed id 1 (project 1, priority 2)
-        // matches; id 2 (priority 1) is excluded → 1 row.
+    test('delete-repeated-where-builds-conjunction', async () => {
+        // `where` called twice: the two conditions are joined with `and`.
+        // Deletes issues in project 1 whose priority is above 1: seed id 1
+        // (project 1, priority 2) matches; id 2 (priority 1) is excluded
+        // → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
@@ -180,11 +160,12 @@ describe(ctx.label, () => {
 
 
     test('delete-empty-where-condition-throws-missing-where', async () => {
-        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate. On
-        // DELETE that does not run a whole-table delete: the MISSING_WHERE safety guard
-        // throws (opting into a no-WHERE delete is the separate `deleteAllowingNoWhereFrom(...)`
-        // entry point). The guard throws before dispatch, so no row is touched and it
-        // fires the same in mock and real mode.
+        // A where whose condition ends up empty (built in a variable, nothing
+        // added) carries no predicate. On DELETE that does not run a
+        // whole-table delete: it rejects with MISSING_WHERE (opting into a
+        // no-WHERE delete is the separate `deleteAllowingNoWhereFrom(...)`
+        // entry point). Nothing is sent, so no row is touched and it behaves
+        // the same in mock and real mode.
         let caught: unknown
         try {
             await ctx.conn.deleteFrom(tIssue)

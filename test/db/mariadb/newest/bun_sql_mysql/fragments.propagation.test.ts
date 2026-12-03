@@ -148,7 +148,7 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
                 })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,

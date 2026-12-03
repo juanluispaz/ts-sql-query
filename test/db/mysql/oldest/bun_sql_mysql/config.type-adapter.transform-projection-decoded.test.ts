@@ -139,7 +139,7 @@ describe(ctx.label, () => {
                 id:     tProject.id,
                 refs:   ctx.conn.subSelectUsing(tProject).from(tIssueRef)
                     .where(tIssueRef.projectId.equals(tProject.id))
-                    .and(tIssueRef.ref.isNotNull())
+                    .where(tIssueRef.ref.isNotNull())
                     .selectOneColumn(tIssueRef.ref)
                     .orderBy(tIssueRef.title)
                     .forUseAsInlineAggregatedArrayValue(),

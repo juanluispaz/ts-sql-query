@@ -108,7 +108,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(activeProjects)
                 .where(tIssue.projectId.equals(activeProjects.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with active_projects as (select id as id from project where archived_at is null) delete from issue using active_projects where issue.project_id = active_projects.id and issue.id = $1"`)
@@ -442,7 +442,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(ids)
                 .where(tIssue.projectId.equals(ids.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectIds(id) as (values ($1::int4)) delete from issue using projectIds where issue.project_id = projectIds.id and issue.id = $2"`)

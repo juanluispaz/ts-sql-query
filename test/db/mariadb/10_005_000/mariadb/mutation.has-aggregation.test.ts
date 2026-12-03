@@ -1011,7 +1011,7 @@ describe(ctx.label, () => {
     //             .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
     //             .set({ name: tAppUser.fullName })
     //             .where(tProject.id.equals(tIssue.projectId))
-    //                 .and(tIssue.id.equals(1))
+    //                 .where(tIssue.id.equals(1))
     //             .returning({
     //                 id:   tProject.id,
     //                 name: tProject.name,

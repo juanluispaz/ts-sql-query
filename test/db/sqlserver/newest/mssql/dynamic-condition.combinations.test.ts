@@ -78,7 +78,7 @@ describe(ctx.label, () => {
 
     test('own-comparable-column-under-or-equals-the-direct-or', async () => {
         // A `ComparableType` column (`version`) filtered under the structural
-        // `or`, paired with the direct `.or(...)` chain — identical SQL+params.
+        // `or`, paired with the direct `a.or(b)` in the where — identical SQL+params.
         const selectFields = { id: tProjectRelease.id, version: tProjectRelease.version }
 
         ctx.mockNext([])

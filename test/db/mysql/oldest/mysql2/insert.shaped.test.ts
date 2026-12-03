@@ -1851,9 +1851,7 @@ describe(ctx.label, () => {
                 .set({ orgId: 1, projectName: 'ignored', projectSlug: 'mktg-site' })
                 .onConflictOn(tProject.organizationId, tProject.slug)
                 .doUpdateSet({ projectName: 'Marketing site v6' })
-                .where(tProject.name.notEquals('Marketing site v6'))
-                    .and(tProject.archivedAt.isNull())
-                    .or(tProject.published.equals(false))
+                .where(tProject.name.notEquals('Marketing site v6').and(tProject.archivedAt.isNull()).or(tProject.published.equals(false)))
                 .executeInsert()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into project (organization_id, \`name\`, slug) values (?, ?, ?) as _new_ on duplicate key update project.\`name\` = ?"`)

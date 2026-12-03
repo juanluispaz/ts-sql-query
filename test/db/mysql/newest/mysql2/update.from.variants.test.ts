@@ -131,7 +131,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     newName: tProject.name,
@@ -178,7 +178,7 @@ describe(ctx.label, () => {
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     newName: tProject.name,
@@ -223,7 +223,7 @@ describe(ctx.label, () => {
                 .from(tProject)
                 .set({ score: 90 })
                 .where(tProjectReview.projectId.equals(tProject.id))
-                .and(tProjectReview.id.equals(1))
+                .where(tProjectReview.id.equals(1))
                 .returning({ score: tProjectReview.score })
                 .executeUpdateOne()
 
@@ -276,7 +276,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returningOneColumn(tOrganization.name)
                 .executeUpdateOne()
 

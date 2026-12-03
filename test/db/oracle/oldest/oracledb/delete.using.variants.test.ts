@@ -49,8 +49,8 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.id.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tOrganization.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and "organization".id = :0"`)
@@ -83,8 +83,8 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tIssue.priority.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tIssue.priority.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and issue.priority = :0"`)
@@ -122,7 +122,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(activeProjects)
                 .where(tIssue.projectId.equals(activeProjects.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with active_projects as (select id as id from project where archived_at is null) delete from issue using active_projects where issue.project_id = active_projects.id and issue.id = $1"`)
@@ -158,7 +158,7 @@ describe(ctx.label, () => {
             const row = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .returning({
                     id:    tIssue.id,
                     title: tIssue.title,
@@ -227,7 +227,7 @@ describe(ctx.label, () => {
             const row = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .returning({
                     projSlug: tProject.slug,
                 })
@@ -265,7 +265,7 @@ describe(ctx.label, () => {
             const score = await ctx.conn.deleteFrom(tProjectReview)
                 .using(tProject)
                 .where(tProjectReview.projectId.equals(tProject.id))
-                .and(tProjectReview.id.equals(1))
+                .where(tProjectReview.id.equals(1))
                 .returningOneColumn(tProjectReview.score)
                 .executeDeleteOne()
 
@@ -301,7 +301,7 @@ describe(ctx.label, () => {
             const rows = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .returning({ id: tIssue.id, body: tIssue.body })
                 .projectingOptionalValuesAsNullable()
                 .executeDeleteMany()
@@ -345,7 +345,7 @@ describe(ctx.label, () => {
             const row = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .returning({
                     id:   tIssue.id,
                     proj: { slug: tProject.slug, name: tProject.name },
@@ -398,7 +398,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .leftJoin(tReview).on(tReview.projectId.equals(tProject.id))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(4))
+                    .where(tIssue.id.equals(4))
                 .returning({
                     pid: tIssue.id,
                     obj: { x: tReview.reviewerCode, k: ctx.conn.const(1, 'int') },
@@ -448,7 +448,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .leftJoin(tReview).on(tReview.projectId.equals(tProject.id))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(4))
+                    .where(tIssue.id.equals(4))
                 .returning({
                     pid: tIssue.id,
                     obj: { x: tReview.reviewerCode, k: ctx.conn.const(1, 'int') },
@@ -496,7 +496,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue)
                 .using(ids)
                 .where(tIssue.projectId.equals(ids.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectIds(id) as (values ($1::int4)) delete from issue using projectIds where issue.project_id = projectIds.id and issue.id = $2"`)
@@ -527,7 +527,7 @@ describe(ctx.label, () => {
             const slug = await ctx.conn.deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .returningOneColumn(tProject.slug)
                 .executeDeleteNoneOrOne()
 

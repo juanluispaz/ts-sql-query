@@ -847,7 +847,7 @@ describe(ctx.label, () => {
     //             .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
     //             .set({ name: tAppUser.fullName })
     //             .where(tProject.id.equals(tIssue.projectId))
-    //                 .and(tIssue.id.equals(1))
+    //                 .where(tIssue.id.equals(1))
     //             .customizeQuery({
     //                 beforeQuery:        connection.rawFragment`/* head */ `,
     //                 afterUpdateKeyword: connection.rawFragment`/* hint */`,
@@ -940,7 +940,7 @@ describe(ctx.label, () => {
     //             )
     //             .set({ name: tAppUser.fullName })
     //             .where(tProject.id.equals(tIssue.projectId))
-    //                 .and(tIssue.id.equals(1))
+    //                 .where(tIssue.id.equals(1))
     //             .customizeQuery({
     //                 beforeQuery:        connection.rawFragment`/* head */ `,
     //                 afterUpdateKeyword: connection.rawFragment`/* hint */`,
@@ -1029,7 +1029,7 @@ describe(ctx.label, () => {
     //             .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
     //             .set({ name: tAppUser.fullName })
     //             .where(tProject.id.equals(tIssue.projectId))
-    //                 .and(tIssue.id.equals(1))
+    //                 .where(tIssue.id.equals(1))
     //             .returning({
     //                 id:   tProject.id,
     //                 name: tProject.name,
@@ -1248,7 +1248,7 @@ describe(ctx.label, () => {
     //             .using(tProject)
     //             .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
     //             .where(tIssue.projectId.equals(tProject.id))
-    //                 .and(tIssue.id.equals(4))
+    //                 .where(tIssue.id.equals(4))
     //             .customizeQuery({
     //                 beforeQuery:        connection.rawFragment`/* head */ `,
     //                 afterDeleteKeyword: connection.rawFragment`/* hint */`,
@@ -1299,7 +1299,7 @@ describe(ctx.label, () => {
     //                     .and(tOrganization.id.lessThan(userCount)),
     //             )
     //             .where(tIssue.projectId.equals(tProject.id))
-    //                 .and(tIssue.id.equals(4))
+    //                 .where(tIssue.id.equals(4))
     //             .customizeQuery({
     //                 beforeQuery:        connection.rawFragment`/* head */ `,
     //                 afterDeleteKeyword: connection.rawFragment`/* hint */`,
@@ -1582,7 +1582,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                    .where(tIssue.id.equals(1))
 
             expect(queryHasAggregation(query)).toBe(false)
 

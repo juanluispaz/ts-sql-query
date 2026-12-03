@@ -405,9 +405,8 @@ describe(ctx.label, () => {
     test('customize-compound-arm-custom-window-lands-on-un-parenthesized-first-arm', async () => {
         // A `customWindow` hook on a compound ARM: the first select is customized BEFORE
         // `.union()`, so its `window …` clause rides on the un-parenthesized first arm,
-        // ahead of the set operator. `customizeQuery` on a plain select returns a
-        // CompoundableExecutableSelectExpression, which still exposes `.union()`. The
-        // named window is unreferenced (nothing selects over it).
+        // ahead of the set operator. A customized select can still be the first operand
+        // of `.union()`. The named window is unreferenced (nothing selects over it).
         const expected = [{ label: 'Internal tools' }, { label: 'Marketing site' }]
         ctx.mockNext(expected)
         const connection = ctx.conn
@@ -420,13 +419,8 @@ describe(ctx.label, () => {
             .select({ label: tProject.name })
         const result = await arm1.union(arm2).orderBy('label').executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as [label] from project where id = @0 window w1 as (partition by organization_id) union select name as [label] from project where id = @1 order by [label]"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            1,
-            2,
-          ]
-        `)
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastParams).toMatchInlineSnapshot()
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })

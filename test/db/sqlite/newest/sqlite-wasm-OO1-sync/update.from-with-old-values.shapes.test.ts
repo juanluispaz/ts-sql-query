@@ -52,7 +52,7 @@ describe(ctx.label, () => {
                 .from(org)
                 .set({ name: org.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(org.id))
+                .where(tProject.organizationId.equals(org.id))
                 .returning({
                     oldName: oldProject.name,
                     orgName: org.name,
@@ -84,7 +84,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: 'Landing page' })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     oldName: oldProject.name,
                     newName: tProject.name,
@@ -125,8 +125,8 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ title: 'Refresh hero copy' })
                 .where(tIssue.id.equals(1))
-                .and(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tIssue.projectId.equals(tProject.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     oldTitle:    oldIssue.title,
                     projectName: tProject.name,

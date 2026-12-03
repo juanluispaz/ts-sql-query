@@ -55,7 +55,7 @@ describe(ctx.label, () => {
 
     test('delete-join-cte-with-gated-column-reports-disallowed', async () => {
         // The same trick one limb further in: the JOINED source rather than the
-        // USING source, with `dynamicOn()` leaving the join's `on` empty.
+        // USING source, joined without an `on`.
         const connection = ctx.conn
         const gatedOrgs = connection.selectFrom(tOrganization)
             .select({ id: tOrganization.id.allowWhen(false, 'delete-join-cte gate blocks') })
@@ -95,9 +95,9 @@ describe(ctx.label, () => {
     })
 
     test('delete-using-join-without-on-gated-before-query-fragment-throws', async () => {
-        // A join opened with `dynamicOn()` and never given a condition leaves the
-        // `on` slot empty: the walk must SKIP it and carry on to the `beforeQuery`
-        // fragment, where the only closed gate lives.
+        // A join without an `on` leaves the `on` slot empty: the walk must SKIP
+        // it and carry on to the `beforeQuery` fragment, where the only closed
+        // gate lives.
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
@@ -166,7 +166,7 @@ describe(ctx.label, () => {
     //             .using(tProject)
     //             .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId).allowWhen(true, 'delete-join-on gate'))
     //             .where(tIssue.projectId.equals(tProject.id).allowWhen(true, 'delete-where gate'))
-    //                 .and(tIssue.id.equals(99999))
+    //                 .where(tIssue.id.equals(99999))
     //             .customizeQuery({
     //                 beforeQuery: connection.rawFragment`/* gated ${tIssue.id.allowWhen(true, 'delete-before-query gate')} */ `,
     //                 afterDeleteKeyword: connection.rawFragment`/* gated ${tIssue.projectId.allowWhen(true, 'delete-after-keyword gate')} */`,
@@ -205,7 +205,7 @@ describe(ctx.label, () => {
                 .using(tProject)
                 .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId).allowWhen(true, 'delete-join-on gate'))
                 .where(tIssue.projectId.equals(tProject.id).allowWhen(true, 'delete-where gate'))
-                    .and(tIssue.id.equals(99999))
+                    .where(tIssue.id.equals(99999))
                 .returning({
                     id: tIssue.id.allowWhen(true, 'delete-returning gate'),
                 })

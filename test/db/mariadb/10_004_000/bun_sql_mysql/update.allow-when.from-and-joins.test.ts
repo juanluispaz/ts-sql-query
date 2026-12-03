@@ -56,9 +56,9 @@ describe(ctx.label, () => {
 
     test('update-join-cte-with-gated-column-reports-disallowed', async () => {
         // The same trick one limb further in: the JOINED source rather than the
-        // FROM source. `dynamicOn()` with no condition leaves the join's `on`
-        // empty and no column of the CTE is referenced anywhere else, so the
-        // joined-source limb is the only path to the gate.
+        // FROM source. The join has no `on` and no column of the CTE is
+        // referenced anywhere else, so the joined-source limb is the only path
+        // to the gate.
         const connection = ctx.conn
         const gatedUsers = connection.selectFrom(tAppUser)
             .select({ id: tAppUser.id.allowWhen(false, 'update-join-cte gate blocks') })
@@ -100,11 +100,10 @@ describe(ctx.label, () => {
     })
 
     test('update-from-join-without-on-gated-before-query-fragment-throws', async () => {
-        // A join opened with `dynamicOn()` and never given a condition leaves the
-        // `on` slot empty: the walk must SKIP it and carry on. The only closed
-        // gate sits further along, in the `beforeQuery` fragment. Were the empty
-        // slot read unconditionally the walk would fail on it instead of
-        // reporting a verdict.
+        // A join without an `on` leaves the `on` slot empty: the walk must SKIP
+        // it and carry on. The only closed gate sits further along, in the
+        // `beforeQuery` fragment. Were the empty slot read unconditionally the
+        // walk would fail on it instead of reporting a verdict.
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {
@@ -214,7 +213,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(true, 'update-join-on gate'))
                 .set({ name: tAppUser.fullName.allowWhen(true, 'update-set gate') })
                 .where(tProject.id.equals(tIssue.projectId).allowWhen(true, 'update-where gate'))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .returning({
                     id: tProject.id,
                     name: tProject.name.allowWhen(true, 'update-returning gate'),
@@ -224,12 +223,8 @@ describe(ctx.label, () => {
 
             const row = await query.executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project, issue inner join app_user on app_user.id = issue.assignee_id set project.name = app_user.full_name where project.id = issue.project_id and issue.id = ? returning project.id as id, project.name as name"`)
-            expect(ctx.lastParams).toMatchInlineSnapshot(`
-              [
-                1,
-              ]
-            `)
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
             assertType<Exact<typeof row, { id: number, name: string }>>()
             expect(row).toEqual(expected)
         })

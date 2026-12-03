@@ -53,7 +53,7 @@ describe(ctx.label, () => {
 
     test('delete-join-cte-with-gated-column-reports-disallowed', async () => {
         // The same trick one limb further in: the JOINED source rather than the
-        // USING source, with `dynamicOn()` leaving the join's `on` empty.
+        // USING source, joined without an `on`.
         const connection = ctx.conn
         const gatedOrgs = connection.selectFrom(tOrganization)
             .select({ id: tOrganization.id.allowWhen(false, 'delete-join-cte gate blocks') })
@@ -93,9 +93,9 @@ describe(ctx.label, () => {
     })
 
     test('delete-using-join-without-on-gated-before-query-fragment-throws', async () => {
-        // A join opened with `dynamicOn()` and never given a condition leaves the
-        // `on` slot empty: the walk must SKIP it and carry on to the `beforeQuery`
-        // fragment, where the only closed gate lives.
+        // A join without an `on` leaves the `on` slot empty: the walk must SKIP
+        // it and carry on to the `beforeQuery` fragment, where the only closed
+        // gate lives.
         const connection = ctx.conn
         let thrown: unknown
         await ctx.withRollback(async () => {

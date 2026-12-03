@@ -2,7 +2,7 @@ import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, SqlFragmentOperation } from '../sqlBuilders/SqlBuilder.js'
 import { hasToSql } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { FragmentQueryBuilder } from '../queryBuilders/FragmentQueryBuilder.js'
@@ -43,6 +43,9 @@ export const fragmentValueSourceNode: NodeStrategy<FragmentValueSource> = {
         }
     },
     __registerRequiredColumn(vs: FragmentValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (vs.__isAggregate && __isColumnsOutsideAggregates(sqlBuilder)) {
+            return // its columns are inside the aggregate
+        }
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)

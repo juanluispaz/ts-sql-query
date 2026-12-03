@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, HasOperation, AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2 } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -57,6 +57,9 @@ export const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions
         __registerTableOrView(vs.__value, sqlBuilder, requiredTablesOrViews)
     },
     __registerRequiredColumn(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (__isColumnsOutsideAggregates(sqlBuilder)) {
+            return // its columns are inside the aggregate
+        }
         __registerRequiredColumn(vs.__value, sqlBuilder, requiredColumns, onlyForTablesOrViews)
     },
     __getOldValues(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
@@ -102,6 +105,9 @@ export const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFuncti
         __registerTableOrView(vs.__value, sqlBuilder, requiredTablesOrViews)
     },
     __registerRequiredColumn(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (__isColumnsOutsideAggregates(sqlBuilder)) {
+            return // its columns are inside the aggregate
+        }
         __registerRequiredColumn(vs.__value, sqlBuilder, requiredColumns, onlyForTablesOrViews)
     },
     __getOldValues(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {

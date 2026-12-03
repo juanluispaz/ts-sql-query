@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -301,6 +301,9 @@ const aggregateValueAsArrayNode: NodeStrategy<AggregateValueAsArrayValueSource> 
         aggregatedColumnsRegisterTableOrView(sqlBuilder, requiredTablesOrViews, vs.__aggregatedArrayColumns)
     },
     __registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews) {
+        if (__isColumnsOutsideAggregates(sqlBuilder)) {
+            return // its columns are inside the aggregate
+        }
         aggregatedColumnsRegisterRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, vs.__aggregatedArrayColumns)
     },
     __getOldValues(vs, sqlBuilder) {

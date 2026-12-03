@@ -3,7 +3,7 @@ import type { SqlBuilder, JoinData, ToSql, SelectData, CompoundOperator, Compoun
 import { flattenQueryColumns, hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __aggregationOfThisQueryOnly, __columnsOutsideAggregates, __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { __createAggregateFunction0, __createAggregateSelect, __createInlineSelect, __priorOf, createColumnsFrom, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
@@ -860,20 +860,41 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         const groupBy = this.__groupBy.slice()
         let groupByColumnNames = this.__groupByColumnNames
         // Every column of the select that is not an aggregate and refers to a table or view (a constant needs no
-        // grouping), referred to as a column of the select like groupBy('<name>')
+        // grouping), referred to as a column of the select like groupBy('<name>'). A column that mixes an aggregate
+        // with columns outside it (`company_id + count(id)`) groups those columns, as the database requires
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(this.__columns, columns, '')
+        let tablesOfTheQuery: Set<AnyTableOrView> | undefined
         for (const property in columns) {
             const valueSource = columns[property]!
-            if (__hasAggregation(valueSource, this.__sqlBuilder)) {
+            if (__hasAggregation(valueSource, __aggregationOfThisQueryOnly(this.__sqlBuilder))) {
+                if (!tablesOfTheQuery) {
+                    tablesOfTheQuery = new Set(this.__tablesOrViews)
+                    const joins = this.__joins
+                    for (let i = 0, length = joins.length; i < length; i++) {
+                        tablesOfTheQuery.add(joins[i]!.__tableOrView)
+                    }
+                }
+                const columnsOutsideAggregates = new Set<DBColumn>()
+                __registerRequiredColumn(valueSource, __columnsOutsideAggregates(this.__sqlBuilder), columnsOutsideAggregates, tablesOfTheQuery)
+                for (const column of columnsOutsideAggregates) {
+                    if (!groupBy.includes(column as any)) {
+                        groupBy.push(column as any)
+                    }
+                }
                 continue
+            }
+            if (__hasAggregation(valueSource, this.__sqlBuilder)) {
+                continue // a subquery that aggregates its own rows, as before
             }
             const tablesOrViews = new Set<AnyTableOrView>()
             __registerTableOrView(valueSource, this.__sqlBuilder, tablesOrViews)
             if (tablesOrViews.size <= 0) {
                 continue
             }
-            groupBy.push(valueSource)
+            if (!groupBy.includes(valueSource)) {
+                groupBy.push(valueSource)
+            }
             if (groupByColumnNames === this.__groupByColumnNames) {
                 groupByColumnNames = groupByColumnNames ? new Set(groupByColumnNames) : new Set()
             }

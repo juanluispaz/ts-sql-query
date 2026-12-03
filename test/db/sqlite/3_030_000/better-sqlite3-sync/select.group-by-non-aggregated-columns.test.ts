@@ -76,4 +76,51 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ project: { id: number; name: string }; issues: number }>>>()
         expect(rows).toEqual(expected)
     })
+
+    test('group-by-non-aggregated-columns-groups-the-columns-outside-the-aggregate-of-a-mixed-column', async () => {
+        // A column that mixes an aggregate with a column outside it: the group by has that column, so each project
+        // gives its row. Project 1 has 2 issues, projects 2 and 3 one each.
+        const expected = [{ score: 102 }, { score: 201 }, { score: 301 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = sync(connection.selectFrom(tIssue)
+            .select({
+                score: tIssue.projectId.multiply(100).add(connection.count(tIssue.id)),
+            })
+            .groupByNonAggregatedColumns()
+            .orderBy('score')
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (project_id * ?1) + count(id) as score from issue group by project_id order by score"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            100,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ score: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('group-by-non-aggregated-columns-groups-a-joined-column-outside-the-aggregate', async () => {
+        // The column outside the aggregate is of the joined table: organization 1 owns projects 1 and 2 (3 issues),
+        // organization 2 owns projects 3 and 4 (1 issue).
+        const expected = [{ score: 13 }, { score: 21 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = sync(connection.selectFrom(tIssue)
+            .join(tProject).on(tProject.id.equals(tIssue.projectId))
+            .select({
+                score: tProject.organizationId.multiply(10).add(connection.count(tIssue.id)),
+            })
+            .groupByNonAggregatedColumns()
+            .orderBy('score')
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (project.organization_id * ?1) + count(issue.id) as score from issue join project on project.id = issue.project_id group by project.organization_id order by score"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            10,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ score: number }>>>()
+        expect(rows).toEqual(expected)
+    })
 })

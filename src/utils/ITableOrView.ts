@@ -105,18 +105,40 @@ const aggregationOfThisQueryOnly: unique symbol = Symbol('aggregationOfThisQuery
  * builder, which it inherits from.
  */
 export function __aggregationOfThisQueryOnly(sqlBuilder: HasIsValue): HasIsValue {
-    let result: HasIsValue | undefined = (sqlBuilder as any)[aggregationOfThisQueryOnly]
-    if (!result) {
-        result = Object.create(sqlBuilder) as HasIsValue
-        Object.defineProperty(result, aggregationOfThisQueryOnly, { value: result, enumerable: false })
-        Object.defineProperty(sqlBuilder, aggregationOfThisQueryOnly, { value: result, enumerable: false })
-    }
-    return result
+    return markedSqlBuilder(sqlBuilder, aggregationOfThisQueryOnly)
 }
 
 /** Whether __hasAggregation is asked only for the aggregates of the query itself (see __aggregationOfThisQueryOnly) */
 export function __isAggregationOfThisQueryOnly(sqlBuilder: HasIsValue): boolean {
     return (sqlBuilder as any)[aggregationOfThisQueryOnly] === sqlBuilder
+}
+
+/** The mark of the SQL builder that asks __registerRequiredColumn for the columns outside the aggregates */
+const columnsOutsideAggregates: unique symbol = Symbol('columnsOutsideAggregates')
+
+/**
+ * The SQL builder to give __registerRequiredColumn to learn the columns of a value that are outside its aggregates
+ * (the ones a group by must have when the value mixes them with an aggregate): an aggregate registers none. Made once
+ * per SQL builder, which it inherits from.
+ */
+export function __columnsOutsideAggregates(sqlBuilder: HasIsValue): HasIsValue {
+    return markedSqlBuilder(sqlBuilder, columnsOutsideAggregates)
+}
+
+/** Whether __registerRequiredColumn is asked for the columns outside the aggregates (see __columnsOutsideAggregates) */
+export function __isColumnsOutsideAggregates(sqlBuilder: HasIsValue): boolean {
+    return (sqlBuilder as any)[columnsOutsideAggregates] === sqlBuilder
+}
+
+// The SQL builder marked with MARK, which inherits from it, kept on it under MARK
+function markedSqlBuilder(sqlBuilder: HasIsValue, mark: symbol): HasIsValue {
+    let result: HasIsValue | undefined = (sqlBuilder as any)[mark]
+    if (!result) {
+        result = Object.create(sqlBuilder) as HasIsValue
+        Object.defineProperty(result, mark, { value: result, enumerable: false })
+        Object.defineProperty(sqlBuilder, mark, { value: result, enumerable: false })
+    }
+    return result
 }
 
 export function __hasAggregation(value: any, sqlBuilder: HasIsValue): boolean {

@@ -66,8 +66,8 @@ const deleteCustomer: Promise<number>
 
 A delete without a `where` removes all the rows of the table, and it's usually a mistake that is hard to undo. The library stops it in two moments:
 
-- **When you compile:** calling `executeDelete` or `returning` before `where` or `dynamicWhere` is a TypeScript error that says the delete needs a where.
-- **When you execute:** a condition can end up empty, for example a `dynamicWhere()` with no conditions added, or a `where` with only conditions that are [ignored because they have no value](dynamic-queries.md#optional-conditions-the-ifvalue-methods). The promise of the execute method then rejects with the reason `MISSING_WHERE`, and nothing is sent to the database.
+- **When you compile:** calling `executeDelete` or `returning` before `where` is a TypeScript error that says the delete needs a where.
+- **When you execute:** a condition can end up empty, for example [a condition built in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable) to which nothing was added, or a `where` with only conditions that are [ignored because they have no value](dynamic-queries.md#optional-conditions-the-ifvalue-methods). The promise of the execute method then rejects with the reason `MISSING_WHERE`, and nothing is sent to the database.
 
 When removing all the rows is what you want, start the query with `deleteAllowingNoWhereFrom` instead of `deleteFrom`:
 
@@ -263,7 +263,7 @@ Use `using` when the condition that chooses the rows depends on another table or
 const deleteACMECustomers = connection.deleteFrom(tCustomer)
     .using(tCompany)
     .where(tCustomer.companyId.equals(tCompany.id))
-    .and(tCompany.name.containsInsensitive('ACME'))
+    .where(tCompany.name.containsInsensitive('ACME'))
     .executeDelete()
 ```
 
@@ -407,7 +407,7 @@ const deleteACMECustomersWithSubquery: Promise<number>
 
 ### Using joins
 
-After `using` you can add `join`, `innerJoin`, `leftJoin` or `leftOuterJoin`, each one with its `on`. Their `on` relates the tables in the `using` and the joins; the condition that relates them with the table to delete from goes in the `where`. As in a select, the table of a left join is the one returned by [`forUseInLeftJoin`](select.md#select-with-left-join).
+After `using` you can add `join`, `innerJoin`, `leftJoin` or `leftOuterJoin`, each one with its `on`. Their `on` relates the tables in the `using` and the joins; the condition that relates them with the table to delete from goes in the `where`. As in a select, the table of a left join is the one returned by [`forUseInLeftJoin`](select.md#select-with-left-join). The joins go after a single table of `using`: the tables of `using` are written separated by commas, and a join binds only to the table right before it, so after a second `using` the joins aren't offered.
 
 [MariaDB](../databases/mariadb/index.md) and [MySQL](../databases/mysql/index.md) also offer the join right after `deleteFrom`, with no `using`, and its `on` can use the table to delete from:
 
@@ -497,7 +497,7 @@ const customerForDelete = Values.create(VCustomerForDelete, 'customerForDelete',
 const deleteCustomer = connection.deleteFrom(tCustomer)
     .using(customerForDelete)
     .where(tCustomer.firstName.equals(customerForDelete.firstName))
-    .and(tCustomer.lastName.equals(customerForDelete.lastName))
+    .where(tCustomer.lastName.equals(customerForDelete.lastName))
     .executeDelete()
 ```
 
@@ -588,7 +588,8 @@ const deleteCustomer: Promise<number>
 
 ## Other options
 
-- `where` can be called once: add more conditions with `and` and `or`, or build them with your own `if`s in [a condition in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable).
+- `where` can be called several times, and the conditions are joined with `and`; to combine them with `or`, write it in the condition: `.where(a.or(b))`. To build them with your own `if`s, see [a condition in a variable](../dynamic/going-further/building-conditions.md#a-condition-in-a-variable). After a join, `on` can be called several times too.
+- Each method returns a new query and leaves the one it is called on as it was: a function can return a delete, and each caller adds its own `where` to it.
 - `customizeQuery` adds raw SQL to the query and names its execution: see [Customizing a delete](sql-fragments.md#customizing-a-delete).
 - `query()` and `params()` return the SQL and the parameters without executing the query.
 

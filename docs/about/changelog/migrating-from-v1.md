@@ -115,6 +115,20 @@ The rules of a [dynamic condition](../../dynamic/helper-types/conditions.md) wer
 | `compose`, `composeDeletingInternalProperty`, `composeDeletingExternalProperty`, `withOne`, `withMany`, ... `split`, `splitOptional`, `splitRequired`, `guidedSplitOptional`, `guidedSplitRequired`, and `mapForGuidedSplit`, `prefixCapitalized`, `prefixDotted`, `prefixMapFor...` | [Complex projections](../../queries/complex-projections.md) or [aggregate as an object array](../../queries/aggregate-as-object-array.md) | v1.61.0, 2 Mar 2024; announced as legacy, to be removed, since v1.54.0, 26 Jun 2023 |
 | Columns `'stringInt'`, `'stringDouble'`, `.asStringInt()`, `.asStringDouble()` | `'bigint'`, or a class of yours that extends [`IntegersType` or `RealsType`](../../advanced/data-types/own-data-types.md#the-families); `.asInt()`, `.asBigint()`, `.asDouble()` | v1.60.0, 25 Feb 2024 |
 
+### The conditions of a delete
+
+`where` and `on` can be called several times, and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued the last `where` or `on` of the query are gone, and so are `dynamicWhere()` and `dynamicOn()`, which started a condition to be continued with them:
+
+| v1 | v2 |
+|---|---|
+| `.where(a).and(b)` | `.where(a).where(b)` |
+| `.where(a).or(b)` | `.where(a.or(b))` |
+| `.on(a).and(b)` | `.on(a).on(b)` |
+| `.dynamicWhere()` with `and`/`or` added in `if`s | a [condition built in a variable](../../dynamic/going-further/building-conditions.md#a-condition-in-a-variable), given to `.where(condition)` |
+| `.dynamicOn()` with `and`/`or` added in `if`s | a condition built in a variable, given to `.on(condition)`; `.dynamicOn()` with nothing added is a join without `on` |
+
+The SQL is the same. A `.where(a).or(b).and(c)` is `(a or b) and c`, as it was: write `.where(a.or(b).and(c))`.
+
 ### Types that now reject what compiled
 
 These compiled in v1 and ran. Of them, v1 deprecated the comparisons with a value that can be `null` or `undefined` (since v1.24.0, 21 Dec 2021) and, in v1.69.0, the custom type with one generic argument; the rest is new in v2. Queries the database rejected, which never worked, also stop compiling now: they need nothing from you, and are listed in [Behavior changes from v1](behavior-changes-from-v1.md#queries-that-never-worked-no-longer-compile).
@@ -265,6 +279,7 @@ Everything in this section compiles, and nothing warns you about it. Each item s
 8. **An old property in your connection class is ignored.** [Properties](#properties-of-the-connection-that-no-longer-exist).
 9. **A query runner rejects a configuration, or ignores a setting of the driver.** [Query runners](#query-runners).
 10. **`MockQueryRunner` throws outside a transaction.** [Tests with MockQueryRunner](#tests-with-mockqueryrunner).
+11. **A method called on a delete without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A delete is immutable](#a-delete-is-immutable).
 
 ### Set the version of your database
 
@@ -295,6 +310,22 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 | [Oracle](../../databases/oracle/index.md#compatibility-version) 23ai | `19_000_000` | `Values` written with the `values` table constructor |
 
 This only chooses the syntax. The changes in values and transactions apply whatever the version.
+
+### A delete is immutable
+
+Each method of a delete returns a new query and leaves the one it is called on as it was, so the same query can be the starting point of several, as when a function returns a delete and each caller adds its own `where`. In v1 the methods changed the query they were called on and returned it. Code that calls a method on a query in a variable and doesn't use what it returns still compiles, and the change is lost:
+
+```ts
+const companyId: number | undefined = 1
+
+const query = connection.deleteAllowingNoWhereFrom(tCustomer)
+if (companyId !== undefined) {
+    query.where(tCustomer.companyId.equals(companyId)) // v2: lost, the delete removes every row
+}
+await query.executeDelete()
+```
+
+Write the condition in the chain, with an `IfValue` method (`.where(tCustomer.companyId.equalsIfValue(companyId))`), or build it in a variable and give it to one `where`. A delete started with `deleteFrom` doesn't let you fall into this: without its `where` it doesn't compile.
 
 ### Transactions
 

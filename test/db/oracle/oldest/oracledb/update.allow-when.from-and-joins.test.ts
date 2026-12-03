@@ -68,7 +68,7 @@ describe(ctx.label, () => {
 
         const query = connection.update(tProject)
             .from(tIssue)
-            .innerJoin(gatedUsers).dynamicOn()
+            .innerJoin(gatedUsers)
             .set({ name: tIssue.title })
             .where(tProject.id.equals(tIssue.projectId))
 
@@ -87,7 +87,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).allowWhen(false, 'update-join-on gate blocks'))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
 
             expect(isQueryAllowed(query)).toBe(false)
 
@@ -112,10 +112,10 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const query = connection.update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).dynamicOn()
+                .innerJoin(tAppUser)
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* gated ${tIssue.id.allowWhen(false, 'update-before-query gate blocks')} */ `,
                 })

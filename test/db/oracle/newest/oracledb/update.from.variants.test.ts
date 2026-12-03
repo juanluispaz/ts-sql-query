@@ -33,7 +33,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.plan.equals('pro'))
+                .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = "organization".name from "organization" where project.organization_id = "organization".id and "organization"."plan" = :0"`)
@@ -59,8 +59,8 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ status: ctx.conn.const('archived', 'string') })
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.id.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tOrganization.id.equals(99999))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set issue.status = :0 from project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and "organization".id = :1"`)
@@ -124,7 +124,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     newName: tProject.name,
@@ -183,7 +183,7 @@ describe(ctx.label, () => {
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     newName: tProject.name,
@@ -236,7 +236,7 @@ describe(ctx.label, () => {
                 .from(tProject)
                 .set({ score: 90 })
                 .where(tProjectReview.projectId.equals(tProject.id))
-                .and(tProjectReview.id.equals(1))
+                .where(tProjectReview.id.equals(1))
                 .returning({ score: tProjectReview.score })
                 .executeUpdateOne()
 

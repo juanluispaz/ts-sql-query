@@ -29,7 +29,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
                 })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.plan.equals('pro'))
+                .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project, organization set project.name = concat(project.name, ?, organization.name) where project.organization_id = organization.id and organization.plan = ?"`)
@@ -100,7 +100,7 @@ describe(ctx.label, () => {
                 .from(tProject)
                 .set({ assigneeId: tIssue.assigneeId.maxValue(tIssue.parentId) })
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue, project set issue.assignee_id = least(issue.assignee_id, issue.parent_id) where issue.project_id = project.id and issue.id = ?"`)

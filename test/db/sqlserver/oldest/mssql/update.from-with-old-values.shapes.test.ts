@@ -47,7 +47,7 @@ describe(ctx.label, () => {
                 .from(org)
                 .set({ name: org.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(org.id))
+                .where(tProject.organizationId.equals(org.id))
                 .returning({
                     oldName: oldProject.name,
                     orgName: org.name,
@@ -76,7 +76,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: 'Landing page' })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     oldName: oldProject.name,
                     newName: tProject.name,
@@ -114,8 +114,8 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ title: 'Refresh hero copy' })
                 .where(tIssue.id.equals(1))
-                .and(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tIssue.projectId.equals(tProject.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     oldTitle:    oldIssue.title,
                     projectName: tProject.name,
@@ -195,15 +195,15 @@ describe(ctx.label, () => {
         expect(reasonOf(caught)).toBe('MISSING_WHERE')
     })
 
-    test('old-values-with-a-bare-dynamic-where-throws-missing-where', async () => {
-        // A bare `dynamicWhere()` carries no predicate at all.
+    test('old-values-with-an-empty-where-condition-throws-missing-where', async () => {
+        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate.
         let caught: unknown
         await ctx.withRollback(async () => {
             try {
                 const oldProject = tProject.oldValues()
                 await ctx.conn.update(tProject)
                     .set({ name: 'Landing page' })
-                    .dynamicWhere()
+                    .where(ctx.conn.dynamicBooleanExpressionUsing(tProject))
                     .returning({ oldName: oldProject.name })
                     .executeUpdateMany()
             } catch (e) {

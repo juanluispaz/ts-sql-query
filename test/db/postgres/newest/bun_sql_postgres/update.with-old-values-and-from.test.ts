@@ -48,7 +48,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
                 })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -99,7 +99,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
                 })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -199,7 +199,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: 'Mktg nested from' })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:    tProject.id,
                     audit: { old: oldProject.name, new: tProject.name, org: tOrganization.name },
@@ -228,7 +228,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returningOneColumn(oldProject.name)
                 .executeUpdateOne()
 
@@ -257,7 +257,7 @@ describe(ctx.label, () => {
                 .from(orgs)
                 .set({ name: tProject.name.concat(' / ').concat(orgs.name) })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(orgs.id))
+                .where(tProject.organizationId.equals(orgs.id))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -305,7 +305,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .returning({
                     id:       tProject.id,
                     oldName:  oldProject.name,
@@ -353,7 +353,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .returning({
                     oldArchivedAt: oldProject.archivedAt,
                     assignee:      tAppUser.fullName,
@@ -391,7 +391,7 @@ describe(ctx.label, () => {
                 .leftJoin(tUserLeft).on(tUserLeft.id.equals(tIssue.assigneeId))
                 .set({ name: 'Renamed via left join' })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(3))
+                .where(tIssue.id.equals(3))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -433,7 +433,7 @@ describe(ctx.label, () => {
                 .leftJoin(tUserLeft).on(tUserLeft.id.equals(tIssue.assigneeId))
                 .set({ name: 'Renamed via left join nullable' })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(3))
+                .where(tIssue.id.equals(3))
                 .returning({
                     id:       tProject.id,
                     oldName:  oldProject.name,

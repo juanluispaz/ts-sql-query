@@ -263,15 +263,15 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: Oracle has no RETURNING OLD values (`tTable.oldValues()` is a compile error); RETURNING INTO returns post-update values only, so pre-update values need a separate SELECT
     /*
-    test('old-values-with-a-bare-dynamic-where-throws-missing-where', async () => {
-        // A bare `dynamicWhere()` carries no predicate at all.
+    test('old-values-with-an-empty-where-condition-throws-missing-where', async () => {
+        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate.
         let caught: unknown
         await ctx.withRollback(async () => {
             try {
                 const oldProject = tProject.oldValues()
                 await ctx.conn.update(tProject)
                     .set({ name: 'Landing page' })
-                    .dynamicWhere()
+                    .where(ctx.conn.dynamicBooleanExpressionUsing(tProject))
                     .returning({ oldName: oldProject.name })
                     .executeUpdateMany()
             } catch (e) {

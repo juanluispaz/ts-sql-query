@@ -188,28 +188,28 @@ function _typeNegatives() {
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const joinMessage8 = connection.update(tProject).join
-    assertType<Exact<typeof joinMessage8, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage8, { "join right after the table of an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQLite
     void connection.update(tProject).join(tOrganization)
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const innerJoinMessage9 = connection.update(tProject).innerJoin
-    assertType<Exact<typeof innerJoinMessage9, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof innerJoinMessage9, { "join right after the table of an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error innerJoin is not available on an UPDATE on SQLite
     void connection.update(tProject).innerJoin(tOrganization)
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const leftJoinMessage10 = connection.update(tProject).leftJoin
-    assertType<Exact<typeof leftJoinMessage10, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftJoinMessage10, { "join right after the table of an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error leftJoin is not available on an UPDATE on SQLite
     void connection.update(tProject).leftJoin(tOrganization.forUseInLeftJoin())
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const leftOuterJoinMessage11 = connection.update(tProject).leftOuterJoin
-    assertType<Exact<typeof leftOuterJoinMessage11, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftOuterJoinMessage11, { "join right after the table of an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error leftOuterJoin is not available on an UPDATE on SQLite
     void connection.update(tProject).leftOuterJoin(tOrganization.forUseInLeftJoin())
 
@@ -219,7 +219,7 @@ function _typeNegatives() {
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join, also when the UPDATE is allowed to have no WHERE.
     const joinMessage12 = connection.updateAllowingNoWhere(tProject).join
-    assertType<Exact<typeof joinMessage12, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage12, { "join right after the table of an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQLite
     void connection.updateAllowingNoWhere(tProject).join(tOrganization)
 

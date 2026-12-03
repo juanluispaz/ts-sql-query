@@ -40,7 +40,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.plan.equals('pro'))
+                .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = organization.name from organization where project.organization_id = organization.id and organization.plan = ?1"`)
@@ -66,8 +66,8 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ status: ctx.conn.const('archived', 'string') })
                 .where(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.id.equals(99999))
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .where(tOrganization.id.equals(99999))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 from project, organization where issue.project_id = project.id and project.organization_id = organization.id and organization.id = ?2"`)
@@ -98,7 +98,7 @@ describe(ctx.label, () => {
                 .from(verifiedOrgs)
                 .set({ name: verifiedOrgs.name })
                 .where(tProject.organizationId.equals(verifiedOrgs.id))
-                .and(tProject.id.equals(99999))
+                .where(tProject.id.equals(99999))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with verified_orgs as (select id as id, name as name from organization where (verified = 'Y') = ?1) update project set name = verified_orgs.name from verified_orgs where project.organization_id = verified_orgs.id and project.id = ?2"`)
@@ -128,7 +128,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     newName: tProject.name,
@@ -175,7 +175,7 @@ describe(ctx.label, () => {
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tOrganization.name })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     newName: tProject.name,
@@ -216,7 +216,7 @@ describe(ctx.label, () => {
                 .from(tProject)
                 .set({ score: 90 })
                 .where(tProjectReview.projectId.equals(tProject.id))
-                .and(tProjectReview.id.equals(1))
+                .where(tProjectReview.id.equals(1))
                 .returning({ score: tProjectReview.score })
                 .executeUpdateOne()
 
@@ -244,7 +244,7 @@ describe(ctx.label, () => {
                 .from(orgs)
                 .set({ name: orgs.name })
                 .where(tProject.organizationId.equals(orgs.id))
-                .and(tProject.id.equals(99999))
+                .where(tProject.id.equals(99999))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"with orgNames(id, name) as (values (?1, ?2)) update project set name = orgNames.name from orgNames where project.organization_id = orgNames.id and project.id = ?3"`)

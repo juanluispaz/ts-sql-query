@@ -140,7 +140,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
                 })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,

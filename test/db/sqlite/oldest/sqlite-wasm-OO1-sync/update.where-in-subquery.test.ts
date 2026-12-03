@@ -50,8 +50,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const affected = sync(ctx.conn.update(tIssue)
                 .set({ priority: 9 })
-                .where(tIssue.status.equals('closed'))
-                .or(tIssue.assigneeId.isNull())
+                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where status = ?2 or assignee_id is null"`)
@@ -76,9 +75,7 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const affected = sync(ctx.conn.update(tIssue)
                 .set({ priority: 9 })
-                .dynamicWhere()
-                .or(tIssue.status.equals('closed'))
-                .or(tIssue.assigneeId.isNull())
+                .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = ?1 where status = ?2 or assignee_id is null"`)
@@ -103,9 +100,8 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const affected = sync(ctx.conn.update(tIssue)
                 .set({ status: 'closed' })
-                .dynamicWhere()
-                .and(tIssue.projectId.equals(1))
-                .and(tIssue.priority.greaterThan(1))
+                .where(tIssue.projectId.equals(1))
+                .where(tIssue.priority.greaterThan(1))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 where project_id = ?2 and priority > ?3"`)
@@ -122,8 +118,8 @@ describe(ctx.label, () => {
     })
 
 
-    test('update-dynamic-where-no-condition-throws-missing-where', async () => {
-        // A bare `.dynamicWhere()` with no `.and()`/`.or()` carries no predicate. On
+    test('update-empty-where-condition-throws-missing-where', async () => {
+        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate. On
         // UPDATE that does not run a whole-table update: the MISSING_WHERE safety guard
         // throws (opting into a no-WHERE update is the separate `updateAllowingNoWhere(...)`
         // entry point). The guard throws before dispatch, so no row is touched and it
@@ -132,7 +128,7 @@ describe(ctx.label, () => {
         try {
             sync(ctx.conn.update(tIssue)
                 .set({ priority: 99 })
-                .dynamicWhere()
+                .where(ctx.conn.dynamicBooleanExpressionUsing(tIssue))
                 .executeUpdate())
         } catch (e) {
             caught = e

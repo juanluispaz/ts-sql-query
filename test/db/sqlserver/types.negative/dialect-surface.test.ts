@@ -247,28 +247,28 @@ function _typeNegatives() {
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const joinMessage16 = connection.update(tProject).join
-    assertType<Exact<typeof joinMessage16, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage16, { "join right after the table of an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQL Server
     void connection.update(tProject).join(tOrganization)
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const innerJoinMessage17 = connection.update(tProject).innerJoin
-    assertType<Exact<typeof innerJoinMessage17, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof innerJoinMessage17, { "join right after the table of an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error innerJoin is not available on an UPDATE on SQL Server
     void connection.update(tProject).innerJoin(tOrganization)
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const leftJoinMessage18 = connection.update(tProject).leftJoin
-    assertType<Exact<typeof leftJoinMessage18, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftJoinMessage18, { "join right after the table of an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error leftJoin is not available on an UPDATE on SQL Server
     void connection.update(tProject).leftJoin(tOrganization.forUseInLeftJoin())
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const leftOuterJoinMessage19 = connection.update(tProject).leftOuterJoin
-    assertType<Exact<typeof leftOuterJoinMessage19, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftOuterJoinMessage19, { "join right after the table of an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error leftOuterJoin is not available on an UPDATE on SQL Server
     void connection.update(tProject).leftOuterJoin(tOrganization.forUseInLeftJoin())
 
@@ -278,7 +278,7 @@ function _typeNegatives() {
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join, also when the UPDATE is allowed to have no WHERE.
     const joinMessage20 = connection.updateAllowingNoWhere(tProject).join
-    assertType<Exact<typeof joinMessage20, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage20, { "join right after the table of an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQL Server
     void connection.updateAllowingNoWhere(tProject).join(tOrganization)
 

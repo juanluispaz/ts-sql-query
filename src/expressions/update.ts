@@ -1,5 +1,5 @@
 import type { ForUseInLeftJoin, HasSource, IRawFragment, ITableOrView, OfDB, OfSameDB, ResolvedShape } from '../utils/ITableOrView.js'
-import type { from, source, using } from '../utils/symbols.js'
+import type { from, source, using, type, resultType } from '../utils/symbols.js'
 import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup } from '../complexProjections/columnGroups.js'
 import type { ColumnPathsOf, ColumnsForSetOf, ColumnsForSetOfWithShape, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, ResolveShape } from '../utils/tableOrViewUtils.js'
 import type { WritableDBColumn } from '../utils/Column.js'
@@ -9,7 +9,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableUpdateQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface UpdateCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
     afterUpdateKeyword?: IRawFragment<USING[typeof source]>
@@ -34,312 +34,161 @@ export interface CustomizableExecutableUpdate</*in|out*/ TABLE extends HasSource
     customizeQuery(customization: UpdateCustomization<TABLE, USING>): ExecutableUpdate<TABLE, USING>
 }
 
-export interface ExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ReturnableExecutableUpdate<TABLE, USING> {
-    set(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfSet(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfSetIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfNotSet(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfNotSetIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    ignoreIfSet(...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    keepOnly(...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
+/*
+ * Whether the update has its where: `update` requires one before it can be executed, `updateAllowingNoWhere` doesn't.
+ * `where` can be called several times; the conditions are joined with `and`.
+ */
+export type UpdateWhereState = 'where required' | 'where given' | 'where optional'
 
-    setIfHasValue(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfHasValueIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValue(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValueIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasValue(...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasNoValue(...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    ignoreAnySetWithNoValue(): ExecutableUpdateExpression<TABLE, USING>
+/* Whether the update has the values to set, without which it can't be executed */
+export type UpdateSetsState = 'no sets' | 'sets'
 
-    disallowIfSet(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfSet(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSet(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSet(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfValue(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfValue(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValue(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValue(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSet(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSet(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
+/*
+ * The other tables of the update, in the order the SQL writes them: the tables of `from`, separated by commas, and then
+ * the joins. A join binds only to the table written right before it, so it can't follow several tables of `from` (its
+ * `on` couldn't refer to the first ones), and a table of `from` can't follow a join. `on` goes right after its join, and
+ * can be called several times; the conditions are joined with `and`.
+ */
+export type UpdateFromState = 'no from or join' | 'one from' | 'several from' | 'join open' | 'joins'
 
-    setWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfNotSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfNotSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    ignoreIfSetWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    keepOnlyWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
+/**
+ * An update as it is built. Each method returns a new query and leaves the one it is called on as it was, so a query
+ * can be refined in several ways from the same starting point. SHAPE is the shape given with shapedAs, or undefined.
+ */
+export interface UpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ WHERE extends UpdateWhereState, /*in|out*/ SETS extends UpdateSetsState, /*in|out*/ FROM extends UpdateFromState> extends UpdateExpressionBase<TABLE, USING> {
+    // What makes it an update ready to execute, which a fragment can contain, once it has its values and its where
+    [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
+    [type]: [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? 'ExecutableUpdateQuery' : 'UpdateQueryNotReady'
+    [resultType]: number
 
-    setIfHasValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfHasValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasValueWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasNoValueWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    ignoreAnySetWithNoValueWhen(when: boolean): ExecutableUpdateExpression<TABLE, USING>
+    shapedAs: SHAPE extends ResolvedShape<any>
+        ? CompileError<'shapedAs gives the shape once: add to it with extendShape(...)'>
+        : SETS extends 'sets'
+        ? CompileError<'shapedAs goes before the values: call it before set(...)'>
+        : <NEW_SHAPE extends UpdateShape<TABLE, USING>>(shape: NEW_SHAPE) => UpdateExpression<TABLE, USING, ResolveShape<TABLE, NEW_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
+    extendShape: SHAPE extends ResolvedShape<any>
+        ? <EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(shape: EXTEND_SHAPE) => UpdateExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>, WHERE, SETS, CloseJoin<FROM>>
+        : CompileError<'extendShape adds to a shape: give it first with shapedAs(...)'>
+    dynamicSet(): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    dynamicSet(columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    set(columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfSet(columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfSetIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfNotSet(columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfNotSetIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    ignoreIfSet(...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    keepOnly(...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    setIfHasValue(columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasValueIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasNoValue(columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasNoValueIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    ignoreIfHasValue(...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    ignoreIfHasNoValue(...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    ignoreAnySetWithNoValue(): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfSet(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfSet(error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNotSet(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNotSet(error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfValue(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfValue(error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValue(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValue(error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSet(errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSet(error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    setWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfNotSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfNotSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    ignoreIfSetWhen(when: boolean, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    keepOnlyWhen(when: boolean, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    setIfHasValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasNoValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    setIfHasNoValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): UpdateExpression<TABLE, USING, SHAPE, WHERE, 'sets', CloseJoin<FROM>>
+    ignoreIfHasValueWhen(when: boolean, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    ignoreIfHasNoValueWhen(when: boolean, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    ignoreAnySetWithNoValueWhen(when: boolean): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfSetWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfSetWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNotSetWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNotSetWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfValueWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfValueWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValueWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowIfNoValueWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
+    disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: UpdateColumnsForSet<TABLE, SHAPE>[]): UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, CloseJoin<FROM>>
 
-    disallowIfSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
+    from: FromFn<TABLE, USING, SHAPE, WHERE, SETS, FROM>
+    join: JoinFn<TABLE, USING, SHAPE, WHERE, SETS, FROM>
+    innerJoin: JoinFn<TABLE, USING, SHAPE, WHERE, SETS, FROM>
+    leftJoin: LeftJoinFn<TABLE, USING, SHAPE, WHERE, SETS, FROM>
+    leftOuterJoin: LeftJoinFn<TABLE, USING, SHAPE, WHERE, SETS, FROM>
+    on: OnFn<TABLE, USING, SHAPE, WHERE, SETS, FROM>
+    where(condition: ILogicalValueSource<USING[typeof source], any>): UpdateExpression<TABLE, USING, SHAPE, 'where given', SETS, CloseJoin<FROM>>
 
-    dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
+    executeUpdate: Ready<TABLE, WHERE, SETS, 'executeUpdate', (min?: number, max?: number) => Promise<number>>
+    query: Ready<TABLE, WHERE, SETS, 'query', () => string>
+    params: Ready<TABLE, WHERE, SETS, 'params', () => any[]>
+    customizeQuery: Ready<TABLE, WHERE, SETS, 'customizeQuery', (customization: UpdateCustomization<TABLE, USING>) => ExecutableUpdate<TABLE, USING>>
+    returning: Ready<TABLE, WHERE, SETS, 'returning', ReturningFnType<TABLE, USING>>
+    returningOneColumn: Ready<TABLE, WHERE, SETS, 'returningOneColumn', ReturningOneColumnFnType<TABLE, USING>>
 }
 
-export interface ShapedExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends ReturnableExecutableUpdate<TABLE, USING> {
-    extendShape<EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(shape: EXTEND_SHAPE): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>>
-    set(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSet(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSetIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSet(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSetIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfSet(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    keepOnly(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
+type UpdateColumnsForSet<TABLE extends HasSource<any>, SHAPE> = SHAPE extends ResolvedShape<any> ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
 
-    setIfHasValue(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasValueIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValue(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValueIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasValue(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasNoValue(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreAnySetWithNoValue(): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
+// An update can be executed once it has the values to set and its where (or doesn't need one); the message names what is
+// missing
+type Ready<TABLE extends HasSource<any>, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, WHAT extends string, FN> =
+    [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? FN
+    : CompileErrorInThisState<TABLE,
+        | (SETS extends 'no sets' ? `${WHAT} needs the values to set first: call set(...)` : never)
+        | (WHERE extends 'where required' ? `${WHAT} needs a where first: add where(...), or start with updateAllowingNoWhere(...) to update every row` : never)
+    >
 
-    disallowIfSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValue(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValue(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValue(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValue(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
+type CloseJoin<FROM extends UpdateFromState> = FROM extends 'join open' ? 'joins' : FROM
 
-    setWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfSetWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    keepOnlyWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
+type FromFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
+    FROM extends 'join open' | 'joins'
+    ? CompileError<'from after a join is not available: write the tables of from before the joins'>
+    : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, FROM extends 'no from or join' ? 'one from' : 'several from'>
 
-    setIfHasValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasValueWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasNoValueWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreAnySetWithNoValueWhen(when: boolean): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
+type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
+    FROM extends 'several from'
+    ? CompileError<'a join after several tables of from is not available: it would bind only to the last one; write the condition in the where'>
+    : FROM extends 'no from or join'
+    ? (
+        // Right after the table of the update, only MariaDB and MySQL write a join; after a table of from, every
+        // database does
+        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+        : UpdateJoinNotAvailable<TABLE>
+    )
+    : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
-    disallowIfSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
+type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
+    FROM extends 'several from'
+    ? CompileError<'a join after several tables of from is not available: it would bind only to the last one; write the condition in the where'>
+    : FROM extends 'no from or join'
+    ? (
+        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+        : UpdateJoinNotAvailable<TABLE>
+    )
+    : <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
-    dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
-}
+type OnFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
+    FROM extends 'join open'
+    ? (condition: ILogicalValueSource<USING[typeof source], any>) => UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, 'join open'>
+    : CompileError<'on goes right after its join: join(...).on(...)'>
 
-export interface NotExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING> {
-    set(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfSet(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfSetIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfNotSet(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfNotSetIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreIfSet(...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    keepOnly(...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-
-    setIfHasValue(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfHasValueIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValue(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValueIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasValue(...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasNoValue(...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreAnySetWithNoValue(): NotExecutableUpdateExpression<TABLE, USING>
-
-    disallowIfSet(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfSet(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSet(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSet(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfValue(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfValue(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValue(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValue(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSet(errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSet(error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-
-    setWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfNotSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfNotSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreIfSetWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    keepOnlyWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-
-    setIfHasValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfHasValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfHasNoValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasValueWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreIfHasNoValueWhen(when: boolean, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    ignoreAnySetWithNoValueWhen(when: boolean): NotExecutableUpdateExpression<TABLE, USING>
-
-    disallowIfSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNotSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-    disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
-
-    dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
-
-    executeUpdate: NeedsWhere<TABLE, 'executeUpdate', 'update'>
-    returning: NeedsWhere<TABLE, 'returning', 'update'>
-    returningOneColumn: NeedsWhere<TABLE, 'returningOneColumn', 'update'>
-}
-
-export interface ShapedNotExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends UpdateExpressionBase<TABLE, USING> {
-    extendShape<EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(shape: EXTEND_SHAPE): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>>
-    set(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSet(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSetIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSet(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSetIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfSet(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    keepOnly(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-
-    setIfHasValue(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasValueIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValue(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValueIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasValue(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasNoValue(...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreAnySetWithNoValue(): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-
-    disallowIfSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValue(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValue(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValue(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValue(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-
-    setWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSetWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfNotSetIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfSetWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    keepOnlyWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-
-    setIfHasValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValueWhen(when: boolean, columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfHasNoValueIfValueWhen(when: boolean, columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasValueWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreIfHasNoValueWhen(when: boolean, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    ignoreAnySetWithNoValueWhen(when: boolean): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-
-    disallowIfSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNotSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValueWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowIfNoValueWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-
-    dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
-
-    executeUpdate: NeedsWhere<TABLE, 'executeUpdate', 'update'>
-    returning: NeedsWhere<TABLE, 'returning', 'update'>
-    returningOneColumn: NeedsWhere<TABLE, 'returningOneColumn', 'update'>
-}
-
-export interface DynamicExecutableUpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ReturnableExecutableUpdate<TABLE, USING> {
-    and(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
-    or(condition: ILogicalValueSource<USING[typeof source], any>): DynamicExecutableUpdateExpression<TABLE, USING>
-}
-
-export interface UpdateSetExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING> {
-    shapedAs<SHAPE extends UpdateShape<TABLE, USING>>(shape: SHAPE): ShapedUpdateSetExpression<TABLE, USING, ResolveShape<TABLE, SHAPE>>
-    dynamicSet(): NotExecutableUpdateExpression<TABLE, USING>
-    dynamicSet(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    set(columns: UpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): NotExecutableUpdateExpression<TABLE, USING>
-}
-
-export interface ShapedUpdateSetExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends UpdateExpressionBase<TABLE, USING> {
-    extendShape<EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(shape: EXTEND_SHAPE): ShapedUpdateSetExpression<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>>
-    dynamicSet(): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    dynamicSet(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    set(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
-}
-
-export interface UpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetExpression<TABLE, USING> {
-    from: FromFnType<TABLE, USING>
-    join: OnExpressionFnType<TABLE, USING>
-    innerJoin: OnExpressionFnType<TABLE, USING>
-    leftJoin: LeftJoinOnExpressionFnType<TABLE, USING>
-    leftOuterJoin: LeftJoinOnExpressionFnType<TABLE, USING>
-}
-
-export interface UpdateSetExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING> {
-    shapedAs<SHAPE extends UpdateShape<TABLE, USING>>(shape: SHAPE): ShapedUpdateSetExpressionAllowingNoWhere<TABLE, USING, ResolveShape<TABLE, SHAPE>>
-    dynamicSet(): ExecutableUpdateExpression<TABLE, USING>
-    dynamicSet(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    set(columns: UpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, undefined>): ExecutableUpdateExpression<TABLE, USING>
-}
-
-export interface ShapedUpdateSetExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends UpdateExpressionBase<TABLE, USING> {
-    extendShape<EXTEND_SHAPE extends UpdateShape<TABLE, USING>>(shape: EXTEND_SHAPE): ShapedUpdateSetExpressionAllowingNoWhere<TABLE, USING, SHAPE & ResolveShape<TABLE, EXTEND_SHAPE>>
-    dynamicSet(): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    dynamicSet(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    set(columns: UpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-    setIfValue(columns: OptionalUpdateSets<TABLE, USING, SHAPE>): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
-}
-
-export interface UpdateExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetExpressionAllowingNoWhere<TABLE, USING> {
-    from: FromFnTypeAllowingNoWhere<TABLE, USING>
-    join: OnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-    innerJoin: OnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-    leftJoin: LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-    leftOuterJoin: LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE, USING>
-}
+// Only MariaDB and MySQL write a join right after the table of the update; the others take the other tables with
+// from(...), and the joins after it
+type UpdateJoinNotAvailable<TABLE extends HasSource<any>> =
+    NotOnThisDatabase<TABLE, 'join right after the table of an update', 'MariaDB and MySQL', 'Add the other table with from(...), and join after it if needed'>
 
 export type UpdateSets<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> = UpdateSetsContent<TABLE, USING[typeof source], SHAPE>
 export type UpdateSetsContent<CONTAINER, ALLOWING extends NSource, SHAPE> = 
@@ -408,104 +257,6 @@ type InputTypeOfOptionalColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAIN
     ? InputOfOptionalColumn<CONTAINER[K], ALLOWING>
     : PartialInputOfGroup<CONTAINER[K], ALLOWING, MODE extends 'ifValue' ? null | undefined : never> | null | undefined
 
-
-export interface UpdateSetJoinExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetExpression<TABLE, USING> {
-    join<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-    innerJoin<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-    leftJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-    leftOuterJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpression<TABLE, USING | T2>
-}
-
-export interface DynamicOnExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetJoinExpression<TABLE, USING> {
-    and(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpression<TABLE, USING>
-    or(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpression<TABLE, USING>
-}
-
-export interface OnExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetJoinExpression<TABLE, USING> {
-    dynamicOn(): DynamicOnExpression<TABLE, USING>
-    on(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpression<TABLE, USING>
-}
-
-export interface UpdateExpressionWithoutJoin</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetExpression<TABLE, USING> {
-    from<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): UpdateExpressionWithoutJoin<TABLE, USING | T2>
-}
-
-export interface UpdateFromExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetJoinExpression<TABLE, USING> {
-    from<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): UpdateExpressionWithoutJoin<TABLE, USING | T2>
-}
-
-// Only MariaDB and MySQL write the other tables of an update as joins; every database takes them with from(...), with
-// the condition in the where
-type UpdateJoinNotAvailable<TABLE extends HasSource<any>> =
-    NotOnThisDatabase<TABLE, 'join in an update', 'MariaDB and MySQL', 'Add the other table with from(...) and write the condition in the where'>
-
-type FromFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'sqlite' | 'mariaDB' | 'mySql' | 'oracle'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateFromExpression<TABLE, USING | T2>
-    : never
-
-type OnExpressionFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => OnExpression<TABLE, USING | T2>
-    : UpdateJoinNotAvailable<TABLE>
-
-type LeftJoinOnExpressionFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => OnExpression<TABLE, USING | T2>
-    : UpdateJoinNotAvailable<TABLE>
-
-
-
-
-
-export interface UpdateSetJoinExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetExpressionAllowingNoWhere<TABLE, USING> {
-    join<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    innerJoin<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    leftJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    leftOuterJoin<T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>): OnExpressionAllowingNoWhere<TABLE, USING | T2>
-}
-
-export interface DynamicOnExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetJoinExpressionAllowingNoWhere<TABLE, USING> {
-    and(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-    or(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-}
-
-export interface OnExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetJoinExpressionAllowingNoWhere<TABLE, USING> {
-    dynamicOn(): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-    on(condition: ILogicalValueSource<USING[typeof source], any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
-}
-
-export interface UpdateExpressionWithoutJoinAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetExpressionAllowingNoWhere<TABLE, USING> {
-    from<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): UpdateExpressionWithoutJoinAllowingNoWhere<TABLE, USING | T2>
-}
-
-export interface UpdateFromExpressionAllowingNoWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateSetJoinExpressionAllowingNoWhere<TABLE, USING> {
-    from<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): UpdateExpressionWithoutJoinAllowingNoWhere<TABLE, USING | T2>
-}
-
-type FromFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'sqlite' | 'mariaDB' | 'mySql' | 'oracle'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateFromExpressionAllowingNoWhere<TABLE, USING | T2>
-    : never
-
-type OnExpressionFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    : UpdateJoinNotAvailable<TABLE>
-
-type LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-    ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    : UpdateJoinNotAvailable<TABLE>
-
-
-
-
-
-export interface ReturnableExecutableUpdate</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableUpdate<TABLE, USING> {
-    returning: ReturningFnType<TABLE, USING>
-    returningOneColumn: ReturningOneColumnFnType<TABLE, USING>
-}
 
 export interface ExecutableUpdateReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     executeUpdateNoneOrOne(): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>

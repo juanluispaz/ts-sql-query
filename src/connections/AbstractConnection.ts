@@ -3,7 +3,7 @@ import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUtcTimeZoneName } from '../utils/processTimeZone.js'
 import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } from '../utils/sqlDataTypeNames.js'
 import type { InsertExpression } from '../expressions/insert.js'
-import type { UpdateExpression, UpdateExpressionAllowingNoWhere } from '../expressions/update.js'
+import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'
 import type { NoTableOrViewRequired, ITableOrView, ITable, SameDB, HasSource, ForUseInLeftJoin, AnyTableOrView } from '../utils/ITableOrView.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectExpressionSubquery } from '../expressions/select.js'
@@ -578,10 +578,10 @@ export abstract class AbstractConnection</*in|out*/ DB extends NDB> implements I
     insertInto<T extends ITable<any>>(table: T & SameDB<DB>): InsertExpression<T, NoTableOrViewRequired<DB> | T> {
         return new InsertQueryBuilder(this.__sqlBuilder, table) as any
     }
-    update<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T> {
+    update<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where required', 'no sets', 'no from or join'> {
         return new UpdateQueryBuilder(this.__sqlBuilder, table, false) as any
     }
-    updateAllowingNoWhere<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpressionAllowingNoWhere<T, NoTableOrViewRequired<DB> | T> {
+    updateAllowingNoWhere<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where optional', 'no sets', 'no from or join'> {
         return new UpdateQueryBuilder(this.__sqlBuilder, table, true) as any
     }
     deleteFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {

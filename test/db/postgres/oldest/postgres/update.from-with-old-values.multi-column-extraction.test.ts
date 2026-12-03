@@ -40,7 +40,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' / Acme'),
                 })
                 .where(tProject.id.equals(1))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -94,9 +94,9 @@ describe(ctx.label, () => {
                     title: tIssue.title.concat(' / Ada @ Acme'),
                 })
                 .where(tIssue.id.equals(1))
-                .and(tIssue.assigneeId.equals(tAppUser.id))
-                .and(tIssue.projectId.equals(tProject.id))
-                .and(tProject.organizationId.equals(tOrganization.id))
+                .where(tIssue.assigneeId.equals(tAppUser.id))
+                .where(tIssue.projectId.equals(tProject.id))
+                .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
                     id:       tIssue.id,
                     oldTitle: oldIssue.title,

@@ -204,15 +204,15 @@ describe(ctx.label, () => {
         expect(reasonOf(caught)).toBe('MISSING_WHERE')
     })
 
-    test('old-values-with-a-bare-dynamic-where-throws-missing-where', async () => {
-        // A bare `dynamicWhere()` carries no predicate at all.
+    test('old-values-with-an-empty-where-condition-throws-missing-where', async () => {
+        // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate.
         let caught: unknown
         await ctx.withRollback(async () => {
             try {
                 const oldProject = tProject.oldValues()
                 await ctx.conn.update(tProject)
                     .set({ name: 'Landing page' })
-                    .dynamicWhere()
+                    .where(ctx.conn.dynamicBooleanExpressionUsing(tProject))
                     .returning({ oldName: oldProject.name })
                     .executeUpdateMany()
             } catch (e) {

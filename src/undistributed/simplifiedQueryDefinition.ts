@@ -2002,6 +2002,7 @@ type InsertShape = { [propertyNameInValues: string]: string /* column name in th
 
 
 
+/** An update is immutable: each method returns a new update and leaves the one it is called on as it was; set and where can come in any order */
 interface UpdateExpression {
     /**
      * Used to define the shape of the values to update. This shape allows you to map
@@ -2167,15 +2168,8 @@ interface UpdateExpression {
     dynamicSet(): this
     dynamicSet(columns: UpdateSets): this
 
-    /** Creates the where dynamically */
-    dynamicWhere(): this
-    /** Specifies the where */
+    /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
-
-    /** Extends the where or the on clause of a join using an and */
-    and(condition: BooleanValueSource): this
-    /** Extends the where or the on clause of a join using an or */
-    or(condition: BooleanValueSource): this
 
     /**
      * Executes the update returning the number of updated rows
@@ -2240,9 +2234,7 @@ interface UpdateExpression {
      */
     leftOuterJoin(source: OuterJoinSource): this
 
-    /** Creates the on clause of a join dynamically */
-    dynamicOn(): this
-    /** Specifies the on clause of a join */
+    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
     customizeQuery(customization: {
@@ -2274,18 +2266,6 @@ type UpdateShape = { [propertyNameInValues: string]: string /* column name in th
 interface DeleteExpression {
     /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
-
-    // Not available on SQLite
-    /** Adds a table or view to the using clause */
-    using(table: Table | View): this
-    // Right after deleteFrom, only on MariaDB and MySQL; after a table of using, on the databases that have using
-    /** Adds a join; its condition goes in on */
-    join(table: Table | View): this
-    innerJoin(table: Table | View): this
-    leftJoin(table: Table | View): this
-    leftOuterJoin(table: Table | View): this
-    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
-    on(condition: BooleanValueSource): this
 
     /**
      * Executes the delete returning the number of deleted rows
@@ -2346,9 +2326,7 @@ interface DeleteExpression {
      */
     leftOuterJoin(source: OuterJoinSource): this
 
-    /** Creates the on clause of a join dynamically */
-    dynamicOn(): this
-    /** Specifies the on clause of a join */
+    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
     customizeQuery(customization: {
@@ -2397,9 +2375,7 @@ interface SelectExpression {
     optionalLeftJoin(source: OuterJoinSource): this
     optionalLeftOuterJoin(source: OuterJoinSource): this
 
-    /** Creates the on clause of a join dynamically */
-    dynamicOn(): this
-    /** Specifies the on clause of a join */
+    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
     /** Creates the where dynamically */

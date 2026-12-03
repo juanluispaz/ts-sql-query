@@ -83,20 +83,36 @@ describe(ctx.label, () => {
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 
-    test('where-called-twice-throws-illegal-state', () => {
-        // Holding a reference to the pre-WHERE stage and calling `.where(...)`
-        // twice reaches the `if (this.__where)` re-entry guard. Well-typed without
-        // `as any`: `q` keeps its pre-where type, and `where()` returns a narrowed
-        // interface rather than mutating `q`, so both calls type-check on `q`.
-        const q = ctx.conn.update(tProject).dynamicSet().set({ name: 'x' })
-        q.where(tProject.id.equals(1))
-        let caught: unknown
-        try {
-            q.where(tProject.id.equals(2))
-        } catch (e) { caught = e }
-        expect(caught).toBeInstanceOf(TsSqlError)
-        const r = caught instanceof TsSqlError ? caught.errorReason : undefined
-        expect(r?.reason).toBe('INTERNAL')
-        expect(r && r.reason === 'INTERNAL' ? r.internalErrorType : undefined).toBe('illegal state')
+    test('update-where-on-the-same-query-gives-independent-queries', () => {
+        // A query is immutable: where(...) and set(...) return a new query and leave the one they are called on as it
+        // was. Two wheres on the same starting query give two queries, each with the condition of the start and its
+        // own, joined with and; the starting query keeps only its condition.
+        const base = ctx.conn.update(tProject).set({ name: 'x' }).where(tProject.organizationId.equals(1))
+        const first = base.where(tProject.id.equals(1))
+        const second = base.set({ slug: 'y' }).where(tProject.id.equals(2))
+        expect(base.query()).toMatchInlineSnapshot(`"update project set name = ?1 where organization_id = ?2"`)
+        expect([...base.params()]).toMatchInlineSnapshot(`
+          [
+            "x",
+            1,
+          ]
+        `)
+        expect(first.query()).toMatchInlineSnapshot(`"update project set name = ?1 where organization_id = ?2 and id = ?3"`)
+        expect([...first.params()]).toMatchInlineSnapshot(`
+          [
+            "x",
+            1,
+            1,
+          ]
+        `)
+        expect(second.query()).toMatchInlineSnapshot(`"update project set name = ?1, slug = ?2 where organization_id = ?3 and id = ?4"`)
+        expect([...second.params()]).toMatchInlineSnapshot(`
+          [
+            "x",
+            "y",
+            1,
+            2,
+          ]
+        `)
     })
 })

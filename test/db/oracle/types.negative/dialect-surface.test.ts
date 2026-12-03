@@ -212,28 +212,28 @@ function _typeNegatives() {
     // Rule: OracleConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const joinMessage13 = connection.update(tProject).join
-    assertType<Exact<typeof joinMessage13, { "join in an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage13, { "join right after the table of an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on an UPDATE on Oracle
     void connection.update(tProject).join(tOrganization)
 
     // Rule: OracleConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const innerJoinMessage14 = connection.update(tProject).innerJoin
-    assertType<Exact<typeof innerJoinMessage14, { "join in an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof innerJoinMessage14, { "join right after the table of an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error innerJoin is not available on an UPDATE on Oracle
     void connection.update(tProject).innerJoin(tOrganization)
 
     // Rule: OracleConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const leftJoinMessage15 = connection.update(tProject).leftJoin
-    assertType<Exact<typeof leftJoinMessage15, { "join in an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftJoinMessage15, { "join right after the table of an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error leftJoin is not available on an UPDATE on Oracle
     void connection.update(tProject).leftJoin(tOrganization.forUseInLeftJoin())
 
     // Rule: OracleConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
     const leftOuterJoinMessage16 = connection.update(tProject).leftOuterJoin
-    assertType<Exact<typeof leftOuterJoinMessage16, { "join in an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof leftOuterJoinMessage16, { "join right after the table of an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error leftOuterJoin is not available on an UPDATE on Oracle
     void connection.update(tProject).leftOuterJoin(tOrganization.forUseInLeftJoin())
 
@@ -243,7 +243,7 @@ function _typeNegatives() {
     // Rule: OracleConnection takes the extra tables of an UPDATE in from(...), not in
     // a join, also when the UPDATE is allowed to have no WHERE.
     const joinMessage17 = connection.updateAllowingNoWhere(tProject).join
-    assertType<Exact<typeof joinMessage17, { "join in an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
+    assertType<Exact<typeof joinMessage17, { "join right after the table of an update is not available on Oracle; it is on MariaDB and MySQL. Add the other table with from(...), and join after it if needed": never }>>()
     // @ts-expect-error join is not available on an UPDATE on Oracle
     void connection.updateAllowingNoWhere(tProject).join(tOrganization)
 

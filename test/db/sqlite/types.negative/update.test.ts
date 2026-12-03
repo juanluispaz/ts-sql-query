@@ -141,16 +141,17 @@ function _typeNegatives() {
     // @ts-expect-error updateAllowingNoWhere(...) without set exposes no executeUpdate
     void connection.updateAllowingNoWhere(tIssue).executeUpdate()
 
-    // Rule: set(...) comes before where(...): where is not offered before set, nor set after where.
-    // @ts-expect-error update(...) offers no where before set
-    void connection.update(tIssue).where(tIssue.id.equals(1))
-    // @ts-expect-error set is not offered after where
-    void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).set({ status: 'closed' })
+    // Rule: set(...) and where(...) can come in any order, and the update can be executed once it has both.
+    void connection.update(tIssue).where(tIssue.id.equals(1)).set({ title: 'x' }).executeUpdate()
+    void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).set({ status: 'closed' }).executeUpdate()
+    // @ts-expect-error an update with a where but nothing to set is not executable
+    void connection.update(tIssue).where(tIssue.id.equals(1)).executeUpdate()
 
-    // Rule: where(...) is given once; more conditions are added with and(...) / or(...).
-    void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).and(tIssue.priority.equals(2))
-    // @ts-expect-error a second where is not offered; use and(...)
+    // Rule: where(...) can be called several times; the conditions are joined with and. The query
+    // has no chain-level and(...) / or(...): conditions combine inside the expression.
     void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).where(tIssue.priority.equals(2))
+    // @ts-expect-error and(...) is not a method of the query: call where(...) again
+    void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).and(tIssue.priority.equals(2))
 
     // Rule: set(...) and where(...) read only the tables of the update; a table becomes
     // readable once added with from(...).

@@ -45,7 +45,7 @@ describe(ctx.label, () => {
                 .from(tAppUser)
                 .set({ verified: tAppUser.verified })
                 .where(tOrganization.id.equals(2))
-                .and(tAppUser.id.equals(1))
+                .where(tAppUser.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set verified = app_user.verified from app_user where organization.id = ?1 and app_user.id = ?2"`)
@@ -97,7 +97,7 @@ describe(ctx.label, () => {
                 .from(tColMatrixColumn)
                 .set({ verified: tColMatrixColumn.mBool })
                 .where(tOrganization.id.equals(2))
-                .and(tColMatrixColumn.id.equals(1))
+                .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization set verified = case when col_matrix.m_bool then 'Y' else 'N' end from col_matrix where organization.id = ?1 and col_matrix.id = ?2"`)
@@ -127,7 +127,7 @@ describe(ctx.label, () => {
                 .from(tColMatrixColumn)
                 .set({ approved: tColMatrixColumn.mBool })
                 .where(tIssueWorklog.id.in([2, 3]))
-                .and(tColMatrixColumn.id.equals(1))
+                .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case col_matrix.m_bool when 1 then 'A' when 0 then 'R' else null end from col_matrix where issue_worklog.id in (?1, ?2) and col_matrix.id = ?3"`)
@@ -382,7 +382,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ mBool: tOrganization.verified })
                 .where(tColMatrixColumn.id.equals(1))
-                .and(tOrganization.id.equals(2))
+                .where(tOrganization.id.equals(2))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update col_matrix set m_bool = (organization.verified = 'Y') from organization where col_matrix.id = ?1 and organization.id = ?2"`)

@@ -44,7 +44,7 @@ describe(ctx.label, () => {
                 .from(tAppUser)
                 .set({ verified: tAppUser.verified })
                 .where(tOrganization.id.equals(2))
-                .and(tAppUser.id.equals(1))
+                .where(tAppUser.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization, app_user set organization.verified = app_user.verified where organization.id = ? and app_user.id = ?"`)
@@ -96,7 +96,7 @@ describe(ctx.label, () => {
                 .from(tColMatrixColumn)
                 .set({ verified: tColMatrixColumn.mBool })
                 .where(tOrganization.id.equals(2))
-                .and(tColMatrixColumn.id.equals(1))
+                .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update organization, col_matrix set organization.verified = case when col_matrix.m_bool then 'Y' else 'N' end where organization.id = ? and col_matrix.id = ?"`)
@@ -126,7 +126,7 @@ describe(ctx.label, () => {
                 .from(tColMatrixColumn)
                 .set({ approved: tColMatrixColumn.mBool })
                 .where(tIssueWorklog.id.in([2, 3]))
-                .and(tColMatrixColumn.id.equals(1))
+                .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog, col_matrix set issue_worklog.approved = case col_matrix.m_bool when true then 'A' when false then 'R' else null end where issue_worklog.id in (?, ?) and col_matrix.id = ?"`)
@@ -381,7 +381,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ mBool: tOrganization.verified })
                 .where(tColMatrixColumn.id.equals(1))
-                .and(tOrganization.id.equals(2))
+                .where(tOrganization.id.equals(2))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update col_matrix, organization set col_matrix.m_bool = (organization.verified = 'Y') where col_matrix.id = ? and organization.id = ?"`)

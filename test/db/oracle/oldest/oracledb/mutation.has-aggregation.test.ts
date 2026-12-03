@@ -981,7 +981,7 @@ describe(ctx.label, () => {
             const query = connection.update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
-                    .and(tIssue.priority.lessOrEqual(userCount))
+                .where(tIssue.priority.lessOrEqual(userCount))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,

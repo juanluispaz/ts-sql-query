@@ -399,7 +399,7 @@ describe(ctx.label, () => {
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.plan.equals('pro'))
+                .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name || $1 || organization.name from organization where project.organization_id = organization.id and organization.plan = $2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

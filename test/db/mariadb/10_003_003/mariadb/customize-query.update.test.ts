@@ -153,7 +153,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.id.equals(99999))
+                .where(tOrganization.id.equals(99999))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/*+ hint */`,

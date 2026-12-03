@@ -52,7 +52,7 @@ describe(ctx.label, () => {
             const affected = sync(connection.update(tProject)
                 .set({ name: 'Marketing site v9' })
                 .where(tProject.id.equals(1))
-                  .and(tProject.name.equalsIfValue(filterName))
+                .where(tProject.name.equalsIfValue(filterName))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ?1 where id = ?2 and name = ?3"`)
@@ -85,7 +85,7 @@ describe(ctx.label, () => {
             const affected = sync(connection.update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.projectId.equals(1))
-                  .and(tIssue.priority.inIfValue(priorities))
+                .where(tIssue.priority.inIfValue(priorities))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 where project_id = ?2 and priority in (?3, ?4, ?5)"`)
@@ -118,7 +118,7 @@ describe(ctx.label, () => {
             const affected = sync(connection.update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.projectId.equals(1))
-                  .and(tIssue.priority.between(1, 3))
+                .where(tIssue.priority.between(1, 3))
                 .executeUpdate())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ?1 where project_id = ?2 and priority between ?3 and ?4"`)

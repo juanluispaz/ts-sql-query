@@ -715,7 +715,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
                 .executeUpdateOne()
 

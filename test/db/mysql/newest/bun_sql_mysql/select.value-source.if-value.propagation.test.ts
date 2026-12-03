@@ -51,7 +51,7 @@ describe(ctx.label, () => {
             const affected = await connection.update(tProject)
                 .set({ name: 'Marketing site v9' })
                 .where(tProject.id.equals(1))
-                  .and(tProject.name.equalsIfValue(filterName))
+                .where(tProject.name.equalsIfValue(filterName))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ? and name = ?"`)
@@ -84,7 +84,7 @@ describe(ctx.label, () => {
             const affected = await connection.update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.projectId.equals(1))
-                  .and(tIssue.priority.inIfValue(priorities))
+                .where(tIssue.priority.inIfValue(priorities))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ? where project_id = ? and priority in (?, ?, ?)"`)
@@ -117,7 +117,7 @@ describe(ctx.label, () => {
             const affected = await connection.update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.projectId.equals(1))
-                  .and(tIssue.priority.between(1, 3))
+                .where(tIssue.priority.between(1, 3))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set status = ? where project_id = ? and priority between ? and ?"`)

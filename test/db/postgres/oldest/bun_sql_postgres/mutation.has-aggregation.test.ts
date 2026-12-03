@@ -860,7 +860,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
@@ -950,7 +950,7 @@ describe(ctx.label, () => {
                 )
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
@@ -991,7 +991,7 @@ describe(ctx.label, () => {
             const query = connection.update(tIssue)
                 .set({ status: 'archived' })
                 .where(tIssue.id.equals(1))
-                    .and(tIssue.priority.lessOrEqual(userCount))
+                .where(tIssue.priority.lessOrEqual(userCount))
                 .customizeQuery({
                     beforeQuery:        connection.rawFragment`/* head */ `,
                     afterUpdateKeyword: connection.rawFragment`/* hint */`,
@@ -1036,7 +1036,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .returning({
                     id:   tProject.id,
                     name: tProject.name,
@@ -1563,7 +1563,7 @@ describe(ctx.label, () => {
                 .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
 
             expect(queryHasAggregation(query)).toBe(false)
 

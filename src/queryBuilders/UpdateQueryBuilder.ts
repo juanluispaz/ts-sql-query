@@ -4,7 +4,7 @@ import type { JoinData, QueryColumns, SqlBuilder, ToSql, UpdateData } from '../s
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
 import { __hasAggregation, __isAllowed } from '../utils/ITableOrView.js'
-import type { UpdateExpression, ExecutableUpdate, ExecutableUpdateExpression, DynamicExecutableUpdateExpression, UpdateExpressionAllowingNoWhere, NotExecutableUpdateExpression, CustomizableExecutableUpdate, UpdateCustomization, CustomizableExecutableUpdateReturning, ReturnableExecutableUpdate, ExecutableUpdateReturning, UpdateReturningColumns, UpdateSetExpression, UpdateSetExpressionAllowingNoWhere, UpdateSetJoinExpression, DynamicOnExpression, OnExpression, UpdateExpressionWithoutJoin, UpdateFromExpression, UpdateSetJoinExpressionAllowingNoWhere, DynamicOnExpressionAllowingNoWhere, OnExpressionAllowingNoWhere, UpdateExpressionWithoutJoinAllowingNoWhere, UpdateFromExpressionAllowingNoWhere, ShapedUpdateSetExpression, ShapedUpdateSetExpressionAllowingNoWhere, ShapedExecutableUpdateExpression, ShapedNotExecutableUpdateExpression, CustomizableExecutableUpdateProjectableAsNullable } from '../expressions/update.js'
+import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { __addWiths } from '../utils/ITableOrView.js'
@@ -18,7 +18,7 @@ import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __isColumn, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
-export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, UpdateExpression<any, any>, UpdateExpressionAllowingNoWhere<any, any>, ExecutableUpdate<any, any>, CustomizableExecutableUpdate<any, any>, ExecutableUpdateExpression<any, any>, ShapedExecutableUpdateExpression<any, any, any>, NotExecutableUpdateExpression<any, any>, ShapedNotExecutableUpdateExpression<any, any, any>, DynamicExecutableUpdateExpression<any, any>, UpdateData, CustomizableExecutableUpdateReturning<any, any, any, any>, ReturnableExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, UpdateSetExpression<any, any>, ShapedUpdateSetExpression<any, any, any>, UpdateSetExpressionAllowingNoWhere<any, any>, ShapedUpdateSetExpressionAllowingNoWhere<any, any, any>, UpdateSetJoinExpression<any, any>, DynamicOnExpression<any, any>, OnExpression<any, any>, UpdateExpressionWithoutJoin<any, any>, UpdateFromExpression<any, any>, UpdateSetJoinExpressionAllowingNoWhere<any, any>, DynamicOnExpressionAllowingNoWhere<any, any>, OnExpressionAllowingNoWhere<any, any>, UpdateExpressionWithoutJoinAllowingNoWhere<any, any>, UpdateFromExpressionAllowingNoWhere<any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
+export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, UpdateData, UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
     [source]: any
     [from]: any
     [using]: any
@@ -262,19 +262,26 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     __expandColumns(columns: any[]): any[] {
         return __expandColumnNames(this.__table, this.__shape, columns)
     }
-    shapedAs(shape: any): this {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        this.__shape = __flattenShape(shape)
-        return this
+    override __derive(): this {
+        const result = super.__derive()
+        result.__withs = []
+        return result
     }
-    extendShape(shape: any): this {
-        this.__finishJoin()
-        this.__invalidateQuery()
+
+    shapedAs(shape: any): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__shape = __flattenShape(shape)
+        return result
+    }
+    extendShape(shape: any): any {
+        const result = this.__derive()
+        result.__finishJoin()
         shape = __flattenShape(shape)
-        if (!this.__shape) {
-            this.__shape = shape
-            return this
+        const currentShape = this.__shape
+        if (!currentShape) {
+            result.__shape = shape
+            return result
         }
         const properties = Object.getOwnPropertyNames(shape)
         for (let i = 0, length = properties.length; i < length; i++) {
@@ -282,34 +289,34 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const value = shape[property]
             // It will review only the properties that can be used as shape, skiiping the other one to allow more complex usages
             if (typeof value === 'string' || __isColumn(value)) {
-                const currentShapeValue = this.__shape[property]
+                const currentShapeValue = currentShape[property]
                 if (typeof currentShapeValue === 'string' || __isColumn(currentShapeValue)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_SHAPE_OVERRIDE', property }, 'You cannot override the previously defined shape property with name ' + property)
                 }
             }
         }
-        this.__shape = { ...this.__shape, ...shape }
-        return this
+        result.__shape = { ...currentShape, ...shape }
+        return result
     }
-    dynamicSet(columns?: any): this {
+    dynamicSet(columns?: any): any {
         columns = this.__flattenColumns(columns)
         if (columns) {
             return this.set(columns)
         }
-        this.__finishJoin()
-        this.__invalidateQuery()
-        return this
+        const result = this.__derive()
+        result.__finishJoin()
+        return result
     }
-    set(columns: any): this {
+    set(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__finishJoin()
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -320,17 +327,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const value = columns[property]
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfValue(columns: any): this {
+    setIfValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -344,17 +352,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfSet(columns: any): this {
+    setIfSet(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -368,17 +377,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const value = columns[property]
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfSetIfValue(columns: any): this {
+    setIfSetIfValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -395,17 +405,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfNotSet(columns: any): this {
+    setIfNotSet(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -419,17 +430,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const value = columns[property]
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfNotSetIfValue(columns: any): this {
+    setIfNotSetIfValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -446,22 +458,24 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             sets[property] = value
         }
-        return this
+        return result
     }
-    ignoreIfSet(...columns: any[]): this {
+    ignoreIfSet(...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
             delete sets[column]
         }
-        return this
+        return result
     }
-    keepOnly(...columns: any[]): this {
+    keepOnly(...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const allow: any = {}
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
@@ -474,18 +488,19 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                 delete sets[property]
             }
         }
-        return this
+        return result
     }
 
-    setIfHasValue(columns: any): this {
+    setIfHasValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -499,17 +514,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const value = columns[property]
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfHasValueIfValue(columns: any): this {
+    setIfHasValueIfValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -526,17 +542,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfHasNoValue(columns: any): this {
+    setIfHasNoValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -550,17 +567,18 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const value = columns[property]
             sets[property] = value
         }
-        return this
+        return result
     }
-    setIfHasNoValueIfValue(columns: any): this {
+    setIfHasNoValueIfValue(columns: any): any {
         columns = this.__flattenColumns(columns)
-        this.__invalidateQuery()
         if (!columns) {
             return this
         }
 
         const shape = this.__shape
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(columns)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -577,12 +595,13 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             sets[property] = value
         }
-        return this
+        return result
     }
-    ignoreIfHasValue(...columns: any[]): this {
+    ignoreIfHasValue(...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
             if (!this.__sqlBuilder._isValue(sets[column])) {
@@ -590,12 +609,13 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             delete sets[column]
         }
-        return this
+        return result
     }
-    ignoreIfHasNoValue(...columns: any[]): this {
+    ignoreIfHasNoValue(...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
-        let sets = this.__sets
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
             if (this.__sqlBuilder._isValue(sets[column])) {
@@ -603,11 +623,12 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             delete sets[column]
         }
-        return this
+        return result
     }
-    ignoreAnySetWithNoValue(): this {
-        this.__invalidateQuery()
-        let sets = this.__sets
+    ignoreAnySetWithNoValue(): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        const sets = result.__sets = __copySets(this.__sets)
         const properties = Object.getOwnPropertyNames(sets)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -616,12 +637,11 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             }
             delete sets[property]
         }
-        return this
+        return result
     }
 
-    disallowIfSet(error: string | Error, ...columns: any[]): this {
+    disallowIfSet(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
         let sets = this.__sets
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
@@ -635,9 +655,8 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         }
         return this
     }
-    disallowIfNotSet(error: string | Error, ...columns: any[]): this {
+    disallowIfNotSet(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
         let sets = this.__sets
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
@@ -651,9 +670,8 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         }
         return this
     }
-    disallowIfValue(error: string | Error, ...columns: any[]): this {
+    disallowIfValue(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
         let sets = this.__sets
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
@@ -667,9 +685,8 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         }
         return this
     }
-    disallowIfNoValue(error: string | Error, ...columns: any[]): this {
+    disallowIfNoValue(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
         let sets = this.__sets
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
@@ -683,9 +700,8 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         }
         return this
     }
-    disallowAnyOtherSet(error: string | Error, ...columns: any[]): this {
+    disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
         let sets = this.__sets
         const allowed: any = {}
         for (let i = 0, length = columns.length; i < length; i++) {
@@ -713,285 +729,219 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         return this
     }
 
-    setWhen(when: boolean, columns: any): this {
+    setWhen(when: boolean, columns: any): any {
         if (when) {
             return this.set(columns)
         }
         return this
     }
-    setIfValueWhen(when: boolean, columns: any): this {
+    setIfValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfValue(columns)
         }
         return this
     }
-    setIfSetWhen(when: boolean, columns: any): this {
+    setIfSetWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfSet(columns)
         }
         return this
     }
-    setIfSetIfValueWhen(when: boolean, columns: any): this {
+    setIfSetIfValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfSetIfValue(columns)
         }
         return this
     }
-    setIfNotSetWhen(when: boolean, columns: any): this {
+    setIfNotSetWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfNotSet(columns)
         }
         return this
     }
-    setIfNotSetIfValueWhen(when: boolean, columns: any): this {
+    setIfNotSetIfValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfNotSetIfValue(columns)
         }
         return this
     }
-    ignoreIfSetWhen(when: boolean, ...columns: any[]): this {
+    ignoreIfSetWhen(when: boolean, ...columns: any[]): any {
         if (when) {
             return this.ignoreIfSet(...columns)
         }
         return this
     }
-    keepOnlyWhen(when: boolean, ...columns: any[]): this {
+    keepOnlyWhen(when: boolean, ...columns: any[]): any {
         if (when) {
             return this.keepOnly(...columns)
         }
         return this
     }
 
-    setIfHasValueWhen(when: boolean, columns: any): this {
+    setIfHasValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfHasValue(columns)
         }
         return this
     }
-    setIfHasValueIfValueWhen(when: boolean, columns: any): this {
+    setIfHasValueIfValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfHasValueIfValue(columns)
         }
         return this
     }
-    setIfHasNoValueWhen(when: boolean, columns: any): this {
+    setIfHasNoValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfHasNoValue(columns)
         }
         return this
     }
-    setIfHasNoValueIfValueWhen(when: boolean, columns: any): this {
+    setIfHasNoValueIfValueWhen(when: boolean, columns: any): any {
         if (when) {
             return this.setIfHasNoValueIfValue(columns)
         }
         return this
     }
-    ignoreIfHasValueWhen(when: boolean, ...columns: any[]): this {
+    ignoreIfHasValueWhen(when: boolean, ...columns: any[]): any {
         if (when) {
             return this.ignoreIfHasValue(...columns)
         }
         return this
     }
-    ignoreIfHasNoValueWhen(when: boolean, ...columns: any[]): this {
+    ignoreIfHasNoValueWhen(when: boolean, ...columns: any[]): any {
         if (when) {
             return this.ignoreIfHasNoValue(...columns)
         }
         return this
     }
-    ignoreAnySetWithNoValueWhen(when: boolean): this {
+    ignoreAnySetWithNoValueWhen(when: boolean): any {
         if (when) {
             return this.ignoreAnySetWithNoValue()
         }
         return this
     }
 
-    disallowIfSetWhen(when: boolean, error: string | Error, ...columns: any[]): this {
+    disallowIfSetWhen(when: boolean, error: string | Error, ...columns: any[]): any {
         if (when) {
             return this.disallowIfSet(error, ...columns)
         }
         return this
     }
-    disallowIfNotSetWhen(when: boolean, error: string | Error, ...columns: any[]): this {
+    disallowIfNotSetWhen(when: boolean, error: string | Error, ...columns: any[]): any {
         if (when) {
             return this.disallowIfNotSet(error, ...columns)
         }
         return this
     }
-    disallowIfValueWhen(when: boolean, error: string | Error, ...columns: any[]): this {
+    disallowIfValueWhen(when: boolean, error: string | Error, ...columns: any[]): any {
         if (when) {
             return this.disallowIfValue(error, ...columns)
         }
         return this
     }
-    disallowIfNoValueWhen(when: boolean, error: string | Error, ...columns: any[]): this {
+    disallowIfNoValueWhen(when: boolean, error: string | Error, ...columns: any[]): any {
         if (when) {
             return this.disallowIfNoValue(error, ...columns)
         }
         return this
     }
-    disallowAnyOtherSetWhen(when: boolean, error: string | Error, ...columns: any[]): this {
+    disallowAnyOtherSetWhen(when: boolean, error: string | Error, ...columns: any[]): any {
         if (when) {
             return this.disallowAnyOtherSet(error, ...columns)
         }
         return this
     }
 
-    dynamicWhere(): this {
-        this.__invalidateQuery()
-        return this
+    where(condition: ILogicalValueSource<any, any>): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        const where = asAlwaysIfValueSource(condition)
+        result.__where = result.__where ? result.__where.and(where) : where
+        return result
     }
-    where(condition: ILogicalValueSource<any, any>): this {
-        this.__invalidateQuery()
-        if (this.__where) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__where = asAlwaysIfValueSource(condition)
-        return this
-    }
-    and(condition: ILogicalValueSource<any, any>): this {
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.and(asAlwaysIfValueSource(condition))
-            } else {
-                this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__where) {
-            this.__where = this.__where.and(asAlwaysIfValueSource(condition))
-        } else {
-            this.__where = asAlwaysIfValueSource(condition)
-        }
-        return this
-    }
-    or(condition: ILogicalValueSource<any, any>): this {
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.or(asAlwaysIfValueSource(condition))
-            } else {
-                this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__where) {
-            this.__where = this.__where.or(asAlwaysIfValueSource(condition))
-        } else {
-            this.__where = asAlwaysIfValueSource(condition)
-        }
-        return this
-    }
-
-    
 
     from(table: AnyTableOrView): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (!this.__froms) {
-            this.__froms = []
-        }
-        this.__froms.push(table)
-        return this
+        const result = this.__derive()
+        result.__finishJoin()
+        const tables = result.__froms ? result.__froms.slice() : []
+        tables.push(table)
+        result.__froms = tables
+        return result
     }
     join(table: AnyTableOrView): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'join',
-            __tableOrView: table
-        }
-        return this
+        return this.__join('join', table)
     }
     innerJoin(table: AnyTableOrView): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'innerJoin',
-            __tableOrView: table
-        }
-        return this
+        return this.__join('innerJoin', table)
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftJoin',
-            __tableOrView: source as any
-        }
-        return this
+        return this.__join('leftJoin', source as any)
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoin()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftOuterJoin',
-            __tableOrView: source as any
-        }
-        return this
+        return this.__join('leftOuterJoin', source as any)
     }
-    dynamicOn(): any {
-        this.__invalidateQuery()
-        return this
+    __join(joinType: JoinData['__joinType'], table: AnyTableOrView): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__lastJoin = {
+            __joinType: joinType,
+            __tableOrView: table
+        }
+        return result
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        this.__invalidateQuery()
-        if (!this.__lastJoin) {
+        const lastJoin = this.__lastJoin
+        if (!lastJoin) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
-        this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-        if (!this.__joins) {
-            this.__joins = []
+        const result = this.__derive()
+        const on = asAlwaysIfValueSource(condition)
+        result.__lastJoin = {
+            __joinType: lastJoin.__joinType,
+            __tableOrView: lastJoin.__tableOrView,
+            __on: lastJoin.__on ? lastJoin.__on.and(on) : on
         }
-        return this
+        return result
     }
+    // Moves the join being written to the list of joins; the list is replaced, never changed, because other queries
+    // derived from the same one share it
     __finishJoin() {
-        if (this.__lastJoin) {
-            if (!this.__joins) {
-                this.__joins = []
-            }
-            this.__joins.push(this.__lastJoin)
+        const lastJoin = this.__lastJoin
+        if (lastJoin) {
+            const joins = this.__joins ? this.__joins.slice() : []
+            joins.push(lastJoin)
+            this.__joins = joins
             this.__lastJoin = undefined
         }
     }
 
-
-
-    customizeQuery(customization: UpdateCustomization<any, any>): this {
-        this.__customization = customization
-        return this
+    customizeQuery(customization: UpdateCustomization<any, any>): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__customization = customization
+        return result
     }
 
-    returning(columns: UpdateReturningColumns<any>): this {
-        this.__invalidateQuery()
-        this.__columns = columns as QueryColumns
-        this.__oldValues = this.__getOldValueOfColumns(columns as QueryColumns)
-        return this
+    returning(columns: UpdateReturningColumns<any>): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__columns = columns as QueryColumns
+        result.__oldValues = this.__getOldValueOfColumns(columns as QueryColumns)
+        return result
     }
     projectingOptionalValuesAsNullable(): any {
-        this.__projectOptionalValuesAsNullable = true
-        return this
+        const result = this.__derive()
+        result.__projectOptionalValuesAsNullable = true
+        return result
     }
-    
-    returningOneColumn(column: AnyValueSource): this {
-        this.__invalidateQuery()
-        this.__oneColumn = true
-        this.__columns = { 'result': column }
-        const nodeColumn = __asNodeValueSource(column)
-        this.__oldValues = nodeColumn.__getOldValues(this.__sqlBuilder)
-        return this
+
+    returningOneColumn(column: AnyValueSource): any {
+        const result = this.__derive()
+        result.__finishJoin()
+        result.__oneColumn = true
+        result.__columns = { 'result': column }
+        result.__oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder)
+        return result
     }
 
     __generateWiths(): void {
@@ -1157,4 +1107,10 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         }
         return false
     }
+}
+
+// A copy of the values to set, for a method that changes them: the object is shared with the queries derived from the
+// same one, so it is replaced, never changed in place
+function __copySets(sets: { [property: string] : any }): { [property: string] : any } {
+    return Object.assign({}, sets)
 }

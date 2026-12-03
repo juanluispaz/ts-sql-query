@@ -149,7 +149,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' - ').concat(tOrganization.name),
                 })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.name.containsInsensitive('ACME'))
+                .where(tOrganization.name.containsInsensitive('ACME'))
                 .executeUpdate()
             // doc-end
 

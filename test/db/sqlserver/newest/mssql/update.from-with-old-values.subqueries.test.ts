@@ -65,7 +65,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ name: tProject.name.concat(' / ').concat(assigneeName.valueWhenNull('unassigned')) })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:      tProject.id,
                     oldName: oldProject.name,
@@ -610,7 +610,7 @@ describe(ctx.label, () => {
                     name: tIssue.title.toLowerCase(),
                 })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({
                     id:         tProject.id,
                     oldName:    oldProject.name,
@@ -669,7 +669,7 @@ describe(ctx.label, () => {
                 .from(tIssueWorklog)
                 .set({ title: tIssue.title.concat(' - ').concat(tIssueWorklog.activityTagged) })
                 .where(tIssueWorklog.id.equals(2))
-                .and(tIssue.id.equals(tIssueWorklog.issueId))
+                .where(tIssue.id.equals(tIssueWorklog.issueId))
                 .returning({
                     id:          tIssue.id,
                     oldTitle:    oldIssue.title,
@@ -713,7 +713,7 @@ describe(ctx.label, () => {
                 .from(tIssue)
                 .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
                 .where(tIssue.id.equals(2))
-                .and(tProject.id.equals(tIssue.projectId))
+                .where(tProject.id.equals(tIssue.projectId))
                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
                 .executeUpdateOne()
 

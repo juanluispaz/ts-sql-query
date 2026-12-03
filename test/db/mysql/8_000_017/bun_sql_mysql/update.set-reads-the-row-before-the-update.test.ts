@@ -120,7 +120,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tOrganization.name, slug: tProject.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tProject.id.equals(1))
+                .where(tProject.id.equals(1))
                 .executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project, organization set project.name = organization.name, project.slug = (select _old_.name from (select id, name from project) as _old_ where _old_.id = project.id) where project.organization_id = organization.id and project.id = ?"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`

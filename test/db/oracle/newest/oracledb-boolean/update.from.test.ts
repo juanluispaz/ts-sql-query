@@ -29,7 +29,7 @@ describe(ctx.label, () => {
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
                 })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                .and(tOrganization.plan.equals('pro'))
+                .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = project.name || :0 || "organization".name from "organization" where project.organization_id = "organization".id and "organization"."plan" = :1"`)
@@ -69,7 +69,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                    .and(tProject.id.equals(1))
+                .where(tProject.id.equals(1))
                 .returning({
                     id:    tProject.id,
                     audit: { org: tOrganization.name, plan: tOrganization.plan },
@@ -115,7 +115,7 @@ describe(ctx.label, () => {
                 .from(tProject)
                 .set({ assigneeId: tIssue.assigneeId.maxValue(tIssue.parentId) })
                 .where(tIssue.projectId.equals(tProject.id))
-                    .and(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set issue.assignee_id = least(issue.assignee_id, issue.parent_id) from project where issue.project_id = project.id and issue.id = :0"`)
@@ -150,7 +150,7 @@ describe(ctx.label, () => {
                 .from(tOrganization)
                 .set({ name: 'Website' })
                 .where(tProject.organizationId.equals(tOrganization.id))
-                    .and(tProject.id.equals(1))
+                .where(tProject.id.equals(1))
                 .returning({
                     id:         tProject.id,
                     tag:        tProject.name.concat('/').concat(tOrganization.name),

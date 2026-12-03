@@ -123,7 +123,7 @@ describe(ctx.label, () => {
 
         expect(connection.deleteFrom(tIssue).where(empty()).where(tIssue.projectId.equals(1)).query())
             .toMatchInlineSnapshot(`"delete from issue where project_id = $1"`)
-        expect(connection.update(tIssue).set({ title: 'x' }).where(empty()).and(tIssue.projectId.equals(1)).query())
+        expect(connection.update(tIssue).set({ title: 'x' }).where(empty()).where(tIssue.projectId.equals(1)).query())
             .toMatchInlineSnapshot(`"update issue set title = $1 where project_id = $2"`)
     })
 

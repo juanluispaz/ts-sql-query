@@ -708,6 +708,22 @@ function _typeNegatives() {
     void connection.selectFrom(tIssue).select({ project: { id: tIssue.projectId }, issues: connection.countAll() }).executeSelectMany()
     // @ts-expect-error projectId is neither aggregated nor grouped (used as a with view)
     void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, issues: connection.countAll() }).forUseInQueryAs('issuesPerProject')
+    // Rule: a condition built in a variable says, when it is created, where it can go. The one of
+    // dynamicBooleanExpressionUsing takes no aggregate, so it can go to a where or an on; the one of
+    // dynamicHavingExpressionUsing takes aggregates, so it goes only to a having.
+    let whereCondition = connection.dynamicBooleanExpressionUsing(tIssue)
+    whereCondition = whereCondition.and(tIssue.priority.greaterThan(1))
+    void connection.selectFrom(tIssue).where(whereCondition).select({ id: tIssue.id })
+    // @ts-expect-error an aggregate doesn't fit in the condition of a where
+    whereCondition = whereCondition.and(connection.countAll().greaterThan(1))
+    let havingCondition = connection.dynamicHavingExpressionUsing(tIssue)
+    havingCondition = havingCondition.and(connection.countAll().greaterThan(1))
+    havingCondition = havingCondition.and(tIssue.projectId.lessThan(3))
+    void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, issues: connection.countAll() }).groupBy('projectId').having(havingCondition)
+    // @ts-expect-error the condition of a having can hold aggregates, so a where doesn't take it
+    void connection.selectFrom(tIssue).where(havingCondition).select({ id: tIssue.id })
+    // @ts-expect-error the condition of a having can hold aggregates, so an on doesn't take it
+    void connection.selectFrom(tProject).join(tIssue).on(havingCondition).select({ id: tIssue.id })
 }
 
 test('select-negative-types', () => {

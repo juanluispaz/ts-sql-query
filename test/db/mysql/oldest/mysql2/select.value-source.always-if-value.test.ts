@@ -541,4 +541,81 @@ describe(ctx.label, () => {
         expect(dyn).toEqual(expected)
         expect(direct).toEqual(expected)
     })
+
+    test('always-if/left-join-on-in-a-variable-matches-direct', async () => {
+        // The on of a left join built in a variable, with the table of the left join among the tables of the
+        // condition. Only project 3 has the slug 'public-api': organization 2 gets it, and organization 1 keeps its
+        // row with no project.
+        const expected = [{ organizationId: 1 }, { organizationId: 2, projectId: 3 }]
+        ctx.mockNext(expected)
+        const project = tProject.forUseInLeftJoin()
+        let on = ctx.conn.dynamicBooleanExpressionUsing(tOrganization, project)
+        on = on.and(project.organizationId.equals(tOrganization.id))
+        on = on.and(project.slug.equals('public-api'))
+        const dyn = await ctx.conn.selectFrom(tOrganization)
+            .leftJoin(project).on(on)
+            .select({ organizationId: tOrganization.id, projectId: project.id })
+            .orderBy('organizationId')
+            .executeSelectMany()
+        const dynSql = ctx.lastSql
+        const dynParams = ctx.lastParams
+
+        ctx.mockNext(expected)
+        const direct = await ctx.conn.selectFrom(tOrganization)
+            .leftJoin(project).on(project.organizationId.equals(tOrganization.id).and(project.slug.equals('public-api')))
+            .select({ organizationId: tOrganization.id, projectId: project.id })
+            .orderBy('organizationId')
+            .executeSelectMany()
+
+        expect(dynSql).toBe(ctx.lastSql)
+        expect(dynParams).toEqual(ctx.lastParams)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as organizationId, project.id as projectId from organization left join project on project.organization_id = organization.id and project.slug = ? order by organizationId"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "public-api",
+          ]
+        `)
+        assertType<Exact<typeof dyn, Array<{ organizationId: number, projectId?: number }>>>()
+        expect(dyn).toEqual(expected)
+        expect(direct).toEqual(expected)
+    })
+
+    test('always-if/having-expression-with-aggregate-matches-direct', async () => {
+        // A having built in a variable with dynamicHavingExpressionUsing, which accepts an aggregate and a column of
+        // the group by. Issues per project: 2 in project 1, 1 in projects 2 and 3; only project 1 has more than one.
+        const expected = [{ projectId: 1, issues: 2 }]
+        ctx.mockNext(expected)
+        let having = ctx.conn.dynamicHavingExpressionUsing(tIssue)
+        having = having.and(ctx.conn.countAll().greaterThan(1))
+        having = having.and(tIssue.projectId.lessThan(3))
+        const dyn = await ctx.conn.selectFrom(tIssue)
+            .select({ projectId: tIssue.projectId, issues: ctx.conn.countAll() })
+            .groupBy('projectId')
+            .having(having)
+            .orderBy('projectId')
+            .executeSelectMany()
+        const dynSql = ctx.lastSql
+        const dynParams = ctx.lastParams
+
+        ctx.mockNext(expected)
+        const direct = await ctx.conn.selectFrom(tIssue)
+            .select({ projectId: tIssue.projectId, issues: ctx.conn.countAll() })
+            .groupBy('projectId')
+            .having(ctx.conn.countAll().greaterThan(1).and(tIssue.projectId.lessThan(3)))
+            .orderBy('projectId')
+            .executeSelectMany()
+
+        expect(dynSql).toBe(ctx.lastSql)
+        expect(dynParams).toEqual(ctx.lastParams)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(*) as issues from issue group by project_id having count(*) > ? and issue.project_id < ? order by projectId"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            3,
+          ]
+        `)
+        assertType<Exact<typeof dyn, Array<{ projectId: number, issues: number }>>>()
+        expect(dyn).toEqual(expected)
+        expect(direct).toEqual(expected)
+    })
 })

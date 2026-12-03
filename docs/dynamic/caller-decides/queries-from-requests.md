@@ -51,7 +51,7 @@ function getCustomerTable(companyOfTheUser: number, request: CustomerTableReques
 
     return connection.selectFrom(tCustomer)
         .where(tCustomer.companyId.equals(companyOfTheUser))
-        .and(connection.dynamicConditionFor(filterableFields).withValues(request.filter ?? {}))
+        .where(connection.dynamicConditionFor(filterableFields).withValues(request.filter ?? {}))
         .select({
             id: tCustomer.id,
             firstName: tCustomer.firstName,
@@ -268,7 +268,7 @@ interface CustomerQuery {
 function queryCustomers(companyOfTheClient: number, query: CustomerQuery) {
     return connection.selectFrom(tCustomer)
         .where(tCustomer.companyId.equals(companyOfTheClient))
-        .and(connection.dynamicConditionFor({
+        .where(connection.dynamicConditionFor({
             id: tCustomer.id,
             lastName: tCustomer.lastName,
             birthday: tCustomer.birthday

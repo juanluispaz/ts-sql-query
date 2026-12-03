@@ -8,19 +8,7 @@ This API defines how to construct SQL `SELECT` statements using a fluent interfa
 
 To learn how to write a select, see [Select](../queries/select.md), and for its parts, [Compound select](../queries/compound-select.md), [Aggregate functions, group by and having](../queries/aggregate-and-group-by.md), [Select page](../queries/select-page.md), [Recursive select](../queries/recursive-select.md), [Complex projections](../queries/complex-projections.md) and [Dynamic queries](../queries/dynamic-queries.md).
 
-The select query definition must follow the logical order or the alternative order:
-
-- **Logical order**: from, join, **WHERE**, **group by**, **having**, **select**, order by, limit, offset, customizeQuery
-- **Alternative logical order 1**: from, join, **group by**, **having**, **WHERE**, **select**, order by, limit, offset, customizeQuery
-- **Alternative logical order 2**: from, join, **group by**, **having**, **select**, **WHERE**, order by, limit, offset, customizeQuery
-- **Alternative logical order 3**: from, join, **group by**, **having**, **select**, order by, **WHERE**, limit, offset, customizeQuery
-- **Alternative logical order 4**: from, join, **group by**, **having**, **select**, order by, limit, offset, **WHERE**, customizeQuery
-- **Alternative logical order 5**: from, join, **group by**, **having**, **select**, order by, limit, offset, customizeQuery, **WHERE**
-- **Alternative order 1**: from, join, **select**, **WHERE**, **group by**, **having**, order by, limit, offset, customizeQuery
-- **Alternative order 2**: from, join, **select**, **group by**, **having**, **WHERE**, order by, limit, offset, customizeQuery
-- **Alternative order 3**: from, join, **select**, **group by**, **having**, order by, **WHERE**, limit, offset, customizeQuery
-- **Alternative order 4**: from, join, **select**, **group by**, **having**, order by, limit, offset, **WHERE**, customizeQuery
-- **Alternative order 5**: from, join, **select**, **group by**, **having**, order by, limit, offset, customizeQuery, **WHERE**
+The tables go first: `from` and the joins, each `on` right after its join. The other clauses go in any order, with a few rules: `having` after a `group by`, what uses the columns of the select after the `select`, and after a compound operator only what applies to the whole compound select. Each method returns a new query and leaves the one it is called on as it was. See [The order of the clauses](../queries/select.md#the-order-of-the-clauses).
 
 ```typescript
 interface SelectExpression {
@@ -48,14 +36,10 @@ interface SelectExpression {
     optionalLeftJoin(source: OuterJoinSource): this
     optionalLeftOuterJoin(source: OuterJoinSource): this
 
-    /** Creates the on clause of a join dynamically */
-    dynamicOn(): this
-    /** Specifies the on clause of a join */
+    /** Adds a condition to the on of the last join, right after it; called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
-    /** Creates the where dynamically */
-    dynamicWhere(): this
-    /** Specifies the where */
+    /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
     
     /** Specifies the group by of the select query */
@@ -78,9 +62,7 @@ interface SelectExpression {
      * Note: only available if you define the select clause first.
      */
     groupByNonAggregatedColumns(): this
-    /** Creates the having clause of the group by dynamically */
-    dynamicHaving(): this
-    /** Specifies the having clause of the group by */
+    /** Adds a condition to the having, after the group by; called several times, the conditions are joined with and */
     having(condition: BooleanValueSource): this
     /**
      * Creates the having clause using the columns of the select: the
@@ -98,7 +80,7 @@ interface SelectExpression {
      * and the value is the ValueSource where the value will be obtained.
      */
     select(columns: SelectValues): this
-    /** Returns the optional values as null instead of optional undefined values. It can only be used immediately after select(...) */
+    /** Returns the optional values as null instead of optional undefined values. Available once the select clause is given */
     projectingOptionalValuesAsNullable(): this
     /** 
      * Specifies the select clause of a query that returns only one column.
@@ -122,10 +104,10 @@ interface SelectExpression {
     orderByFromStringIfValue(orderBy: string | null | undefined): this
     /** Specifies an order by dynamically, parsed from the provided array of clauses (each element is one order by clause) */
 
-    /** Specifies the maximum number of rows returned by the query */
+    /** Specifies the maximum number of rows returned by the query; once */
     limit(limit: number): this
     limitIfValue(limit: number | null | undefined): this
-    /** Specifies the number of first rows ignored by the query */
+    /** Specifies the number of first rows ignored by the query; once, also without limit */
     offset(offset: number): this
     offsetIfValue(offset: number | null | undefined): this
 
@@ -134,11 +116,6 @@ interface SelectExpression {
     connectBy(condition: (prior: (column: AnyValueSource) => AnyValueSource) => BooleanValueSource): this
     connectByNoCycle(condition: (prior: (column: AnyValueSource) => AnyValueSource) => BooleanValueSource): this
     orderingSiblingsOnly(): this
-
-    /** Extends the where, the on clause of a join, or the having clause using an and */
-    and(condition: BooleanValueSource): this
-    /** Extends the where, the on clause of a join, or the having clause using an or */
-    or(condition: BooleanValueSource): this
 
     // Query compound operators. intersectAll, exceptAll and minusAll are not available on SQLite and SQL Server
     union(select: CompoundableSubquery): this

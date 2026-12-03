@@ -1186,15 +1186,9 @@ Once the conflict is chosen with `onConflictOn` or `onConflictOnConstraint`, wha
 interface InsertOnConflictExpression {
     /** 
      * The condition of a partial unique index, so the database can pick it 
-     * (only right after onConflictOn)
+     * (only right after onConflictOn); called several times, the conditions are joined with and
      */
     where(condition: BooleanValueSource): this
-    /** Allows to create that condition dynamically */
-    dynamicWhere(): this
-    /** Allows to extend that condition using an and */
-    and(condition: BooleanValueSource): this
-    /** Allows to extend that condition using an or */
-    or(condition: BooleanValueSource): this
     /** Do nothing */
     doNothing(): this
     /** Update the existing row */
@@ -1212,14 +1206,11 @@ After an update, on PostgreSQL and SQLite, a condition decides which conflicting
 <!-- doc-code-snippet-template: simplifiedDefinitionInQuery -->
 ```ts
 interface InsertOnConflictDoUpdateExpression {
-    /** The condition the conflicting row must meet to be updated (PostgreSQL, SQLite) */
+    /** 
+     * The condition the conflicting row must meet to be updated (PostgreSQL, SQLite);
+     * called several times, the conditions are joined with and
+     */
     where(condition: BooleanValueSource): this
-    /** Allows to create the where dynamically */
-    dynamicWhere(): this
-    /** Allows to extend the where using an and */
-    and(condition: BooleanValueSource): this
-    /** Allows to extend the where using an or */
-    or(condition: BooleanValueSource): this
 }
 ```
 

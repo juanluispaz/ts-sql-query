@@ -116,9 +116,8 @@ const searchedCustomers = connection.selectFrom(tCustomer)
     .where(
                 tCustomer.firstName.containsIfValue(firstNameContains)
             .or(tCustomer.lastName.containsIfValue(lastNameContains))
-        ).and(
-            tCustomer.birthday.equalsIfValue(birthdayIs)
         )
+    .where(tCustomer.birthday.equalsIfValue(birthdayIs))
     .select({
         id: tCustomer.id,
         name: tCustomer.firstName.concat(' ').concat(tCustomer.lastName),
@@ -263,7 +262,7 @@ For example, in the query above:
 | `null` | `null` | a date | `birthday = ...` |
 | `null` | `null` | `null` | There is no `where`, all the rows are returned |
 
-The last row is what happens when nothing arrives in a select. In a delete or an update, it's an error: see [A condition that ends up empty](#a-condition-that-ends-up-empty). If what you need is to add conditions with your own `if`s, see [`dynamicWhere`](../dynamic/going-further/building-conditions.md).
+The last row is what happens when nothing arrives in a select. In a delete or an update, it's an error: see [A condition that ends up empty](#a-condition-that-ends-up-empty). If what you need is to add conditions with your own `if`s, see [Building a condition step by step](../dynamic/going-further/building-conditions.md).
 
 ### All the IfValue methods
 
@@ -798,7 +797,7 @@ const customers: Promise<{
 
 ## A condition that ends up empty
 
-A condition can be left with nothing written in it: a `dynamicWhere()` without any `and` or `or`, a `where` with only `*IfValue` conditions without a value, or an `onlyWhen(false)`. What happens depends on where it is:
+A condition can be left with nothing written in it: a `where` with only `*IfValue` conditions without a value, a condition built step by step with [`dynamicBooleanExpressionUsing`](../dynamic/going-further/building-conditions.md) to which nothing was added, or an `onlyWhen(false)`. What happens depends on where it is:
 
 | Where the condition is | What happens |
 |---|---|

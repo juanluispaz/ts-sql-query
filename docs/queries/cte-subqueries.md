@@ -482,7 +482,7 @@ const customersWithNamesakes = await connection.selectFrom(tCustomer)
             .subSelectUsing(tCustomer)
             .from(otherCustomer)
             .where(otherCustomer.lastName.equals(tCustomer.lastName))
-            .and(otherCustomer.id.notEquals(tCustomer.id))
+            .where(otherCustomer.id.notEquals(tCustomer.id))
             .selectCountAll()
             .forUseAsInlineQueryValue()
     })
@@ -1118,7 +1118,7 @@ const otherCustomerOfCompany = customerOfCompany.as('otherCustomerOfCompany');
 
 const pairsOfCustomers = await connection.selectFrom(customerOfCompany)
     .innerJoin(otherCustomerOfCompany).on(otherCustomerOfCompany.companyId.equals(customerOfCompany.companyId))
-        .and(otherCustomerOfCompany.id.greaterThan(customerOfCompany.id))
+        .on(otherCustomerOfCompany.id.greaterThan(customerOfCompany.id))
     .select({
         customerId: customerOfCompany.id,
         otherCustomerId: otherCustomerOfCompany.id

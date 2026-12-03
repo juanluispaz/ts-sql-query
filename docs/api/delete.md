@@ -10,15 +10,8 @@ To learn how to write a delete, see [Delete](../queries/delete.md).
 
 ```typescript
 interface DeleteExpression {
-    /** Creates the where dynamically */
-    dynamicWhere(): this
-    /** Specifies the where */
+    /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
-
-    /** Extends the where or the on clause of a join using an and */
-    and(condition: BooleanValueSource): this
-    /** Extends the where or the on clause of a join using an or */
-    or(condition: BooleanValueSource): this
 
     /**
      * Executes the delete returning the number of deleted rows
@@ -79,9 +72,7 @@ interface DeleteExpression {
      */
     leftOuterJoin(source: OuterJoinSource): this
 
-    /** Creates the on clause of a join dynamically */
-    dynamicOn(): this
-    /** Specifies the on clause of a join */
+    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
     customizeQuery(customization: {

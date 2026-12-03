@@ -141,7 +141,7 @@ You can see them here: [API](../api/introduction.md). If you know the SQL keywor
 
 ## How can I organize my code to reuse some queries in different places?
 
-You can create functions that return the prebuilt query you want to reuse, omitting the function's return type so TypeScript infers it. With [The order of the clauses](../queries/select.md#the-order-of-the-clauses) that `ts-sql-query` offers, each caller can add the `where` at the end (in SQL it's generated in the proper place):
+You can create functions that return the prebuilt query you want to reuse, omitting the function's return type so TypeScript infers it. Each caller refines the query: it can add a `where` at the end, also when the query already has one (the conditions are joined with `and`), an order or a page, and the SQL is generated in the proper place (see [The order of the clauses](../queries/select.md#the-order-of-the-clauses)). Each method returns a new query and leaves the one it is called on as it was, so a query kept in a variable can be refined in several ways, and each caller gets its own:
 
 <!-- doc-code-snippet-result: { id: 10, name: 'ACME', numberOfCustomers: 3 } -->
 ```ts

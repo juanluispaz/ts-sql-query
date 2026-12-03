@@ -115,9 +115,9 @@ The rules of a [dynamic condition](../../dynamic/helper-types/conditions.md) wer
 | `compose`, `composeDeletingInternalProperty`, `composeDeletingExternalProperty`, `withOne`, `withMany`, ... `split`, `splitOptional`, `splitRequired`, `guidedSplitOptional`, `guidedSplitRequired`, and `mapForGuidedSplit`, `prefixCapitalized`, `prefixDotted`, `prefixMapFor...` | [Complex projections](../../queries/complex-projections.md) or [aggregate as an object array](../../queries/aggregate-as-object-array.md) | v1.61.0, 2 Mar 2024; announced as legacy, to be removed, since v1.54.0, 26 Jun 2023 |
 | Columns `'stringInt'`, `'stringDouble'`, `.asStringInt()`, `.asStringDouble()` | `'bigint'`, or a class of yours that extends [`IntegersType` or `RealsType`](../../advanced/data-types/own-data-types.md#the-families); `.asInt()`, `.asBigint()`, `.asDouble()` | v1.60.0, 25 Feb 2024 |
 
-### The conditions of a delete, an update or an insert on conflict
+### The conditions of a query
 
-`where` and `on` can be called several times, also the `where` of `onConflictOn(...)` and of the update of a conflict, and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued the last `where` or `on` of the query are gone, and so are `dynamicWhere()` and `dynamicOn()`, which started a condition to be continued with them. In an update, `set` and `where` can come in any order:
+`where`, `on` and `having` can be called several times, in a select, a delete, an update and an insert on conflict (the `where` of `onConflictOn(...)` and of the update of a conflict), and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued the last `where`, `on` or `having` of the query are gone, and so are `dynamicWhere()`, `dynamicOn()` and `dynamicHaving()`, which started a condition to be continued with them. The clauses of a select after its tables, and the `set` and `where` of an update, can come in any order (see [The order of the clauses](../../queries/select.md#the-order-of-the-clauses)):
 
 | v1 | v2 |
 |---|---|
@@ -126,6 +126,8 @@ The rules of a [dynamic condition](../../dynamic/helper-types/conditions.md) wer
 | `.on(a).and(b)` | `.on(a).on(b)` |
 | `.dynamicWhere()` with `and`/`or` added in `if`s | a [condition built in a variable](../../dynamic/going-further/building-conditions.md#a-condition-in-a-variable), given to `.where(condition)` |
 | `.dynamicOn()` with `and`/`or` added in `if`s | a condition built in a variable, given to `.on(condition)`; `.dynamicOn()` with nothing added is a join without `on` |
+| `.having(a).and(b)` | `.having(a).having(b)` |
+| `.dynamicHaving()` with `and`/`or` added in `if`s | a condition built in a variable with [`dynamicHavingExpressionUsing`](../../dynamic/going-further/building-conditions.md#the-condition-of-a-having), which accepts aggregates, given to `.having(condition)` |
 
 The SQL is the same. A `.where(a).or(b).and(c)` is `(a or b) and c`, as it was: write `.where(a.or(b).and(c))`.
 
@@ -279,7 +281,7 @@ Everything in this section compiles, and nothing warns you about it. Each item s
 8. **An old property in your connection class is ignored.** [Properties](#properties-of-the-connection-that-no-longer-exist).
 9. **A query runner rejects a configuration, or ignores a setting of the driver.** [Query runners](#query-runners).
 10. **`MockQueryRunner` throws outside a transaction.** [Tests with MockQueryRunner](#tests-with-mockqueryrunner).
-11. **A method called on a delete, an update or an insert without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A delete, an update or an insert is immutable](#a-delete-an-update-or-an-insert-is-immutable).
+11. **A method called on a query without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A query is immutable](#a-query-is-immutable).
 
 ### Set the version of your database
 
@@ -311,9 +313,9 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 
 This only chooses the syntax. The changes in values and transactions apply whatever the version.
 
-### A delete, an update or an insert is immutable
+### A query is immutable
 
-Each method of a delete, an update or an insert returns a new query and leaves the one it is called on as it was, so the same query can be the starting point of several, as when a function returns a delete, an update or an insert and each caller adds its own `where` or values. In v1 the methods changed the query they were called on and returned it. Code that calls a method on a query in a variable and doesn't use what it returns still compiles, and the change is lost:
+Each method of a select, a delete, an update or an insert returns a new query and leaves the one it is called on as it was, so the same query can be the starting point of several, as when a function returns a query and each caller adds its own `where`, order, page or values. In v1 the methods changed the query they were called on and returned it. Code that calls a method on a query in a variable and doesn't use what it returns still compiles, and the change is lost:
 
 ```ts
 const companyId: number | undefined = 1
@@ -325,7 +327,7 @@ if (companyId !== undefined) {
 await query.executeDelete()
 ```
 
-Write the condition in the chain, with an `IfValue` method (`.where(tCustomer.companyId.equalsIfValue(companyId))`), or build it in a variable and give it to one `where`. A delete started with `deleteFrom`, or an update started with `update`, doesn't let you fall into this with the `where`: without it the query doesn't compile. The values of an update or an insert can still be lost this way: `query.set(...)` without using what it returns.
+Write the condition in the chain, with an `IfValue` method (`.where(tCustomer.companyId.equalsIfValue(companyId))`), or build it in a variable and give it to one `where`. A delete started with `deleteFrom`, or an update started with `update`, doesn't let you fall into this with the `where`: without it the query doesn't compile. The same happens in a select, where a lost `where` returns more rows than expected, and a lost `limit` or `orderBy` another page; and the values of an update or an insert can be lost this way too: `query.set(...)` without using what it returns.
 
 ### Transactions
 

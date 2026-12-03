@@ -36,7 +36,7 @@ Neither of them keeps the number of rows when a row has several related rows: it
 
 The same table can be used twice in a query only with different names. `tCompany.as('parent')` gives a table another name for an inner join, and `tCompany.forUseInLeftJoinAs('parent')` for a left join.
 
-`on` accepts `and(...)` and `or(...)` after it to add more conditions. To build the condition with your own `if`s, see [The condition of a join](../dynamic/going-further/building-conditions.md#the-condition-of-a-join).
+`on` can be called several times right after its join, and the conditions are joined with `and`; to combine them with `or`, write it inside the condition, like `on(a.or(b))`. To build the condition with your own `if`s, see [The condition of a join](../dynamic/going-further/building-conditions.md#the-condition-of-a-join).
 
 There are no methods for a `right join`, which you can write as a left join starting from the other table, or for a `full join`.
 
@@ -118,7 +118,7 @@ const company = tCompany.as('comp');
 const customersWithCompanyName = connection.selectFrom(tCustomer)
     .innerJoin(company).on(tCustomer.companyId.equals(company.id))
     .where(tCustomer.firstName.startsWithInsensitive(firstName))
-        .and(tCustomer.lastName.startsWithInsensitiveIfValue(lastName))
+    .where(tCustomer.lastName.startsWithInsensitiveIfValue(lastName))
     .select({
         id: tCustomer.id,
         firstName: tCustomer.firstName,
@@ -335,7 +335,7 @@ In this example, `parentId` and `parentName` are optional in the result, althoug
 
 !!! tip
 
-    You can project optional values in objects as always-required properties that allow `null` by calling `projectingOptionalValuesAsNullable()` immediately after `select(...)`. This transformation only affects the resulting TypeScript type — the generated SQL remains unchanged. Instead of using optional fields (`?`), all properties are treated as required but typed as potentially `null`, which can simplify downstream type checks when dealing with partial or outer-joined data.
+    You can project optional values in objects as always-required properties that allow `null` by calling `projectingOptionalValuesAsNullable()` after `select(...)`. This transformation only affects the resulting TypeScript type — the generated SQL remains unchanged. Instead of using optional fields (`?`), all properties are treated as required but typed as potentially `null`, which can simplify downstream type checks when dealing with partial or outer-joined data.
 
 ### A condition in the on or in the where
 
@@ -348,7 +348,7 @@ const parent = tCompany.forUseInLeftJoinAs('parent');
 
 const companies = await connection.selectFrom(tCompany)
     .leftJoin(parent).on(tCompany.parentId.equals(parent.id))
-        .and(parent.name.equals('Acme'))
+        .on(parent.name.equals('Acme'))
     .select({
         name: tCompany.name,
         parentName: parent.name
@@ -808,9 +808,9 @@ const customerWithId: Promise<{
 
 ## Limit and offset
 
-`limit(n)` returns at most `n` rows, and `offset(n)` skips the first `n` rows. Both apply after the order, so without an `orderBy` the database decides which rows you get. `offset` is written after `limit`.
+`limit(n)` returns at most `n` rows, and `offset(n)` skips the first `n` rows. Both apply after the order, so without an `orderBy` the database decides which rows you get. Each one is written once, in any order, and `offset` doesn't need a `limit`.
 
-`limitIfValue` and `offsetIfValue` do the same but they ignore `null` and `undefined`. So `limitIfValue(undefined).offset(10)` is how you write an offset without a limit.
+`limitIfValue` and `offsetIfValue` do the same but they ignore `null` and `undefined`.
 
 [Select page](select-page.md#limit-and-offset) explains how to use them to read a list page by page, together with the total of rows.
 
@@ -1169,47 +1169,14 @@ See [Aggregate functions, group by and having](aggregate-and-group-by.md).
 
 The clauses can be written in several orders, and the library generates the SQL in the order SQL requires. [The order of the clauses](basic-query-structure.md#the-order-of-the-clauses) explains why it's useful.
 
-Part of the order is fixed: the `from` and the joins go first, and `order by`, `limit`, `offset` and `customizeQuery` go in this order after the `select`. `having` goes right after its `group by`. What can move is the `where`, and the `select` around the `group by`.
+Part of the order is fixed, because there it changes the meaning of the query:
 
-!!! warning
+- The tables go first: the `from` and the joins, each `on` right after its join. A join can't follow several tables in the `from`: it would bind only to the last one.
+- `having` goes after a `group by`.
+- What uses the columns of the select goes after the `select`: `orderBy` and `groupBy` by the name of a column, `having(columns => ...)`, `groupByNonAggregatedColumns()`, `projectingOptionalValuesAsNullable()` and `customizeQuery(...)`.
+- After a `union`, `intersect`, `except` or `minus`, the `orderBy`, `limit`, `offset` and `customizeQuery` apply to the whole [compound select](compound-select.md), and the `where`, `select`, joins and `groupBy` aren't available. What follows a `recursiveUnion...` applies to the whole [recursive select](recursive-select.md).
+- On [Oracle](../databases/oracle/index.md), `startWith` goes right before its `connectBy`, and `orderingSiblingsOnly()` after the `orderBy` it changes to `order siblings by`.
 
-    These orders are enforced by the library to ensure SQL correctness across databases. Below is a list of valid clause orders.
+The rest goes in any order: `where`, `select`, `groupBy`, `having`, `orderBy`, `limit` and `offset`. `where`, `on` and `having` can be written several times, and their conditions are joined with `and`; `groupBy` and `orderBy` can be written several times too, and add columns. `select`, `limit`, `offset` and `customizeQuery` are written once. `offset` doesn't need a `limit`.
 
-- **Logical order**: from, join, **WHERE**, **group by**, **having**, **select**, order by, limit, offset, customizeQuery
-- **Alternative logical order 1**: from, join, **group by**, **having**, **WHERE**, **select**, order by, limit, offset, customizeQuery
-- **Alternative logical order 2**: from, join, **group by**, **having**, **select**, **WHERE**, order by, limit, offset, customizeQuery
-- **Alternative logical order 3**: from, join, **group by**, **having**, **select**, order by, **WHERE**, limit, offset, customizeQuery
-- **Alternative logical order 4**: from, join, **group by**, **having**, **select**, order by, limit, offset, **WHERE**, customizeQuery
-- **Alternative logical order 5**: from, join, **group by**, **having**, **select**, order by, limit, offset, customizeQuery, **WHERE**
-  
-- **Alternative order 1**: from, join, **select**, **WHERE**, **group by**, **having**, order by, limit, offset, customizeQuery
-- **Alternative order 2**: from, join, **select**, **group by**, **having**, **WHERE**, order by, limit, offset, customizeQuery
-- **Alternative order 3**: from, join, **select**, **group by**, **having**, order by, **WHERE**, limit, offset, customizeQuery
-- **Alternative order 4**: from, join, **select**, **group by**, **having**, order by, limit, offset, **WHERE**, customizeQuery
-- **Alternative order 5**: from, join, **select**, **group by**, **having**, order by, limit, offset, customizeQuery, **WHERE**
-
-??? note "Oracle variants"
-
-    [Oracle](../databases/oracle/index.md) support _start with_, _connect by_ and _ordering siblings only_. The _ordering siblings only_ modifier changes the previous `order by` to `order siblings by`.
-
-    - **Logical order**: from, join, _start with_, _connect by_, **WHERE**, **group by**, **having**, **select**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Alternative logical order 0**: from, join, **WHERE**, _start with_, _connect by_, **group by**, **having**, **select**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Alternative logical order 1**: from, join, _start with_, _connect by_, **group by**, **having**, **WHERE**, **select**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Alternative logical order 2**: from, join, _start with_, _connect by_, **group by**, **having**, **select**, **WHERE**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Alternative logical order 3**: from, join, _start with_, _connect by_, **group by**, **having**, **select**, order by, _ordering siblings only_, **WHERE**, limit, offset, customizeQuery
-    - **Alternative logical order 4**: from, join, _start with_, _connect by_, **group by**, **having**, **select**, order by, _ordering siblings only_, limit, offset, **WHERE**, customizeQuery
-    - **Alternative logical order 5**: from, join, _start with_, _connect by_, **group by**, **having**, **select**, order by, _ordering siblings only_, limit, offset, customizeQuery, **WHERE**
-
-    - **Alternative order 1**: from, join, _start with_, _connect by_, **select**, **WHERE**, **group by**, **having**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Alternative order 2**: from, join, _start with_, _connect by_, **select**, **group by**, **having**, **WHERE**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Alternative order 3**: from, join, _start with_, _connect by_, **select**, **group by**, **having**, order by, _ordering siblings only_, **WHERE**, limit, offset, customizeQuery
-    - **Alternative order 4**: from, join, _start with_, _connect by_, **select**, **group by**, **having**, order by, _ordering siblings only_, limit, offset, **WHERE**, customizeQuery
-    - **Alternative order 5**: from, join, _start with_, _connect by_, **select**, **group by**, **having**, order by, _ordering siblings only_, limit, offset, customizeQuery, **WHERE**
-    - **Logical order (Oracle variant)**: from, join, **WHERE**, _start with_, _connect by_, **group by**, **having**, **select**, order by, _ordering siblings only_, limit, offset, customizeQuery
-
-    - **Second alternative order 0**: from, join, **select**, **WHERE**, _start with_, _connect by_, **group by**, **having**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Second alternative order 1**: from, join, **select**, _start with_, _connect by_, **WHERE**, **group by**, **having**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Second alternative order 2**: from, join, **select**, _start with_, _connect by_, **group by**, **having**, **WHERE**, order by, _ordering siblings only_, limit, offset, customizeQuery
-    - **Second alternative order 3**: from, join, **select**, _start with_, _connect by_, **group by**, **having**, order by, _ordering siblings only_, **WHERE**, limit, offset, customizeQuery
-    - **Second alternative order 4**: from, join, **select**, _start with_, _connect by_, **group by**, **having**, order by, _ordering siblings only_, limit, offset, **WHERE**, customizeQuery
-    - **Second alternative order 5**: from, join, **select**, _start with_, _connect by_, **group by**, **having**, order by, _ordering siblings only_, limit, offset, customizeQuery, **WHERE**
+A clause written where it can't go doesn't compile, and the error has a message that says why, like `having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()` or `join goes with the tables, before the other clauses: write it right after selectFrom(...) or its joins`.

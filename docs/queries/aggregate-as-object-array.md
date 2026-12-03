@@ -547,7 +547,7 @@ const acmeCompanyWithCustomers: Promise<{
 !!! tip
 
     - The `forUseAsInlineAggregatedArrayValue()` method ensures the query is correctly wrapped to preserve clauses like `ORDER BY`.
-    - You can treat optional values in objects as always-required properties that allow `null` by calling `projectingOptionalValuesAsNullable()` immediately after `select(...)`.
+    - You can treat optional values in objects as always-required properties that allow `null` by calling `projectingOptionalValuesAsNullable()` after `select(...)`.
 
 ## An inline query as an array of values
 
@@ -1235,7 +1235,7 @@ The executed query is:
 
 The parameters are: `[ 1 ]`
 
-In an inline query it goes immediately after `select(...)`:
+In an inline query it goes after `select(...)`:
 
 <!-- doc-code-snippet-result: { id: 1, customers: [] } -->
 ```ts

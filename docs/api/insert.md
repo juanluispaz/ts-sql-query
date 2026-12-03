@@ -347,14 +347,8 @@ interface InsertExpression {
     // Methods to specify a where clause immediately after onConflictOn or any do update method
     // (after a do update method the condition can use the values to insert, see valuesForInsert).
     // Only available on PostgreSQL and SQLite
-    /** Creates the where dynamically */
-    dynamicWhere(): this
-    /** Specifies the where */
+    /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
-    /** Extends the where using an and */
-    and(condition: BooleanValueSource): this
-    /** Extends the where using an or */
-    or(condition: BooleanValueSource): this
 
     /**
      * Executes the insert. By default it returns the number of inserted rows

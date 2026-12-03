@@ -126,7 +126,7 @@ The clauses are listed in the order in which a database works with them, which i
 |---|---|---|
 | `from` | `selectFrom(table)` | The table the rows come from. |
 | `join` | `innerJoin(table).on(...)`, `leftJoin(table).on(...)`... | Adds the columns of the related rows of another table. See [the kinds of join](select.md#the-kinds-of-join). |
-| `where` | `where(...)`, then `and(...)` and `or(...)` | Keeps only the rows that meet the condition. |
+| `where` | `where(...)`, once or several times | Keeps only the rows that meet the condition. Written several times, the conditions are joined with `and`. |
 | `group by` | `groupBy(...)` | Makes one row of each group of rows with the same values. See [Aggregate functions, group by and having](aggregate-and-group-by.md). |
 | `having` | `having(...)` | Keeps only the groups that meet the condition: it's a `where` for the groups, and it can use aggregates like `count`. |
 | `select` | `select({...})`, `selectOneColumn(...)`, `selectCountAll()` | The values that each row of the result has, and their names. |
@@ -134,10 +134,11 @@ The clauses are listed in the order in which a database works with them, which i
 | `order by` | `orderBy(...)` | The order of the rows. Without it, the database can return them in any order. See [Select with joins](select.md#select-with-joins). |
 | `limit`, `offset` | `limit(...)`, `offset(...)` | How many rows to return, and how many to skip first. See [Limit and offset](select.md#limit-and-offset). |
 
-The conditions added with `and` and `or` compose as they are written, whatever the priority of `and` over `or` in SQL; the library adds the parentheses that are needed:
+A condition combines others with `and(...)` and `or(...)`, which compose as they are written, whatever the priority of `and` over `or` in SQL; the library adds the parentheses that are needed:
 
-- `.where(a).or(b).and(c)` is `(a or b) and c`.
-- `.where(a).and(b).or(c)` is `(a and b) or c`.
+- `.where(a.or(b).and(c))` is `(a or b) and c`.
+- `.where(a.and(b).or(c))` is `(a and b) or c`.
+- `.where(a.or(b)).where(c)` is `(a or b) and c` too: each `where` adds its condition with `and`.
 
 A query can also be [combined with another one](compound-select.md), [use other queries](cte-subqueries.md), [walk a hierarchy](recursive-select.md), or [add raw SQL](sql-fragments.md#customizing-a-select).
 
@@ -165,11 +166,11 @@ const whereLast = connection.selectFrom(tCustomer)
 
 The order matters for three reasons:
 
-- **A clause out of place doesn't compile.** Each method returns only what can come next, so the joins must be written before the `where`, `orderBy` isn't available before the `select`, and `offset` isn't available before the `limit`. When TypeScript says that a method doesn't exist on the query, this is usually the reason.
-- **Writing the `where` at the end lets you reuse a query:** a function can return the query without the `where`, and each caller adds its own. See [How can I organize my code to reuse some queries in different places?](../about/faqs.md#how-can-i-organize-my-code-to-reuse-some-queries-in-different-places).
+- **A clause where it can't go doesn't compile.** The tables go first (the `from` and the joins, each `on` right after its join), `having` needs a `group by`, and what uses the columns of the select, like `orderBy('firstName')`, needs the `select`. The error has a message that says why, like `having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()`.
+- **A query can be refined:** each method returns a new query and leaves the one it is called on as it was, so a function can return a query and each caller adds its own `where`, order or page to it, without changing what the others get. See [How can I organize my code to reuse some queries in different places?](../about/faqs.md#how-can-i-organize-my-code-to-reuse-some-queries-in-different-places).
 - **Writing the `select` before the `groupBy` lets you refer to the columns of the select,** by [their names in the `groupBy`](aggregate-and-group-by.md#grouping-by-the-columns-of-the-select) and [in the `having`](aggregate-and-group-by.md#filtering-the-groups-by-the-columns-of-the-select).
 
-The list of all the valid orders is in [The order of the clauses](select.md#the-order-of-the-clauses).
+What has a fixed place and what doesn't is in [The order of the clauses](select.md#the-order-of-the-clauses).
 
 ## Select one row
 

@@ -236,7 +236,7 @@ With the `where`, Eve and Frank are removed before counting, so company 2 has on
 
 Use the `where` for a condition on the rows, and the `having` for a condition on the aggregates. A condition on a column of the group by gives the same result in both places, but in the `where` the database has fewer rows to group.
 
-The `having` can be continued with `and` and `or`, like the `where`: `.having(a).and(b)`. To build it with your own `if`s, see [The condition of a having](../dynamic/going-further/building-conditions.md#the-condition-of-a-having).
+Like the `where`, the `having` can be written several times, and the conditions are joined with `and`: `.having(a).having(b)`; to combine them with `or`, write it inside the condition: `.having(a.or(b))`. It goes after the `group by`. To build it with your own `if`s, see [The condition of a having](../dynamic/going-further/building-conditions.md#the-condition-of-a-having).
 
 ## Aggregate functions
 

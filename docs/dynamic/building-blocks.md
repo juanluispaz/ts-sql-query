@@ -184,7 +184,7 @@ const filter: DynamicCondition<typeof filterableFields> = {
 
 const customers = await connection.selectFrom(tCustomer)
     .where(tCustomer.companyId.equals(companyOfTheUser))
-    .and(connection.dynamicConditionFor(filterableFields).withValues(filter))
+    .where(connection.dynamicConditionFor(filterableFields).withValues(filter))
     .select({
         id: tCustomer.id,
         firstName: tCustomer.firstName

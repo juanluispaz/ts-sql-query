@@ -57,6 +57,16 @@ The `where` belongs to the starting rows. Without a `where`, every row of the ta
 
 **With or without `All`:** see [`UNION` vs `UNION ALL`](#union-or-union-all). `recursiveUnion` and `recursiveUnionOn` aren't offered on every database: see [the availability](#availability-in-each-database).
 
+The part that repeats can't have everything a select has, and what it can have depends on the database. What it can't have doesn't compile on that connection:
+
+| In the part that repeats | MariaDB | MySQL | Oracle | PostgreSQL | SQLite | SQL Server |
+|---|---|---|---|---|---|---|
+| An aggregate, like `count` | No | No | No | No | No | No |
+| `groupBy` (and so `having`) | Yes | No | No | Yes | No | No |
+| `selectDistinctFrom` | Yes | No | No | Yes | Yes | No |
+
+The `On` methods repeat the columns of your first select, so they aren't offered when one of them is an aggregate.
+
 If the join condition is made only of `*IfValue` conditions and none has a value, nothing links one level with the next, and the promise of the execute method rejects with the error `MISSING_RECURSIVE_CONDITION` ([library raised errors](../api/error-management/library-raised-errors.md)).
 
 ## Recursive select looking for parents

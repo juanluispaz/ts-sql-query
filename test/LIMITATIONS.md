@@ -145,7 +145,15 @@ when the index isn't built.
 
 A select with an aggregate and no group by at all is detected at compile
 time (a column that refers to a table and is not aggregated makes the
-`execute*` / `forUse*` calls not compile). A group by that is present but
+`execute*` / `forUse*` calls, a compound with it as any of its selects,
+`exists` / `notExists` and `insertInto(...).from(select)` not compile).
+Three forms of it are not detected: a select inside a `rawFragment`; a
+column that mixes an aggregate and a table column in one expression
+(`tCustomer.companyId.add(connection.count(...))`, closeable with a brand
+of "aggregated" apart from the source); and a select over a table given
+as a type parameter (`TableOrViewOf` + `fromRef`), where TypeScript
+defers the check until the table is known and so lets the select compile
+(not closeable without rejecting the right ones). A group by that is present but
 leaves a column out is **not** detected: a query that compiles and runs
 fine on PostgreSQL (grouping by a primary key) may crash at execution time
 against SQL Server or Oracle with a "column not in group by" diagnostic.

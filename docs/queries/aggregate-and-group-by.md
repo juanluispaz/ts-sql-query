@@ -236,7 +236,7 @@ With the `where`, Eve and Frank are removed before counting, so company 2 has on
 
 Use the `where` for a condition on the rows, and the `having` for a condition on the aggregates. A condition on a column of the group by gives the same result in both places, but in the `where` the database has fewer rows to group.
 
-Like the `where`, the `having` can be written several times, and the conditions are joined with `and`: `.having(a).having(b)`; to combine them with `or`, write it inside the condition: `.having(a.or(b))`. It goes after the `group by`. To build it with your own `if`s, see [The condition of a having](../dynamic/going-further/building-conditions.md#the-condition-of-a-having).
+Like the `where`, the `having` can be written several times, and the conditions are joined with `and`: `.having(a).having(b)`; to combine them with `or`, write it inside the condition: `.having(a.or(b))`. It goes after the `group by`: SQL accepts a `having` without `group by`, which makes the whole table one group, but the library asks for the `group by` so the grouping is written. To build it with your own `if`s, see [The condition of a having](../dynamic/going-further/building-conditions.md#the-condition-of-a-having).
 
 ## Aggregate functions
 
@@ -868,7 +868,14 @@ An expression with a parameter can't be written again in the group by: see [An e
 
 ## Grouping by every non-aggregated column
 
-Every column of the select that is not an aggregate must be grouped. If the select has an aggregate and a column that refers to a table or view is neither aggregated nor grouped, because there is no group by at all, the query doesn't compile: executing it or using it as a subquery reports *The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)*. (A group by that leaves some column out is not detected; the database reports it, or, when it allows it, like PostgreSQL grouping by a primary key, accepts it.)
+Every column of the select that is not an aggregate must be grouped. If the select has an aggregate and a column that refers to a table or view is neither aggregated nor grouped, because there is no group by at all, the query doesn't compile, with the message *The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)*. It is reported where the select is executed or used inside another query: `forUseInQueryAs`, `forUseAsInlineAggregatedArrayValue`, each select of a [compound select](compound-select.md), `exists` and `notExists`, and `insertInto(...).from(select)`. In a [select that uses tables of the outer query](cte-subqueries.md#inline-subquery-referencing-the-outer-query), a column of the outer query has one value in each group, so it doesn't need the group by.
+
+What isn't detected, and the database reports, or accepts when it allows it:
+
+- A group by that leaves some column out (PostgreSQL accepts it when the primary key of the table is grouped).
+- A select inside a [raw fragment](sql-fragments.md), which the library doesn't look into.
+- A column that mixes an aggregate and a column of a table in the same expression, like `tCustomer.companyId.add(connection.count(tCustomer.id))`.
+- A select over a table given as a type parameter of a function of yours ([tables and views as parameters](../advanced/tables-and-rows/tables-views-as-parameter.md)): TypeScript can't tell an aggregate from a column until it knows the table, so the check waits, and a select that is right compiles.
 
 The recommended way is to write the select first and call `groupByNonAggregatedColumns()`: it groups by every column of the select that is not an aggregate and refers to a table or view, so the group by always matches the select. A constant is left out, because it doesn't need to be grouped (in the example, `kind`). Each grouped column is referred to as a column of the select, written with the same SQL and parameters the select list uses (see [Grouping by the columns of the select](#grouping-by-the-columns-of-the-select)).
 

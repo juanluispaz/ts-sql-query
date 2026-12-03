@@ -1558,7 +1558,7 @@ const idsFromCte: Promise<{
 
 ### Customizing a compound select
 
-A [compound select](compound-select.md) as a whole has fewer hooks, because it has no `select` keyword or columns of its own. To reach those, call `customizeQuery` on the select inside it, before combining it.
+A [compound select](compound-select.md) as a whole has fewer hooks, because it has no `select` keyword or columns of its own. To reach those, call `customizeQuery` on the select inside it, before combining it. The fragments of these hooks can't use the tables of the selects inside, which aren't in scope outside them: they can have values, and the tables of the outer query when the compound is inside another query.
 
 | Hook | What it writes |
 |-------------------------|-----------------------------------------------------------------------------|

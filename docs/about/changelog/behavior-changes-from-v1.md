@@ -119,6 +119,9 @@ v2 refuses, when your code compiles, queries that the database rejects or that a
 - An aggregate function in `where`, `and`, `or`, `groupBy` or the `on` of a join. It stays allowed in `select`, `having` and `orderBy`. A custom fragment that is an aggregate has its [own builders](../../queries/sql-fragments.md#aggregate-fragments), to get the same check.
 - An aggregate of an aggregate (`connection.max(connection.count(tCustomer.id))`), except on Oracle. Aggregate over a subquery that aggregates.
 - `groupBy('name')` with a column of the select that is an aggregate.
+- A select with an aggregate and a column neither aggregated nor grouped, without `group by`, as the second or a later select of a `union` (or another compound operator), in `exists` or `notExists`, or in `insertInto(...).from(select)`. v1 reported it only when the select was executed or used with `forUseInQueryAs`; on SQLite and MariaDB the database ran it and gave a value of any row of the group.
+- In the part that repeats of a recursive select: an aggregate, on every database; a `groupBy`, except on MariaDB and PostgreSQL; a select distinct, except on MariaDB, PostgreSQL and SQLite. `recursiveUnionOn` and `recursiveUnionAllOn` of a select with an aggregate among its columns, which they repeat in that part.
+- A table of the selects of a compound in the hooks of its `customizeQuery`: it isn't in scope there.
 
 **Insert and on conflict:**
 

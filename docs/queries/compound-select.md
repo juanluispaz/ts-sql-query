@@ -285,6 +285,8 @@ The executed query is:
 
 The parameters are: `[ 10 ]`
 
+Each select of a compound has its own `where`, `groupBy` and `having`, written before the operator or inside its parentheses. A select that has an aggregate and a column neither aggregated nor grouped doesn't compile, whatever its place in the compound: see [Grouping by every non-aggregated column](aggregate-and-group-by.md#grouping-by-every-non-aggregated-column).
+
 ## Combining more than two selects
 
 The operators can be chained, and they compose as they are written in the code:

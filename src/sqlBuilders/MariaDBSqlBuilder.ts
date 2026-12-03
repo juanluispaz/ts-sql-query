@@ -145,9 +145,10 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     }
     override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
         let result = ''
         if (isValueSource(aggregatedArrayColumns)) {
-            result += 'json_arrayagg(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context)
+            result += arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context)
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -159,7 +160,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
                 result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
             }
 
-            result = 'json_arrayagg(' +  distict + 'json_object(' + result + ')'
+            result = arrayFunction + '(' +  distict + 'json_object(' + result + ')'
         }
 
         if (query && query.__asInlineAggregatedArrayValue && !context.aggregateArrayWrapped) {

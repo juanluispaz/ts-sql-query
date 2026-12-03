@@ -1353,10 +1353,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // hand back the raw JSON string, which `parseJsonPreservingNumbers` decodes losslessly.
         return 'cast(' + sql + ' as char)'
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
+    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
-            return 'json_arrayagg(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
+            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -1369,7 +1370,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
             }
 
-            return 'json_arrayagg(' +  distict + 'json_object(' + result + '))'
+            return arrayFunction + '(' +  distict + 'json_object(' + result + '))'
         }
     }
     override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {

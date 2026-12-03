@@ -579,9 +579,6 @@ type ForUseAsInlineAggregatedArrayValue<REQUIRED extends HasSource<any>, CLAUSES
         ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a select with group by that refers to tables of the outer query', 'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'>
         : 'distinct' extends CLAUSES
         ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a select distinct that refers to tables of the outer query', 'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'>
-        // Its aggregates go in a select of its own, like a group by, which can't refer to the tables of the outer query
-        : 'aggregate' extends SelectColumnsKinds<COLUMNS>
-        ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a select of aggregates that refers to tables of the outer query', 'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'>
         : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
     ) : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
 

@@ -6954,6 +6954,37 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _supportOrderByWhenAggregateArray = false
     _supportLimitWhenAggregateArray = false
+    /**
+     * Whether the database builds the array of an inline select of aggregates without the wrapping select: with the
+     * constructor of an array of one value (`json_build_array`, `json_array`) around the row of the select, which
+     * gives the same as the aggregate of the array over that one row, with one select less, and which, unlike the
+     * wrapping select, can refer to the tables of the outer query on MariaDB (and MySQL before 8.0.14)
+     */
+    _supportAggregateArrayOfOneRow = true
+    /**
+     * An inline select used as an aggregated array whose columns are aggregates of the select, without group by,
+     * having, distinct, order by, limit or offset: it gives exactly one row, as it is
+     */
+    _isAggregateArrayOfOneRow(query: SelectData, _context: SqlBuildContext): boolean {
+        if (!this._supportAggregateArrayOfOneRow || !query.__asInlineAggregatedArrayValue || query.__type !== 'plain') {
+            return false
+        }
+        if (query.__distinct || query.__groupBy.length > 0 || query.__having) {
+            return false
+        }
+        if (query.__orderBy || query.__limit !== undefined || query.__offset !== undefined) {
+            return false
+        }
+        const customization = query.__customization
+        if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
+            return false
+        }
+        return hasAggregationOfThisQueryColumns(query.__columns, this)
+    }
+    /** The function that builds the array of an inline select: AGGREGATE, or ARRAY_OF_ONE for a select of one row */
+    _aggregateArrayFunction(aggregate: string, arrayOfOne: string, query: SelectData | undefined, context: SqlBuildContext): string {
+        return query && this._isAggregateArrayOfOneRow(query, context) ? arrayOfOne : aggregate
+    }
     _needAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.__asInlineAggregatedArrayValue) {
             return false
@@ -6971,9 +7002,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return true
         }
         // A select of aggregates without group by: written inside the aggregate of the array, its aggregates would be
-        // nested, which no database accepts
+        // nested, which no database accepts. When it gives its one row as it is, the array is built from that row
+        // without the wrapping select (see _isAggregateArrayOfOneRow)
         if (hasAggregationOfThisQueryColumns(query.__columns, this)) {
-            return true
+            return !this._isAggregateArrayOfOneRow(query, _context)
         }
         if (!this._supportOrderByWhenAggregateArray) {
             if (query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) {
@@ -7015,10 +7047,11 @@ export class AbstractSqlBuilder implements SqlBuilder {
         result += 'a_' + aggregateId + '_'
         return result
     }
-    _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
+    _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const arrayFunction = this._aggregateArrayFunction('json_agg', 'json_build_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
-            return 'json_agg(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, []), context, false), context) + ')'
+            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, []), context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -7031,7 +7064,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, []), context, false), context)
             }
 
-            return 'json_agg(' +  distict + 'json_build_object(' + result + '))'
+            return arrayFunction + '(' +  distict + 'json_build_object(' + result + '))'
         }
     }
     _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {

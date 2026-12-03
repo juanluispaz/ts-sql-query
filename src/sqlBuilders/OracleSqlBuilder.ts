@@ -2303,13 +2303,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // the backslash declared by the `escape '\'` clause every affix predicate
     // below emits. The inherited `_escapeLikeWildcard` produces exactly that
     // backslash escaping (`%`->`\%`, `_`->`\_`, `\`->`\\`), so no override.
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
+    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
             if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._uuidUsesRawFunctions()) {
-                return 'json_arrayagg(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._rawToUuidFunction() + '(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
+                return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._rawToUuidFunction() + '(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
             }
-            return 'json_arrayagg(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
+            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -2328,7 +2329,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 }
             }
 
-            return 'json_arrayagg(' + distict + 'json_object(' + result + '))'
+            return arrayFunction + '(' + distict + 'json_object(' + result + '))'
         }
     }
     override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {

@@ -1689,6 +1689,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return !this._isForJsonPathAggregatedArray(query)
     }
+    // Its object is already built with `for json path`, without a wrapping select
+    override _supportAggregateArrayOfOneRow = false
     override _needAggregateArrayWrapper(query: SelectData, context: SqlBuildContext): boolean {
         if (this._isForJsonPathAggregatedArray(query)) {
             return false

@@ -1790,11 +1790,9 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, titles: ['Update hero copy', 'Redesign navbar'] })
     })
 
-    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so forUseAsInlineAggregatedArrayValue is a compile error for a correlated select of aggregates, whose aggregates go in a wrapping subquery.
-    /*
     test('inline-aggregate-of-object-with-only-aggregates', async () => {
-        // A select whose columns are all aggregates, without group by, gives one row: written inside the aggregate of
-        // the array, its aggregates would be nested, so it is wrapped like a grouped select.
+        // A select whose columns are all aggregates, without group by, gives one row: the array is built from that row
+        // (an array of one element), without writing its aggregates inside the aggregate of the array.
         // org 1 owns projects 1 and 2: 2 projects, the highest id 2.
         ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 2, highestId: 2 }]) })
         const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
@@ -1817,13 +1815,14 @@ describe(ctx.label, () => {
             projectStats: Array<{ projects: number; highestId?: number }>
         }>>()
         expect(row).toEqual({ id: 1, projectStats: [{ projects: 2, highestId: 2 }] })
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_array(json_object('projects', count(id), 'highestId', max(id))) from project where organization_id = organization.id) as char) as projectStats from organization where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
     })
-    */
 
-    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so forUseAsInlineAggregatedArrayValue is a compile error for a correlated select of aggregates, whose aggregates go in a wrapping subquery.
-    /*
     test('inline-aggregate-of-one-column-with-only-an-aggregate', async () => {
         // The one-column form: the count of the projects of org 1, alone in the array.
         ctx.mockNext({ id: 1, projectCounts: JSON.stringify([2]) })
@@ -1841,10 +1840,75 @@ describe(ctx.label, () => {
             .executeSelectOne()
         assertType<Exact<typeof row, { id: number; projectCounts: number[] }>>()
         expect(row).toEqual({ id: 1, projectCounts: [2] })
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_array(count(id)) from project where organization_id = organization.id) as char) as projectCounts from organization where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
     })
-    */
+
+    test('inline-aggregate-of-object-with-an-aggregate-without-value', async () => {
+        // The select of aggregates over no rows still gives its one row: the count is 0 and the max has no value, so
+        // the element of the array has no highestId. Org 1 has no project with an id over 100.
+        ctx.mockNext({ id: 1, projectStats: JSON.stringify([{ projects: 0, highestId: null }]) })
+        const projectStats = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .where(tProject.id.greaterThan(100))
+            .select({
+                projects:  ctx.conn.count(tProject.id),
+                highestId: ctx.conn.max(tProject.id),
+            })
+            .forUseAsInlineAggregatedArrayValue()
+
+        const row = await ctx.conn.selectFrom(tOrganization)
+            .where(tOrganization.id.equals(1))
+            .select({
+                id: tOrganization.id,
+                projectStats,
+            })
+            .executeSelectOne()
+        assertType<Exact<typeof row, {
+            id:           number
+            projectStats: Array<{ projects: number; highestId?: number }>
+        }>>()
+        expect(row).toEqual({ id: 1, projectStats: [{ projects: 0 }] })
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_array(json_object('projects', count(id), 'highestId', max(id))) from project where organization_id = organization.id and id > ?) as char) as projectStats from organization where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            100,
+            1,
+          ]
+        `)
+    })
+
+    test('inline-aggregate-of-one-column-with-an-aggregate-without-value', async () => {
+        // The one-column form over no rows: the max has no value, and an array of values leaves it out, so the
+        // array is empty. Org 1 has no project with an id over 100.
+        ctx.mockNext({ id: 1, highestIds: JSON.stringify([null]) })
+        const highestIds = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+            .where(tProject.organizationId.equals(tOrganization.id))
+            .where(tProject.id.greaterThan(100))
+            .selectOneColumn(ctx.conn.max(tProject.id))
+            .forUseAsInlineAggregatedArrayValue()
+
+        const row = await ctx.conn.selectFrom(tOrganization)
+            .where(tOrganization.id.equals(1))
+            .select({
+                id: tOrganization.id,
+                highestIds,
+            })
+            .executeSelectOne()
+        assertType<Exact<typeof row, { id: number; highestIds: number[] }>>()
+        expect(row).toEqual({ id: 1, highestIds: [] })
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_array(max(id)) from project where organization_id = organization.id and id > ?) as char) as highestIds from organization where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            100,
+            1,
+          ]
+        `)
+    })
 
     test('inline-aggregate-of-uncorrelated-select-with-only-aggregates', async () => {
         // The same without referring to the outer query: the 4 projects of every organization.
@@ -1862,7 +1926,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
         assertType<Exact<typeof row, { id: number; projectStats: Array<{ projects: number }> }>>()
         expect(row).toEqual({ id: 1, projectStats: [{ projects: 4 }] })
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(json_object('projects', a_1_.projects)) from (select count(id) as projects from project) as a_1_) as char) as projectStats from organization where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_array(json_object('projects', count(id))) from project) as char) as projectStats from organization where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

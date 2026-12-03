@@ -338,17 +338,14 @@ function _typeNegatives() {
         )
         // @ts-expect-error forUseAsInlineAggregatedArrayValue is `never` on a compound inline aggregate
         .forUseAsInlineAggregatedArrayValue()
-    // Rule: MariaDB does not allow outer references inside a subquery's FROM, so
-    // forUseAsInlineAggregatedArrayValue() is a compile error on a select of
-    // aggregates that references the outer query (its aggregates go in a
-    // wrapping subquery); without outer references it compiles.
+    // Rule: a select of aggregates gives one row, whose array is built without a
+    // subquery in the FROM, so it can refer to the outer query on MariaDB too.
     void connection.selectFrom(tIssue)
         .select({ issues: connection.count(tIssue.id) })
         .forUseAsInlineAggregatedArrayValue()
     void connection.subSelectUsing(tProject).from(tIssue)
         .where(tIssue.projectId.equals(tProject.id))
         .select({ issues: connection.count(tIssue.id) })
-        // @ts-expect-error forUseAsInlineAggregatedArrayValue is not available on a correlated select of aggregates
         .forUseAsInlineAggregatedArrayValue()
     // Rule: MariaDB does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue() is typed `never`
     // on a recursive inline aggregate that references the outer query.

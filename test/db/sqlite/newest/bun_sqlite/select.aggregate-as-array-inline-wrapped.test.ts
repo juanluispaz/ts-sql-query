@@ -626,11 +626,11 @@ describe(ctx.label, () => {
             ]),
         })
         const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNull())
+            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
             .select({ id: tProject.id, name: tProject.name })
             .union(
                 ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNotNull())
+                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
                     .select({ id: tProject.id, name: tProject.name }),
             )
             .forUseAsInlineAggregatedArrayValue()
@@ -679,11 +679,11 @@ describe(ctx.label, () => {
             ]),
         })
         const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNull())
+            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
             .select({ id: tProject.id, name: tProject.name })
             .union(
                 ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNotNull())
+                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
                     .select({ id: tProject.id, name: tProject.name }),
             )
             .orderBy('name')
@@ -729,11 +729,11 @@ describe(ctx.label, () => {
             projects: JSON.stringify(['Legacy app / legacy', 'Public API / public-api']),
         })
         const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNull())
+            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
             .selectOneColumn(tProject.name.concat(' / ').concat(tProject.slug))
             .union(
                 ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNotNull())
+                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
                     .selectOneColumn(tProject.name.concat(' / ').concat(tProject.slug)),
             )
             .orderBy('result')
@@ -908,11 +908,11 @@ describe(ctx.label, () => {
             ]),
         })
         const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
-            .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNull())
+            .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNull())
             .select({ id: tProject.id, name: tProject.name })
             .union(
                 ctx.conn.subSelectUsing(tOrganization).from(tProject)
-                    .where(tProject.organizationId.equals(tOrganization.id)).and(tProject.archivedAt.isNotNull())
+                    .where(tProject.organizationId.equals(tOrganization.id)).where(tProject.archivedAt.isNotNull())
                     .select({ id: tProject.id, name: tProject.name }),
             )
             .customizeQuery({
@@ -1219,12 +1219,12 @@ describe(ctx.label, () => {
             ]),
         })
         const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
-            .where(tIssue.projectId.equals(tProject.id)).and(tIssue.id.equals(1))
+            .where(tIssue.projectId.equals(tProject.id)).where(tIssue.id.equals(1))
             .select({ title: tIssue.title, body: tIssue.body })
             .projectingOptionalValuesAsNullable()
             .union(
                 ctx.conn.subSelectUsing(tProject).from(tIssue)
-                    .where(tIssue.projectId.equals(tProject.id)).and(tIssue.id.equals(2))
+                    .where(tIssue.projectId.equals(tProject.id)).where(tIssue.id.equals(2))
                     .select({ title: tIssue.title, body: tIssue.body })
                     .projectingOptionalValuesAsNullable(),
             )

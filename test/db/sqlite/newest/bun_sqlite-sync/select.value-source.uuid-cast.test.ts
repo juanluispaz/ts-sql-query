@@ -427,7 +427,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const rows = sync(ctx.conn.selectFrom(tProjectRelease)
             .where(tProjectRelease.signingKey.notEquals(SIGNING_KEY1))
-              .and(tProjectRelease.signingKey.in([SIGNING_KEY3]))
+            .where(tProjectRelease.signingKey.in([SIGNING_KEY3]))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany())

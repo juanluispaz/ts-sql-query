@@ -148,10 +148,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const result = await ctx.conn.selectFrom(tStandupMeeting)
-            .where(tStandupMeeting.startsAt.equals(new Date('2024-03-15T09:05:07.000Z')))
-            .or(tStandupMeeting.startsAt.between(new Date('2024-03-18T15:00:00.000Z'), new Date('2024-03-18T16:00:00.000Z')))
-            .and(tStandupMeeting.endsAt.greaterThan(tStandupMeeting.startsAt))
-            .and(tStandupMeeting.dailyAt.lessThan(new Date('1970-01-01T09:00:00.000Z')))
+            .where(tStandupMeeting.startsAt.equals(new Date('2024-03-15T09:05:07.000Z')).or(tStandupMeeting.startsAt.between(new Date('2024-03-18T15:00:00.000Z'), new Date('2024-03-18T16:00:00.000Z'))).and(tStandupMeeting.endsAt.greaterThan(tStandupMeeting.startsAt)).and(tStandupMeeting.dailyAt.lessThan(new Date('1970-01-01T09:00:00.000Z'))))
             .select({
                 id: tStandupMeeting.id,
             })
@@ -179,8 +176,8 @@ describe(ctx.label, () => {
 
         const result = await ctx.conn.selectFrom(tStandupMeeting)
             .where(tStandupMeeting.startsAt.in([new Date('2024-03-15T09:05:07.000Z'), new Date('2024-03-18T14:40:00.000Z')]))
-            .and(tStandupMeeting.dailyAt.is(new Date('1970-01-01T16:45:30.000Z')))
-            .and(tStandupMeeting.endsAt.isNull())
+            .where(tStandupMeeting.dailyAt.is(new Date('1970-01-01T16:45:30.000Z')))
+            .where(tStandupMeeting.endsAt.isNull())
             .select({
                 id: tStandupMeeting.id,
             })

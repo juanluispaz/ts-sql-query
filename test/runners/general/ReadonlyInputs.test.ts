@@ -51,9 +51,9 @@ describe('readonly inputs', () => {
     test('in, notIn, inIfValue and notInIfValue take a readonly list', () => {
         const query = conn.selectFrom(tItem)
             .where(tItem.id.in(ids))
-            .and(tItem.id.notIn(ids))
-            .and(tItem.name.inIfValue(names))
-            .and(tItem.name.notInIfValue(names))
+            .where(tItem.id.notIn(ids))
+            .where(tItem.name.inIfValue(names))
+            .where(tItem.name.notInIfValue(names))
             .select({ id: tItem.id })
         expect(query.query()).toBe('select id as id from item where id in ($1, $2) and id not in ($3, $4) and name in ($5, $6) and name not in ($7, $8)')
         expect(query.params()).toEqual([1, 2, 1, 2, 'a', 'b', 'a', 'b'])
@@ -62,9 +62,9 @@ describe('readonly inputs', () => {
         const mutableNames = ['a', 'b']
         expect(conn.selectFrom(tItem)
             .where(tItem.id.in(mutableIds))
-            .and(tItem.id.notIn(mutableIds))
-            .and(tItem.name.inIfValue(mutableNames))
-            .and(tItem.name.notInIfValue(mutableNames))
+            .where(tItem.id.notIn(mutableIds))
+            .where(tItem.name.inIfValue(mutableNames))
+            .where(tItem.name.notInIfValue(mutableNames))
             .select({ id: tItem.id }).query()).toBe(query.query())
     })
 

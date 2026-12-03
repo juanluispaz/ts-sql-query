@@ -21,7 +21,7 @@ describe(ctx.label, () => {
         const result = sync(ctx.conn.selectFrom(tIssue)
             .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
             .where(tProject.organizationId.equals(1))
-              .and(tIssue.projectId.equals(1))
+            .where(tIssue.projectId.equals(1))
             .select({
                 id:          tIssue.id,
                 projectName: tProject.name,
@@ -129,8 +129,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const assignee = tAppUser.forUseInLeftJoin()
         const row = sync(ctx.conn.selectFrom(tIssue)
-            .leftJoin(assignee).dynamicOn()
-                .and(assignee.id.equals(tIssue.assigneeId))
+            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(1))
             .select({
                 id:           tIssue.id,
@@ -159,9 +158,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const assignee = tAppUser.forUseInLeftJoin()
         const row = sync(ctx.conn.selectFrom(tIssue)
-            .leftJoin(assignee).dynamicOn()
-                .and(assignee.id.equals(tIssue.assigneeId))
-                .or(assignee.id.equals(0))
+            .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId).or(assignee.id.equals(0)))
             .where(tIssue.id.equals(1))
             .select({
                 id:           tIssue.id,
@@ -190,7 +187,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tProject)
             .from(tOrganization)
             .where(tProject.organizationId.equals(tOrganization.id))
-              .and(tProject.id.equals(1))
+            .where(tProject.id.equals(1))
             .select({
                 projectName: tProject.name,
                 orgName:     tOrganization.name,
@@ -220,9 +217,9 @@ describe(ctx.label, () => {
             .from(tOrganization)
             .from(tIssue)
             .where(tProject.organizationId.equals(tOrganization.id))
-              .and(tIssue.projectId.equals(tProject.id))
-              .and(tProject.id.equals(1))
-              .and(tIssue.id.equals(1))
+            .where(tIssue.projectId.equals(tProject.id))
+            .where(tProject.id.equals(1))
+            .where(tIssue.id.equals(1))
             .select({
                 projectName: tProject.name,
                 orgName:     tOrganization.name,
@@ -281,8 +278,7 @@ describe(ctx.label, () => {
         const expected = { id: 1, projectName: 'Marketing site' }
         ctx.mockNext(expected)
         const row = sync(ctx.conn.selectFrom(tIssue)
-            .innerJoin(tProject).dynamicOn()
-                .and(tProject.id.equals(tIssue.projectId))
+            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select({
                 id:          tIssue.id,
@@ -308,8 +304,7 @@ describe(ctx.label, () => {
         const expected = { id: 1, projectName: 'Marketing site' }
         ctx.mockNext(expected)
         const row = sync(ctx.conn.selectFrom(tIssue)
-            .innerJoin(tProject).dynamicOn()
-                .or(tProject.id.equals(tIssue.projectId))
+            .innerJoin(tProject).on(tProject.id.equals(tIssue.projectId))
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, projectName: tProject.name })
             .executeSelectOne())
@@ -402,7 +397,7 @@ describe(ctx.label, () => {
         const assignee = tAppUser.forUseInLeftJoin()
 
         const built = connection.selectFrom(tIssue)
-            .join(tProject).dynamicOn()
+            .join(tProject)
             .optionalLeftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(1))
             .select({
@@ -494,8 +489,7 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const rows = await ctx.conn.selectFrom(tProject)
-            .join(tAppUser).dynamicOn()
-                .and(tAppUser.id.equalsIfValue(userFilter))
+            .join(tAppUser).on(tAppUser.id.equalsIfValue(userFilter))
             .where(tProject.id.equals(1))
             .select({ project: tProject.name, email: tAppUser.email })
             .orderBy('email')

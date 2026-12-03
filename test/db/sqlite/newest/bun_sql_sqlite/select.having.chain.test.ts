@@ -34,9 +34,7 @@ describe(ctx.label, () => {
                 total:  ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
-            .having(ctx.conn.count(tIssue.id).greaterThan(0))
-                .and(ctx.conn.count(tIssue.id).lessThan(10))
-                .or(ctx.conn.max(tIssue.priority).equals(3))
+            .having(ctx.conn.count(tIssue.id).greaterThan(0).and(ctx.conn.count(tIssue.id).lessThan(10)).or(ctx.conn.max(tIssue.priority).equals(3)))
             .orderBy('status')
             .executeSelectMany()
 
@@ -65,8 +63,7 @@ describe(ctx.label, () => {
                 total:  ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
-            .dynamicHaving()
-                .and(ctx.conn.count(tIssue.id).greaterThan(1))
+            .having(ctx.conn.count(tIssue.id).greaterThan(1))
             .orderBy('status')
             .executeSelectMany()
 
@@ -98,7 +95,7 @@ describe(ctx.label, () => {
                 total:  ctx.conn.count(tIssue.id),
             })
             .groupBy('status')
-            .dynamicHaving()
+            
             .orderBy('status')
             .executeSelectMany()
 
@@ -120,8 +117,7 @@ describe(ctx.label, () => {
         const result = await ctx.conn.selectFrom(tIssue)
             .select({ status: tIssue.status, total: ctx.conn.count(tIssue.id) })
             .groupBy('status')
-            .dynamicHaving()
-                .or(ctx.conn.count(tIssue.id).greaterThan(1))
+            .having(ctx.conn.count(tIssue.id).greaterThan(1))
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status, count(id) as total from issue group by status having count(id) > ?1 order by status"`)
@@ -227,8 +223,8 @@ describe(ctx.label, () => {
             })
             .groupBy('projectId')
             .having(ctx.conn.sum(tIssue.priority).greaterOrEqual(3))
-                .and(ctx.conn.average(tIssue.priority).greaterThan(1.5))
-                .and(ctx.conn.min(tIssue.priority).greaterOrEqual(2))
+            .having(ctx.conn.average(tIssue.priority).greaterThan(1.5))
+            .having(ctx.conn.min(tIssue.priority).greaterOrEqual(2))
             .orderBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(id) as total from issue group by project_id having sum(priority) >= ?1 and avg(cast(priority as real)) > ?2 and min(priority) >= ?3 order by projectId"`)

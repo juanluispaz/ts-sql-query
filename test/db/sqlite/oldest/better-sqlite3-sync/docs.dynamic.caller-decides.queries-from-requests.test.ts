@@ -34,7 +34,7 @@ describe(ctx.label, () => {
         // doc-start
         return sync(connection.selectFrom(tIssue)
             .where(tIssue.projectId.equals(projectOfTheUser))
-            .and(connection.dynamicConditionFor(filterableFields()).withValues(request.filter ?? {}))
+            .where(connection.dynamicConditionFor(filterableFields()).withValues(request.filter ?? {}))
             .select({
                 id: tIssue.id,
                 title: tIssue.title,

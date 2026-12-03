@@ -98,8 +98,7 @@ describe(ctx.label, () => {
         const withValue = 2
 
         const organizationsUsingCustomFunctionFragmentIfValue = sync(connection.selectFrom(tOrganization)
-            .where(connection.intEqualsIfValue(tOrganization.id, noValue))
-                .or(connection.intEqualsIfValue(tOrganization.id, withValue))
+            .where(connection.intEqualsIfValue(tOrganization.id, noValue).or(connection.intEqualsIfValue(tOrganization.id, withValue)))
             .select({
                 id:   tOrganization.id,
                 name: tOrganization.name,
@@ -128,8 +127,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         const users = sync(connection.selectFrom(tAppUser)
-            .where(connection.equalsStringIfValue(tAppUser.fullName, ''))
-                .or(connection.equalsStringIfValue(tAppUser.email, 'ada@acme.test'))
+            .where(connection.equalsStringIfValue(tAppUser.fullName, '').or(connection.equalsStringIfValue(tAppUser.email, 'ada@acme.test')))
             .select({
                 id:    tAppUser.id,
                 email: tAppUser.email,

@@ -83,7 +83,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, name: 'Acme Corp', projects: null })
         const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
-              .and(tProject.name.equals('__no-such-project__'))
+            .where(tProject.name.equals('__no-such-project__'))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .forUseAsInlineAggregatedArrayValue()

@@ -352,9 +352,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 2, name: 'Internal tools' }]
         ctx.mockNext(expected)
         const rows = await ctx.conn.selectFrom(tProject)
-            .where(ctx.conn.optionalConst(null, 'int').isNotNull())
-            .or(tProject.id.equals(2))
-            .and(ctx.conn.optionalConst(null, 'int').isNull())
+            .where(ctx.conn.optionalConst(null, 'int').isNotNull().or(tProject.id.equals(2)).and(ctx.conn.optionalConst(null, 'int').isNull()))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .executeSelectMany()

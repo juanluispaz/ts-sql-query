@@ -2345,6 +2345,13 @@ type DeleteReturningValues = { [columnName: string]: AnyValueSource }
 
 
 
+/**
+ * A select as it is built. Each method returns a new query and leaves the one it is called on as it was.
+ * The tables go first (from, the joins and the on of each join); the other clauses follow in any order.
+ * where, having and on can be called several times: the conditions are joined with and.
+ * After a compound operator only the order by, limit, offset, customizeQuery, more compound operators, the
+ * forUse* methods and the execution are available: they apply to the whole compound select.
+ */
 interface SelectExpression {
     /** Adds a from to the select query */
     from(table: Table | View): this
@@ -2370,12 +2377,10 @@ interface SelectExpression {
     optionalLeftJoin(source: OuterJoinSource): this
     optionalLeftOuterJoin(source: OuterJoinSource): this
 
-    /** Adds a condition to the on of the last join; called several times, the conditions are joined with and */
+    /** Adds a condition to the on of the last join, right after it; called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
-    /** Creates the where dynamically */
-    dynamicWhere(): this
-    /** Specifies the where */
+    /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
     
     /** Specifies the group by of the select query */
@@ -2398,9 +2403,7 @@ interface SelectExpression {
      * Note: only available if you define the select clause first.
      */
     groupByNonAggregatedColumns(): this
-    /** Creates the having clause of the group by dynamically */
-    dynamicHaving(): this
-    /** Specifies the having clause of the group by */
+    /** Adds a condition to the having, after the group by; called several times, the conditions are joined with and */
     having(condition: BooleanValueSource): this
     /**
      * Creates the having clause using the columns of the select: the
@@ -2418,7 +2421,7 @@ interface SelectExpression {
      * and the value is the ValueSource where the value will be obtained.
      */
     select(columns: SelectValues): this
-    /** Returns the optional values as null instead of optional undefined values. It can only be used immediately after select(...) */
+    /** Returns the optional values as null instead of optional undefined values. Available once the select clause is given */
     projectingOptionalValuesAsNullable(): this
     /** 
      * Specifies the select clause of a query that returns only one column.
@@ -2442,10 +2445,10 @@ interface SelectExpression {
     orderByFromStringIfValue(orderBy: string | null | undefined): this
     /** Specifies an order by dynamically, parsed from the provided array of clauses (each element is one order by clause) */
 
-    /** Specifies the maximum number of rows returned by the query */
+    /** Specifies the maximum number of rows returned by the query; once */
     limit(limit: number): this
     limitIfValue(limit: number | null | undefined): this
-    /** Specifies the number of first rows ignored by the query */
+    /** Specifies the number of first rows ignored by the query; once, also without limit */
     offset(offset: number): this
     offsetIfValue(offset: number | null | undefined): this
 
@@ -2454,11 +2457,6 @@ interface SelectExpression {
     connectBy(condition: (prior: (column: AnyValueSource) => AnyValueSource) => BooleanValueSource): this
     connectByNoCycle(condition: (prior: (column: AnyValueSource) => AnyValueSource) => BooleanValueSource): this
     orderingSiblingsOnly(): this
-
-    /** Extends the where, the on clause of a join, or the having clause using an and */
-    and(condition: BooleanValueSource): this
-    /** Extends the where, the on clause of a join, or the having clause using an or */
-    or(condition: BooleanValueSource): this
 
     // Query compound operators. intersectAll, exceptAll and minusAll are not available on SQLite and SQL Server
     union(select: CompoundableSubquery): this

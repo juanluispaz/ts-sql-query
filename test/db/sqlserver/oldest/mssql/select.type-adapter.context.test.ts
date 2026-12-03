@@ -121,8 +121,7 @@ describe(ctx.label, () => {
         seenByThePlaceholder.length = 0
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int', readingThePlaceholderContext)))
-            .or(tProject.id.equals(ctx.conn.const(2, 'int', readingThePlaceholderContext)))
+            .where(tProject.id.equals(ctx.conn.const(1, 'int', readingThePlaceholderContext)).or(tProject.id.equals(ctx.conn.const(2, 'int', readingThePlaceholderContext))))
             .select({ id: tProject.id })
             .orderBy('id')
             .executeSelectMany()

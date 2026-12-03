@@ -25,7 +25,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1 }])
         const rows = await ctx.conn.selectFrom(tIssue)
             .where(ctx.conn.dynamicConditionFor(available(), rules).withValues(JSON.parse('{"withTitle":{}}')))
-            .and(tIssue.id.equals(1))
+            .where(tIssue.id.equals(1))
             .select({ id: tIssue.id })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where id = :0"`)

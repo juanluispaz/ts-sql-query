@@ -150,8 +150,8 @@ describe('PlainTemporalValues', () => {
     test('postgresql-receives-the-text-of-the-value-with-its-era', async () => {
         await conn.selectFrom(tEvent)
             .where(tEvent.day.equals(Temporal.PlainDate.from('-000043-03-15')))
-            .and(tEvent.time.equals(Temporal.PlainTime.from('09:15:30.123456789')))
-            .and(tEvent.moment.equals(Temporal.PlainDateTime.from('-000043-03-15T09:15:30.1')))
+            .where(tEvent.time.equals(Temporal.PlainTime.from('09:15:30.123456789')))
+            .where(tEvent.moment.equals(Temporal.PlainDateTime.from('-000043-03-15T09:15:30.1')))
             .select({ id: tEvent.id })
             .executeSelectMany()
         expect(postgreSqlDriverParams(lastParams)).toEqual(['0044-03-15 BC', '09:15:30.123456789', '0044-03-15 09:15:30.1 BC'])

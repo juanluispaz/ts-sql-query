@@ -142,8 +142,7 @@ describe('InstantValues', () => {
     test('each-database-receives-the-wall-clock-of-the-instant-in-utc', async () => {
         const instant = Temporal.Instant.from('2024-01-14T18:15:30.123456789+09:00')
         await conn.selectFrom(tEvent)
-            .where(tEvent.at.equals(instant))
-            .or(tEvent.at.equals(Temporal.Instant.from('-000043-03-15T09:15:30.1Z')))
+            .where(tEvent.at.equals(instant).or(tEvent.at.equals(Temporal.Instant.from('-000043-03-15T09:15:30.1Z'))))
             .select({ id: tEvent.id })
             .executeSelectMany()
         // PostgreSQL: with its offset, and the era of a year before 1

@@ -90,7 +90,7 @@ describe(ctx.label, () => {
 
         const result = sync(ctx.conn.selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
-              .and(tProject.archivedAt.isNull())
+            .where(tProject.archivedAt.isNull())
             .select({
                 id:   tProject.id,
                 name: tProject.name,

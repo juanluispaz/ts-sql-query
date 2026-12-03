@@ -89,7 +89,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ projectId: 1, downloads: '[4200000042]' }])
         const rows = await ctx.conn.selectFrom(tReleaseDownloads)
             .where(tReleaseDownloads.projectId.equals(1))
-            .and(tReleaseDownloads.downloads.isNotNull())
+            .where(tReleaseDownloads.downloads.isNotNull())
             .select({
                 projectId: tReleaseDownloads.projectId,
                 downloads: ctx.conn.aggregateAsArrayOfOneColumn(tReleaseDownloads.downloads),

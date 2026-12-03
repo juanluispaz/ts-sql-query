@@ -24,11 +24,7 @@ describe(ctx.label, () => {
         const projectName = 'M'
 
         const projectPageWithName = await connection.selectFrom(tProject)
-            .where(
-                tProject.name.startsWithInsensitive(projectName),
-            ).or(
-                tProject.slug.startsWithInsensitive(projectName),
-            ).select({
+            .where(tProject.name.startsWithInsensitive(projectName).or(tProject.slug.startsWithInsensitive(projectName))).select({
                 id:   tProject.id,
                 name: tProject.name,
                 slug: tProject.slug,

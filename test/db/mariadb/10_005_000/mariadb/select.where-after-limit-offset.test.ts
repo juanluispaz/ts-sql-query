@@ -1,10 +1,6 @@
-// `where(...)` / `dynamicWhere()` reached AFTER `limit()` / `offset()` on the
-// select-before-where chain. These are distinct overloads
-// (`OffsetExecutableSelectExpressionWithoutWhere.where` after `.limit(...)`,
-// `CompoundableCustomizableExpressionWithoutWhere.where` after `.offset(...)`,
-// plus the `dynamicWhere()` siblings) that let the WHERE clause be appended
-// last; the builder still emits it in the standard SQL position (before
-// ORDER BY / LIMIT). They were compile-reachable but had zero positive tests.
+// The clauses of a select after its tables go in any order: a where given after limit or offset is written in its
+// place (before ORDER BY / LIMIT). A select is immutable: refining a query gives a new one and leaves the first as it
+// was, also for a recursive select.
 //
 // Seed: project 1 owns issues id 1 (priority 2) and id 2 (priority 1).
 
@@ -66,52 +62,56 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    test('dynamic-where-after-limit', async () => {
-        // `.limit(2).dynamicWhere().and(...)` — the dynamicWhere sibling
-        // reached after LIMIT. The single `and(...)` arm filters to project 1.
-        const expected = [{ id: 1 }, { id: 2 }]
-        ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+    test('select-refined-from-the-same-query-gives-independent-queries', () => {
+        // Each method returns a new query: two refinements of the same starting query give two queries, each with the
+        // clauses of the start and its own; the starting query keeps only its clauses.
+        const base = ctx.conn.selectFrom(tIssue)
+            .where(tIssue.projectId.equals(1))
             .select({ id: tIssue.id })
             .orderBy('id')
-            .limit(2)
-            .dynamicWhere()
-                .and(tIssue.projectId.equals(1))
-            .executeSelectMany()
-
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? order by id limit ?"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
+        const first = base.where(tIssue.priority.equals(2)).limit(1)
+        const second = base.where(tIssue.priority.equals(1)).offset(1)
+        expect(base.query()).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? order by id"`)
+        expect([...base.params()]).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        expect(first.query()).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? and priority = ? order by id limit ?"`)
+        expect([...first.params()]).toMatchInlineSnapshot(`
           [
             1,
             2,
+            1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number }>>>()
-        expect(rows).toEqual(expected)
-    })
-
-    test('dynamic-where-after-offset', async () => {
-        // `.limit(5).offset(1).dynamicWhere().and(...)` — the dynamicWhere
-        // sibling reached after OFFSET. Project 1's issues (1, 2), offset 1 → id 2.
-        const expected = [{ id: 2 }]
-        ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(5).offset(1)
-            .dynamicWhere()
-                .and(tIssue.projectId.equals(1))
-            .executeSelectMany()
-
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? order by id limit ? offset ?"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
+        expect(second.query()).toMatchInlineSnapshot(`"select id as id from issue where project_id = ? and priority = ? order by id limit 2147483647 offset ?"`)
+        expect([...second.params()]).toMatchInlineSnapshot(`
           [
             1,
-            5,
+            1,
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ id: number }>>>()
-        expect(rows).toEqual(expected)
+    })
+
+    test('recursive-select-refined-from-the-same-query-gives-independent-queries', () => {
+        // A recursive select is immutable too: ordering and paging it gives a new query, and each use of it in another
+        // query gets its own views, with the name given to forUseInQueryAs.
+        const parentIssue = tIssue.as('parentIssue')
+        const tree = ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ id: tIssue.id, parentId: tIssue.parentId })
+            .recursiveUnionAllOn((child) => child.parentId.equals(tIssue.id))
+        const firstFive = tree.orderBy('id').limit(5)
+        expect(tree.query()).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, parent_id as parentId from issue where id = ? union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.parentId = issue.id) select id as id, parentId as parentId from recursive_select_1"`)
+        expect(firstFive.query()).toMatchInlineSnapshot(`"with recursive recursive_select_1 as (select id as id, parent_id as parentId from issue where id = ? union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.parentId = issue.id) select id as id, parentId as parentId from recursive_select_1 order by id limit ?"`)
+
+        const treeA = tree.forUseInQueryAs('tree_a')
+        const treeB = tree.forUseInQueryAs('tree_b')
+        const usingA = ctx.conn.selectFrom(treeA).join(parentIssue).on(parentIssue.id.equals(treeA.id)).select({ id: treeA.id, title: parentIssue.title })
+        const usingB = ctx.conn.selectFrom(treeB).select({ id: treeB.id })
+        expect(usingA.query()).toMatchInlineSnapshot(`"with recursive tree_a as (select id as id, parent_id as parentId from issue where id = ? union all select issue.id as id, issue.parent_id as parentId from issue join tree_a on tree_a.parentId = issue.id) select tree_a.id as id, parentIssue.title as title from tree_a join issue as parentIssue on parentIssue.id = tree_a.id"`)
+        expect(usingB.query()).toMatchInlineSnapshot(`"with recursive tree_b as (select id as id, parent_id as parentId from issue where id = ? union all select issue.id as id, issue.parent_id as parentId from issue join tree_b on tree_b.parentId = issue.id) select id as id from tree_b"`)
     })
 })

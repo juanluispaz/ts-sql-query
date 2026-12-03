@@ -174,7 +174,7 @@ export interface JoinData {
 
 export interface WithQueryData {
     __withs: Array<IWithView<any>>
-    __customization?: SelectCustomization<any, any> | undefined
+    __customization?: SelectCustomization<any> | undefined
     __subSelectUsing?: Array<AnyTableOrView> | undefined
 }
 

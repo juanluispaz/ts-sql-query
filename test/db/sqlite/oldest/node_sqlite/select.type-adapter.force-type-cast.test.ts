@@ -158,7 +158,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const rows = await ctx.conn.selectFrom(tIssueForcedCast)
             .where(tIssueForcedCast.viewCount.equals(0))
-            .and(tIssueForcedCast.id.equals(1))
+            .where(tIssueForcedCast.id.equals(1))
             .select({ id: tIssueForcedCast.id, title: tIssueForcedCast.title })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue where view_count = ?1 and id = ?2"`)

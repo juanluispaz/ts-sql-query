@@ -182,12 +182,12 @@ describe(ctx.label, () => {
             const oldProject = tProject.oldValues()
             const contact = ctx.conn.subSelectUsing(tIssue).from(tAppUser)
                 .where(tAppUser.id.equals(tIssue.assigneeId))
-                .and(tAppUser.verified.equals(true))
+                .where(tAppUser.verified.equals(true))
                 .selectOneColumn(tAppUser.email)
                 .union(
                     ctx.conn.subSelectUsing(tIssue).from(tAppUser)
                         .where(tAppUser.id.equals(tIssue.assigneeId))
-                        .and(tAppUser.verified.equals(false))
+                        .where(tAppUser.verified.equals(false))
                         .selectOneColumn(tAppUser.fullName),
                 )
                 .forUseAsInlineQueryValue()

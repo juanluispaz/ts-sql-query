@@ -32,7 +32,7 @@ describe(ctx.label, () => {
         // doc-start
         const issues = await connection.selectFrom(tGroupedIssue)
             .where(tGroupedIssue.tracking.assigneeId.isNotNull())
-            .and(tGroupedIssue.id.equals(1))
+            .where(tGroupedIssue.id.equals(1))
             .select({ id: tGroupedIssue.id, tracking: tGroupedIssue.tracking })
             .executeSelectMany()
         // doc-end

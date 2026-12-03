@@ -24,7 +24,7 @@ describe(ctx.label, () => {
         ])
         const rows = await ctx.conn.selectFrom(tInstantValue)
             .where(tInstantValue.instantAt.epochNanoseconds().in([deployed.epochNanoseconds, landed.epochNanoseconds]))
-            .and(tInstantValue.wallAt.epochNanoseconds().in([deployed.epochNanoseconds, landed.epochNanoseconds]))
+            .where(tInstantValue.wallAt.epochNanoseconds().in([deployed.epochNanoseconds, landed.epochNanoseconds]))
             .select({
                 id: tInstantValue.id,
                 milliseconds: tInstantValue.instantAt.epochMilliseconds(),
@@ -187,7 +187,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const rows = await ctx.conn.selectFrom(tInstantValue)
             .where(tInstantValue.instantAt.toPlainDateTime().toInstant().equals(tInstantValue.instantAt))
-            .and(tInstantValue.instantAt.equals(tInstantValue.wallAt.toPlainDateTime().toInstant()))
+            .where(tInstantValue.instantAt.equals(tInstantValue.wallAt.toPlainDateTime().toInstant()))
             .select({ id: tInstantValue.id })
             .orderBy('id')
             .executeSelectMany()

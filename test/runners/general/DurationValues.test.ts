@@ -178,9 +178,7 @@ describe('DurationValues', () => {
         // PostgreSQL rejects `-P1DT2H` and has no weeks
         rowsToReturn = []
         await pg.selectFrom(tPgSpan)
-            .where(tPgSpan.span.equals(Temporal.Duration.from('-P1DT2H')))
-            .or(tPgSpan.span.equals(Temporal.Duration.from('P1W2DT0.000001S')))
-            .or(tPgSpan.span.equals(Temporal.Duration.from('PT0S')))
+            .where(tPgSpan.span.equals(Temporal.Duration.from('-P1DT2H')).or(tPgSpan.span.equals(Temporal.Duration.from('P1W2DT0.000001S'))).or(tPgSpan.span.equals(Temporal.Duration.from('PT0S'))))
             .select({ id: tPgSpan.id })
             .executeSelectMany()
         expect(lastSql).toBe('select id as id from span where span = $1 or span = $2 or span = $3')

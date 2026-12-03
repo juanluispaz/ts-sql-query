@@ -140,14 +140,13 @@ describe(ctx.label, () => {
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
-            .dynamicWhere()
-            .and(tProject.organizationId.equals(1))
+            .where(tProject.organizationId.equals(1))
 
         expect(query.query()).toMatchInlineSnapshot(`"select id as id, name as name from project where organization_id = ? order by id"`)
 
         ctx.mockNext([{ id: 1, name: 'Marketing site' }, { id: 2, name: 'Internal tools' }])
         const result = await query
-            .and(tProject.id.notIn(connection.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id)))
+            .where(tProject.id.notIn(connection.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id)))
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with archived_projects as (select id as id from project where archived_at is not null) select id as id, name as name from project where organization_id = ? and id not in (select id as result from archived_projects) order by id"`)

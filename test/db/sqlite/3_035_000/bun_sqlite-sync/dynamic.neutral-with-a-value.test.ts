@@ -40,7 +40,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const rows = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equalsIfValue(null).and(true))
-            .and(tIssue.id.equals(1))
+            .where(tIssue.id.equals(1))
             .select({ id: tIssue.id })
             .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where ?1 and id = ?2"`)

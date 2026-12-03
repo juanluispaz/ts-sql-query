@@ -329,11 +329,11 @@ function _typeNegatives() {
     // subquery's FROM, so forUseAsInlineAggregatedArrayValue() is typed `never`
     // on a compound (UNION) inline aggregate that references the outer query.
     void connection.subSelectUsing(tProject).from(tIssue)
-        .where(tIssue.projectId.equals(tProject.id)).and(tIssue.assigneeId.isNull())
+        .where(tIssue.projectId.equals(tProject.id)).where(tIssue.assigneeId.isNull())
         .select({ id: tIssue.id })
         .union(
             connection.subSelectUsing(tProject).from(tIssue)
-                .where(tIssue.projectId.equals(tProject.id)).and(tIssue.assigneeId.isNotNull())
+                .where(tIssue.projectId.equals(tProject.id)).where(tIssue.assigneeId.isNotNull())
                 .select({ id: tIssue.id }),
         )
         // @ts-expect-error forUseAsInlineAggregatedArrayValue is `never` on a compound inline aggregate

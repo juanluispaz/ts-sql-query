@@ -66,7 +66,7 @@ describe(ctx.label, () => {
         // doc-start
         const calls = sync(connection.selectFrom(tIssueDuration)
             .where(tIssueDuration.duration.exceedsSeconds(0))
-            .and(tIssueDuration.duration.inSeconds().greaterThan(0.0015))
+            .where(tIssueDuration.duration.inSeconds().greaterThan(0.0015))
             .select({ id: tIssueDuration.id, seconds: tIssueDuration.duration.inSeconds() })
             .orderBy('id')
             .executeSelectMany())

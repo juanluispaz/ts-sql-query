@@ -108,7 +108,7 @@ describe(ctx.label, () => {
                     .subSelectUsing(tIssue)
                     .from(otherIssue)
                     .where(otherIssue.projectId.equals(tIssue.projectId))
-                    .and(otherIssue.id.notEquals(tIssue.id))
+                    .where(otherIssue.id.notEquals(tIssue.id))
                     .selectCountAll()
                     .forUseAsInlineQueryValue(),
             })
@@ -401,7 +401,7 @@ describe(ctx.label, () => {
         const pairsOfProjects = sync(connection.selectFrom(projectOfOrganization)
             .innerJoin(otherProjectOfOrganization)
                 .on(otherProjectOfOrganization.organizationId.equals(projectOfOrganization.organizationId))
-                .and(otherProjectOfOrganization.id.greaterThan(projectOfOrganization.id))
+                .on(otherProjectOfOrganization.id.greaterThan(projectOfOrganization.id))
             .select({
                 projectId:      projectOfOrganization.id,
                 otherProjectId: otherProjectOfOrganization.id,

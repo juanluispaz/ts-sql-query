@@ -99,7 +99,7 @@ describe(ctx.label, () => {
 
         const issues = await connection.selectFrom(tIssue)
             .where(tIssue.projectId.equals(projectOfTheUser))
-            .and(connection.dynamicConditionFor(filterableFields).withValues(filter))
+            .where(connection.dynamicConditionFor(filterableFields).withValues(filter))
             .select({
                 id: tIssue.id,
                 title: tIssue.title,

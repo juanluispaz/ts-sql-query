@@ -782,7 +782,7 @@ describe(ctx.label, () => {
             .select({ projectId: tIssue.projectId })
             .groupBy('projectId')
             .having(tIssue.projectId.greaterThanIfValue(1))
-              .and(tIssue.projectId.inIfValue([1, 2, 3]))
+            .having(tIssue.projectId.inIfValue([1, 2, 3]))
             .orderBy('projectId')
 
         expect(queryHasAggregation(query)).toBe(false)

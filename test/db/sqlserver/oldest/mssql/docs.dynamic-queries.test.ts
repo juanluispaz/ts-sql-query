@@ -29,12 +29,9 @@ describe(ctx.label, () => {
         const searchOrderBy = 'name insensitive, archivedAt asc nulls last'
 
         const searchedProjects = await connection.selectFrom(tProject)
-            .where(
-                        tProject.name.containsIfValue(nameContains)
-                    .or(tProject.slug.containsIfValue(slugContains))
-                ).and(
-                    tProject.archivedAt.equalsIfValue(archivedAtIs)
-                )
+            .where(tProject.name.containsIfValue(nameContains)
+                    .or(tProject.slug.containsIfValue(slugContains)))
+            .where(tProject.archivedAt.equalsIfValue(archivedAtIs))
             .select({
                 id:         tProject.id,
                 name:       tProject.name.concat(' ').concat(tProject.slug),

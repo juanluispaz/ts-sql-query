@@ -159,7 +159,7 @@ async function scenario(): Promise<ScenarioResult> {
         out.whereOld = await idsWhere(conn.selectFrom(tMoment).where(tMoment.ts.equals(old)).select({ id: tMoment.id }).orderBy('id'))
         out.whereDx = await idsWhere(conn.selectFrom(tMoment).where(tMoment.dx.equals(winterWhole)).select({ id: tMoment.id }).orderBy('id'))
         out.whereDxFraction = await idsWhere(conn.selectFrom(tMoment).where(tMoment.dx.equals(winter)).select({ id: tMoment.id }).orderBy('id'))
-        out.whereT = await idsWhere(conn.selectFrom(tMoment).where(tMoment.id.in([1, 5])).and(tMoment.t.equals(time17)).select({ id: tMoment.id }).orderBy('id'))
+        out.whereT = await idsWhere(conn.selectFrom(tMoment).where(tMoment.id.in([1, 5])).where(tMoment.t.equals(time17)).select({ id: tMoment.id }).orderBy('id'))
         const whereTsQuery = conn.selectFrom(tMoment).where(tMoment.ts.equals(winter)).select({ id: tMoment.id })
         const whereDxQuery = conn.selectFrom(tMoment).where(tMoment.dx.equals(winterWhole)).select({ id: tMoment.id })
         out.whereSql = { ts: whereTsQuery.query(), dx: whereDxQuery.query() }

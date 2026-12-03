@@ -354,7 +354,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, issueIds: '[1,2]' })
         const project = await ctx.conn.selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
-            .and(tIssue.id.lessOrEqual(2))
+            .where(tIssue.id.lessOrEqual(2))
             .select({ id: ctx.conn.const(1, 'int'), issueIds: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.id) })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as id, concat('[', string_agg(convert(nvarchar(41), id), ','), ']') as issueIds from issue where project_id = @1 and id <= @2"`)

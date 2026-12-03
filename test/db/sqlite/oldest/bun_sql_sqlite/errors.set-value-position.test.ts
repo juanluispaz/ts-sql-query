@@ -165,7 +165,7 @@ describe(ctx.label, () => {
     test('a-value-outside-of-a-set-tells-the-position-of-its-parameter', async () => {
         const caught = await rejectionOf(() => ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
-            .and(tIssue.title.equals(5 as any))
+            .where(tIssue.title.equals(5 as any))
             .select({ id: tIssue.id })
             .executeSelectMany())
         expect(positionOf(caught)).toMatchInlineSnapshot(`

@@ -58,7 +58,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, reviewer: 'R-7A2' })
         const reviewerSub = ctx.conn.subSelectUsing(tProject).from(tProjectReview)
             .where(tProjectReview.projectId.equals(tProject.id))
-                .and(tProjectReview.score.equals(85))
+            .where(tProjectReview.score.equals(85))
             .selectOneColumn(tProjectReview.reviewerCode)
             .forUseAsInlineQueryValue()
         const row = sync(ctx.conn.selectFrom(tProject)

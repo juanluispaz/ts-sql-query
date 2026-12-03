@@ -336,7 +336,7 @@ async function declaredTypes(): Promise<{ sql: string[], stored: unknown[], wher
             return {
                 sql: [insert.query(), select.query()],
                 stored: await raw(`select ts::text as ts, t::text as t from ${tableName}`),
-                where: (await conn.selectFrom(tMoment).where(tMoment.ts.equals(winter)).and(tMoment.t.equals(time17)).select({ id: tMoment.id }).executeSelectMany()).map(row => row.id),
+                where: (await conn.selectFrom(tMoment).where(tMoment.ts.equals(winter)).where(tMoment.t.equals(time17)).select({ id: tMoment.id }).executeSelectMany()).map(row => row.id),
                 read: isoRow(await select.executeSelectOne()),
             }
         } finally {

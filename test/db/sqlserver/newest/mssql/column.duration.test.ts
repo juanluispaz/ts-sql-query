@@ -89,7 +89,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 3 }])
         const rows = await ctx.conn.selectFrom(tDurationValue)
             .where(tDurationValue.span.equals(Temporal.Duration.from('PT1H30M')))
-            .and(tDurationValue.spanText.equals(Temporal.Duration.from('PT90M')))
+            .where(tDurationValue.spanText.equals(Temporal.Duration.from('PT90M')))
             .select({ id: tDurationValue.id })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from duration_value where span = @0 and span_text = @1"`)

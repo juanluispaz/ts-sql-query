@@ -116,7 +116,7 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, 'location.projectId': 1, 'location.number': 1, 'text.title': 'Update hero copy', 'text.status': 'open' })
         const row = await ctx.conn.selectFrom(tGrouped)
             .where(tGrouped.location.projectId.equals(1))
-            .and(tGrouped.location.number.equals(1))
+            .where(tGrouped.location.number.equals(1))
             .select({ id: tGrouped.id, location: tGrouped.location, text: tGrouped.text })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, project_id as "location.projectId", number as "location.number", title as "text.title", status as "text.status" from issue where project_id = $1 and number = $2"`)

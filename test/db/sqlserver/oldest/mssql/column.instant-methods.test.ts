@@ -176,7 +176,7 @@ describe(ctx.label, () => {
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const rows = await ctx.conn.selectFrom(tInstantValue)
             .where(tInstantValue.instantAt.toPlainDateTime().toInstant().equals(tInstantValue.instantAt))
-            .and(tInstantValue.instantAt.equals(tInstantValue.wallAt.toPlainDateTime().toInstant()))
+            .where(tInstantValue.instantAt.equals(tInstantValue.wallAt.toPlainDateTime().toInstant()))
             .select({ id: tInstantValue.id })
             .orderBy('id')
             .executeSelectMany()

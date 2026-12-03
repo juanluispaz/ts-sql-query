@@ -163,7 +163,7 @@ describe(ctx.label, () => {
 
         const result = sync(connection.selectFrom(openIssues)
             .innerJoin(oi2).on(oi2.projectId.equals(openIssues.projectId))
-              .and(oi2.id.greaterThan(openIssues.id))
+            .on(oi2.id.greaterThan(openIssues.id))
             .select({
                 projectId: openIssues.projectId,
                 leftId:    openIssues.id,

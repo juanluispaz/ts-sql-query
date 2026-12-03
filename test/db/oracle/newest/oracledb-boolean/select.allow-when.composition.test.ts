@@ -435,7 +435,7 @@ describe(ctx.label, () => {
         // so the join carries no condition for the walker to visit.
         const connection = ctx.conn
         const query = connection.selectFrom(tOrganization)
-            .join(tAppUser).dynamicOn()
+            .join(tAppUser)
             .select({ organizationId: tOrganization.id, userId: tAppUser.id })
 
         expect(isQueryAllowed(query)).toBe(true)

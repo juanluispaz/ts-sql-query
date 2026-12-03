@@ -106,14 +106,16 @@ function _typeNegatives() {
     // @ts-expect-error a number column is not a condition
     void connection.selectFrom(tIssue).join(tProject).on(tIssue.projectId)
 
-    // Rule: a join takes a single ON; further conditions go through and / or.
-    void connection.selectFrom(tIssue).join(tProject).on(tProject.id.equals(tIssue.projectId)).and(tProject.id.equals(1))
-    // @ts-expect-error a second on is not offered
+    // Rule: on can be given several times, right after its join; the conditions are joined with and.
     void connection.selectFrom(tIssue).join(tProject).on(tProject.id.equals(tIssue.projectId)).on(tProject.id.equals(1))
+    // @ts-expect-error on goes right after its join
+    void connection.selectFrom(tIssue).join(tProject).on(tProject.id.equals(tIssue.projectId)).where(tIssue.id.equals(1)).on(tProject.id.equals(1))
+    // @ts-expect-error on needs a join
+    void connection.selectFrom(tIssue).on(tIssue.id.equals(1))
 
-    // Rule: and / or extend a written ON; they are not offered on the join itself.
-    // @ts-expect-error or needs the on first
-    void connection.selectFrom(tIssue).join(tProject).or(tProject.id.equals(1))
+    // Rule: the conditions are combined inside the expression; the query has no and / or of its own.
+    // @ts-expect-error or is not offered on the query
+    void connection.selectFrom(tIssue).join(tProject).on(tProject.id.equals(tIssue.projectId)).or(tProject.id.equals(1))
 
     // Rule: joins come before the WHERE.
     void connection.selectFrom(tIssue).join(tProject).on(tProject.id.equals(tIssue.projectId)).where(tIssue.id.equals(1))
@@ -157,24 +159,15 @@ function _typeNegatives() {
     // @ts-expect-error tProject is not in the FROM
     void connection.selectDistinctFrom(tIssue).select({ id: tIssue.id }).where(tProject.id.equals(1))
 
-    // Rule: a query takes a single WHERE; further conditions go through and / or.
-    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).and(tIssue.id.equals(2))
-    // @ts-expect-error a second where is not offered
+    // Rule: where can be given several times, in any place after the tables; the conditions are joined with and.
     void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).where(tIssue.id.equals(2))
+    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id }).limit(1).offset(1).where(tIssue.id.equals(2))
 
-    // Rule: a dynamic WHERE is the WHERE of the query; a where cannot follow it.
-    void connection.selectFrom(tIssue).dynamicWhere().and(tIssue.id.equals(1))
-    // @ts-expect-error where is not offered after dynamicWhere
-    void connection.selectFrom(tIssue).dynamicWhere().where(tIssue.id.equals(1))
-
-    // Rule: and / or extend a written WHERE; they are not offered before it.
-    // @ts-expect-error and needs the where first
-    void connection.selectFrom(tIssue).and(tIssue.id.equals(1))
-
-    // Rule: a WHERE written after the select clause may follow limit, but not offset.
-    void connection.selectFrom(tIssue).select({ id: tIssue.id }).limit(1).where(tIssue.id.equals(2))
-    // @ts-expect-error the where is already written, it is not offered again after limit
-    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id }).limit(1).where(tIssue.id.equals(2))
+    // Rule: the conditions are combined inside the expression; the query has no and / or, nor dynamicWhere.
+    // @ts-expect-error and is not offered on the query
+    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).and(tIssue.id.equals(2))
+    // @ts-expect-error dynamicWhere is not offered: give the condition with where
+    void connection.selectFrom(tIssue).dynamicWhere()
 
     // ---- select clause ------------------------------------------------
 
@@ -201,13 +194,19 @@ function _typeNegatives() {
     // @ts-expect-error tIssue is not in the FROM of a select with no table
     void connection.selectFromNoTable().select({ id: tIssue.id })
 
-    // Rule: `projectingOptionalValuesAsNullable()` comes right after the select
-    // clause, once.
+    // Rule: `projectingOptionalValuesAsNullable()` follows the select clause, once.
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).projectingOptionalValuesAsNullable().orderBy('id')
+    void connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').projectingOptionalValuesAsNullable()
     // @ts-expect-error projectingOptionalValuesAsNullable is not offered twice
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).projectingOptionalValuesAsNullable().projectingOptionalValuesAsNullable()
-    // @ts-expect-error projectingOptionalValuesAsNullable is not offered after orderBy
-    void connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').projectingOptionalValuesAsNullable()
+    // @ts-expect-error projectingOptionalValuesAsNullable needs the select clause first
+    void connection.selectFrom(tIssue).projectingOptionalValuesAsNullable()
+
+    // Rule: a query has one select clause, and is executed once it has it.
+    // @ts-expect-error select is not offered twice
+    void connection.selectFrom(tIssue).select({ id: tIssue.id }).select({ id: tIssue.id })
+    // @ts-expect-error executeSelectMany needs the select clause
+    void connection.selectFrom(tIssue).where(tIssue.id.equals(1)).executeSelectMany()
 
     // ---- GROUP BY and HAVING ------------------------------------------
 
@@ -233,9 +232,8 @@ function _typeNegatives() {
     // Positive control: grouping by the name of a column that is not an aggregate.
     void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId')
 
-    // Rule: GROUP BY comes before ORDER BY.
+    // Rule: GROUP BY and ORDER BY in any order.
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).groupBy(tIssue.id).orderBy('id')
-    // @ts-expect-error groupBy is not offered after orderBy
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').groupBy(tIssue.id)
 
     // Rule: HAVING needs a GROUP BY before it.
@@ -259,17 +257,13 @@ function _typeNegatives() {
     // @ts-expect-error 'unknown' is not a column of the select
     void connection.selectFrom(tIssue).select({ id: tIssue.id, n: connection.countAll() }).groupBy('id').having((columns) => columns.unknown.greaterThan(1))
 
-    // Rule: a query takes a single HAVING; further conditions go through and / or.
-    void connection.selectFrom(tIssue).select({ id: tIssue.id }).groupBy(tIssue.id).having(connection.countAll().greaterThan(1)).and(connection.countAll().lessThan(9))
-    // @ts-expect-error a second having is not offered
+    // Rule: having can be given several times; the conditions are joined with and.
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).groupBy(tIssue.id).having(connection.countAll().greaterThan(1)).having(connection.countAll().greaterThan(2))
+    // @ts-expect-error and is not offered on the query
+    void connection.selectFrom(tIssue).select({ id: tIssue.id }).groupBy(tIssue.id).having(connection.countAll().greaterThan(1)).and(connection.countAll().lessThan(9))
 
-    // Rule: GROUP BY comes before HAVING.
-    // @ts-expect-error groupBy is not offered after having
+    // Rule: after the group by, more group by, having and order by in any order.
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).groupBy(tIssue.id).having(connection.countAll().greaterThan(1)).groupBy(tIssue.title)
-
-    // Rule: HAVING comes before ORDER BY.
-    // @ts-expect-error having is not offered after orderBy
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).groupBy(tIssue.id).orderBy('id').having(connection.countAll().greaterThan(1))
 
     // Rule: an inline aggregated array of a select with an aggregate needs
@@ -325,14 +319,10 @@ function _typeNegatives() {
     // @ts-expect-error offsetIfValue takes a number
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).limit(1).offsetIfValue('x')
 
-    // Rule: offset follows limit.
+    // Rule: order by, limit and offset in any order, offset also without limit.
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).limit(1).offset(1)
-    // @ts-expect-error offset needs limit first
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).offset(1)
-
-    // Rule: ORDER BY comes before LIMIT.
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(1)
-    // @ts-expect-error orderBy is not offered after limit
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).limit(1).orderBy('id')
 
     // Rule: a query has a single LIMIT and a single OFFSET.
@@ -383,13 +373,13 @@ function _typeNegatives() {
     // @ts-expect-error groupBy is not offered on a compound
     void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).groupBy('a')
 
-    // Rule: on a compound ORDER BY comes before LIMIT, offset follows limit,
-    // and each is written once.
+    // Rule: on a compound order by, limit and offset in any order, each limit and offset once, and no other
+    // compound after them (they apply to the final compound).
     void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).orderBy('a').limit(1).offset(1)
-    // @ts-expect-error orderBy is not offered after limit on a compound
     void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).limit(1).orderBy('a')
-    // @ts-expect-error offset needs limit first on a compound
     void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).offset(1)
+    // @ts-expect-error union is not offered after the order by of a compound
+    void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).orderBy('a').union(connection.selectFrom(tProject).select({ a: tProject.name }))
     // @ts-expect-error a second offset is not offered on a compound
     void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).limit(1).offset(1).offset(1)
 

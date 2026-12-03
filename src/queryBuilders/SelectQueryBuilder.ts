@@ -1,13 +1,13 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, JoinData, ToSql, SelectData, CompoundOperator, CompoundSelectData, PlainSelectData, QueryColumns, OrderByEntry, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { flattenQueryColumns, hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { SelectExpression, SelectColumns, OrderByMode, SelectExpressionSubquery, ExecutableSelectExpressionWithoutWhere, DynamicWhereExecutableSelectExpression, GroupByOrderByExecutableSelectExpression, OffsetExecutableSelectExpression, DynamicWhereExpressionWithoutSelect, /*SelectExpressionFromNoTable,*/ SelectWhereJoinExpression, DynamicOnExpression, OnExpression, SelectExpressionWithoutJoin, SelectWhereExpression, OrderByExecutableSelectExpression, GroupByOrderByHavingExecutableSelectExpression, DynamicHavingExecutableSelectExpression, GroupByOrderHavingByExpressionWithoutSelect, DynamicHavingExpressionWithoutSelect, ICompoundableSelect, CompoundableCustomizableExecutableSelectExpression, CompoundedExecutableSelectExpression, ExecutableSelect, WithableExecutableSelect, SelectCustomization, WhereableExecutableSelectExpressionWithGroupBy, DynamicWhereExecutableSelectExpressionWithGroupBy, GroupByOrderByHavingExecutableSelectExpressionWithoutWhere, DynamicHavingExecutableSelectExpressionWithoutWhere, DynamicWhereSelectExpressionWithoutSelect, CompoundableExecutableSelectExpression, CompoundedOrderByExecutableSelectExpression, CompoundedOffsetExecutableSelectExpression, CompoundedCustomizableExecutableSelect, OrderableExecutableSelectExpressionWithoutWhere, OrderByExecutableSelectExpressionWithoutWhere, OffsetExecutableSelectExpressionWithoutWhere, CompoundableCustomizableExpressionWithoutWhere, DynamicWhereLimitExecutableSelectExpression, DynamicWhereCompoundableCustomizableExecutableSelectExpression, WithableExecutableSelectWithoutWhere, CompoundableExecutableSelectExpressionWithoutWhere, CompoundableCustomizableExecutableSelectExpressionWitoutWhere, WhereableCompoundableExecutableSelectExpressionWithoutWhere, RecursivelyConnectedExecutableSelectExpression, RecursivelyConnectedExpressionWithoutSelect, RecursivelyConnectedExecutableSelectExpressionWithoutWhere, CompoundedLimitExecutableSelectExpression, CompoundedOrderedExecutableSelectExpression, LimitExecutableSelectExpression, OrderedExecutableSelectExpression, LimitExecutableSelectExpressionWithoutWhere, OrderedExecutableSelectExpressionWithoutWhere, RecursivelyConnectedSelectWhereExpression, ConnectByExpression, OrderByExecutableSelectExpressionProjectableAsNullable, GroupByOrderByExecutableSelectExpressionProjectableAsNullable, WhereableExecutableSelectExpressionWithGroupByProjectableAsNullable, ExecutableSelectExpressionWithoutWhereProjectableAsNullable, DynamicWhereLastCompoundableCustomizableExecutableSelectExpression } from '../expressions/select.js'
+import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
 import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { __addWiths } from '../utils/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { __createAggregateFunction0, __createAggregateSelect, __createInlineSelect, __priorOf, createColumnsFrom, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import { columnsType, resultType, type, compoundableColumns, isSelectQueryObject, source, from, using, selectColumnsType } from '../utils/symbols.js'
+import { columnsType, resultType, type, compoundableColumns, isSelectQueryObject, source, from, using } from '../utils/symbols.js'
 import { WithViewImpl } from '../internal/WithViewImpl.js'
 import { View } from '../View.js'
 import { AbstractQueryBuilder, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
@@ -21,7 +21,7 @@ import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
 
-abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQueryDataDiscovery, IExecutableSelectQuery<any, any, any>, CompoundableCustomizableExecutableSelectExpression<any, any, any, any, any>, CompoundedExecutableSelectExpression<any, any, any, any, any>, WithableExecutableSelect<any, any, any, any, any>, ExecutableSelect<any, any, any, any>, LimitExecutableSelectExpression<any,any,any,any, any>, OrderByExecutableSelectExpression<any,any,any,any, any>, OrderedExecutableSelectExpression<any,any,any,any, any>, OffsetExecutableSelectExpression<any, any, any, any, any>, CompoundableCustomizableExecutableSelectExpression<any, any, any, any, any>, CompoundableExecutableSelectExpression<any, any, any, any, any>, CompoundedLimitExecutableSelectExpression<any, any, any, any, any>, CompoundedOrderByExecutableSelectExpression<any, any, any, any, any>, CompoundedOrderedExecutableSelectExpression<any, any, any, any, any>, CompoundedOffsetExecutableSelectExpression<any, any, any, any, any>, CompoundedCustomizableExecutableSelect<any, any, any, any, any>, OrderableExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, WithableExecutableSelectWithoutWhere<any, any, any, any, any>, CompoundableExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, CompoundableCustomizableExecutableSelectExpressionWitoutWhere<any, any, any, any, any> {
+abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQueryDataDiscovery, IExecutableSelectQuery<any, any, any> {
     [source]: any
     [from]: any
     [using]: any
@@ -30,7 +30,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
 
     [resultType]: any
     [columnsType]: any
-    [selectColumnsType]: any
 
     [isSelectQueryObject]: true = true
 
@@ -40,15 +39,11 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     __limit?: number | IValueSource<any, NumberType, any> | undefined
     __offset?: number | IValueSource<any, NumberType, any> | undefined
     __withs: Array<IWithView<any>> = []
-    __customization?: SelectCustomization<any, any> | undefined
+    __customization?: SelectCustomization<any> | undefined
 
     __oneColumn = false
     __requiredResult?: boolean | undefined
 
-
-    __recursiveInternalView?: WithViewImpl | undefined
-    __recursiveView?: WithViewImpl | undefined
-    __recursiveSelect?: SelectData & AbstractSelect | undefined
 
     __subSelectUsing?: AnyTableOrView[] | undefined
 
@@ -58,8 +53,13 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         super(sqlBuilder)
     }
 
+    override __derive(): this {
+        const result = super.__derive()
+        result.__withs = []
+        return result
+    }
+
     query(): string {
-        this.__finishJoinHaving()
         if (this.__query) {
             return this.__query
         }
@@ -67,7 +67,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         return this.__query
     }
     params(): any[] {
-        this.__finishJoinHaving()
         if (!this.__query) {
             this.query()
         }
@@ -263,56 +262,38 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 
     projectingOptionalValuesAsNullable(): any {
-        this.__projectOptionalValuesAsNullable = true
-        return this
+        const result = this.__derive()
+        result.__projectOptionalValuesAsNullable = true
+        return result
     }
-    
-    abstract __finishJoinHaving(): void
-    __orderingAndPagingTarget(): AbstractSelect {
-        // On a recursive select this builder is only the CTE anchor member; the
-        // rows the user sees come from the outer `select ... from <cte>` held in
-        // `__recursiveSelect` (built by `.recursiveUnion*(...)`). Ordering and
-        // paging must land on that outer select — otherwise they render inside
-        // the anchor member and order/limit/offset the seed instead of the final
-        // result (and `executeSelectPage`'s count query then wraps the
-        // already-limited CTE and returns the page size, not the total). Mirrors
-        // the `customizeQuery` re-home in `SelectQueryBuilder`. For a
-        // non-recursive select the target is the builder itself.
-        return this.__recursiveSelect ?? this
-    }
+
     orderBy(column: any, mode?: OrderByMode): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
         if (typeof column === 'string' && !this.__getColumnFromColumnsObject(column)) {
             throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column }, 'The column "' + column + '" is not part of the select clause')
         }
-        this.__addOrderBy(column, mode)
-        return this
+        const result = this.__derive()
+        result.__orderBy = this.__orderBy ? this.__orderBy.slice() : []
+        result.__addOrderBy(column, mode)
+        return result
     }
+    // Adds to the order by of a query just derived, which has its own copy of it
     __addOrderBy(column: any, mode?: OrderByMode) {
-        const target = this.__orderingAndPagingTarget()
-        if (!target.__orderBy) {
-            target.__orderBy = []
-        }
-        target.__orderBy.push({expression: column, order: mode || null})
+        this.__orderBy!.push({expression: column, order: mode || null})
     }
     orderByFromString(orderBy: string): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-
+        const result = this.__derive()
+        result.__orderBy = this.__orderBy ? this.__orderBy.slice() : []
         const split = orderBy.trim().toLowerCase().replace(/\s+/g, ' ').split(/\s*,\s*/)
         for (let i = 0, length = split.length; i < length; i++) {
-            this.__addOrderByClauseFromString(split[i]!)
+            result.__addOrderByClauseFromString(split[i]!)
         }
-        return this
+        return result
     }
     orderByFromStringIfValue(orderBy: string | null | undefined): any {
         if (this.__isValue(orderBy)) {
             return this.orderByFromString(orderBy)
         } else {
-            this.__finishJoinHaving()
-            this.__invalidateQuery()
-            return this
+            return this.__derive()
         }
     }
     __addOrderByClauseFromString(clause: string): void {
@@ -363,39 +344,32 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         }
     }
     orderingSiblingsOnly(): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__orderingAndPagingTarget().__orderingSiblingsOnly = true
-        return this
+        const result = this.__derive()
+        result.__orderingSiblingsOnly = true
+        return result
     }
     limit(limit: number | IValueSource<any, NumberType, any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__orderingAndPagingTarget().__limit = limit
-        return this
+        const result = this.__derive()
+        result.__limit = limit
+        return result
     }
     limitIfValue(limit: number | null | undefined): any {
         if (this.__isValue(limit)) {
             return this.limit(limit)
         } else {
-            this.__finishJoinHaving()
-            this.__invalidateQuery()
-            return this
+            return this.__derive()
         }
     }
     offset(offset: number | IValueSource<any, NumberType, any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__orderingAndPagingTarget().__offset = offset
-        return this
+        const result = this.__derive()
+        result.__offset = offset
+        return result
     }
     offsetIfValue(offset: number | null | undefined): any {
         if (this.__isValue(offset)) {
             return this.offset(offset)
         } else {
-            this.__finishJoinHaving()
-            this.__invalidateQuery()
-            return this
+            return this.__derive()
         }
     }
 
@@ -466,7 +440,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 
     __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        this.__finishJoinHaving()
         const data = this.__asSelectData()
         const withViews = data.__withs
         for (let i = 0, length = withViews.length; i < length; i++) {
@@ -554,103 +527,13 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
 
     abstract __asSelectData(): SelectData & AbstractSelect
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        this.__finishJoinHaving()
         return sqlBuilder._buildInlineSelect(this.__asSelectData(), context)
     }
     __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        this.__finishJoinHaving()
         return sqlBuilder._buildInlineSelect(this.__asSelectData(), context)
     }
 
     forUseInQueryAs(as: string): any {
-        const recursiveView = this.__recursiveView
-        if (recursiveView) {
-            const outerSelect = this.__recursiveSelect
-            const outerCustomization = outerSelect?.__customization
-            // `__applyRecursiveCustomization` parked the outer-select SQL hooks and
-            // `__orderingAndPagingTarget` parked the ORDER BY / LIMIT / OFFSET on the
-            // outer `select ... from <cte>`, which only exists when the recursive query
-            // is executed directly. Consumed as a CTE that outer projection is discarded
-            // — the consuming query supplies it — so re-home the hooks that have a place
-            // on the compound anchor∪recursive CTE body: `beforeQuery` / `afterQuery`
-            // bracket the union, mirroring the non-recursive CTE path below. The
-            // projection-only hooks `afterSelectKeyword` / `beforeColumns` /
-            // `customWindow` customize a plain SELECT clause the compound body does not
-            // have, so they are dropped here — but when ORDER BY / LIMIT / OFFSET force a
-            // wrapping `<as> as (select ... from <recursive-member> order by ...)`, that
-            // wrapping select IS a plain SELECT carrying the projection, so they are
-            // re-homed onto it in the ordering branch below (they still apply when the
-            // query is executed directly). This is an explicit allow-list on purpose: it
-            // keeps any current or future projection-only hook from silently landing on a
-            // body that cannot emit it. See docs/queries/sql-fragments.md § Customizing a select.
-            if (outerCustomization) {
-                const cteBody = recursiveView.__selectData
-                const cteBodyCustomization: SelectCustomization<any, any> = { ...cteBody.__customization }
-                if (outerCustomization.beforeQuery !== undefined) {
-                    cteBodyCustomization.beforeQuery = outerCustomization.beforeQuery
-                }
-                if (outerCustomization.afterQuery !== undefined) {
-                    cteBodyCustomization.afterQuery = outerCustomization.afterQuery
-                }
-                cteBody.__customization = cteBodyCustomization
-            }
-            // The ORDER BY / LIMIT / OFFSET and the ORDER BY hooks
-            // (`beforeOrderByItems` / `afterOrderByItems`) order and page the recursive
-            // RESULT, not the consuming query — they belong to `as`. They cannot fold
-            // into the recursive term (`... union all ... order by ... limit ...` is
-            // rejected by every engine), so when present expose the result through a
-            // wrapping CTE `<as> as (select ... from <recursive-member> order by ...
-            // limit ... offset ...)`, keeping the recursive member under its generated
-            // name. `outerSelect` already IS that `select ... from <recursive-member>`
-            // carrying the ordering/paging; keep the ORDER BY hooks and the
-            // projection-only hooks (`afterSelectKeyword` / `beforeColumns` /
-            // `customWindow`) on it — the wrapping select is a plain SELECT that can emit
-            // them — and drop the rest (`beforeQuery` / `afterQuery` went to the CTE
-            // body), then use it as the wrapping CTE body.
-            const outerHasOrderingOrPaging = !!outerSelect && (
-                !!outerSelect.__orderBy
-                || outerSelect.__limit !== undefined
-                || outerSelect.__offset !== undefined
-                || !!outerSelect.__orderingSiblingsOnly
-                || (!!outerCustomization && (outerCustomization.beforeOrderByItems !== undefined || outerCustomization.afterOrderByItems !== undefined))
-            )
-            if (outerHasOrderingOrPaging) {
-                let wrapCustomization: SelectCustomization<any, any> | undefined
-                if (outerCustomization) {
-                    wrapCustomization = {}
-                    if (outerCustomization.afterSelectKeyword !== undefined) {
-                        wrapCustomization.afterSelectKeyword = outerCustomization.afterSelectKeyword
-                    }
-                    if (outerCustomization.beforeColumns !== undefined) {
-                        wrapCustomization.beforeColumns = outerCustomization.beforeColumns
-                    }
-                    if (outerCustomization.customWindow !== undefined) {
-                        wrapCustomization.customWindow = outerCustomization.customWindow
-                    }
-                    if (outerCustomization.beforeOrderByItems !== undefined) {
-                        wrapCustomization.beforeOrderByItems = outerCustomization.beforeOrderByItems
-                    }
-                    if (outerCustomization.afterOrderByItems !== undefined) {
-                        wrapCustomization.afterOrderByItems = outerCustomization.afterOrderByItems
-                    }
-                }
-                outerSelect!.__customization = wrapCustomization
-                this.__recursiveView = undefined
-                this.__recursiveInternalView = undefined
-                this.__recursiveSelect = undefined
-                return new WithViewImpl(this.__sqlBuilder, as, outerSelect!) as any
-            }
-            // No outer ordering / paging: the recursive member IS the CTE `as`. Its views are finished now that the select
-            // has its name, which the recursive member, built before, uses too
-            __inCreation(recursiveView).__name = as
-            __inCreation(recursiveView).__generatedName = false
-            __inCreation(this.__recursiveInternalView!).__name = as
-            __inCreation(this.__recursiveInternalView!).__generatedName = false
-            this.__recursiveView = undefined
-            this.__recursiveInternalView = undefined
-            this.__recursiveSelect = undefined
-            return recursiveView as any
-        }
         return new WithViewImpl(this.__sqlBuilder, as, this.__asSelectData()) as any
     }
 
@@ -659,7 +542,8 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 
     forUseAsInlineAggregatedArrayValue(): any {
-        const selectData = this.__asSelectData()
+        // Marked on a copy of the data, so the select itself can still be used as it is
+        const selectData = this.__asSelectData().__derive()
         selectData.__asInlineAggregatedArrayValue = true
         let aggregatedArrayColumns
         if (this.__oneColumn) {
@@ -667,7 +551,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         } else {
             aggregatedArrayColumns = this.__columns
         }
-        const result = __createAggregateSelect(selectData as any, aggregatedArrayColumns, 'ResultObject', 'required')
+        const result = __createAggregateSelect(selectData.__asSelectData() as any, aggregatedArrayColumns, 'ResultObject', 'required')
         if (this.__projectOptionalValuesAsNullable) {
             return result.projectingOptionalValuesAsNullable()
         } else {
@@ -675,134 +559,31 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         }
     }
 
-    __buildRecursive(fn: (view: any) => ICompoundableSelect<any, any, any>, unionAll: boolean): void {
-        // Unique among every recursive select; each query writes it with a number of its own (generatedNameOf)
-        const name = 'recursive_select_' + (++lastRecursiveSelect)
-        const recursiveInternalView = __inCreation(new WithViewImpl(this.__sqlBuilder, name, this as any))
-        recursiveInternalView.__generatedName = true
-        recursiveInternalView.__ignoreWith = true
-        let recursiveInternalSelect 
-        if (unionAll) {
-            recursiveInternalSelect = this.unionAll(fn(recursiveInternalView))
-        } else {
-            recursiveInternalSelect = this.union(fn(recursiveInternalView))
-        }
-        const recursiveView = __inCreation(new WithViewImpl(this.__sqlBuilder, name, recursiveInternalSelect))
-        recursiveView.__generatedName = true
-        recursiveView.__recursive = true
-
-        const recursiveSelect = new SelectQueryBuilder(this.__sqlBuilder, [recursiveView], false)
-        const columns = recursiveSelect.__columns
-        const currentColumns = this.__columns
-        for (let columnName in currentColumns) {
-            columns[columnName] = (recursiveView as any)[columnName]
-        }
-        recursiveSelect.__oneColumn = this.__oneColumn
-        recursiveSelect.__subSelectUsing = this.__subSelectUsing
-        recursiveSelect.__projectOptionalValuesAsNullable = this.__projectOptionalValuesAsNullable
-
-        this.__recursiveInternalView = recursiveInternalView
-        this.__recursiveView = recursiveView
-
-        // A customization attached before `.recursiveUnion*(...)` was recorded on
-        // this builder, which is now only the anchor member of the generated CTE.
-        // Re-home it onto the whole recursive query so its hooks don't collapse
-        // onto the anchor (and `beforeWithQuery`/`afterWithQuery` aren't dropped).
-        // Must run before `__asSelectData()` below so the outer select picks up
-        // any WITHs the redistributed fragments reference.
-        const customization = this.__customization
-        if (customization) {
-            this.__applyRecursiveCustomization(customization, recursiveSelect, recursiveInternalSelect)
-        }
-
-        this.__recursiveSelect = recursiveSelect.__asSelectData() // __asSelectData is important here to detect the required tables
-    }
-    __applyRecursiveCustomization(customization: SelectCustomization<any, any>, outerSelect: AbstractSelect, cteBody: SelectData): void {
-        // A recursive select renders as:
-        //   [beforeQuery] with recursive <cte> as [beforeWithQuery] (<anchor> union[ all] <recursive>) [afterWithQuery] select ... from <cte> [afterQuery]
-        // The customization the user attaches to the recursive select must apply
-        // to that whole statement, not to the anchor member alone. Split it:
-        //   - `beforeWithQuery` / `afterWithQuery` wrap the recursive CTE body,
-        //   - the remaining SQL hooks customize the outer `select ... from <cte>`,
-        //   - `queryExecutionName` / `queryExecutionMetadata` stay on this builder,
-        //     which is the one whose `execute*` reads them for the query metadata.
-        const { beforeWithQuery, afterWithQuery, queryExecutionName, queryExecutionMetadata, ...outerCustomization } = customization
-        outerSelect.__customization = outerCustomization
-
-        if (beforeWithQuery !== undefined || afterWithQuery !== undefined) {
-            const withCustomization: SelectCustomization<any, any> = {}
-            if (beforeWithQuery !== undefined) {
-                withCustomization.beforeWithQuery = beforeWithQuery
-            }
-            if (afterWithQuery !== undefined) {
-                withCustomization.afterWithQuery = afterWithQuery
-            }
-            cteBody.__customization = withCustomization
-        } else {
-            cteBody.__customization = undefined
-        }
-
-        if (queryExecutionName !== undefined || queryExecutionMetadata !== undefined) {
-            const executionCustomization: SelectCustomization<any, any> = {}
-            if (queryExecutionName !== undefined) {
-                executionCustomization.queryExecutionName = queryExecutionName
-            }
-            if (queryExecutionMetadata !== undefined) {
-                executionCustomization.queryExecutionMetadata = queryExecutionMetadata
-            }
-            this.__customization = executionCustomization
-        } else {
-            this.__customization = undefined
-        }
-    }
-    recursiveUnion(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
-        this.__buildRecursive(fn, false)
-        return this
-    }
-    recursiveUnionAll(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
-        this.__buildRecursive(fn, true)
-        return this
-    }
-    __buildRecursiveFn(fn: (view: any) => IValueSource<any, BooleanType, any>): (view: any) => ICompoundableSelect<any, any, any> {
-        return (view: any) => {
-            const current = this as any as PlainSelectData
-            const result = new SelectQueryBuilder(this.__sqlBuilder, current.__tablesOrViews, false)
-            result.__columns = current.__columns
-            result.__joins = current.__joins.concat()
-            result.__subSelectUsing = this.__subSelectUsing
-            result.join(view).on(fn(view)).__finishJoinHaving()
-            result.__projectOptionalValuesAsNullable = this.__projectOptionalValuesAsNullable
-            return result as any
-        }
-    }
-    recursiveUnionOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
-        this.__buildRecursive(this.__buildRecursiveFn(fn), false)
-        return this
-    }
-    recursiveUnionAllOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
-        this.__buildRecursive(this.__buildRecursiveFn(fn), true)
-        return this
-    }
-
-    customizeQuery(customization: SelectCustomization<any, any>): any {
-        const recursiveSelect = this.__recursiveSelect
-        const recursiveView = this.__recursiveView
-        if (recursiveSelect && recursiveView) {
-            // `.recursiveUnion*(...)` already ran: this builder is only the anchor
-            // member of the generated CTE, so distribute the customization across
-            // the whole recursive query instead of recording it on the anchor.
-            this.__applyRecursiveCustomization(customization, recursiveSelect, recursiveView.__selectData)
-        } else {
-            this.__customization = customization
-        }
-        return this
+    customizeQuery(customization: SelectCustomization<any>): any {
+        const result = this.__derive()
+        result.__customization = customization
+        return result
     }
 }
 
 /** The number of the last recursive select defined, for a name unique among them all */
 let lastRecursiveSelect = 0
 
-export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSelectData, SelectExpression<any, any, any>, /*SelectExpressionFromNoTable<any, any>,*/ ExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, RecursivelyConnectedExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, DynamicWhereExecutableSelectExpression<any, any, any, any, any>, DynamicWhereExpressionWithoutSelect<any, any, any>, RecursivelyConnectedExpressionWithoutSelect<any, any, any>, GroupByOrderByExecutableSelectExpression<any, any, any, any, any>, GroupByOrderByExecutableSelectExpressionProjectableAsNullable<any, any, any, any, any>, RecursivelyConnectedExecutableSelectExpression<any, any, any, any, any>, SelectWhereJoinExpression<any, any, any>, DynamicOnExpression<any, any, any>, OnExpression<any, any, any>, SelectExpressionWithoutJoin<any, any, any>, SelectExpressionSubquery<any, any, any>, SelectWhereExpression<any, any, any>, RecursivelyConnectedSelectWhereExpression<any, any, any>, GroupByOrderByHavingExecutableSelectExpression<any, any, any, any, any>, DynamicHavingExecutableSelectExpression<any, any, any, any, any>, GroupByOrderHavingByExpressionWithoutSelect<any, any, any>, DynamicHavingExpressionWithoutSelect<any, any, any>, WhereableExecutableSelectExpressionWithGroupBy<any, any, any, any, any>, WhereableExecutableSelectExpressionWithGroupByProjectableAsNullable<any, any, any, any, any>, DynamicWhereExecutableSelectExpressionWithGroupBy<any, any, any, any, any>, GroupByOrderByHavingExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, DynamicHavingExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, DynamicWhereSelectExpressionWithoutSelect<any, any, any>, LimitExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, OrderByExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, OrderedExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, OffsetExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, CompoundableCustomizableExpressionWithoutWhere<any, any, any, any, any>, DynamicWhereLimitExecutableSelectExpression<any, any, any, any, any>, DynamicWhereCompoundableCustomizableExecutableSelectExpression<any, any, any, any, any>, WhereableCompoundableExecutableSelectExpressionWithoutWhere<any, any, any, any, any>, DynamicWhereCompoundableCustomizableExecutableSelectExpression<any, any, any, any, any>, ConnectByExpression<any, any, any>, OrderByExecutableSelectExpressionProjectableAsNullable<any,any,any,any, any>, ExecutableSelectExpressionWithoutWhereProjectableAsNullable<any, any, any, any, any>, DynamicWhereLastCompoundableCustomizableExecutableSelectExpression<any, any, any, any, any> {
+/** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
+function __recursivePartOn(anchor: SelectQueryBuilder, view: WithViewImpl, on: IValueSource<any, BooleanType, any>): any {
+    const result = new SelectQueryBuilder(anchor.__sqlBuilder, anchor.__tablesOrViews, false)
+    result.__columns = anchor.__columns
+    result.__joins = anchor.__joins.concat({
+        __joinType: 'join',
+        __tableOrView: view,
+        __on: asAlwaysIfValueSource(on)
+    })
+    result.__subSelectUsing = anchor.__subSelectUsing
+    result.__projectOptionalValuesAsNullable = anchor.__projectOptionalValuesAsNullable
+    return result
+}
+
+export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSelectData, SelectExpression<any, any, any, any, any>, SubSelectExpression<any, any>, ConnectByExpression<any, any, any, any, any> {
     __type: 'plain' = 'plain'
     __distinct: boolean
     __tablesOrViews: Array<AnyTableOrView>
@@ -817,14 +598,32 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     __havingColumnNames?: Set<AnyValueSource> | undefined
     __requiredTablesOrViews?: Set<AnyTableOrView> | undefined
 
-    __lastJoin?: JoinData | undefined
-    __inHaving = false
     __hasOptionalJoin = false
+
+    /*
+     * A recursive select (after recursiveUnion*): its first part, the select it was called on, and how its recursive
+     * part is made. Its own order by, limit, offset and customization are those of the recursive query. The views
+     * and selects that write it are made for each query (__buildRecursive): a query derived from it, or used with
+     * forUseInQueryAs, has its own.
+     */
+    __recursiveAnchor?: SelectQueryBuilder | undefined
+    __recursiveFn?: ((view: any) => any) | undefined
+    __recursiveOn?: boolean | undefined
+    __recursiveUnionAll?: boolean | undefined
+    // The select that writes the recursive query, made the first time it is needed
+    __recursiveSelect?: SelectQueryBuilder | undefined
 
     constructor(sqlBuilder: SqlBuilder, tables: Array<AnyTableOrView>, distinct: boolean) {
         super(sqlBuilder)
         this.__tablesOrViews = tables
         this.__distinct = distinct
+    }
+
+    override __derive(): this {
+        const result = super.__derive()
+        result.__requiredTablesOrViews = undefined
+        result.__recursiveSelect = undefined
+        return result
     }
 
     __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
@@ -848,9 +647,8 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     }
 
     __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
-        const recursiveSelect = this.__recursiveSelect
-        if (recursiveSelect) {
-            return recursiveSelect.__buildSelectCount(countAll, context)
+        if (this.__recursiveAnchor) {
+            return (this.__asSelectData() as SelectQueryBuilder).__buildSelectCount(countAll, context)
         }
 
         if (this.__distinct || this.__groupBy.length > 0 || this.__customization || this.__connectBy || hasAggregationQueryColumns(this.__columns, this.__sqlBuilder)) {
@@ -905,239 +703,106 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     }
 
     select(columns: SelectColumns<any>): any { // any to avoid deep errors
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__columns = columns as QueryColumns
-        return this
+        const result = this.__derive()
+        result.__columns = columns as QueryColumns
+        return result
     }
     selectOneColumn(column: AnyValueSource): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__oneColumn = true
-        this.__columns = { 'result': column }
-        return this
+        const result = this.__derive()
+        result.__oneColumn = true
+        result.__columns = { 'result': column }
+        return result
     }
     selectCountAll(): any {
-        this.__requiredResult = true
-        const column = __createAggregateFunction0('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required')
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__oneColumn = true
-        this.__columns = { 'result': column }
-        return this
+        const result = this.__derive()
+        result.__requiredResult = true
+        result.__oneColumn = true
+        result.__columns = { 'result': __createAggregateFunction0('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required') }
+        return result
     }
     from(table: AnyTableOrView): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__tablesOrViews.push(table)
-        return this
+        const result = this.__derive()
+        result.__tablesOrViews = this.__tablesOrViews.concat(table)
+        return result
     }
     join(table: AnyTableOrView): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'join',
-            __tableOrView: table
-        }
-        return this
+        return this.__join('join', table, false)
     }
     innerJoin(table: AnyTableOrView): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'innerJoin',
-            __tableOrView: table
-        }
-        return this
+        return this.__join('innerJoin', table, false)
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftJoin',
-            __tableOrView: source as any
-        }
-        return this
+        return this.__join('leftJoin', source as any, false)
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftOuterJoin',
-            __tableOrView: source as any
-        }
-        return this
+        return this.__join('leftOuterJoin', source as any, false)
     }
     optionalJoin(table: AnyTableOrView): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'join',
-            __tableOrView: table,
-            __optional: true
-        }
-        this.__hasOptionalJoin = true
-        return this
+        return this.__join('join', table, true)
     }
     optionalInnerJoin(table: AnyTableOrView): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'innerJoin',
-            __tableOrView: table,
-            __optional: true
-        }
-        this.__hasOptionalJoin = true
-        return this
+        return this.__join('innerJoin', table, true)
     }
     optionalLeftJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftJoin',
-            __tableOrView: source as any,
-            __optional: true
-        }
-        this.__hasOptionalJoin = true
-        return this
+        return this.__join('leftJoin', source as any, true)
     }
     optionalLeftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__lastJoin = {
-            __joinType: 'leftOuterJoin',
-            __tableOrView: source as any,
-            __optional: true
-        }
-        this.__hasOptionalJoin = true
-        return this
+        return this.__join('leftOuterJoin', source as any, true)
     }
-    dynamicOn(): any {
-        this.__invalidateQuery()
-        return this
+    __join(joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional: boolean): any {
+        const result = this.__derive()
+        const join: JoinData = {
+            __joinType: joinType,
+            __tableOrView: tableOrView
+        }
+        if (optional) {
+            join.__optional = true
+            result.__hasOptionalJoin = true
+        }
+        result.__joins = this.__joins.concat(join)
+        return result
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        this.__invalidateQuery()
-        if (!this.__lastJoin) {
+        const joins = this.__joins
+        const last = joins.length - 1
+        const join = joins[last]
+        if (!join) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
-        this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-        return this
-    }
-    __finishJoinHaving() {
-        if (this.__lastJoin) {
-            this.__joins.push(this.__lastJoin)
-            this.__lastJoin = undefined
+        const on = asAlwaysIfValueSource(condition)
+        const result = this.__derive()
+        const joinWithOn: JoinData = {
+            __joinType: join.__joinType,
+            __tableOrView: join.__tableOrView,
+            __on: join.__on ? join.__on.and(on) : on
         }
-        this.__inHaving = false
-    }
-    dynamicWhere(): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        return this
+        if (join.__optional) {
+            joinWithOn.__optional = true
+        }
+        const newJoins = joins.slice()
+        newJoins[last] = joinWithOn
+        result.__joins = newJoins
+        return result
     }
     where(condition: ILogicalValueSource<any, any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__where) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__where = asAlwaysIfValueSource(condition)
-        return this
-    }
-    and(condition: ILogicalValueSource<any, any>): any {
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.and(asAlwaysIfValueSource(condition))
-            } else {
-                this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__inHaving) {
-            if (this.__having) {
-                this.__having = this.__having.and(asAlwaysIfValueSource(condition))
-            } else {
-                this.__having = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__where) {
-            this.__where = this.__where.and(asAlwaysIfValueSource(condition))
-        } else {
-            this.__where = asAlwaysIfValueSource(condition)
-        }
-        return this
-    }
-    or(condition: ILogicalValueSource<any, any>): any {
-        this.__invalidateQuery()
-        if (this.__lastJoin) {
-            if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.or(asAlwaysIfValueSource(condition))
-            } else {
-                this.__lastJoin.__on = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__inHaving) {
-            if (this.__having) {
-                this.__having = this.__having.or(asAlwaysIfValueSource(condition))
-            } else {
-                this.__having = asAlwaysIfValueSource(condition)
-            }
-            return this
-        }
-        if (this.__where) {
-            this.__where = this.__where.or(asAlwaysIfValueSource(condition))
-        } else {
-            this.__where = asAlwaysIfValueSource(condition)
-        }
-        return this
-    }
-    dynamicHaving(): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__inHaving = true
-        return this
+        const result = this.__derive()
+        const where = asAlwaysIfValueSource(condition)
+        result.__where = this.__where ? this.__where.and(where) : where
+        return result
     }
     having(condition: ILogicalValueSource<any, any> | ((columns: any) => ILogicalValueSource<any, any>)): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        this.__inHaving = true
-        if (this.__having) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
+        const result = this.__derive()
         if (typeof condition === 'function') {
-            condition = condition(this.__createSelectColumnReferences(this.__columns))
+            if (this.__havingColumnNames) {
+                result.__havingColumnNames = new Set(this.__havingColumnNames)
+            }
+            condition = condition(result.__createSelectColumnReferences(this.__columns))
         }
-        this.__having = asAlwaysIfValueSource(condition)
-        return this
+        const having = asAlwaysIfValueSource(condition)
+        result.__having = this.__having ? this.__having.and(having) : having
+        return result
     }
+    // Registers the columns it refers to in the having of a query just derived, which has its own copy of them
     __createSelectColumnReferences(columns: QueryColumns): any {
         // Each column of the select, referred to as a column of the select when it is written in the having (the
         // same SQL with the same parameters, or its alias where the database requires it)
@@ -1162,32 +827,36 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         return result
     }
     groupBy(...columns: Array<string | AnyValueSource>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
+        const result = this.__derive()
+        const groupBy = this.__groupBy.slice()
+        let groupByColumnNames = this.__groupByColumnNames
         for (let i = 0, length = columns.length; i < length; i++) {
             const column = columns[i]!
             if (isValueSource(column)) {
-                this.__groupBy.push(column)
+                groupBy.push(column)
             } else {
                 const valueSource = this.__getColumnFromColumnsObject(column)
                 if (!valueSource) {
                     throw new TsSqlProcessingError({ reason: 'GROUP_BY_COLUMN_NOT_IN_SELECT', column }, 'The column "' + column + '" is not part of the select clause')
                 }
-                this.__groupBy.push(valueSource)
-                if (!this.__groupByColumnNames) {
-                    this.__groupByColumnNames = new Set()
+                groupBy.push(valueSource)
+                if (groupByColumnNames === this.__groupByColumnNames) {
+                    groupByColumnNames = groupByColumnNames ? new Set(groupByColumnNames) : new Set()
                 }
-                this.__groupByColumnNames.add(valueSource)
+                groupByColumnNames!.add(valueSource)
             }
         }
-        return this
+        result.__groupBy = groupBy
+        result.__groupByColumnNames = groupByColumnNames
+        return result
     }
     // The library never adds columns to a group by the user wrote (not even those PostgreSQL accepts because the
     // primary key of their table is grouped, which SQL Server and Oracle reject): this method is the explicit way to
     // group by every non-aggregated column of the select on every database
     groupByNonAggregatedColumns(): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
+        const result = this.__derive()
+        const groupBy = this.__groupBy.slice()
+        let groupByColumnNames = this.__groupByColumnNames
         // Every column of the select that is not an aggregate and refers to a table or view (a constant needs no
         // grouping), referred to as a column of the select like groupBy('<name>')
         const columns: FlatQueryColumns = {}
@@ -1202,53 +871,211 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             if (tablesOrViews.size <= 0) {
                 continue
             }
-            this.__groupBy.push(valueSource)
-            if (!this.__groupByColumnNames) {
-                this.__groupByColumnNames = new Set()
+            groupBy.push(valueSource)
+            if (groupByColumnNames === this.__groupByColumnNames) {
+                groupByColumnNames = groupByColumnNames ? new Set(groupByColumnNames) : new Set()
             }
-            this.__groupByColumnNames.add(valueSource)
+            groupByColumnNames!.add(valueSource)
         }
-        return this
+        result.__groupBy = groupBy
+        result.__groupByColumnNames = groupByColumnNames
+        return result
     }
     startWith(condition: ILogicalValueSource<any, any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__startWith) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        this.__startWith = asAlwaysIfValueSource(condition)
-        return this
+        const result = this.__derive()
+        result.__startWith = asAlwaysIfValueSource(condition)
+        return result
     }
     connectBy(condition: (prior: (column: AnyValueSource) => any) => IValueSource<any, BooleanType, any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__connectBy) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        function prior(column: AnyValueSource): AnyValueSource {
-            return __priorOf(column)
-        }
-        const connectBy = asAlwaysIfValueSource(condition(prior))
-        this.__connectBy = connectBy
-        return this
+        const result = this.__derive()
+        result.__connectBy = asAlwaysIfValueSource(condition(__priorOf))
+        return result
     }
     connectByNoCycle(condition: (prior: (column: AnyValueSource) => any) => IValueSource<any, BooleanType, any>): any {
-        this.__finishJoinHaving()
-        this.__invalidateQuery()
-        if (this.__connectBy) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        function prior(column: AnyValueSource): AnyValueSource {
-            return __priorOf(column)
-        }
-        const connectBy = asAlwaysIfValueSource(condition(prior))
-        this.__connectBy = connectBy
-        this.__connectByNoCycle = true
-        return this
+        const result = this.__derive()
+        result.__connectBy = asAlwaysIfValueSource(condition(__priorOf))
+        result.__connectByNoCycle = true
+        return result
     }
+
+    recursiveUnion(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
+        return this.__recursive(fn, false, false)
+    }
+    recursiveUnionAll(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
+        return this.__recursive(fn, false, true)
+    }
+    recursiveUnionOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
+        return this.__recursive(fn, true, false)
+    }
+    recursiveUnionAllOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
+        return this.__recursive(fn, true, true)
+    }
+    __recursive(fn: (view: any) => any, on: boolean, unionAll: boolean): any {
+        const result = this.__derive()
+        result.__recursiveAnchor = this
+        result.__recursiveFn = fn
+        result.__recursiveOn = on
+        result.__recursiveUnionAll = unionAll
+        // The order by, limit and offset given before are of the first part; the ones given from now on, of the
+        // recursive query. A customization given before applies to the whole recursive query.
+        result.__orderBy = undefined
+        result.__orderingSiblingsOnly = undefined
+        result.__limit = undefined
+        result.__offset = undefined
+        return result
+    }
+    /**
+     * Makes the views and the selects that write this recursive select:
+     *   [beforeQuery] with recursive <cte> as [beforeWithQuery] (<first part> union[ all] <recursive part>) [afterWithQuery] select ... from <cte> [afterQuery]
+     * The customization of the recursive select applies to that whole statement, not to its first part: it is split
+     * between the cte body (beforeWithQuery / afterWithQuery) and the outer select (the remaining SQL hooks), and its
+     * queryExecutionName / queryExecutionMetadata stay on this builder, whose execute methods read them.
+     */
+    __buildRecursive(): { internalView: WithViewImpl, view: WithViewImpl, outer: SelectQueryBuilder } {
+        const sqlBuilder = this.__sqlBuilder
+        let anchor = this.__recursiveAnchor!
+        if (anchor.__customization) {
+            anchor = anchor.__derive()
+            anchor.__customization = undefined
+        }
+        // Unique among every recursive select; each query writes it with a number of its own (generatedNameOf)
+        const name = 'recursive_select_' + (++lastRecursiveSelect)
+        const internalView = __inCreation(new WithViewImpl(sqlBuilder, name, anchor as any))
+        internalView.__generatedName = true
+        internalView.__ignoreWith = true
+        let recursivePart
+        if (this.__recursiveOn) {
+            recursivePart = __recursivePartOn(anchor, internalView, this.__recursiveFn!(internalView))
+        } else {
+            recursivePart = this.__recursiveFn!(internalView)
+        }
+        let cteBody: CompoundSelectQueryBuilder
+        if (this.__recursiveUnionAll) {
+            cteBody = anchor.unionAll(recursivePart)
+        } else {
+            cteBody = anchor.union(recursivePart)
+        }
+        const view = __inCreation(new WithViewImpl(sqlBuilder, name, cteBody))
+        view.__generatedName = true
+        view.__recursive = true
+
+        const outer = new SelectQueryBuilder(sqlBuilder, [view], false)
+        const columns = outer.__columns
+        const currentColumns = this.__columns
+        for (let columnName in currentColumns) {
+            columns[columnName] = (view as any)[columnName]
+        }
+        outer.__oneColumn = this.__oneColumn
+        outer.__subSelectUsing = this.__subSelectUsing
+        outer.__projectOptionalValuesAsNullable = this.__projectOptionalValuesAsNullable
+        outer.__orderBy = this.__orderBy
+        outer.__orderingSiblingsOnly = this.__orderingSiblingsOnly
+        outer.__limit = this.__limit
+        outer.__offset = this.__offset
+
+        const customization = this.__customization
+        if (customization) {
+            const { beforeWithQuery, afterWithQuery, queryExecutionName: _queryExecutionName, queryExecutionMetadata: _queryExecutionMetadata, ...outerCustomization } = customization
+            outer.__customization = outerCustomization
+            if (beforeWithQuery !== undefined || afterWithQuery !== undefined) {
+                const withCustomization: SelectCustomization<any> = {}
+                if (beforeWithQuery !== undefined) {
+                    withCustomization.beforeWithQuery = beforeWithQuery
+                }
+                if (afterWithQuery !== undefined) {
+                    withCustomization.afterWithQuery = afterWithQuery
+                }
+                cteBody.__customization = withCustomization
+            }
+        }
+
+        outer.__asSelectData() // __asSelectData is important here to detect the required tables
+        return { internalView, view, outer }
+    }
+
+    override forUseInQueryAs(as: string): any {
+        if (!this.__recursiveAnchor) {
+            return super.forUseInQueryAs(as)
+        }
+        // Made for this use only: the views get the name `as`
+        const { internalView: recursiveInternalView, view: recursiveView, outer: outerSelect } = this.__buildRecursive()
+        const outerCustomization = outerSelect.__customization
+        // The outer-select SQL hooks and the ORDER BY / LIMIT / OFFSET belong to the outer `select ... from <cte>`,
+        // which only exists when the recursive query is executed directly. Consumed as a CTE that outer projection is
+        // discarded — the consuming query supplies it — so re-home the hooks that have a place on the compound
+        // anchor∪recursive CTE body: `beforeQuery` / `afterQuery` bracket the union, mirroring the non-recursive CTE
+        // path. The projection-only hooks `afterSelectKeyword` / `beforeColumns` / `customWindow` customize a plain
+        // SELECT clause the compound body does not have, so they are dropped here — but when ORDER BY / LIMIT / OFFSET
+        // force a wrapping `<as> as (select ... from <recursive-member> order by ...)`, that wrapping select IS a plain
+        // SELECT carrying the projection, so they are re-homed onto it in the ordering branch below (they still apply
+        // when the query is executed directly). This is an explicit allow-list on purpose: it keeps any current or
+        // future projection-only hook from silently landing on a body that cannot emit it. See
+        // docs/queries/sql-fragments.md § Customizing a select.
+        if (outerCustomization) {
+            const cteBody = recursiveView.__selectData
+            const cteBodyCustomization: SelectCustomization<any> = { ...cteBody.__customization }
+            if (outerCustomization.beforeQuery !== undefined) {
+                cteBodyCustomization.beforeQuery = outerCustomization.beforeQuery
+            }
+            if (outerCustomization.afterQuery !== undefined) {
+                cteBodyCustomization.afterQuery = outerCustomization.afterQuery
+            }
+            cteBody.__customization = cteBodyCustomization
+        }
+        // The ORDER BY / LIMIT / OFFSET and the ORDER BY hooks (`beforeOrderByItems` / `afterOrderByItems`) order and
+        // page the recursive RESULT, not the consuming query — they belong to `as`. They cannot fold into the
+        // recursive term (`... union all ... order by ... limit ...` is rejected by every engine), so when present
+        // expose the result through a wrapping CTE `<as> as (select ... from <recursive-member> order by ... limit ...
+        // offset ...)`, keeping the recursive member under its generated name. `outerSelect` already IS that
+        // `select ... from <recursive-member>` carrying the ordering/paging; keep the ORDER BY hooks and the
+        // projection-only hooks (`afterSelectKeyword` / `beforeColumns` / `customWindow`) on it — the wrapping select
+        // is a plain SELECT that can emit them — and drop the rest (`beforeQuery` / `afterQuery` went to the CTE body),
+        // then use it as the wrapping CTE body.
+        const outerHasOrderingOrPaging =
+            !!outerSelect.__orderBy
+            || outerSelect.__limit !== undefined
+            || outerSelect.__offset !== undefined
+            || !!outerSelect.__orderingSiblingsOnly
+            || (!!outerCustomization && (outerCustomization.beforeOrderByItems !== undefined || outerCustomization.afterOrderByItems !== undefined))
+        if (outerHasOrderingOrPaging) {
+            let wrapCustomization: SelectCustomization<any> | undefined
+            if (outerCustomization) {
+                wrapCustomization = {}
+                if (outerCustomization.afterSelectKeyword !== undefined) {
+                    wrapCustomization.afterSelectKeyword = outerCustomization.afterSelectKeyword
+                }
+                if (outerCustomization.beforeColumns !== undefined) {
+                    wrapCustomization.beforeColumns = outerCustomization.beforeColumns
+                }
+                if (outerCustomization.customWindow !== undefined) {
+                    wrapCustomization.customWindow = outerCustomization.customWindow
+                }
+                if (outerCustomization.beforeOrderByItems !== undefined) {
+                    wrapCustomization.beforeOrderByItems = outerCustomization.beforeOrderByItems
+                }
+                if (outerCustomization.afterOrderByItems !== undefined) {
+                    wrapCustomization.afterOrderByItems = outerCustomization.afterOrderByItems
+                }
+            }
+            outerSelect.__customization = wrapCustomization
+            return new WithViewImpl(this.__sqlBuilder, as, outerSelect) as any
+        }
+        // No outer ordering / paging: the recursive member IS the CTE `as`. Its views are finished now that the select
+        // has its name, which the recursive member, built before, uses too
+        __inCreation(recursiveView).__name = as
+        __inCreation(recursiveView).__generatedName = false
+        __inCreation(recursiveInternalView).__name = as
+        __inCreation(recursiveInternalView).__generatedName = false
+        return recursiveView as any
+    }
+
     __asSelectData(): SelectData & AbstractSelect {
-        const recursiveSelect = this.__recursiveSelect
-        if (recursiveSelect) {
+        if (this.__recursiveAnchor) {
+            let recursiveSelect = this.__recursiveSelect
+            if (!recursiveSelect) {
+                recursiveSelect = this.__buildRecursive().outer
+                this.__recursiveSelect = recursiveSelect
+            }
             return recursiveSelect
         }
         if (this.__hasOptionalJoin && !this.__requiredTablesOrViews) {
@@ -1591,7 +1418,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     }
 }
 
-export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, CompoundSelectData {
+export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, CompoundSelectData, Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
     __type: 'compound' = 'compound'
     __firstQuery: SelectData
     __compoundOperator: CompoundOperator
@@ -1659,14 +1486,7 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
         }
         return this.__sqlBuilder._buildSelect(selectCountData, context)
     }
-    __finishJoinHaving(): void {
-        // noop: do nothing here
-    }
     __asSelectData(): SelectData & AbstractSelect {
-        const recursiveSelect = this.__recursiveSelect
-        if (recursiveSelect) {
-            return recursiveSelect
-        }
         if (!this.__withsGenerated) {
             this.__withsGenerated = true
             this.__generateWiths(this.__sqlBuilder, this.__withs)

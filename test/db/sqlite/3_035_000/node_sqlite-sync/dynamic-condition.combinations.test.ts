@@ -25,7 +25,7 @@ function buildExtension(connection: typeof ctx.conn) {
             const sub = connection.subSelectUsing(tIssue)
                 .from(tProject)
                 .where(tProject.id.equals(tIssue.projectId))
-                .and(tProject.name.containsInsensitive(rules))
+                .where(tProject.name.containsInsensitive(rules))
                 .selectOneColumn(tProject.id)
             return connection.exists(sub)
         },

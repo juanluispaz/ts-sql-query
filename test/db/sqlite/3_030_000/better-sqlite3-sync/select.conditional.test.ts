@@ -118,8 +118,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(expected)
         const result = sync(ctx.conn.selectFrom(tIssue)
-            .dynamicWhere()
-            .and(tIssue.status.equals('open'))
+            .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany())
@@ -144,7 +143,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const ref = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
-            .and(tIssue.priority.greaterThan(1))
+            .where(tIssue.priority.greaterThan(1))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany())
@@ -153,9 +152,8 @@ describe(ctx.label, () => {
 
         ctx.mockNext(expected)
         const result = sync(ctx.conn.selectFrom(tIssue)
-            .dynamicWhere()
-            .and(tIssue.projectId.equals(1))
-            .and(tIssue.priority.greaterThan(1))
+            .where(tIssue.projectId.equals(1))
+            .where(tIssue.priority.greaterThan(1))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany())
@@ -180,8 +178,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const ref = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.status.equals('closed'))
-            .or(tIssue.assigneeId.isNull())
+            .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany())
@@ -190,9 +187,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(expected)
         const result = sync(ctx.conn.selectFrom(tIssue)
-            .dynamicWhere()
-            .or(tIssue.status.equals('closed'))
-            .or(tIssue.assigneeId.isNull())
+            .where(tIssue.status.equals('closed').or(tIssue.assigneeId.isNull()))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany())
@@ -223,7 +218,7 @@ describe(ctx.label, () => {
 
         ctx.mockNext(expected)
         const result = sync(ctx.conn.selectFrom(tIssue)
-            .dynamicWhere()
+            
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany())

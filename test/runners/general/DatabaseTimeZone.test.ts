@@ -88,7 +88,7 @@ describe('The databaseTimeZone of the connection', () => {
             return [
                 conn.insertInto(tMoment).set({ id: 1, ts: value, dx: whole, t: value }).query(),
                 conn.update(tMoment).set({ ts: value }).where(tMoment.id.equals(1)).query(),
-                conn.selectFrom(tMoment).where(tMoment.ts.equals(value)).and(tMoment.dx.equals(whole)).and(tMoment.dx.lessThan(value)).and(tMoment.t.equals(value))
+                conn.selectFrom(tMoment).where(tMoment.ts.equals(value)).where(tMoment.dx.equals(whole)).where(tMoment.dx.lessThan(value)).where(tMoment.t.equals(value))
                     .select({ ts: tMoment.ts, t: tMoment.t, hours: tMoment.ts.getHours(), time: tMoment.ts.getTime(), dxHours: tMoment.dx.getHours(), arr: conn.aggregateAsArrayOfOneColumn(tMoment.ts) }).query(),
                 conn.insertInto(tMoment).set({ id: 1, ts: value, t: value }).returning({ ts: tMoment.ts, t: tMoment.t }).query(),
             ]

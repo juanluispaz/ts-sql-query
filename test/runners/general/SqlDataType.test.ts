@@ -120,7 +120,7 @@ describe('the SQL data type in the context of the query', () => {
 
     test('a-value-compared-with-a-column', async () => {
         const context = await contextOf(conn => conn.selectFrom(tProduct)
-            .where(tProduct.price.equals('2.25')).and(tProduct.code.in(['A', 'B'])).and(tProduct.name.equals('x'))
+            .where(tProduct.price.equals('2.25')).where(tProduct.code.in(['A', 'B'])).where(tProduct.name.equals('x'))
             .select({ id: tProduct.id, price: tProduct.price, code: tProduct.code }).executeSelectMany())
         expect(context.params).toEqual([price, code, code, undefined])
         expect(context.columns).toEqual([undefined, price, code])
@@ -221,7 +221,7 @@ describe('the conversion of the types in the configuration of the connection', (
             expect(configuration.sqlDataTypeFrom('int4')).toEqual({ family: 'exact numeric', scale: 0, bytes: 4, native: { postgreSql: 'int4' } })
             return []
         }))
-        await conn.selectFrom(tProduct).where(tProduct.price.equals('2.25')).and(tProduct.code.equals('A')).and(tProduct.name.equals('x')).select({ id: tProduct.id }).executeSelectMany()
+        await conn.selectFrom(tProduct).where(tProduct.price.equals('2.25')).where(tProduct.code.equals('A')).where(tProduct.name.equals('x')).select({ id: tProduct.id }).executeSelectMany()
         expect(natives).toEqual(['numeric(18, 4)', 'varchar(20)', undefined])
     })
 })

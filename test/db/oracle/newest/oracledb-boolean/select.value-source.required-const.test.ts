@@ -191,9 +191,7 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, name: 'Marketing site' }]
         ctx.mockNext(expected)
         const rows = await ctx.conn.selectFrom(tProject)
-            .where(ctx.conn.const(currentUserId, 'int').isNull())
-            .or(tProject.id.equals(1))
-            .and(ctx.conn.const(currentUserId, 'int').isNotNull())
+            .where(ctx.conn.const(currentUserId, 'int').isNull().or(tProject.id.equals(1)).and(ctx.conn.const(currentUserId, 'int').isNotNull()))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .executeSelectMany()

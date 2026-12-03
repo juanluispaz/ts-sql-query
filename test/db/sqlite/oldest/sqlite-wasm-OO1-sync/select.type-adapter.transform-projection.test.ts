@@ -349,7 +349,7 @@ describe(ctx.label, () => {
         ])
         const rows = sync(ctx.conn.selectFrom(releaseDays)
             .where(releaseDays.day.in(later))
-            .and(releaseDays.day.greaterThan(dayOf(2024, 2, 1)))
+            .where(releaseDays.day.greaterThan(dayOf(2024, 2, 1)))
             .select({ id: releaseDays.id, day: releaseDays.day })
             .orderBy('day')
             .executeSelectMany())

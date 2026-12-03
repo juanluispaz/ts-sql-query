@@ -25,7 +25,7 @@ describe(ctx.label, () => {
         const projectsWithOrganizationName = await connection.selectFrom(tProject)
             .innerJoin(organization).on(tProject.organizationId.equals(organization.id))
             .where(tProject.name.startsWithInsensitive(name))
-                .and(tProject.slug.startsWithInsensitiveIfValue(slug))
+            .where(tProject.slug.startsWithInsensitiveIfValue(slug))
             .select({
                 id:               tProject.id,
                 name:             tProject.name,
@@ -240,7 +240,7 @@ describe(ctx.label, () => {
 
         const issues = await connection.selectFrom(tIssue)
             .leftJoin(assignee).on(tIssue.assigneeId.equals(assignee.id))
-                .and(assignee.fullName.equals('Ada Lovelace'))
+            .on(assignee.fullName.equals('Ada Lovelace'))
             .select({
                 id:           tIssue.id,
                 assigneeName: assignee.fullName,

@@ -100,29 +100,65 @@ describe(ctx.label, () => {
         expect(users).toEqual(expected)
     })
 
-    test('docs:building-conditions/dynamic-on-and-having', async () => {
+    test('docs:building-conditions/join-condition-in-a-variable', async () => {
+        // Project 4 is archived: organization 2 keeps only project 3, and organization 1 keeps its two projects.
+        const expected = [
+            { organizationId: 1, projectId: 1 },
+            { organizationId: 1, projectId: 2 },
+            { organizationId: 2, projectId: 3 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        // doc-start
+        const onlyProjectsNotArchived = true
+
+        const project = tProject.forUseInLeftJoin()
+
+        let joinCondition = connection.dynamicBooleanExpressionUsing(tOrganization, project)
+        joinCondition = joinCondition.and(project.organizationId.equals(tOrganization.id))
+        if (onlyProjectsNotArchived) {
+            joinCondition = joinCondition.and(project.archivedAt.isNull())
+        }
+
+        const organizationsAndProjects = await connection.selectFrom(tOrganization)
+            .leftJoin(project).on(joinCondition)
+            .select({
+                organizationId: tOrganization.id,
+                projectId:      project.id,
+            })
+            .orderBy('organizationId')
+            .orderBy('projectId')
+            .executeSelectMany()
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select "organization".id as "organizationId", project.id as "projectId" from "organization" left join project on project.organization_id = "organization".id and project.archived_at is null order by "organizationId", "projectId""`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof organizationsAndProjects, Array<{
+            organizationId: number
+            projectId?:     number
+        }>>>()
+        expect(organizationsAndProjects).toEqual(expected)
+    })
+
+    test('docs:building-conditions/having-condition-in-a-variable', async () => {
         // Without an archive date: two projects of 'Acme Corp', one of 'Globex Ltd'.
         const expected = [{ id: 1, name: 'Acme Corp', projectCount: 2 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
 
         // doc-start
-        const onlyProjectsNotArchived = true
         const minimumProjects: number | undefined = 2
 
-        const query = connection.selectFrom(tOrganization)
-            .innerJoin(tProject).dynamicOn()
-            .and(tProject.organizationId.equals(tOrganization.id))
-        if (onlyProjectsNotArchived) {
-            query.and(tProject.archivedAt.isNull())
-        }
-
-        const grouped = query.groupBy(tOrganization.id, tOrganization.name).dynamicHaving()
+        let havingCondition = connection.dynamicHavingExpressionUsing(tOrganization, tProject)
         if (minimumProjects !== undefined) {
-            grouped.and(connection.count(tProject.id).greaterOrEqual(minimumProjects))
+            havingCondition = havingCondition.and(connection.count(tProject.id).greaterOrEqual(minimumProjects))
         }
 
-        const organizations = await grouped
+        const organizations = await connection.selectFrom(tOrganization)
+            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id).and(tProject.archivedAt.isNull()))
+            .groupBy(tOrganization.id, tOrganization.name)
+            .having(havingCondition)
             .select({
                 id:           tOrganization.id,
                 name:         tOrganization.name,
@@ -143,46 +179,6 @@ describe(ctx.label, () => {
             projectCount: number
         }>>>()
         expect(organizations).toEqual(expected)
-    })
-
-    test('docs:building-conditions/dynamic-where', async () => {
-        // Section "Building a condition step by step". Seed: of the project 1, only the issue 2 has a body.
-        const expected = [{ id: 2, title: 'Redesign navbar' }]
-        ctx.mockNext(expected)
-        const connection = ctx.conn
-
-        // doc-start
-        const projectId: number | undefined = 1
-        const onlyWithBody = true
-
-        const query = connection.selectFrom(tIssue)
-            .dynamicWhere()
-        if (projectId !== undefined) {
-            query.and(tIssue.projectId.equals(projectId))
-        }
-        if (onlyWithBody) {
-            query.and(tIssue.body.isNotNull())
-        }
-
-        const issues = await query
-            .select({
-                id:    tIssue.id,
-                title: tIssue.title,
-            })
-            .executeSelectMany()
-        // doc-end
-
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", title as "title" from issue where project_id = :0 and "body" is not null"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            1,
-          ]
-        `)
-        assertType<Exact<typeof issues, Array<{
-            id:    number
-            title: string
-        }>>>()
-        expect(issues).toEqual(expected)
     })
 
     test('docs:building-conditions/dynamic-boolean-expression', async () => {

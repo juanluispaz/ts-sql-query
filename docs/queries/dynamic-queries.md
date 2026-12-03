@@ -21,8 +21,8 @@ Each part of a query has its own way of being optional:
 | The order comes as text, from a request | `orderByFromString` and `orderByFromStringIfValue` | [Order by from a string](#order-by-from-a-string) |
 | The limit and the offset may be absent | `limitIfValue`, `offsetIfValue` | [Optional limit and offset](../dynamic/optional-parts/order-and-page.md#optional-limit-and-offset) |
 | A table is joined only if the query uses it | `optionalJoin`, `optionalInnerJoin`, `optionalLeftJoin`, `optionalLeftOuterJoin` | [Optional joins](../dynamic/optional-parts/optional-joins.md) |
-| Your code decides which conditions to add, when nothing above can express them | `dynamicWhere`, `dynamicBooleanExpressionUsing` | [Building a condition step by step](../dynamic/going-further/building-conditions.md) |
-| The same, in the `on` of a join or in the `having` | `dynamicOn`, `dynamicHaving` | [Dynamic join conditions and having](../dynamic/going-further/building-conditions.md#dynamic-join-conditions-and-having) |
+| Your code decides which conditions to add, when nothing above can express them | `dynamicBooleanExpressionUsing` | [Building a condition step by step](../dynamic/going-further/building-conditions.md) |
+| The same, in the `having`, with aggregates | `dynamicHavingExpressionUsing` | [The condition of a having](../dynamic/going-further/building-conditions.md#the-condition-of-a-having) |
 
 Inserts and updates have their own family, to set a column only if there is a value (`setIfValue`, `setIfSet`, `setIfNotSet`, `ignoreIfSet`...): see [Manipulating values to insert](insert.md#manipulating-values-to-insert) and [Manipulating values to update](update.md#manipulating-values-to-update).
 
@@ -1184,11 +1184,7 @@ Here `companyName` has no value, so the query has no condition and no join.
 
 ## Building a condition step by step
 
-The methods above cover the usual cases, and they keep the query readable: prefer them. Only when what to add depends on logic they can't express, `dynamicWhere()` and `connection.dynamicBooleanExpressionUsing(...)` let you add conditions with your own `if`s, at the price of a condition that is no longer in the text of the query. See [Building a condition step by step](../dynamic/going-further/building-conditions.md).
-
-## Dynamic join conditions and having
-
-`dynamicOn()` and `dynamicHaving()` do the same for the `on` of a join and the `having`, with the same price: see [Dynamic join conditions and having](../dynamic/going-further/building-conditions.md#dynamic-join-conditions-and-having).
+The methods above cover the usual cases, and they keep the query readable: prefer them. Only when what to add depends on logic they can't express, `connection.dynamicBooleanExpressionUsing(...)` lets you build a condition with your own `if`s and give it to the `where` or to the `on` of a join, at the price of a condition that is no longer in the text of the query; `connection.dynamicHavingExpressionUsing(...)` does the same for a `having`, with aggregates. See [Building a condition step by step](../dynamic/going-further/building-conditions.md).
 
 ## When the query takes its shape at run time
 

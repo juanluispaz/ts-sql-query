@@ -14,215 +14,16 @@ When what to add depends on the logic of your code, and not just on whether a va
 
 | You need to | Use |
 |---|---|
-| Add conditions to the `where` of a query while you build it | [`dynamicWhere`](#adding-conditions-to-the-query) |
-| Keep a condition in a variable, to build it in a function or use it in a `where`, an `on` or a `having` | [`dynamicBooleanExpressionUsing`](#a-condition-in-a-variable) |
+| Build the condition of a `where` with your own `if`s | [`dynamicBooleanExpressionUsing`](#a-condition-in-a-variable) |
+| Build the condition of the `on` of a join, also a left join | [`dynamicBooleanExpressionUsing`](#the-condition-of-a-join) |
+| Build the condition of a `having`, with aggregates such as `count` | [`dynamicHavingExpressionUsing`](#the-condition-of-a-having) |
 | Share a condition between queries | [A function that receives the table](#bringing-a-condition-from-outside-the-query) |
-| Add conditions to the `on` of a join or to the `having` | [`dynamicOn`, `dynamicHaving`](#dynamic-join-conditions-and-having) |
 
-They can all receive `*IfValue` conditions too, and when nothing is added the result is [an empty condition](../../queries/dynamic-queries.md#a-condition-that-ends-up-empty).
-
-## Adding conditions to the query
-
-`dynamicWhere()` starts the `where` with no condition. Then `and(...)` and `or(...)` add conditions to the query, and there's no need to reassign the variable:
-
-```ts
-const companyId: number | undefined = 16;
-const onlyWithBirthday = true;
-
-const query = connection.selectFrom(tCustomer)
-    .dynamicWhere();
-if (companyId !== undefined) {
-    query.and(tCustomer.companyId.equals(companyId));
-}
-if (onlyWithBirthday) {
-    query.and(tCustomer.birthday.isNotNull());
-}
-
-const customers = await query
-    .select({
-        id: tCustomer.id,
-        firstName: tCustomer.firstName
-    })
-    .executeSelectMany();
-```
-
-The executed query is:
-
-=== "MariaDB"
-    ```mariadb
-    select 
-        id as id, 
-        first_name as firstName 
-    from customer 
-    where 
-            company_id = ? 
-        and birthday is not null
-    ```
-=== "MySQL"
-    ```mysql
-    select 
-        id as id, 
-        first_name as firstName 
-    from customer 
-    where 
-            company_id = ? 
-        and birthday is not null
-    ```
-=== "Oracle"
-    ```oracle
-    select 
-        id as "id", 
-        first_name as "firstName" 
-    from customer 
-    where 
-            company_id = :0 
-        and birthday is not null
-    ```
-===+ "PostgreSQL"
-    ```postgresql
-    select 
-        id as id, 
-        first_name as "firstName" 
-    from customer 
-    where 
-            company_id = $1 
-        and birthday is not null
-    ```
-=== "SQLite"
-    ```sqlite
-    select 
-        id as id, 
-        first_name as firstName 
-    from customer 
-    where 
-            company_id = ?1 
-        and birthday is not null
-    ```
-=== "SQL Server"
-    ```sqlserver
-    select 
-        id as id, 
-        first_name as firstName 
-    from customer 
-    where 
-            company_id = @0 
-        and birthday is not null
-    ```
-
-The parameters are: `[ 16 ]`
-
-## Dynamic join conditions and having
-
-Like `dynamicWhere()`, `dynamicOn()` starts the condition of a join and `dynamicHaving()` the having, with no condition; then `and(...)` and `or(...)` add the conditions while the query is built:
-
-```ts
-const onlyCustomersWithBirthday = true;
-const minimumCustomers: number | undefined = 2;
-
-const query = connection.selectFrom(tCompany)
-    .innerJoin(tCustomer).dynamicOn()
-    .and(tCustomer.companyId.equals(tCompany.id));
-if (onlyCustomersWithBirthday) {
-    query.and(tCustomer.birthday.isNotNull());
-}
-
-const grouped = query.groupBy(tCompany.id, tCompany.name).dynamicHaving();
-if (minimumCustomers !== undefined) {
-    grouped.and(connection.count(tCustomer.id).greaterOrEqual(minimumCustomers));
-}
-
-const companies = await grouped
-    .select({
-        id: tCompany.id,
-        name: tCompany.name,
-        customerCount: connection.count(tCustomer.id)
-    })
-    .executeSelectMany();
-```
-
-The executed query is:
-
-=== "MariaDB"
-    ```mariadb
-    select 
-        company.id as id,
-        company.name as name,
-        count(customer.id) as customerCount
-    from company
-    inner join customer on customer.company_id = company.id and customer.birthday is not null
-    group by company.id, company.name
-    having count(customer.id) >= ?
-    ```
-=== "MySQL"
-    ```mysql
-    select 
-        company.id as id,
-        company.name as name,
-        count(customer.id) as customerCount
-    from company
-    inner join customer on customer.company_id = company.id and customer.birthday is not null
-    group by company.id, company.name
-    having count(customer.id) >= ?
-    ```
-=== "Oracle"
-    ```oracle
-    select 
-        company.id as "id",
-        company.name as "name",
-        count(customer.id) as "customerCount"
-    from company
-    inner join customer on customer.company_id = company.id and customer.birthday is not null
-    group by company.id, company.name
-    having count(customer.id) >= :0
-    ```
-===+ "PostgreSQL"
-    ```postgresql
-    select 
-        company.id as id,
-        company.name as name,
-        count(customer.id) as "customerCount"
-    from company
-    inner join customer on customer.company_id = company.id and customer.birthday is not null
-    group by company.id, company.name
-    having count(customer.id) >= $1
-    ```
-=== "SQLite"
-    ```sqlite
-    select 
-        company.id as id,
-        company.name as name,
-        count(customer.id) as customerCount
-    from company
-    inner join customer on customer.company_id = company.id and customer.birthday is not null
-    group by company.id, company.name
-    having count(customer.id) >= ?1
-    ```
-=== "SQL Server"
-    ```sqlserver
-    select 
-        company.id as id,
-        company.name as name,
-        count(customer.id) as customerCount
-    from company
-    inner join customer on customer.company_id = company.id and customer.birthday is not null
-    group by company.id, company.name
-    having count(customer.id) >= @0
-    ```
-
-The parameters are: `[ 2 ]`
-
-The result type is:
-```tsx
-const companies: Promise<{
-    id: number;
-    name: string;
-    customerCount: number;
-}[]>
-```
+The condition is built in a variable and given to the query once, in its `where`, `on` or `having`. It can receive `*IfValue` conditions too, and when nothing is added it is [an empty condition](../../queries/dynamic-queries.md#a-condition-that-ends-up-empty).
 
 ## A condition in a variable
 
-`connection.dynamicBooleanExpressionUsing(...)` creates a [neutral boolean](../../queries/dynamic-queries.md#the-neutral-boolean) in a variable that you can reassign. It receives the tables or views that the conditions are going to use, up to five. Each `and` and `or` returns a new condition, so assign it to the variable. Unlike `dynamicWhere`, the result isn't tied to a query: you can build it in a function, and use it in a `where`, an `on` or a `having`.
+`connection.dynamicBooleanExpressionUsing(...)` creates a [neutral boolean](../../queries/dynamic-queries.md#the-neutral-boolean) in a variable that you can reassign. It receives the tables or views that the conditions are going to use, up to five. Each `and` and `or` returns a new condition, so assign it to the variable. The condition isn't tied to a query: you can build it in a function, and use it in a `where` or in the `on` of a join. It doesn't accept aggregates: for a `having`, see [The condition of a having](#the-condition-of-a-having).
 
 ```ts
 const firstNameContains: string | null = 'ohn';
@@ -437,6 +238,190 @@ const searchedCustomers: Promise<{
 ```
 
 If no `if` adds anything, the condition stays neutral and the query has no `where`. Each `.and` or `.or` applies to everything written before it, as the code reads: `.and(a).or(b).and(c)` is `(a or b) and c`.
+
+## The condition of a join
+
+The `on` of a join is built the same way. The tables the condition uses are given to `dynamicBooleanExpressionUsing`, and that includes the table of a left join, as `forUseInLeftJoin()` returns it:
+
+```ts
+const onlyCustomersWithBirthday = true;
+
+const customer = tCustomer.forUseInLeftJoin();
+
+let joinCondition = connection.dynamicBooleanExpressionUsing(tCompany, customer);
+joinCondition = joinCondition.and(customer.companyId.equals(tCompany.id));
+if (onlyCustomersWithBirthday) {
+    joinCondition = joinCondition.and(customer.birthday.isNotNull());
+}
+
+const companiesAndCustomers = await connection.selectFrom(tCompany)
+    .leftJoin(customer).on(joinCondition)
+    .select({
+        companyId: tCompany.id,
+        customerId: customer.id
+    })
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    select 
+        company.id as companyId, 
+        customer.id as customerId 
+    from company 
+    left join customer on customer.company_id = company.id and customer.birthday is not null
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        company.id as companyId, 
+        customer.id as customerId 
+    from company 
+    left join customer on customer.company_id = company.id and customer.birthday is not null
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        company.id as "companyId", 
+        customer.id as "customerId" 
+    from company 
+    left join customer on customer.company_id = company.id and customer.birthday is not null
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        company.id as "companyId", 
+        customer.id as "customerId" 
+    from company 
+    left join customer on customer.company_id = company.id and customer.birthday is not null
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        company.id as companyId, 
+        customer.id as customerId 
+    from company 
+    left join customer on customer.company_id = company.id and customer.birthday is not null
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        company.id as companyId, 
+        customer.id as customerId 
+    from company 
+    left join customer on customer.company_id = company.id and customer.birthday is not null
+    ```
+
+The parameters are: `[]`
+
+## The condition of a having
+
+`connection.dynamicHavingExpressionUsing(...)` builds the condition of a `having`. It works like `dynamicBooleanExpressionUsing`, and it also accepts aggregates, such as `count` or `sum`. Because of that, its condition goes only to a `having`: a `where` or an `on` that receives it doesn't compile, as a `where` with `count(*)` would be rejected by the database.
+
+```ts
+const minimumCustomers: number | undefined = 2;
+
+let havingCondition = connection.dynamicHavingExpressionUsing(tCompany, tCustomer);
+if (minimumCustomers !== undefined) {
+    havingCondition = havingCondition.and(connection.count(tCustomer.id).greaterOrEqual(minimumCustomers));
+}
+
+const companies = await connection.selectFrom(tCompany)
+    .innerJoin(tCustomer).on(tCustomer.companyId.equals(tCompany.id))
+    .groupBy(tCompany.id, tCompany.name)
+    .having(havingCondition)
+    .select({
+        id: tCompany.id,
+        name: tCompany.name,
+        customerCount: connection.count(tCustomer.id)
+    })
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    select 
+        company.id as id, 
+        company.name as name, 
+        count(customer.id) as customerCount 
+    from company 
+    inner join customer on customer.company_id = company.id 
+    group by 
+        company.id, 
+        company.name 
+    having count(customer.id) >= ?
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        company.id as id, 
+        company.name as name, 
+        count(customer.id) as customerCount 
+    from company 
+    inner join customer on customer.company_id = company.id 
+    group by 
+        company.id, 
+        company.name 
+    having count(customer.id) >= ?
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        company.id as "id", 
+        company.name as "name", 
+        count(customer.id) as "customerCount" 
+    from company 
+    inner join customer on customer.company_id = company.id 
+    group by 
+        company.id, 
+        company.name 
+    having count(customer.id) >= :0
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        company.id as id, 
+        company.name as name, 
+        count(customer.id) as "customerCount" 
+    from company 
+    inner join customer on customer.company_id = company.id 
+    group by 
+        company.id, 
+        company.name 
+    having count(customer.id) >= $1
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        company.id as id, 
+        company.name as name, 
+        count(customer.id) as customerCount 
+    from company 
+    inner join customer on customer.company_id = company.id 
+    group by 
+        company.id, 
+        company.name 
+    having count(customer.id) >= ?1
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        company.id as id, 
+        company.name as name, 
+        count(customer.id) as customerCount 
+    from company 
+    inner join customer on customer.company_id = company.id 
+    group by 
+        company.id, 
+        company.name 
+    having count(customer.id) >= @0
+    ```
+
+The parameters are: `[ 2 ]`
 
 ## Bringing a condition from outside the query
 

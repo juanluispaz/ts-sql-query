@@ -402,7 +402,7 @@ describe(ctx.label, () => {
             // doc-start
             const updateTheVerified = true
 
-            const query = connection.insertInto(tAppUser).set({
+            const affectedCount = await connection.insertInto(tAppUser).set({
                     email:    'ada@acme.test',
                     fullName: 'Ada Lovelace',
                 })
@@ -410,12 +410,8 @@ describe(ctx.label, () => {
                 .doUpdateDynamicSet({
                     fullName: 'Ada King',
                 })
-
-            if (updateTheVerified) {
-                query.set({ verified: true })
-            }
-
-            const affectedCount = await query.executeInsert()
+                .setWhen(updateTheVerified, { verified: true })
+                .executeInsert()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot()

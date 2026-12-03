@@ -15,7 +15,7 @@ An insert adds new rows to a table. You start it with `connection.insertInto(tab
 | The rows returned by a select | `.from(select)` | [Insert from select](#insert-from-select) |
 | One row with no values, so that every column takes its default | `.defaultValues()` | [Insert default values](#insert-default-values) |
 
-When the values are built in steps, `.dynamicSet()` and `.dynamicValues([...])` start the insert without requiring all the columns yet: see [Manipulating values to insert](#manipulating-values-to-insert).
+`.dynamicSet()` and `.dynamicValues([...])` start the insert without requiring all the columns yet; the methods that follow them in the same chain give the rest, and the execute methods are available once every required column has a value: see [Manipulating values to insert](#manipulating-values-to-insert).
 
 Which columns you must give depends on how each one is declared in the table: see [Kinds of columns](../configuration/mapping.md#kinds-of-columns). Leaving out a required column is a compilation error. A property of the object that isn't a column of the table is ignored, so an object with other data can be passed. The values of [columns in a group](../configuration/mapping.md#grouping-columns) follow the shape of the group, like `set({ name: 'ACME', ubication: { latitude: '40.4', longitude: '-3.7' } })`.
 

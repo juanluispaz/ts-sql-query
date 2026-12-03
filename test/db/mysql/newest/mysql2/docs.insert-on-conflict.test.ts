@@ -400,19 +400,15 @@ describe(ctx.label, () => {
             // doc-start
             const updateTheVerified = true
 
-            const query = connection.insertInto(tAppUser).set({
+            const affectedCount = await connection.insertInto(tAppUser).set({
                     email:    'ada@acme.test',
                     fullName: 'Ada Lovelace',
                 })
                 .onConflictDoUpdateDynamicSet({
                     fullName: 'Ada King',
                 })
-
-            if (updateTheVerified) {
-                query.set({ verified: true })
-            }
-
-            const affectedCount = await query.executeInsert()
+                .setWhen(updateTheVerified, { verified: true })
+                .executeInsert()
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into app_user (email, full_name) values (?, ?) as _new_ on duplicate key update app_user.full_name = ?, app_user.verified = case when ? then 'Y' else 'N' end"`)

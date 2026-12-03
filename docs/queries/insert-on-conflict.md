@@ -845,45 +845,37 @@ const affectedCount: number
 
 ## Building the update dynamically
 
-`onConflictDoUpdateDynamicSet()` (and `doUpdateDynamicSet()` after choosing the conflict) starts the update with no values, so you can add them later with the same methods an update has (`set`, `setIfValue`, `ignoreIfSet`, … see [Manipulating values to update](update.md#manipulating-values-to-update)).
+`onConflictDoUpdateDynamicSet()` (and `doUpdateDynamicSet()` after choosing the conflict) starts the update with no values, or with some, and the same methods an update has add or remove the others in the same chain (`set`, `setIfValue`, `setWhen`, `ignoreIfSet`, … see [Manipulating values to update](update.md#manipulating-values-to-update)). Here the company is updated only when `updateTheCompany` is true:
 
 === "MariaDB"
     ```ts
     const updateTheCompany = true;
     
-    const query = connection.insertInto(tCustomer).set({
+    const affectedCount = await connection.insertInto(tCustomer).set({
             firstName: 'John',
             lastName: 'Smith',
             companyId: 1
         })
         .onConflictDoUpdateDynamicSet({
             lastName: 'Smith'
-        });
-    
-    if (updateTheCompany) {
-        query.set({ companyId: 1 });
-    }
-    
-    const affectedCount = await query.executeInsert();
+        })
+        .setWhen(updateTheCompany, { companyId: 1 })
+        .executeInsert();
     ```
 === "MySQL"
     ```ts
     const updateTheCompany = true;
     
-    const query = connection.insertInto(tCustomer).set({
+    const affectedCount = await connection.insertInto(tCustomer).set({
             firstName: 'John',
             lastName: 'Smith',
             companyId: 1
         })
         .onConflictDoUpdateDynamicSet({
             lastName: 'Smith'
-        });
-    
-    if (updateTheCompany) {
-        query.set({ companyId: 1 });
-    }
-    
-    const affectedCount = await query.executeInsert();
+        })
+        .setWhen(updateTheCompany, { companyId: 1 })
+        .executeInsert();
     ```
 === "Oracle"
     ```ts
@@ -897,7 +889,7 @@ const affectedCount: number
     ```ts
     const updateTheCompany = true;
     
-    const query = connection.insertInto(tCustomer).set({
+    const affectedCount = await connection.insertInto(tCustomer).set({
             firstName: 'John',
             lastName: 'Smith',
             companyId: 1
@@ -905,19 +897,15 @@ const affectedCount: number
         .onConflictOn(tCustomer.id)
         .doUpdateDynamicSet({
             lastName: 'Smith'
-        });
-    
-    if (updateTheCompany) {
-        query.set({ companyId: 1 });
-    }
-    
-    const affectedCount = await query.executeInsert();
+        })
+        .setWhen(updateTheCompany, { companyId: 1 })
+        .executeInsert();
     ```
 === "SQLite"
     ```ts
     const updateTheCompany = true;
     
-    const query = connection.insertInto(tCustomer).set({
+    const affectedCount = await connection.insertInto(tCustomer).set({
             firstName: 'John',
             lastName: 'Smith',
             companyId: 1
@@ -925,13 +913,9 @@ const affectedCount: number
         .onConflictOn(tCustomer.id)
         .doUpdateDynamicSet({
             lastName: 'Smith'
-        });
-    
-    if (updateTheCompany) {
-        query.set({ companyId: 1 });
-    }
-    
-    const affectedCount = await query.executeInsert();
+        })
+        .setWhen(updateTheCompany, { companyId: 1 })
+        .executeInsert();
     ```
 === "SQL Server"
     ```ts

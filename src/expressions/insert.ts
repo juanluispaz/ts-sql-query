@@ -8,6 +8,7 @@ import type { NNoTableOrViewRequiredFrom, NSource, NValuesForInsertFrom } from '
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
+import type { SelectGroupByCheck } from './select.js'
 import type { AnyValueSource, IExecutableInsertQuery, IExecutableSelectQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { CompileError, NeedsRequiredColumns, NotOnThisDatabase } from '../utils/compileErrors.js'
@@ -183,7 +184,7 @@ export interface InsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|
         : DefaultValueType<TABLE, USING>
     from: 0 extends (1 & SHAPE) ? any : [SHAPE] extends [ResolvedShape<any>]
         ? CompileError<'an insert from a select takes the columns of the select by their names: it has no use for a shape'>
-        : <SELECT extends IExecutableSelectQuery<USING[typeof source], SelectForInsertColumns<TABLE, USING>, SelectForInsertResultType<TABLE, USING>>>(select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE>) => CustomizableExecutableInsertFromSelect<TABLE, USING, undefined>
+        : <SELECT extends IExecutableSelectQuery<USING[typeof source], SelectForInsertColumns<TABLE, USING>, SelectForInsertResultType<TABLE, USING>>>(select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE> & SelectGroupByCheck<SELECT>) => CustomizableExecutableInsertFromSelect<TABLE, USING, undefined>
 }
 
 // The helpers of the column names, with a shape or without one (SHAPE undefined)

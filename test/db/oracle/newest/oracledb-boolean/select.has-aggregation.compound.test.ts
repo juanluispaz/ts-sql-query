@@ -238,7 +238,7 @@ describe(ctx.label, () => {
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* with-head */ `,
                 beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail keyed-by=${tProject.slug} */`,
+                afterQuery:      connection.rawFragment` /* tail keyed-by=${connection.true()} */`,
                 afterWithQuery:  connection.rawFragment` /* with-tail */`,
             })
 
@@ -246,7 +246,7 @@ describe(ctx.label, () => {
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as "projectId" from project where organization_id = :0 union select project_id as "projectId" from issue order by 1  /* tail keyed-by=project.slug */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select id as "projectId" from project where organization_id = :0 union select project_id as "projectId" from issue order by 1  /* tail keyed-by=true */"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

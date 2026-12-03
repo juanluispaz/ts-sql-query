@@ -98,6 +98,17 @@ function _tableOrViewRefs() {
     }
     void _otherTableRef
 
+    // A select over a table given as a type parameter: the group by of its arms and of what receives it is checked
+    // only once the table is known, so valid ones compile
+    function _groupedOverAGenericTable<ISSUE extends TableOrViewOf<typeof tIssue>>(issueRef: ISSUE) {
+        const issue = fromRef(tIssue, issueRef)
+        const grouped = connection.selectFrom(issue).select({ projectId: issue.projectId, n: connection.countAll() }).groupBy('projectId')
+        void grouped.union(connection.selectFrom(issue).select({ projectId: issue.projectId, n: connection.countAll() }).groupBy('projectId'))
+        void connection.selectFrom(tProject).where(connection.exists(grouped))
+        void grouped.executeSelectMany()
+    }
+    void _groupedOverAGenericTable
+
     function nameOf<ORGANIZATION extends TableOrViewOf<typeof tOrganization>>(organizationRef: ORGANIZATION) {
         return fromRef(tOrganization, organizationRef).name
     }

@@ -1,7 +1,7 @@
 import type { ForUseInLeftJoin, HasSource, IRawFragment, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../utils/ITableOrView.js'
 import type { WithView } from '../utils/tableOrViewUtils.js'
-import type { resultType, compoundableColumns, valueType, source, type, columnsType } from '../utils/symbols.js'
-import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NWithSameDB, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../utils/sourceName.js'
+import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy } from '../utils/symbols.js'
+import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../utils/sourceName.js'
 import type { DataToProject, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -92,25 +92,34 @@ type NotOnSubselect<REQUIRED extends HasSource<any>, WHAT extends string> = IsSu
  * group by. The aggregate functions carry the aggregate source (NAggregate) and a constant carries only the
  * no-table-or-view-required one.
  */
-type SelectColumnKind<SOURCE> =
+type SelectColumnKind<SOURCE, CONSTANTS> =
     [Extract<SOURCE, `${string}/aggregate/`>] extends [never]
-    ? ([Exclude<SOURCE, `${string}/noTableOrViewRequired/`>] extends [never] ? never : 'notAggregated')
+    ? ([Exclude<SOURCE, `${string}/noTableOrViewRequired/` | CONSTANTS>] extends [never] ? never : 'notAggregated')
     : 'aggregate'
-type SelectColumnsKinds<COLUMNS> =
+// CONSTANTS: the sources that have one value for each group, like the tables of the outer query in a select of
+// subSelectUsing
+type SelectColumnsKinds<COLUMNS, CONSTANTS = never> =
     0 extends (1 & COLUMNS) ? never // a column typed any can't be told apart
-    : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE>
-    : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKinds<Exclude<COLUMNS[K], undefined>> }[keyof COLUMNS]
+    : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
+    : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKinds<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
-type MissingGroupBy<COLUMNS, CLAUSES> =
+type MissingGroupBy<COLUMNS, CLAUSES, CONSTANTS = never> =
     'group by' extends CLAUSES ? false
     : 'compound' extends CLAUSES ? false // its first select was checked when the compound was made
-    : 'aggregate' extends SelectColumnsKinds<COLUMNS> ? ('notAggregated' extends SelectColumnsKinds<COLUMNS> ? true : false)
+    : 'aggregate' extends SelectColumnsKinds<COLUMNS, CONSTANTS> ? ('notAggregated' extends SelectColumnsKinds<COLUMNS, CONSTANTS> ? true : false)
     : false
 /*
  * Checked on the `this` of the methods that run or use the select, not as the type of the member: with a generic table
  * (a function that receives the table) the check is deferred, and a deferred `this` still lets the method be called
  */
-type GroupByCheck<COLUMNS, CLAUSES> = MissingGroupBy<COLUMNS, CLAUSES> extends true ? CompileError<'The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)'> : unknown
+type GroupByCheck<COLUMNS, CLAUSES, CONSTANTS = never> = MissingGroupBy<COLUMNS, CLAUSES, CONSTANTS> extends true ? CompileError<'The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)'> : unknown
+
+/**
+ * The same check for a select received by another query (an arm of a compound select, exists, an insert from a
+ * select), on the argument: `select: SELECT & SelectGroupByCheck<SELECT>`. Deferred with a generic table, as the
+ * check of the this.
+ */
+export type SelectGroupByCheck<SELECT> = SELECT extends { [missingGroupBy]: true } ? CompileError<'The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)'> : unknown
 
 // What makes it a select that can be used as a query (in exists, in, a fragment, an insert from a select or another
 // arm of a union): a select with its columns
@@ -145,6 +154,8 @@ export interface ICompoundableSelect</*in|out*/ SOURCE extends NSource, /*in|out
 export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause, /*in|out*/ RESULT, /*in|out*/ COLUMNS> {
     [source]: REQUIRED[typeof source]
     [type]: SelectQueryMark<CLAUSES>
+    // Whether the select needs a group by it doesn't have: read where the select is used inside another query
+    [missingGroupBy]: MissingGroupBy<COLUMNS, CLAUSES, REQUIRED[typeof source]>
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
     // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
@@ -226,12 +237,12 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
      * Please, don't remove it or put in a type declaration
      */
     executeSelectNoneOrOne: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectNoneOrOne'>,
-        (this: GroupByCheck<COLUMNS, CLAUSES>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>>
+        (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>>
     executeSelectOne: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectOne'>,
-        (this: GroupByCheck<COLUMNS, CLAUSES>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })>>
+        (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })>>
     executeSelectMany: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectMany'>,
-        (this: GroupByCheck<COLUMNS, CLAUSES>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>>
-    executeSelectPage: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectPage'>, ExecuteSelectPageFn<COLUMNS, RESULT, GroupByCheck<COLUMNS, CLAUSES>>>
+        (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>>
+    executeSelectPage: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectPage'>, ExecuteSelectPageFn<COLUMNS, RESULT, GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>>>
 
     query: Gate<CLAUSES, NeedsColumns<CLAUSES, 'query'>, () => string>
     params: Gate<CLAUSES, NeedsColumns<CLAUSES, 'params'>, () => any[]>
@@ -254,6 +265,7 @@ export interface SubSelectExpression</*in|out*/ REQUIRED extends HasSource<any>,
 export interface CompoundSelectExpression</*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause, /*in|out*/ RESULT, /*in|out*/ COLUMNS> {
     [source]: REQUIRED[typeof source]
     [type]: 'ExecutableSelectQuery'
+    [missingGroupBy]: false
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
     // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
@@ -280,7 +292,7 @@ export interface CompoundSelectExpression</*in|out*/ REQUIRED extends HasSource<
     offsetIfValue: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'offset', RESULT, COLUMNS>>
     customizeQuery: Gate<CLAUSES, Once<CLAUSES, 'customized', 'customizeQuery'>,
-        (customization: CompoundSelectCustomization<HasSource<NWithSameDB<REQUIRED[typeof source]>>>) => CompoundSelectExpression<REQUIRED, CLAUSES | 'customized', RESULT, COLUMNS>>
+        (customization: CompoundSelectCustomization<REQUIRED>) => CompoundSelectExpression<REQUIRED, CLAUSES | 'customized', RESULT, COLUMNS>>
     projectingOptionalValuesAsNullable: Gate<CLAUSES, First<Once<CLAUSES, 'nullable optionals', 'projectingOptionalValuesAsNullable'>, NamedColumns<COLUMNS, 'projectingOptionalValuesAsNullable'>>,
         () => CompoundSelectExpression<REQUIRED, CLAUSES | 'nullable optionals', ResultObjectValuesProjectedAsNullable<COLUMNS>, COLUMNS>>
     // No orderingSiblingsOnly here: Oracle allows ORDER SIBLINGS BY only in the hierarchical query itself, not in a
@@ -461,9 +473,10 @@ type CompoundAfterOrdering<CLAUSES, WHAT extends string> =
 // What a compound select keeps of its first arm
 type CompoundClauses<CLAUSES> = Extract<CLAUSES, 'required result' | 'recursive' | 'nullable optionals'> | 'compound'
 
+// The group by of the other arms, checked on the argument
 type CompoundFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     // The first select is checked here (a compound select keeps nothing of its group by); the next ones aren't
-    <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(this: GroupByCheck<COLUMNS, CLAUSES>, select: SELECT) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
+    <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, select: SELECT & SelectGroupByCheck<SELECT>) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
 
 type CompoundAllFn<WHAT extends string, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     [REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle'>]
@@ -512,10 +525,10 @@ type ForUseInQueryAs<REQUIRED extends HasSource<any>, CLAUSES, COLUMNS> =
     : [REQUIRED] extends [OfDB<'sqlServer' | 'oracle' | 'mariaDB'>]
     ? (
         IsSubselect<REQUIRED> extends false
-        ? <ALIAS extends string>(this: GroupByCheck<COLUMNS, CLAUSES>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
+        ? <ALIAS extends string>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
         // SQL Server has no with inside a query, and in Oracle and MariaDB the with can't refer to the tables of the outer query
         : NotOnThisDatabase<REQUIRED, 'forUseInQueryAs of a select that refers to tables of the outer query', 'MySQL, PostgreSQL and SQLite'>
-    ) : <ALIAS extends string>(this: GroupByCheck<COLUMNS, CLAUSES>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
+    ) : <ALIAS extends string>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
 
 type ForUseAsInlineQueryValue<REQUIRED extends NSource, CLAUSES, COLUMNS> =
     COLUMNS extends AnyValueSource
@@ -550,7 +563,7 @@ type ForUseAsInlineAggregatedArrayValue<REQUIRED extends HasSource<any>, CLAUSES
 
 type ForUseAsInlineAggregatedArrayValueFn<REQUIRED extends NSource, CLAUSES, COLUMNS> =
     COLUMNS extends TypedValueSource<any, any, any>
-    ? (this: GroupByCheck<COLUMNS, CLAUSES>) => ValueSource<REQUIRED, AggregatedArrayType<Array<COLUMNS[typeof valueType]>>, 'required'>
+    ? (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED>) => ValueSource<REQUIRED, AggregatedArrayType<Array<COLUMNS[typeof valueType]>>, 'required'>
     // When `projectingOptionalValuesAsNullable()` was called on the select, the runtime honours the flag for the
     // inline aggregated array too and emits each optional leaf present-as-null. Unlike
     // `connection.aggregateAsArray(...)` — whose runtime DROPS a whole element when a rule-1 gate / rule-2 left-join
@@ -559,8 +572,8 @@ type ForUseAsInlineAggregatedArrayValueFn<REQUIRED extends NSource, CLAUSES, COL
     // mirroring the default branch's plain `ResultObjectValues`, NOT the `...ForAggregatedArray` variant (which types
     // those leaves non-null and is correct only for the dropping `aggregateAsArray` runtime).
     : 'nullable optionals' extends CLAUSES
-    ? (this: GroupByCheck<COLUMNS, CLAUSES>) => ValueSource<REQUIRED, AggregatedArrayType<Array<{ [P in keyof ResultObjectValuesProjectedAsNullable<COLUMNS>]: ResultObjectValuesProjectedAsNullable<COLUMNS>[P] }>>, 'required'>
-    : (this: GroupByCheck<COLUMNS, CLAUSES>) => ValueSource<REQUIRED, AggregatedArrayType<Array<{ [P in keyof ResultObjectValues<COLUMNS>]: ResultObjectValues<COLUMNS>[P] }>>, 'required'>
+    ? (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED>) => ValueSource<REQUIRED, AggregatedArrayType<Array<{ [P in keyof ResultObjectValuesProjectedAsNullable<COLUMNS>]: ResultObjectValuesProjectedAsNullable<COLUMNS>[P] }>>, 'required'>
+    : (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED>) => ValueSource<REQUIRED, AggregatedArrayType<Array<{ [P in keyof ResultObjectValues<COLUMNS>]: ResultObjectValues<COLUMNS>[P] }>>, 'required'>
 
 /** The select a connection starts with selectFromNoTable */
 export type SelectExpressionFromNoTable<DB extends NoTableOrViewRequired<any>> = SelectExpression<never, DB, never, undefined, undefined>

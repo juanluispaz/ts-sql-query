@@ -254,10 +254,10 @@ describe(ctx.label, () => {
             )
             .orderBy('id')
             .customizeQuery({
-                beforeWithQuery: connection.rawFragment`/* with-head ${tProject.slug.disallowWhen(false, 'compound before-with-query gate open')} */ `,
+                beforeWithQuery: connection.rawFragment`/* with-head ${connection.const('mktg-site', 'string').disallowWhen(false, 'compound before-with-query gate open')} */ `,
                 beforeQuery: connection.rawFragment`/* head */ `,
                 afterQuery: connection.rawFragment` /* tail */`,
-                afterWithQuery: connection.rawFragment` /* with-tail ${tProject.slug.disallowWhen(true, 'compound after-with-query gate blocks')} */`,
+                afterWithQuery: connection.rawFragment` /* with-tail ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound after-with-query gate blocks')} */`,
             })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -285,7 +285,7 @@ describe(ctx.label, () => {
     //                 .select({ id: tProject.id }),
     //         )
     //         .customizeQuery({
-    //             beforeWithQuery: connection.rawFragment`/* with-head ${tProject.slug.disallowWhen(true, 'compound before-with-query gate blocks')} */ `,
+    //             beforeWithQuery: connection.rawFragment`/* with-head ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound before-with-query gate blocks')} */ `,
     //         })
     //         .forUseInQueryAs('combined')
     //
@@ -315,7 +315,7 @@ describe(ctx.label, () => {
                     .select({ id: tIssue.id }),
             )
             .customizeQuery({
-                beforeQuery: connection.rawFragment`/* head ${tProject.slug.disallowWhen(true, 'compound before-query gate blocks')} */ `,
+                beforeQuery: connection.rawFragment`/* head ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound before-query gate blocks')} */ `,
             })
 
         expect(isQueryAllowed(query)).toBe(false)
@@ -342,7 +342,7 @@ describe(ctx.label, () => {
             )
             .orderBy('id')
             .customizeQuery({
-                afterQuery: connection.rawFragment` /* tail ${tProject.slug.disallowWhen(true, 'compound after-query gate blocks')} */`,
+                afterQuery: connection.rawFragment` /* tail ${connection.const('mktg-site', 'string').disallowWhen(true, 'compound after-query gate blocks')} */`,
             })
 
         expect(isQueryAllowed(query)).toBe(false)

@@ -358,6 +358,30 @@ function _typeNegatives() {
     // @ts-expect-error 'a' is optional in one arm and required in the other
     void connection.selectFrom(tIssue).select({ a: tIssue.body }).union(connection.selectFrom(tProject).select({ a: tProject.name }))
 
+    // Rule: every arm of a compound has the group by it needs, also the second one and the next ones.
+    void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId')
+        .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId'))
+    void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId')
+        // @ts-expect-error the second arm has an aggregate and a column not grouped
+        .union(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }))
+    void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId')
+        .unionAll(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId'))
+        // @ts-expect-error the third arm has an aggregate and a column not grouped
+        .unionAll(connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, n: connection.countAll() }))
+
+    // Rule: a select given to exists has the group by it needs; a column of the outer query has one value per group.
+    void connection.selectFrom(tProject).where(connection.exists(connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).select({ projectId: tIssue.projectId, n: connection.countAll() }).groupBy('projectId')))
+    // @ts-expect-error the select of exists has an aggregate and a column not grouped
+    void connection.selectFrom(tProject).where(connection.exists(connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).select({ projectId: tIssue.projectId, n: connection.countAll() })))
+    // @ts-expect-error the select of notExists has an aggregate and a column not grouped
+    void connection.selectFrom(tProject).where(connection.notExists(connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).select({ projectId: tIssue.projectId, n: connection.countAll() })))
+    void connection.selectFrom(tProject).where(connection.exists(connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).select({ projectName: tProject.name, n: connection.countAll() })))
+
+    // Rule: the customization of a compound takes no table of its arms: they aren't in scope there.
+    void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).customizeQuery({ afterQuery: connection.rawFragment` /* tail */` })
+    // @ts-expect-error tProject is not in the scope of the compound
+    void connection.selectFrom(tIssue).select({ a: tIssue.title }).union(connection.selectFrom(tProject).select({ a: tProject.name })).customizeQuery({ afterQuery: connection.rawFragment` /* ${tProject.slug} */` })
+
     // Rule: a one-column select and an object select do not compound.
     // @ts-expect-error a selectOneColumn arm against an object arm
     void connection.selectFrom(tIssue).selectOneColumn(tIssue.title).union(connection.selectFrom(tProject).select({ a: tProject.name }))

@@ -191,8 +191,8 @@ describe(ctx.label, () => {
                     .select({ id: tIssue.id }),
             )
             .customizeQuery({
-                beforeQuery: connection.rawFragment`/* ${tProject.id.allowWhen(true, 'before-query gate')} */`,
-                afterQuery:  connection.rawFragment`/* ${tProject.slug.allowWhen(true, 'after-query gate')} */`,
+                beforeQuery: connection.rawFragment`/* ${connection.const(1, 'int').allowWhen(true, 'before-query gate')} */`,
+                afterQuery:  connection.rawFragment`/* ${connection.const('mktg-site', 'string').allowWhen(true, 'after-query gate')} */`,
             })
         expect(isQueryAllowed(query)).toBe(true)
     })

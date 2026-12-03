@@ -249,6 +249,11 @@ function _typeNegatives() {
     // @ts-expect-error an optional value source cannot be the value of the required column `name`
     void connection.insertInto(tOrganization).values({ name: connection.optionalConst('a', 'string'), plan: 'free' })
 
+    // Rule: the select of insertInto(...).from(select) has the group by it needs.
+    void connection.insertInto(tOrganization).from(connection.selectFrom(tProject).select({ name: tProject.name, plan: connection.max(tProject.slug).valueWhenNull('free') }).groupBy('name'))
+    // @ts-expect-error the select has an aggregate and a column not grouped
+    void connection.insertInto(tOrganization).from(connection.selectFrom(tProject).select({ name: tProject.name, plan: connection.max(tProject.slug).valueWhenNull('free') }))
+
     // Rule: insertInto(...).from(select) needs a projection with every required column
     // of the table, each with the column's data type.
     void connection.insertInto(tOrganization).from(connection.selectFrom(tProject).select({ name: tProject.name, plan: tProject.slug }))

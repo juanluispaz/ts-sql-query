@@ -6,7 +6,7 @@ import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'
 import type { NoTableOrViewRequired, ITableOrView, ITable, SameDB, HasSource, ForUseInLeftJoin, AnyTableOrView } from '../utils/ITableOrView.js'
-import type { SelectExpression, SelectExpressionFromNoTable, SubSelectExpression } from '../expressions/select.js'
+import type { SelectExpression, SelectExpressionFromNoTable, SelectGroupByCheck, SubSelectExpression } from '../expressions/select.js'
 import type { DataTypeClass, ProjectionOutput, SqlDataType, TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { IConnection } from '../utils/IConnection.js'
@@ -748,7 +748,7 @@ export abstract class AbstractConnection</*in|out*/ DB extends NDB> implements I
     false(): ValueSource<NNoTableOrViewRequired<DB>, BooleanType, 'required'> {
         return __createStaticBoolean('_false')
     }
-    exists<SOURCE extends NSource>(select: IExecutableSelectQuery<SOURCE, any, any> & SameDB<DB>): ValueSource<SOURCE, BooleanType, 'required'> {
+    exists<SELECT extends IExecutableSelectQuery<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
         // `EXISTS(...)` / `NOT EXISTS(...)` are already SQL predicates in
         // every dialect — they don't need the boolean-to-int wrapping that
         // Oracle/SQL Server otherwise apply to boolean value sources
@@ -757,7 +757,7 @@ export abstract class AbstractConnection</*in|out*/ DB extends NDB> implements I
         // wrap from kicking in inside `where`/`and`/`or`.
         return __createStatic1('_exists', select, BooleanConditionType, 'required')
     }
-    notExists<SOURCE extends NSource>(select: IExecutableSelectQuery<SOURCE, any, any> & SameDB<DB>): ValueSource<SOURCE, BooleanType, 'required'> {
+    notExists<SELECT extends IExecutableSelectQuery<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
         return __createStatic1('_notExists', select, BooleanConditionType, 'required')
     }
 

@@ -872,12 +872,11 @@ Every column of the select that is not an aggregate must be grouped. If the sele
 
 What isn't detected, and the database reports, or accepts when it allows it:
 
-- A group by that leaves some column out (PostgreSQL accepts it when the primary key of the table is grouped).
+- A group by that leaves some column out (PostgreSQL accepts it when the primary key of the table is grouped). The column left out can also be inside an expression with an aggregate, like `tCustomer.companyId` in `tCustomer.companyId.add(connection.count(tCustomer.id))`, also without any group by.
 - A select inside a [raw fragment](sql-fragments.md), which the library doesn't look into.
-- A column that mixes an aggregate and a column of a table in the same expression, like `tCustomer.companyId.add(connection.count(tCustomer.id))`.
 - A select over a table given as a type parameter of a function of yours ([tables and views as parameters](../advanced/tables-and-rows/tables-views-as-parameter.md)): TypeScript can't tell an aggregate from a column until it knows the table, so the check waits, and a select that is right compiles.
 
-The recommended way is to write the select first and call `groupByNonAggregatedColumns()`: it groups by every column of the select that is not an aggregate and refers to a table or view, so the group by always matches the select. A constant is left out, because it doesn't need to be grouped (in the example, `kind`). Each grouped column is referred to as a column of the select, written with the same SQL and parameters the select list uses (see [Grouping by the columns of the select](#grouping-by-the-columns-of-the-select)).
+The recommended way is to write the select first and call `groupByNonAggregatedColumns()`: it groups by every column of the select that is not an aggregate and refers to a table or view, so the group by always matches the select. A constant is left out, because it doesn't need to be grouped (in the example, `kind`). A column that mixes an aggregate with columns outside it, like `tCustomer.companyId.add(connection.count(tCustomer.id))`, isn't grouped as a whole: the columns outside the aggregate are (`group by company_id`), which every database accepts. Each grouped column is referred to as a column of the select, written with the same SQL and parameters the select list uses (see [Grouping by the columns of the select](#grouping-by-the-columns-of-the-select)).
 
 ```ts
 const customerCountPerCompany = connection.selectFrom(tCompany)

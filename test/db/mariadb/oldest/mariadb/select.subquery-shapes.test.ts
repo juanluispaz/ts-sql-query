@@ -415,7 +415,7 @@ describe(ctx.label, () => {
         expect(rows[1]!.m).toBe(null)
     })
 
-    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so forUseAsInlineAggregatedArrayValue is typed never on a compound inline aggregate
+    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so forUseAsInlineAggregatedArrayValue is a compile error on a compound inline aggregate
     /*
     test('compound-inline-array-keeps-an-optional-join-named-only-by-its-first-arm', async () => {
         // The assignee's own issue titles plus every closed issue title.

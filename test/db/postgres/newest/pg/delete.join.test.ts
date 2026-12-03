@@ -302,7 +302,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-inner-join-on-condition', async () => {
         // Delete issues whose project is archived. The JOIN condition
@@ -329,7 +329,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-inner-join-targets-rows-by-joined-column', async () => {
         // Delete issues belonging to a project with a specific slug.
@@ -362,7 +362,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-multi-condition-on-clause-via-and', async () => {
         // The `on(...)` chain followed by `.and(...)` accumulates into
@@ -397,7 +397,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-left-join-removes-issues-with-no-matching-assignee', async () => {
         // Anti-join delete: LEFT JOIN the assignee onto each issue and
@@ -423,7 +423,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-dynamic-on-builds-compound-join-condition-via-or', async () => {
         // `innerJoin(...).dynamicOn()` opens an empty join predicate that
@@ -456,7 +456,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-left-outer-join-removes-issues-with-no-matching-assignee', async () => {
         // Same anti-join as the `leftJoin` test, written with the explicit
@@ -481,7 +481,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-with-dynamic-on-then-and-builds-join-condition', async () => {
         // `innerJoin(...).dynamicOn()` opens an empty join predicate; the
@@ -512,7 +512,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-allowing-no-where-with-inner-join-removes-all-matched-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).innerJoin(j).on(...)` reaches the
@@ -534,7 +534,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-allowing-no-where-with-join-removes-all-matched-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).join(j).on(...)` — the `.join` alias limb,
@@ -554,7 +554,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-allowing-no-where-with-left-join-removes-all-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).leftJoin(j).on(...)` — the LEFT JOIN limb
@@ -576,7 +576,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are typed `never` on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
+    // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` on DELETE are a compile error on PostgreSQL (its grammar has no JOIN-on-DELETE form); use `.using(table).where(...)` instead.
     /*
     test('delete-allowing-no-where-with-left-outer-join-removes-all-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).leftOuterJoin(j).on(...)` — the explicit

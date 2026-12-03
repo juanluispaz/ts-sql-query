@@ -36,7 +36,7 @@ describe(ctx.label, () => {
         expect(queryHasAggregation(control)).toBe(false)
     })
 
-    // NOT-APPLICABLE: `.onConflictOn(...)` is typed `never` on this connection — this dialect has no on-conflict conflict-target column API.
+    // NOT-APPLICABLE: `.onConflictOn(...)` is a compile error on this connection — this dialect has no on-conflict conflict-target column API.
     /*
     test('on-conflict-target-column-aggregating-inline-subquery-reports-aggregation', () => {
         // An aggregate as an on-conflict TARGET column is SQL-invalid (the target
@@ -57,7 +57,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.onConflictOn(...)` is typed `never` on this connection — this dialect has no on-conflict conflict-target column API.
+    // NOT-APPLICABLE: `.onConflictOn(...)` is a compile error on this connection — this dialect has no on-conflict conflict-target column API.
     /*
     test('on-conflict-target-where-aggregating-inline-subquery-reports-aggregation', () => {
         // An aggregate in the on-conflict TARGET where (the partial-index predicate)

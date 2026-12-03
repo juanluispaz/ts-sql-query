@@ -30,7 +30,7 @@ describe(ctx.label, () => {
     test('intersect-all-emits-intersect-all-syntax', async () => {})
     */
 
-    // NOT-APPLICABLE: SQLite has no `EXCEPT ALL` — `exceptAll` is `never`
+    // NOT-APPLICABLE: SQLite has no `EXCEPT ALL` — `exceptAll` is a compile error
     // for sqlite (compile-time frontier, paired with this dialect's
     // `types.negative` suite).
     /*
@@ -99,7 +99,7 @@ describe(ctx.label, () => {
         expect(result.map(r => r.status).sort()).toEqual(['closed', 'in_progress'])
     })
 
-    // NOT-APPLICABLE: SQLite has no `EXCEPT ALL` — `minusAll` is `never` for
+    // NOT-APPLICABLE: SQLite has no `EXCEPT ALL` — `minusAll` is a compile error for
     // sqlite on the compounded interface too (compile-time frontier, paired with
     // this dialect's `types.negative` suite).
     /*
@@ -149,7 +149,7 @@ describe(ctx.label, () => {
         `)
         expect(result.map(r => r.status).sort()).toEqual(['in_progress', 'open'])
     })
-    // NOT-APPLICABLE: SQLite has no `INTERSECT ALL` — `intersectAll` is `never`
+    // NOT-APPLICABLE: SQLite has no `INTERSECT ALL` — `intersectAll` is a compile error
     // on the compounded interface too (compile-time frontier, paired with this
     // dialect's `types.negative` suite).
     /*
@@ -178,7 +178,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `EXCEPT ALL` — `exceptAll` is `never` on the
+    // NOT-APPLICABLE: SQLite has no `EXCEPT ALL` — `exceptAll` is a compile error on the
     // compounded interface too (compile-time frontier, paired with this
     // dialect's `types.negative` suite).
     /*

@@ -178,7 +178,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: this database only accepts union all in a recursive query, so recursiveUnion and recursiveUnionOn are typed never on this connection.
+    // NOT-APPLICABLE: this database only accepts union all in a recursive query, so recursiveUnion and recursiveUnionOn are a compile error on this connection.
     /*
     test('docs:recursive-select/union-stops-at-cycle', async () => {
         // Issues 1 and 2 are the parent of each other, inside the rollback.
@@ -279,7 +279,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` are typed `never` on this connection; the hierarchical query clauses exist only on Oracle.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` are a compile error on this connection; the hierarchical query clauses exist only on Oracle.
     /*
     test('docs:recursive-select/connect-by', async () => {
         // Issues 2 and 3 become children of issue 1, inside the rollback. The
@@ -324,7 +324,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQL Server rejects UNION in the recursive arm of a recursive CTE, so `recursiveUnionOn` is typed never
+    // NOT-APPLICABLE: SQL Server rejects UNION in the recursive arm of a recursive CTE, so `recursiveUnionOn` is a compile error
     /*
     test('docs-extra:recursive-select/recursive-union-dedup', async () => {
         // Section "UNION vs UNION ALL inside a recursive CTE": `recursiveUnionOn`

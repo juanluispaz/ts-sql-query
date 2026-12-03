@@ -1108,7 +1108,7 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for an inline aggregate carrying `group by` (also `having`/`compound`/`distinct`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the typed public API forbids this correlated-inline shape by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution (ER_BAD_FIELD_ERROR: Unknown column 'organization.id'). Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for an inline aggregate carrying `group by` (also `having`/`compound`/`distinct`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the typed public API forbids this correlated-inline shape by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution (ER_BAD_FIELD_ERROR: Unknown column 'organization.id'). Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
     /*
     test('inline-aggregated-array-with-group-by-and-order-by', async () => {
         // An inline aggregated-array subquery (`forUseAsInlineAggregatedArrayValue`)

@@ -365,7 +365,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: This dialect does not support the bare (no-target) ON CONFLICT DO UPDATE upsert on a from-select insert, so onConflictDoUpdate* is typed never here.
+    // NOT-APPLICABLE: This dialect does not support the bare (no-target) ON CONFLICT DO UPDATE upsert on a from-select insert, so onConflictDoUpdate* is a compile error here.
     /*
     test('insert-from-select-bare-on-conflict-do-update-dynamic-set', async () => {
         // Bare `from(select).onConflictDoUpdateDynamicSet({...})` — the no-target
@@ -406,7 +406,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support the bare (no-target) ON CONFLICT DO UPDATE upsert on a from-select insert, so onConflictDoUpdate* is typed never here.
+    // NOT-APPLICABLE: This dialect does not support the bare (no-target) ON CONFLICT DO UPDATE upsert on a from-select insert, so onConflictDoUpdate* is a compile error here.
     /*
     test('insert-from-select-bare-on-conflict-do-update-set-if-value', async () => {
         // Bare `from(select).onConflictDoUpdateSetIfValue({...})` — the no-target

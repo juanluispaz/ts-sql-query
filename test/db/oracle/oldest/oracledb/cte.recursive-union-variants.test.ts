@@ -27,7 +27,7 @@ describe(ctx.label, () => {
     // `.recursiveUnionOn` is typed as `never` on Oracle; the recursive-
     // children variant uses `.recursiveUnionAllOn` from the docs page.
     // Body kept verbatim for cross-cell diff parity.
-    // NOT-APPLICABLE: Oracle rejects UNION in the recursive arm of WITH RECURSIVE (ORA-32040), so .recursiveUnionOn is typed never
+    // NOT-APPLICABLE: Oracle rejects UNION in the recursive arm of WITH RECURSIVE (ORA-32040), so .recursiveUnionOn is a compile error
     /*
     test('recursive-union-on-dedup-variant', async () => {
         // `.recursiveUnionOn(...)` emits the `UNION` (deduplicating)
@@ -69,7 +69,7 @@ describe(ctx.label, () => {
     // `.recursiveUnion` is typed as `never` on Oracle - same reason as
     // above; use `.recursiveUnionAll`. Body kept verbatim for cross-cell
     // diff parity.
-    // NOT-APPLICABLE: Oracle rejects UNION in the recursive arm of WITH RECURSIVE (ORA-32040), so .recursiveUnion is typed never
+    // NOT-APPLICABLE: Oracle rejects UNION in the recursive arm of WITH RECURSIVE (ORA-32040), so .recursiveUnion is a compile error
     /*
     test('recursive-union-fn-variant-with-explicit-join', async () => {
         // `.recursiveUnion(fn)` (full-form) lets the caller write the
@@ -1334,7 +1334,7 @@ describe(ctx.label, () => {
         expect(page.data).toEqual(dataRows)
     })
 
-    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are typed never here.
+    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are a compile error here.
     /*
     test('recursive-union-dedup-projecting-optionals-as-nullable-exec', async () => {
         // The dedup `.recursiveUnion(fn)` (full-form, emitting `union` between the
@@ -1369,7 +1369,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are typed never here.
+    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are a compile error here.
     /*
     test('recursive-union-dedup-projecting-optionals-as-nullable-inline', async () => {
         // The dedup `.recursiveUnion(fn)` carrying `.projectingOptionalValuesAsNullable()`,
@@ -1410,7 +1410,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are typed never here.
+    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are a compile error here.
     /*
     test('recursive-union-on-dedup-projecting-optionals-as-nullable-exec', async () => {
         // The `.recursiveUnionOn(fn)` shortcut (dedup `union` variant) combined with
@@ -1441,7 +1441,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are typed never here.
+    // NOT-APPLICABLE: This dialect does not accept UNION (deduplicating) in the recursive member of a recursive CTE, so recursiveUnion / recursiveUnionOn are a compile error here.
     /*
     test('recursive-union-on-dedup-projecting-optionals-as-nullable-inline', async () => {
         // The `.recursiveUnionOn(fn)` shortcut (dedup `union` variant) carrying

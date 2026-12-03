@@ -14,6 +14,7 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import { DBConnection, tIssue, tOrganization, tProject } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime.
@@ -99,14 +100,20 @@ function _typeNegatives() {
     void issuesSelect.where(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of MariaDB.
+    const startWithMessage1 = issuesSelect.startWith
+    assertType<Exact<typeof startWithMessage1, { "startWith is not available on MariaDB; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error startWith is not available on MariaDB
     void issuesSelect.startWith(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of MariaDB.
+    const connectByMessage2 = issuesSelect.connectBy
+    assertType<Exact<typeof connectByMessage2, { "connectBy is not available on MariaDB; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectBy is not available on MariaDB
     void issuesSelect.connectBy(() => tIssue.id.isNotNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of MariaDB.
+    const connectByNoCycleMessage3 = issuesSelect.connectByNoCycle
+    assertType<Exact<typeof connectByNoCycleMessage3, { "connectByNoCycle is not available on MariaDB; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectByNoCycle is not available on MariaDB
     void issuesSelect.connectByNoCycle(() => tIssue.id.isNotNull())
 
@@ -117,6 +124,8 @@ function _typeNegatives() {
 
     // Rule: MariaDB cannot reference the outer query from inside a WITH, so a
     // correlated select is not offered as a WITH view.
+    const forUseInQueryAsMessage4 = issuesOfOuterProject.forUseInQueryAs
+    assertType<Exact<typeof forUseInQueryAsMessage4, { "forUseInQueryAs of a select that refers to tables of the outer query is not available on MariaDB; it is on MySQL, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error forUseInQueryAs is not available on a correlated select on MariaDB
     void issuesOfOuterProject.forUseInQueryAs('projectIssueIds')
 
@@ -129,11 +138,15 @@ function _typeNegatives() {
 
     // Rule: MariaDB's ON DUPLICATE KEY UPDATE has no conflict target, so onConflictOn
     // is not offered.
+    const onConflictOnMessage5 = insertOrg.onConflictOn
+    assertType<Exact<typeof onConflictOnMessage5, { "onConflictOn is not available on MariaDB; it is on PostgreSQL and SQLite. MariaDB and MySQL take the conflict of any unique key: call onConflictDoNothing(), onConflictDoUpdateSet(...) or onConflictDoUpdateSetIfValue(...) directly": never }>>()
     // @ts-expect-error onConflictOn is not available on MariaDB
     void insertOrg.onConflictOn(tOrganization.name)
 
     // Rule: MariaDB's ON DUPLICATE KEY UPDATE has no conflict target, so
     // onConflictOnConstraint is not offered.
+    const onConflictOnConstraintMessage6 = insertOrg.onConflictOnConstraint
+    assertType<Exact<typeof onConflictOnConstraintMessage6, { "onConflictOnConstraint is not available on MariaDB; it is on PostgreSQL. MariaDB and MySQL take the conflict of any unique key: call onConflictDoNothing(), onConflictDoUpdateSet(...) or onConflictDoUpdateSetIfValue(...) directly": never }>>()
     // @ts-expect-error onConflictOnConstraint is not available on MariaDB
     void insertOrg.onConflictOnConstraint(connection.rawFragment`organization_name_key`)
 
@@ -141,10 +154,14 @@ function _typeNegatives() {
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).executeInsert()
 
     // Rule: MariaDB's ON DUPLICATE KEY UPDATE has no WHERE.
+    const whereMessage7 = insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).where
+    assertType<Exact<typeof whereMessage7, { "where in the update of an on conflict is not available on MariaDB; it is on PostgreSQL and SQLite": never }>>()
     // @ts-expect-error where is not available after onConflictDoUpdateSet on MariaDB
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).where(tOrganization.plan.notEquals('pro'))
 
     // Rule: MariaDB's ON DUPLICATE KEY UPDATE has no WHERE.
+    const dynamicWhereMessage8 = insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere
+    assertType<Exact<typeof dynamicWhereMessage8, { "dynamicWhere in the update of an on conflict is not available on MariaDB; it is on PostgreSQL and SQLite": never }>>()
     // @ts-expect-error dynamicWhere is not available after onConflictDoUpdateSet on MariaDB
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere()
 }

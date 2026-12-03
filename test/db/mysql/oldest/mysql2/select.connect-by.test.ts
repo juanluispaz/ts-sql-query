@@ -673,7 +673,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` on MySQL (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error on MySQL (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
     /*
     test('start-with-if-value-without-value-drops-the-start-with-clause', async () => {
         // `startWith(tIssue.id.equalsIfValue(rootId))` with no root given: the
@@ -695,7 +695,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` on MySQL (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error on MySQL (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
     /*
     test('connect-by-if-value-without-value-throws-missing-recursive-condition', async () => {
         // The connect by condition is built dynamically (`true()` and an optional

@@ -802,7 +802,7 @@ These are the same operators of a [compound select](compound-select.md#what-each
 
 !!! warning "Limitation"
 
-    [Oracle](../databases/oracle/index.md) and [SQL Server](../databases/sqlserver/index.md) only accept `UNION ALL` between the anchor and recursive members of a recursive CTE (Oracle raises `ORA-32040 — missing UNION ALL in recursive WITH clause element`; SQL Server raises `Incorrect syntax near 'UNION'`). To prevent emitting SQL the engine will reject at runtime, `ts-sql-query` types `recursiveUnion` / `recursiveUnionOn` as `never` on those connections, so calling them is a TypeScript error — the compiler steers you to `recursiveUnionAll` / `recursiveUnionAllOn`. The plain `recursiveUnion` / `recursiveUnionOn` variants remain available on [MariaDB](../databases/mariadb/index.md), [MySQL](../databases/mysql/index.md), [PostgreSQL](../databases/postgresql/index.md) and [SQLite](../databases/sqlite/index.md).
+    [Oracle](../databases/oracle/index.md) and [SQL Server](../databases/sqlserver/index.md) only accept `UNION ALL` between the anchor and recursive members of a recursive CTE (Oracle raises `ORA-32040 — missing UNION ALL in recursive WITH clause element`; SQL Server raises `Incorrect syntax near 'UNION'`). To prevent emitting SQL the engine will reject at runtime, calling `recursiveUnion` / `recursiveUnionOn` on those connections is a TypeScript error whose text says so and points to `recursiveUnionAll` / `recursiveUnionAllOn`. The plain `recursiveUnion` / `recursiveUnionOn` variants remain available on [MariaDB](../databases/mariadb/index.md), [MySQL](../databases/mysql/index.md), [PostgreSQL](../databases/postgresql/index.md) and [SQLite](../databases/sqlite/index.md).
 
 ## Cycles
 

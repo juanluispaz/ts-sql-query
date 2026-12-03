@@ -13,6 +13,7 @@ import type { AnyValueSource, IExecutableSelectQuery, ValueSourceOf, ValueSource
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { ILogicalValueSource, IValueSource, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
+import type { CompileError, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export type OrderByMode = 'asc' | 'desc' | 'asc nulls first' | 'asc nulls last' | 'desc nulls first' | 'desc nulls last' | 'insensitive' |
                           'asc insensitive' | 'desc insensitive' | 'asc nulls first insensitive' | 'asc nulls last insensitive' | 
@@ -152,11 +153,11 @@ export interface CompoundableExecutableSelectExpression</*in|out*/ FROM extends 
     union<SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT): CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     unionAll<SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT): CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     intersect: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    intersectAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    intersectAll: CompoundAllFunction<'intersectAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     except: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    exceptAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    exceptAll: CompoundAllFunction<'exceptAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     minus: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    minusAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    minusAll: CompoundAllFunction<'minusAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
 
     recursiveUnion: RecursiveUnionFn<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>
     recursiveUnionAll: RecursiveUnionAllFn<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>
@@ -168,11 +169,11 @@ export interface CompoundableExecutableSelectExpressionWithoutWhere</*in|out*/ F
     union<SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT): CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     unionAll<SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT): CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     intersect: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    intersectAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    intersectAll: CompoundAllFunction<'intersectAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     except: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    exceptAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    exceptAll: CompoundAllFunction<'exceptAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     minus: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    minusAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    minusAll: CompoundAllFunction<'minusAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
 
     recursiveUnion: RecursiveUnionFn<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>
     recursiveUnionAll: RecursiveUnionAllFn<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>
@@ -220,18 +221,18 @@ export interface OrderByExecutableSelectExpressionProjectableAsNullable</*in|out
 }
 
 export interface OrderedExecutableSelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends OrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
-    orderingSiblingsOnly: OrderingSiblingsOnlyFnType<FEATURES, LimitExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>>
+    orderingSiblingsOnly: OrderingSiblingsOnlyFnType<REQUIRED, FEATURES, LimitExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>>
 }
 
 export interface CompoundedExecutableSelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends CompoundedOrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
     union<SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT): CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     unionAll<SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT): CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     intersect: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    intersectAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    intersectAll: CompoundAllFunction<'intersectAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     except: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    exceptAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    exceptAll: CompoundAllFunction<'exceptAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
     minus: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
-    minusAll: CompoundFunction<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
+    minusAll: CompoundAllFunction<'minusAll', FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'compound'>
 }
 
 export interface CompoundedExecutableSelectExpressionProjectableAsNullable</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends CompoundedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
@@ -266,7 +267,7 @@ export interface OrderByExecutableSelectExpressionWithoutWhere</*in|out*/ FROM e
 }
 
 export interface OrderedExecutableSelectExpressionWithoutWhere</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends OrderByExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
-    orderingSiblingsOnly: OrderingSiblingsOnlyFnType<FEATURES, LimitExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>>
+    orderingSiblingsOnly: OrderingSiblingsOnlyFnType<REQUIRED, FEATURES, LimitExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>>
 }
 
 export interface OffsetExecutableSelectExpressionWithoutWhere</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends CompoundableCustomizableExecutableSelectExpressionWitoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
@@ -303,8 +304,8 @@ export interface RecursivelyConnectedExecutableSelectExpression</*in|out*/ FROM 
 
 export interface GroupByOrderByExecutableSelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends RecursivelyConnectedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
     startWith: StartWithFnType<FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
-    connectBy: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
-    connectByNoCycle: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
+    connectBy: ConnectByFnType<'connectBy', FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
+    connectByNoCycle: ConnectByFnType<'connectByNoCycle', FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
 }
 
 export interface GroupByOrderByExecutableSelectExpressionProjectableAsNullable</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends GroupByOrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
@@ -374,8 +375,8 @@ export interface DynamicWhereExpressionWithoutSelect</*in|out*/ FROM extends Has
     or(condition: ILogicalValueSource<FROM[typeof source], any>): DynamicWhereExpressionWithoutSelect<FROM, REQUIRED, FEATURES>
 
     startWith: StartWithFnType<FROM, REQUIRED, RecursivelyConnectedExpressionWithoutSelect<FROM, REQUIRED, FEATURES | 'connectBy'>>
-    connectBy: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedExpressionWithoutSelect<FROM, REQUIRED, FEATURES | 'connectBy'>>
-    connectByNoCycle: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedExpressionWithoutSelect<FROM, REQUIRED, FEATURES | 'connectBy'>>
+    connectBy: ConnectByFnType<'connectBy', FROM, REQUIRED, RecursivelyConnectedExpressionWithoutSelect<FROM, REQUIRED, FEATURES | 'connectBy'>>
+    connectByNoCycle: ConnectByFnType<'connectByNoCycle', FROM, REQUIRED, RecursivelyConnectedExpressionWithoutSelect<FROM, REQUIRED, FEATURES | 'connectBy'>>
 }
 
 export interface DynamicWhereExecutableSelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends GroupByOrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
@@ -423,8 +424,8 @@ export interface RecursivelyConnectedExecutableSelectExpressionWithoutWhere</*in
 
 export interface ExecutableSelectExpressionWithoutWhere</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends RecursivelyConnectedExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
     startWith: StartWithFnType<FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
-    connectBy: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
-    connectByNoCycle: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
+    connectBy: ConnectByFnType<'connectBy', FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
+    connectByNoCycle: ConnectByFnType<'connectByNoCycle', FROM, REQUIRED, RecursivelyConnectedExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'connectBy'>>
 }
 
 export interface ExecutableSelectExpressionWithoutWhereProjectableAsNullable</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT, /*in|out*/ FEATURES> extends ExecutableSelectExpressionWithoutWhere<FROM, REQUIRED, COLUMNS, RESULT, FEATURES> {
@@ -442,8 +443,8 @@ export interface RecursivelyConnectedSelectWhereExpression</*in|out*/ FROM exten
 
 export interface SelectWhereExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ FEATURES> extends RecursivelyConnectedSelectWhereExpression<FROM, REQUIRED, FEATURES> {
     startWith: StartWithFnType<FROM, REQUIRED, RecursivelyConnectedSelectWhereExpression<FROM, REQUIRED, FEATURES | 'connectBy'>>
-    connectBy: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedSelectWhereExpression<FROM, REQUIRED, FEATURES | 'connectBy'>>
-    connectByNoCycle: ConnectByFnType<FROM, REQUIRED, RecursivelyConnectedSelectWhereExpression<FROM, REQUIRED, FEATURES | 'connectBy'>>
+    connectBy: ConnectByFnType<'connectBy', FROM, REQUIRED, RecursivelyConnectedSelectWhereExpression<FROM, REQUIRED, FEATURES | 'connectBy'>>
+    connectByNoCycle: ConnectByFnType<'connectByNoCycle', FROM, REQUIRED, RecursivelyConnectedSelectWhereExpression<FROM, REQUIRED, FEATURES | 'connectBy'>>
 }
 
 export interface SelectWhereJoinExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ FEATURES> extends SelectWhereExpression<FROM, REQUIRED, FEATURES> {
@@ -489,14 +490,15 @@ type SelectPageWithExtras<COLUMNS, RESULT, EXTRAS> = { data: ( COLUMNS extends A
 type ForUseInQueryAs<_FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, FEATURES> =
     unknown extends REQUIRED ? <ALIAS extends string>(this: GroupByCheck<COLUMNS, FEATURES>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>> // this is the case when the arguments are of type any
     : [COLUMNS] extends [undefined]
-    ? never
+    ? CompileError<'forUseInQueryAs needs a select with columns'>
     : [COLUMNS] extends [AnyValueSource]
-    ? never
+    ? CompileError<'forUseInQueryAs needs a select of named columns: write select({ ... }) instead of selectOneColumn(...) or selectCountAll()'>
     : [REQUIRED] extends [OfDB<'sqlServer' | 'oracle' | 'mariaDB'>]
     ? (
         [REQUIRED] extends [NoTableOrViewRequiredOfSameDB<REQUIRED>]
         ? <ALIAS extends string>(this: GroupByCheck<COLUMNS, FEATURES>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
-        : never // Not supported by SqlServer (No inner with), Oracle (No outer references in inner with) and MariaDB (No outer references in inner with)
+        // SQL Server has no with inside a query, and in Oracle and MariaDB the with can't refer to the tables of the outer query
+        : NotOnThisDatabase<REQUIRED, 'forUseInQueryAs of a select that refers to tables of the outer query', 'MySQL, PostgreSQL and SQLite'>
     ) : <ALIAS extends string>(this: GroupByCheck<COLUMNS, FEATURES>, as: ALIAS) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
 
 type ForUseAsInlineQueryValue<_FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, FEATURES> =
@@ -505,7 +507,7 @@ type ForUseAsInlineQueryValue<_FROM extends HasSource<any>, REQUIRED extends Has
         'requiredResult' extends FEATURES
         ? () => RemapValueSourceType<REQUIRED[typeof source], COLUMNS>
         : () => RemapValueSourceTypeWithOptionalType<REQUIRED[typeof source], COLUMNS, 'optional'> 
-    ) : never
+    ) : CompileError<'forUseAsInlineQueryValue needs a select of one column: use selectOneColumn(...)'>
 
 type ForUseAsInlineAggregatedArrayValue<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, FEATURES> =
     [REQUIRED] extends [OfDB<'sqlServer' | 'oracle' | 'mariaDB'>]
@@ -513,16 +515,17 @@ type ForUseAsInlineAggregatedArrayValue<FROM extends HasSource<any>, REQUIRED ex
         [REQUIRED] extends [NoTableOrViewRequiredOfSameDB<REQUIRED>]
         ? ForUseAsInlineAggregatedArrayValueFn<FROM, REQUIRED, COLUMNS, FEATURES>
         : 'recursive' extends FEATURES
-        ? never // Not supported by SqlServer (No inner with), Oracle (No outer references in inner with) and MariaDB (No outer references in inner with)
+        // SQL Server has no with inside a query, and in Oracle and MariaDB the with can't refer to the tables of the outer query
+        ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a recursive select that refers to tables of the outer query', 'MySQL, PostgreSQL and SQLite'>
         : REQUIRED extends OfDB<'sqlServer' | 'oracle'>
         ? ForUseAsInlineAggregatedArrayValueFn<FROM, REQUIRED, COLUMNS, FEATURES>
-        // Only in MariaDB
+        // Only in MariaDB: the from of a query inside another can't refer to the tables of the outer query
         : 'compound' extends FEATURES
-        ? never // Not supported by MariaDB (No outer references in inner from)
+        ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a compound select that refers to tables of the outer query', 'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'>
         : 'groupBy' extends FEATURES
-        ? never // Not supported by MariaDB (No outer references in inner from)
+        ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a select with group by that refers to tables of the outer query', 'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'>
         : 'distinct' extends FEATURES
-        ? never // Not supported by MariaDB (No outer references in inner from)
+        ? NotOnThisDatabase<REQUIRED, 'forUseAsInlineAggregatedArrayValue of a select distinct that refers to tables of the outer query', 'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'>
         : ForUseAsInlineAggregatedArrayValueFn<FROM, REQUIRED, COLUMNS, FEATURES>
     ) : ForUseAsInlineAggregatedArrayValueFn<FROM, REQUIRED, COLUMNS, FEATURES>
 
@@ -541,6 +544,11 @@ type ForUseAsInlineAggregatedArrayValueFn<_FROM extends HasSource<any>, REQUIRED
     ? (this: GroupByCheck<COLUMNS, FEATURES>) => ValueSource<REQUIRED[typeof source], AggregatedArrayType<Array<{ [P in keyof ResultObjectValuesProjectedAsNullable<COLUMNS>]: ResultObjectValuesProjectedAsNullable<COLUMNS>[P] }>>, 'required'>
     : (this: GroupByCheck<COLUMNS, FEATURES>) => ValueSource<REQUIRED[typeof source], AggregatedArrayType<Array<{ [P in keyof ResultObjectValues<COLUMNS>]: ResultObjectValues<COLUMNS>[P] }>>, 'required'>
 
+type CompoundAllFunction<WHAT extends string, FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, RESULT, FEATURES> =
+    [REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle'>]
+    ? <SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT) => CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>
+    : NotOnThisDatabase<REQUIRED, WHAT, 'MariaDB, MySQL, Oracle and PostgreSQL'>
+
 type CompoundFunction<SUPPORTED_DB extends NDbType, FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, RESULT, FEATURES> =
     [REQUIRED] extends [OfDB<SUPPORTED_DB>]
     ? <SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(select: SELECT) => CompoundedExecutableSelectExpressionProjectableAsNullable<FROM, REQUIRED, COLUMNS, RESULT, FEATURES>
@@ -558,29 +566,29 @@ type RECURSIVE_UNION_DBS = 'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqli
 type IsRecursive<FEATURES> = 0 extends (1 & FEATURES) ? false : 'recursive' extends FEATURES ? true : false
 
 type RecursiveUnionFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, RESULT, FEATURES> =
-    IsRecursive<FEATURES> extends true ? never
+    IsRecursive<FEATURES> extends true ? CompileError<'recursiveUnion can\'t follow another recursive union: a select has one recursive part'>
     : [REQUIRED] extends [OfDB<RECURSIVE_UNION_DBS>]
         ? <SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(fn: (view: WithView<NRecursiveFrom<REQUIRED[typeof source]>, ColumnsForWithView<NRecursiveFrom<REQUIRED[typeof source]>, COLUMNS>>) => SELECT) => OrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'recursive'>
-        : never
+        : NotOnThisDatabase<REQUIRED, 'recursiveUnion', 'MariaDB, MySQL, PostgreSQL and SQLite', 'Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAll(...)'>
 
 type RecursiveUnionOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, RESULT, FEATURES> =
-    IsRecursive<FEATURES> extends true ? never
+    IsRecursive<FEATURES> extends true ? CompileError<'recursiveUnionOn can\'t follow another recursive union: a select has one recursive part'>
     : [REQUIRED] extends [OfDB<RECURSIVE_UNION_DBS>]
         ? (fn: (view: WithView<NRecursiveFrom<REQUIRED[typeof source]>, ColumnsForWithView<NRecursiveFrom<REQUIRED[typeof source]>, COLUMNS>>) => IValueSource<NRecursiveFrom<REQUIRED[typeof source]> | FROM[typeof source], BooleanType, any>) => OrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'recursive'>
-        : never
+        : NotOnThisDatabase<REQUIRED, 'recursiveUnionOn', 'MariaDB, MySQL, PostgreSQL and SQLite', 'Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAllOn(...)'>
 
 type RecursiveUnionAllFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, RESULT, FEATURES> =
-    IsRecursive<FEATURES> extends true ? never
+    IsRecursive<FEATURES> extends true ? CompileError<'recursiveUnionAll can\'t follow another recursive union: a select has one recursive part'>
     : <SELECT extends ICompoundableSelect<REQUIRED, COLUMNS, RESULT>>(fn: (view: WithView<NRecursiveFrom<REQUIRED[typeof source]>, ColumnsForWithView<NRecursiveFrom<REQUIRED[typeof source]>, COLUMNS>>) => SELECT) => OrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'recursive'>
 
 type RecursiveUnionAllOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, COLUMNS, RESULT, FEATURES> =
-    IsRecursive<FEATURES> extends true ? never
+    IsRecursive<FEATURES> extends true ? CompileError<'recursiveUnionAllOn can\'t follow another recursive union: a select has one recursive part'>
     : (fn: (view: WithView<NRecursiveFrom<REQUIRED[typeof source]>, ColumnsForWithView<NRecursiveFrom<REQUIRED[typeof source]>, COLUMNS>>) => IValueSource<NRecursiveFrom<REQUIRED[typeof source]> | FROM[typeof source], BooleanType, any>) => OrderByExecutableSelectExpression<FROM, REQUIRED, COLUMNS, RESULT, FEATURES | 'recursive'>
 
 type StartWithFnType<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, NEXT> =
     [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
         ? StartWithFn<FROM, REQUIRED, NEXT>
-        : never
+        : NotOnThisDatabase<REQUIRED, 'startWith', 'Oracle', HierarchicalQueryHint>
 
 export interface StartWithFn</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ NEXT> {
     (condition: ILogicalValueSource<FROM[typeof source], any>): ConnectByExpression<FROM, REQUIRED, NEXT>
@@ -591,15 +599,19 @@ export interface ConnectByExpression</*in|out*/ FROM extends HasSource<any>, /*i
     connectByNoCycle(condition: (prior: <COLUMN extends ValueSourceOf<FROM[typeof source]>>(column: COLUMN) => COLUMN) => IValueSource<FROM[typeof source], BooleanType, any>): NEXT
 }
 
-type ConnectByFnType<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, NEXT> =
+type ConnectByFnType<WHAT extends string, FROM extends HasSource<any>, REQUIRED extends HasSource<any>, NEXT> =
     [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
         ? (condition: (prior: <COLUMN extends ValueSourceOf<FROM[typeof source]>>(column: COLUMN) => COLUMN) => IValueSource<FROM[typeof source], BooleanType, any>) => NEXT
-        : never
+        : NotOnThisDatabase<REQUIRED, WHAT, 'Oracle', HierarchicalQueryHint>
 
-type OrderingSiblingsOnlyFnType<FEATURES, NEXT> =
+type OrderingSiblingsOnlyFnType<REQUIRED extends HasSource<any>, FEATURES, NEXT> =
     'connectBy' extends FEATURES
         ? () => NEXT
-        : never
+        : [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
+        ? CompileError<'orderingSiblingsOnly orders the rows of a hierarchical query: call connectBy(...) or connectByNoCycle(...) before'>
+        : NotOnThisDatabase<REQUIRED, 'orderingSiblingsOnly', 'Oracle'>
+
+type HierarchicalQueryHint = 'For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)'
 
 // A recursive-union result is a `select ... from <cte>`: its ORDER BY runs
 // against the CTE output, and the anchor tables are out of scope there (just

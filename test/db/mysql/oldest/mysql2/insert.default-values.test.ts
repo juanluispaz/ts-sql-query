@@ -45,7 +45,7 @@ describe(ctx.label, () => {
         }
     })
 
-    // NOT-APPLICABLE: MySQL has no RETURNING clause, so `.defaultValues().returning(...)` types as `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING clause, so `.defaultValues().returning(...)` is a compile error.
     /*
     test('default values returning an object', async () => {
         // `insert into <t> default values returning <cols>` — the object-projection
@@ -65,7 +65,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING clause, so `.defaultValues().returningOneColumn(...)` types as `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING clause, so `.defaultValues().returningOneColumn(...)` is a compile error.
     /*
     test('default values returning one column', async () => {
         // `insert into <t> default values returning <col>` — the single-column

@@ -228,7 +228,7 @@ describe(ctx.label, () => {
         expect(row?.priorities).toEqual(expect.arrayContaining([1, 2]))
     })
     */
-    // NOT-APPLICABLE: SQL Server does not allow a recursive WITH inside the aggregate subquery, so forUseAsInlineAggregatedArrayValue is typed never on a recursive inline aggregate
+    // NOT-APPLICABLE: SQL Server does not allow a recursive WITH inside the aggregate subquery, so forUseAsInlineAggregatedArrayValue is a compile error on a recursive inline aggregate
     /*
     test('docs:aggregate-as-object-array/recursive-query-as-inline-array', async () => {
         // A recursive query used as an inline aggregated array: walk an issue's

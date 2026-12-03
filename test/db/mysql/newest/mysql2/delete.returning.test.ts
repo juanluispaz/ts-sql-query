@@ -288,7 +288,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support DELETE ... RETURNING, so the returning() form of a DELETE is typed never here.
+    // NOT-APPLICABLE: This dialect does not support DELETE ... RETURNING, so the returning() form of a DELETE is a compile error here.
     /*
     test('delete-returning-rule1-gate-null-drops-object-default', async () => {
         // Object-form RETURNING with a RULE-1 gate on DELETE: `meta.gate` is
@@ -317,7 +317,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support DELETE ... RETURNING, so the returning() form of a DELETE is typed never here.
+    // NOT-APPLICABLE: This dialect does not support DELETE ... RETURNING, so the returning() form of a DELETE is a compile error here.
     /*
     test('delete-returning-rule1-gate-null-drops-object-as-nullable', async () => {
         // The same DELETE rule-1 gate under `projectingOptionalValuesAsNullable()`: the

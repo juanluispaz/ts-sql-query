@@ -1729,7 +1729,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('shaped-values-returning-object', async () => {
         // Shaped INSERT + object `.returning({...})`: each renamed shape key inserts
@@ -1764,7 +1764,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('shaped-returning-projecting-optional-values-as-nullable', async () => {
         // `.projectingOptionalValuesAsNullable()` after a shaped object

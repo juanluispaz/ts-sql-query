@@ -173,7 +173,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-many-with-min-max-in-range-passes', async () => {
         // `executeDeleteMany(min, max)` with an in-range count and a
@@ -205,7 +205,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-none-or-one-with-returning-row-shape', async () => {
         // `executeDeleteNoneOrOne()` + `.returning({...})` row-shape with a WHERE
@@ -231,7 +231,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-one-column-many-non-empty-result', async () => {
         // `returningOneColumn(col)` + `executeDeleteMany()` returns a NON-EMPTY
@@ -257,7 +257,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-one-column-many-in-range-passes', async () => {
         // The one-column arity of the many-in-range PASS: `executeDeleteMany(min,
@@ -284,7 +284,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-one-column-many-with-min-throws-when-empty', async () => {
         // The one-column arity of the many min-throw arm: `executeDeleteMany(min)`
@@ -307,7 +307,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-returning-row-shape-execute-one-multiple-rows-throws-more-than-one-row', async () => {
         // `.returning({...}).executeDeleteOne()` over a WHERE matching MORE THAN
@@ -345,7 +345,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-returning-row-shape-execute-none-or-one-multiple-rows-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the none-or-one row-shape path:
@@ -382,7 +382,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-returning-one-column-execute-one-multiple-rows-throws-more-than-one-row', async () => {
         // The one-column arity of the MORE_THAN_ONE_ROW guard on delete:
@@ -418,7 +418,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-delete-returning-one-column-execute-none-or-one-multiple-rows-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the one-column none-or-one path:

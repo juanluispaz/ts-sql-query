@@ -322,7 +322,7 @@ describe(ctx.label, () => {
         expect(nullRow.body).toBe(null)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-before-op-intersectAll-nullable-exec', async () => {
         // `.projectingOptionalValuesAsNullable()` on the arms BEFORE `.intersectAll(...)`:
@@ -347,7 +347,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-before-op-intersectAll-nullable-inline', async () => {
         // Same `intersect all` compound with the before-op nullable flag, consumed as an inline
@@ -430,7 +430,7 @@ describe(ctx.label, () => {
         expect(nullRow.body).toBe(null)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-before-op-exceptAll-nullable-exec', async () => {
         // `.projectingOptionalValuesAsNullable()` on the arms BEFORE `.exceptAll(...)`:
@@ -455,7 +455,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-before-op-exceptAll-nullable-inline', async () => {
         // Same `except all` compound with the before-op nullable flag, consumed as an inline
@@ -538,7 +538,7 @@ describe(ctx.label, () => {
         expect(nullRow.body).toBe(null)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-before-op-minusAll-nullable-exec', async () => {
         // `.projectingOptionalValuesAsNullable()` on the arms BEFORE `.minusAll(...)`:
@@ -563,7 +563,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-before-op-minusAll-nullable-inline', async () => {
         // Same `except all (minus alias)` compound with the before-op nullable flag, consumed as an inline
@@ -652,7 +652,7 @@ describe(ctx.label, () => {
         expect(rows[0]!.body).toBe(null)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-after-op-intersectAll-nullable-surfaces-null', async () => {
         // `.projectingOptionalValuesAsNullable()` applied AFTER `.intersectAll(...)`: the
@@ -705,7 +705,7 @@ describe(ctx.label, () => {
         expect(rows[0]!.body).toBe(null)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-after-op-exceptAll-nullable-surfaces-null', async () => {
         // `.projectingOptionalValuesAsNullable()` applied AFTER `.exceptAll(...)`: the
@@ -758,7 +758,7 @@ describe(ctx.label, () => {
         expect(rows[0]!.body).toBe(null)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-after-op-minusAll-nullable-surfaces-null', async () => {
         // `.projectingOptionalValuesAsNullable()` applied AFTER `.minusAll(...)` (the

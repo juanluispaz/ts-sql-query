@@ -353,7 +353,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MariaDB does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue is typed never on a correlated recursive select
+    // NOT-APPLICABLE: MariaDB does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue is a compile error on a correlated recursive select
     /*
     test('encrypted-id-inside-recursive-select-as-inline-aggregated-array', async () => {
         // A chain of three issues of project 1 (top, middle with parent top, low with

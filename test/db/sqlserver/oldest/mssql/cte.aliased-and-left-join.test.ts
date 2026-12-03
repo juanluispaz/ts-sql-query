@@ -180,7 +180,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ projectId: number; leftId: number; rightId: number }>>>()
     })
 
-    // NOT-APPLICABLE: SQL Server has no with inside a subquery, so forUseInQueryAs is typed never on a select that uses a table of the outer query.
+    // NOT-APPLICABLE: SQL Server has no with inside a subquery, so forUseInQueryAs is a compile error on a select that uses a table of the outer query.
     /*
     test('correlated-cte-is-declared-inside-the-in-subquery', async () => {
         // A CTE built with `subSelectUsing(tProject)` reads `project.id` of the

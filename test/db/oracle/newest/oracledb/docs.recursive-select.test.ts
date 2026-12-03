@@ -178,7 +178,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: this database only accepts union all in a recursive query, so recursiveUnion and recursiveUnionOn are typed never on this connection.
+    // NOT-APPLICABLE: this database only accepts union all in a recursive query, so recursiveUnion and recursiveUnionOn are a compile error on this connection.
     /*
     test('docs:recursive-select/union-stops-at-cycle', async () => {
         // Issues 1 and 2 are the parent of each other, inside the rollback.
@@ -328,7 +328,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: Oracle rejects UNION in the recursive arm of a recursive WITH (ORA-32040), so `recursiveUnionOn` is typed never
+    // NOT-APPLICABLE: Oracle rejects UNION in the recursive arm of a recursive WITH (ORA-32040), so `recursiveUnionOn` is a compile error
     /*
     test('docs-extra:recursive-select/recursive-union-dedup', async () => {
         // Section "UNION vs UNION ALL inside a recursive CTE": `recursiveUnionOn`

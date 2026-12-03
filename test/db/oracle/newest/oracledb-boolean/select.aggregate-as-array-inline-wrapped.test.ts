@@ -761,7 +761,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: Oracle does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue is typed never on a recursive inline aggregate
+    // NOT-APPLICABLE: Oracle does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue is a compile error on a recursive inline aggregate
     /*
     test('inline-aggregate-of-correlated-recursive-select-over-a-chain-of-ancestors', async () => {
         // A recursive select correlated with the outer issue, used as an inline

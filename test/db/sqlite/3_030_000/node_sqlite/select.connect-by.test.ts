@@ -16,7 +16,7 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('start-with-connect-by-prior-walks-tree-from-roots', async () => {
         // Tree shape after seeding: 3 ← 2 ← 1, plus 4 (root standalone).
@@ -64,7 +64,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-nocycle-emits-nocycle-keyword', async () => {
         // `connectByNoCycle` is the cycle-safe variant — Oracle stops
@@ -105,7 +105,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('start-with-where-and-connect-by-combine', async () => {
         // WHERE narrows the hierarchical result post-walk. START WITH
@@ -162,7 +162,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-ordering-siblings-only-emits-order-siblings-by', async () => {
         // `.orderingSiblingsOnly()` swaps the trailing `order by` for
@@ -207,7 +207,7 @@ describe(ctx.label, () => {
         expect(ids).toEqual([1, 2, 3, 4])
     })
     */
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-without-start-with-every-row-is-root', async () => {
         // `connectBy` WITHOUT a preceding `startWith` emits `connect by` with no
@@ -256,7 +256,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-customize-query-order-by-hooks', async () => {
         // `customizeQuery({ beforeOrderByItems, afterOrderByItems })`
@@ -313,7 +313,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-for-use-in-query-as-cte', async () => {
         // `forUseInQueryAs('tree')` materializes the hierarchical query as
@@ -368,7 +368,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-for-use-as-inline-aggregated-array-value', async () => {
         // `forUseAsInlineAggregatedArrayValue()` consumes the one-column
@@ -416,7 +416,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-for-use-as-inline-query-value-scalar', async () => {
         // `forUseAsInlineQueryValue()` consumes a one-column hierarchical
@@ -464,7 +464,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-projecting-optional-values-as-nullable', async () => {
         // `projectingOptionalValuesAsNullable()` reshapes the optional
@@ -512,7 +512,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-walk-as-a-compound-union-arm', async () => {
         // A CONNECT BY hierarchical walk used as one ARM of a compound (UNION): the
@@ -556,7 +556,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-correlated-inside-inline-aggregated-array', async () => {
         // The ancestors of each outer issue as an inline array of objects: the
@@ -618,7 +618,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` here. The equivalent shape on SQLite is a recursive CTE.
+    // NOT-APPLICABLE: `START WITH … CONNECT BY` is hierarchical-query syntax not supported on SQLite; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape on SQLite is a recursive CTE.
     /*
     test('connect-by-objects-over-aliased-table', async () => {
         // The same walk of objects over `issue` aliased `ancestor`, not
@@ -673,7 +673,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` on SQLite (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error on SQLite (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
     /*
     test('start-with-if-value-without-value-drops-the-start-with-clause', async () => {
         // `startWith(tIssue.id.equalsIfValue(rootId))` with no root given: the
@@ -695,7 +695,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are typed `never` on SQLite (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error on SQLite (`START WITH … CONNECT BY` is Oracle's hierarchical-query syntax); the equivalent shape here is a recursive CTE.
     /*
     test('connect-by-if-value-without-value-throws-missing-recursive-condition', async () => {
         // The connect by condition is built dynamically (`true()` and an optional

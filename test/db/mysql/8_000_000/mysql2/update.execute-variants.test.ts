@@ -84,7 +84,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-none-or-one-with-returning-one-column', async () => {
         // `executeUpdateNoneOrOne()` + `returningOneColumn(col)` returns
@@ -105,7 +105,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-none-or-one-with-returning-one-column-empty-result', async () => {
         // Same path as the previous test but the engine returns no row →
@@ -127,7 +127,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-many-with-min-max-throws-when-out-of-range', async () => {
         // `executeUpdateMany(min, max)` checks `rows.length` after the
@@ -151,7 +151,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-many-with-min-max-throws-when-over-max', async () => {
         // Same guard but on the max side: WHERE matches all 4 seeded
@@ -179,7 +179,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-one-column-many-result', async () => {
         // `returningOneColumn(col)` + `executeUpdateMany()` returns
@@ -229,7 +229,7 @@ describe(ctx.label, () => {
         expect(caught instanceof TsSqlError ? caught.errorReason.reason : undefined).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-many-empty-set-with-min-throws-minimum-rows', async () => {
         // Same empty-set short-circuit on the RETURNING-many path: `.returning({...})
@@ -249,7 +249,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `executeUpdateNoneOrOne` is a RETURNING executor reached through `returningOneColumn`, which narrows to `never` on MySQL (no UPDATE … RETURNING).
+    // NOT-APPLICABLE: `executeUpdateNoneOrOne` is a RETURNING executor reached through `returningOneColumn`, which is a compile error on MySQL (no UPDATE … RETURNING).
     /*
     test('execute-update-none-or-one-with-no-sets-resolves-null', async () => {
         // Same empty-set short-circuit on the none-or-one path: with no
@@ -270,7 +270,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: `executeUpdateOne` is a RETURNING executor reached through `returningOneColumn`, which narrows to `never` on MySQL (no UPDATE … RETURNING).
+    // NOT-APPLICABLE: `executeUpdateOne` is a RETURNING executor reached through `returningOneColumn`, which is a compile error on MySQL (no UPDATE … RETURNING).
     /*
     test('execute-update-one-with-no-sets-throws-no-column-sets', async () => {
         // The one-row path cannot resolve "no row" as success, so the
@@ -296,7 +296,7 @@ describe(ctx.label, () => {
     // MySQL has no UPDATE … RETURNING, so `.returning(...)` narrows to
     // `never` and the body would not type-check. The short-circuit it
     // exercises is dialect-independent.
-    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are typed `never` on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
+    // NOT-APPLICABLE: MySQL has no UPDATE ... RETURNING; `returning`/`returningOneColumn` are a compile error on the mysql dialect (a permanent compile-time frontier asserted in this dialect's `types.negative` suite).
     /*
     test('execute-update-many-with-no-sets-resolves-empty-array', async () => {
         // Empty-set short-circuit on the returning-many path: resolves [],
@@ -309,7 +309,7 @@ describe(ctx.label, () => {
         expect(rows).toEqual([])
     })
     */
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-many-with-min-max-in-range-passes', async () => {
         // `executeUpdateMany(min, max)` with an in-range count and a
@@ -342,7 +342,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-one-column-many-non-empty-result', async () => {
         // `returningOneColumn(col)` + `executeUpdateMany()` returns a NON-EMPTY
@@ -370,7 +370,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-one-column-many-in-range-passes', async () => {
         // The one-column arity of the many-in-range PASS: `executeUpdateMany(min,
@@ -399,7 +399,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-one-column-many-with-max-throws-when-over-max', async () => {
         // The one-column arity of the many max-throw arm: `executeUpdateMany(min,
@@ -423,7 +423,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-returning-row-shape-execute-one-multiple-rows-throws-more-than-one-row', async () => {
         // `.returning({...}).executeUpdateOne()` over a WHERE matching MORE THAN
@@ -463,7 +463,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-returning-row-shape-execute-none-or-one-multiple-rows-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the none-or-one row-shape path:
@@ -502,7 +502,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-returning-one-column-execute-one-multiple-rows-throws-more-than-one-row', async () => {
         // The one-column arity of the MORE_THAN_ONE_ROW guard on update:
@@ -540,7 +540,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-update-returning-one-column-execute-none-or-one-multiple-rows-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the one-column none-or-one path:

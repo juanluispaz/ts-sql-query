@@ -31,7 +31,7 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for an inline aggregate carrying `group by` (also `having`/`compound`/`distinct`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the typed public API forbids this correlated-inline shape by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution (ER_BAD_FIELD_ERROR: Unknown column 'organization.id'). Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for an inline aggregate carrying `group by` (also `having`/`compound`/`distinct`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the typed public API forbids this correlated-inline shape by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution (ER_BAD_FIELD_ERROR: Unknown column 'organization.id'). Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
     /*
     test('inline-aggregate-of-object-with-group-by', async () => {
         // Inline aggregate carrying its own `group by` — forces the
@@ -87,7 +87,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: same MariaDB boundary as the group-by case above — a `having` inline aggregate correlates the outer `organization.id` into an inner FROM, which MariaDB does not support (no LATERAL). `forUseAsInlineAggregatedArrayValue` types as `never` here by design, so MariaDB users can't build it. Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
+    // NOT-APPLICABLE: same MariaDB boundary as the group-by case above — a `having` inline aggregate correlates the outer `organization.id` into an inner FROM, which MariaDB does not support (no LATERAL). `forUseAsInlineAggregatedArrayValue` is a compile error here by design, so MariaDB users can't build it. Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
     /*
     test('inline-aggregate-of-object-with-having', async () => {
         // `having` is one of the wrap triggers in
@@ -661,7 +661,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so forUseAsInlineAggregatedArrayValue is typed never on a compound inline aggregate
+    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so forUseAsInlineAggregatedArrayValue is a compile error on a compound inline aggregate
     /*
     test('inline-aggregate-of-compound-union', async () => {
         // A compound (UNION) select used as the inline aggregated array. The
@@ -715,7 +715,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so forUseAsInlineAggregatedArrayValue is typed never for an inline aggregate that needs its wrapping subquery (order by / limit / group by / compound).
+    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so forUseAsInlineAggregatedArrayValue is a compile error for an inline aggregate that needs its wrapping subquery (order by / limit / group by / compound).
     /*
     test('inline-aggregate-of-compound-union-with-order-by', async () => {
         // A compound (UNION) with its own `orderBy`, used as the inline aggregated
@@ -768,7 +768,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so forUseAsInlineAggregatedArrayValue is typed never for an inline aggregate that needs its wrapping subquery (order by / limit / group by / compound).
+    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so forUseAsInlineAggregatedArrayValue is a compile error for an inline aggregate that needs its wrapping subquery (order by / limit / group by / compound).
     /*
     test('inline-aggregate-of-one-column-compound-union-with-order-by', async () => {
         // The one-column form: each arm selects the expression `name || ' / ' ||
@@ -812,7 +812,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue is typed never on a recursive inline aggregate
+    // NOT-APPLICABLE: MariaDB does not allow outer references inside a recursive subquery, so forUseAsInlineAggregatedArrayValue is a compile error on a recursive inline aggregate
     /*
     test('inline-aggregate-of-correlated-recursive-select-over-a-chain-of-ancestors', async () => {
         // A recursive select correlated with the outer issue, used as an inline
@@ -943,7 +943,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so forUseAsInlineAggregatedArrayValue is typed never on a compound inline aggregate
+    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so forUseAsInlineAggregatedArrayValue is a compile error on a compound inline aggregate
     // test('inline-aggregate-of-compound-union-with-customize-query-survives-in-derived-table', async () => {
     //     // A compound (UNION) consumed via `forUseAsInlineAggregatedArrayValue()` that
     //     // also carries `.customizeQuery({...})`. The compound is wrapped in a derived
@@ -996,7 +996,7 @@ describe(ctx.label, () => {
     //     })
     // })
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for a `distinct` inline aggregate (`distinct` is a wrap trigger like `group by` / `having` / `compound`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the correlated derived-table shape is forbidden by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution. Body kept (canonical shape, mariadb SQL) for cross-cell diff parity per the symmetry rule.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for a `distinct` inline aggregate (`distinct` is a wrap trigger like `group by` / `having` / `compound`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the correlated derived-table shape is forbidden by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution. Body kept (canonical shape, mariadb SQL) for cross-cell diff parity per the symmetry rule.
     /*
     test('inline-aggregate-of-distinct-one-column', async () => {
         // A `select distinct` source consumed via forUseAsInlineAggregatedArrayValue().
@@ -1028,7 +1028,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for a `distinct` inline aggregate (`distinct` is a wrap trigger like `group by` / `having` / `compound`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the correlated derived-table shape is forbidden by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution. Body kept (canonical shape, mariadb SQL) for cross-cell diff parity per the symmetry rule.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for a `distinct` inline aggregate (`distinct` is a wrap trigger like `group by` / `having` / `compound`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the correlated derived-table shape is forbidden by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution. Body kept (canonical shape, mariadb SQL) for cross-cell diff parity per the symmetry rule.
     /*
     test('inline-aggregate-of-distinct-object', async () => {
         // The distinct-source wrap with a multi-column projection → object array.
@@ -1072,7 +1072,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for an inline aggregate carrying `group by` — MariaDB allows no outer references in an inner FROM (no LATERAL), so this correlated-inline derived-table shape is forbidden by design. A MariaDB user can never build it. Runs on the dialects that allow the correlated-inline wrap.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for an inline aggregate carrying `group by` — MariaDB allows no outer references in an inner FROM (no LATERAL), so this correlated-inline derived-table shape is forbidden by design. A MariaDB user can never build it. Runs on the dialects that allow the correlated-inline wrap.
     /*
     test('inline-aggregate-with-group-by-projecting-optionals-as-nullable', async () => {
         // The `projectingOptionalValuesAsNullable()` marker coexists with a `group by`
@@ -1127,7 +1127,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: same MariaDB boundary as the group-by case — a `having` inline aggregate correlates the outer column into an inner FROM, which MariaDB does not support (no LATERAL); `forUseAsInlineAggregatedArrayValue` types as `never` here by design.
+    // NOT-APPLICABLE: same MariaDB boundary as the group-by case — a `having` inline aggregate correlates the outer column into an inner FROM, which MariaDB does not support (no LATERAL); `forUseAsInlineAggregatedArrayValue` is a compile error here by design.
     /*
     test('inline-aggregate-with-having-projecting-optionals-as-nullable', async () => {
         // The nullable marker coexisting with a `having` wrap (a `group by` is required
@@ -1178,7 +1178,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for a `distinct` inline aggregate (`distinct` is a wrap trigger like `group by` / `having` / `compound`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the correlated derived-table shape is forbidden by design.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for a `distinct` inline aggregate (`distinct` is a wrap trigger like `group by` / `having` / `compound`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so the correlated derived-table shape is forbidden by design.
     /*
     test('inline-aggregate-of-distinct-object-projecting-optionals-as-nullable', async () => {
         // The nullable marker coexisting with a `select distinct` wrap. The distinct
@@ -1269,7 +1269,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so `forUseAsInlineAggregatedArrayValue` is typed `never` on a compound inline aggregate.
+    // NOT-APPLICABLE: MariaDB does not allow outer references inside a compound subquery FROM, so `forUseAsInlineAggregatedArrayValue` is a compile error on a compound inline aggregate.
     /*
     test('inline-aggregate-of-compound-union-projecting-optionals-as-nullable', async () => {
         // The nullable marker applied on BOTH arms BEFORE `.union(...)`, consumed as an

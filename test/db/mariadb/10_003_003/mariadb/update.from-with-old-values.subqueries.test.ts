@@ -229,7 +229,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so `forUseAsInlineAggregatedArrayValue` is typed `never` for an inline aggregate that needs its wrapping subquery (order by / limit / group by / compound).
+    // NOT-APPLICABLE: MariaDB allows no outer references in an inner FROM (no LATERAL), so `forUseAsInlineAggregatedArrayValue` is a compile error for an inline aggregate that needs its wrapping subquery (order by / limit / group by / compound).
     /*
     test('inline-aggregated-array-subselect-using-from-table-in-returning', async () => {
         // The issue's worklog as inline aggregated arrays: flat, with a nested

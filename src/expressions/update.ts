@@ -9,6 +9,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableUpdateQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface UpdateCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
     afterUpdateKeyword?: IRawFragment<USING[typeof source]>
@@ -425,6 +426,11 @@ export interface UpdateFromExpression</*in|out*/ TABLE extends HasSource<any>, /
     from<T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>): UpdateExpressionWithoutJoin<TABLE, USING | T2>
 }
 
+// Only MariaDB and MySQL write the other tables of an update as joins; every database takes them with from(...), with
+// the condition in the where
+type UpdateJoinNotAvailable<TABLE extends HasSource<any>> =
+    NotOnThisDatabase<TABLE, 'join in an update', 'MariaDB and MySQL', 'Add the other table with from(...) and write the condition in the where'>
+
 type FromFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'sqlite' | 'mariaDB' | 'mySql' | 'oracle'>
     ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateFromExpression<TABLE, USING | T2>
@@ -433,12 +439,12 @@ type FromFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
 type OnExpressionFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
     ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => OnExpression<TABLE, USING | T2>
-    : never
+    : UpdateJoinNotAvailable<TABLE>
 
 type LeftJoinOnExpressionFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
     ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => OnExpression<TABLE, USING | T2>
-    : never
+    : UpdateJoinNotAvailable<TABLE>
 
 
 
@@ -477,12 +483,12 @@ type FromFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSo
 type OnExpressionFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
     ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    : never
+    : UpdateJoinNotAvailable<TABLE>
 
 type LeftJoinOnExpressionFnTypeAllowingNoWhere<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
     ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => OnExpressionAllowingNoWhere<TABLE, USING | T2>
-    : never
+    : UpdateJoinNotAvailable<TABLE>
 
 
 
@@ -515,13 +521,13 @@ type ReturningFnType<TABLE extends HasSource<any>, USING extends HasSource<any>>
     ? <COLUMNS extends UpdateReturningColumns<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
     : TABLE extends OfDB<'sqlite'>
     ? <COLUMNS extends UpdateReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
-    : never
+    : NotOnThisDatabase<TABLE, 'returning in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
     TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
     ? <COLUMN extends ValueSourceOf<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
     : TABLE  extends OfDB<'sqlite'>
     ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>> | NOldValuesFrom<TABLE[typeof source]>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-    : never
+    : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 export type UpdateReturningColumns</*in|out*/ SOURCE extends NSource> = DataToProject<SOURCE>

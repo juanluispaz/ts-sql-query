@@ -46,7 +46,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MySQL cannot return per-row last-inserted ids from an INSERT ... SELECT (LAST_INSERT_ID yields only the first), so from(select).returningLastInsertedId() is typed never.
+    // NOT-APPLICABLE: MySQL cannot return per-row last-inserted ids from an INSERT ... SELECT (LAST_INSERT_ID yields only the first), so from(select).returningLastInsertedId() is a compile error.
     /*
     test('insert-from-select-returning-last-inserted-id-array', async () => {
         // `from(select).returningLastInsertedId()` returns `number[]` (the

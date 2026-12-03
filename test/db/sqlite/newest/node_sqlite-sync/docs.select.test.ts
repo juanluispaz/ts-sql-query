@@ -754,7 +754,7 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` are typed `never` on this connection; the hierarchical query clauses exist only on Oracle.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` are a compile error on this connection; the hierarchical query clauses exist only on Oracle.
     /*
     test('docs-extra:select/clauses-oracle-select-first-where-after-ordering-siblings', async () => {
         // Section "Select clauses order", Oracle variants: select first, then

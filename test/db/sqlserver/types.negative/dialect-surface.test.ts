@@ -14,6 +14,7 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import { DBConnection, tIssue, tOrganization, tProject } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime.
@@ -123,14 +124,20 @@ function _typeNegatives() {
     void issuesOfProject1.minus(issuesOfProject2)
 
     // Rule: SQL Server has no INTERSECT ALL.
+    const intersectAllMessage1 = issuesOfProject1.intersectAll
+    assertType<Exact<typeof intersectAllMessage1, { "intersectAll is not available on SQL Server; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     // @ts-expect-error intersectAll is not available on SQL Server
     void issuesOfProject1.intersectAll(issuesOfProject2)
 
     // Rule: SQL Server has no EXCEPT ALL.
+    const exceptAllMessage2 = issuesOfProject1.exceptAll
+    assertType<Exact<typeof exceptAllMessage2, { "exceptAll is not available on SQL Server; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     // @ts-expect-error exceptAll is not available on SQL Server
     void issuesOfProject1.exceptAll(issuesOfProject2)
 
     // Rule: SQL Server has no EXCEPT ALL (minusAll is its alias).
+    const minusAllMessage3 = issuesOfProject1.minusAll
+    assertType<Exact<typeof minusAllMessage3, { "minusAll is not available on SQL Server; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     // @ts-expect-error minusAll is not available on SQL Server
     void issuesOfProject1.minusAll(issuesOfProject2)
 
@@ -142,11 +149,15 @@ function _typeNegatives() {
 
     // Rule: SQL Server accepts only UNION ALL between the members of a recursive CTE,
     // so recursiveUnion is not offered.
+    const recursiveUnionMessage4 = issueTreeRoot.recursiveUnion
+    assertType<Exact<typeof recursiveUnionMessage4, { "recursiveUnion is not available on SQL Server; it is on MariaDB, MySQL, PostgreSQL and SQLite. Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAll(...)": never }>>()
     // @ts-expect-error recursiveUnion is not available on SQL Server
     void issueTreeRoot.recursiveUnion(() => connection.selectFrom(tIssue).select({ id: tIssue.id, parentId: tIssue.parentId }))
 
     // Rule: SQL Server accepts only UNION ALL between the members of a recursive CTE,
     // so recursiveUnionOn is not offered.
+    const recursiveUnionOnMessage5 = issueTreeRoot.recursiveUnionOn
+    assertType<Exact<typeof recursiveUnionOnMessage5, { "recursiveUnionOn is not available on SQL Server; it is on MariaDB, MySQL, PostgreSQL and SQLite. Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error recursiveUnionOn is not available on SQL Server
     void issueTreeRoot.recursiveUnionOn(() => tIssue.id.isNotNull())
 
@@ -156,14 +167,20 @@ function _typeNegatives() {
     void issuesSelect.where(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of SQL Server.
+    const startWithMessage6 = issuesSelect.startWith
+    assertType<Exact<typeof startWithMessage6, { "startWith is not available on SQL Server; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error startWith is not available on SQL Server
     void issuesSelect.startWith(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of SQL Server.
+    const connectByMessage7 = issuesSelect.connectBy
+    assertType<Exact<typeof connectByMessage7, { "connectBy is not available on SQL Server; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectBy is not available on SQL Server
     void issuesSelect.connectBy(() => tIssue.id.isNotNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of SQL Server.
+    const connectByNoCycleMessage8 = issuesSelect.connectByNoCycle
+    assertType<Exact<typeof connectByNoCycleMessage8, { "connectByNoCycle is not available on SQL Server; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectByNoCycle is not available on SQL Server
     void issuesSelect.connectByNoCycle(() => tIssue.id.isNotNull())
 
@@ -174,6 +191,8 @@ function _typeNegatives() {
 
     // Rule: SQL Server cannot reference the outer query from inside a WITH, so a
     // correlated select is not offered as a WITH view.
+    const forUseInQueryAsMessage9 = issuesOfOuterProject.forUseInQueryAs
+    assertType<Exact<typeof forUseInQueryAsMessage9, { "forUseInQueryAs of a select that refers to tables of the outer query is not available on SQL Server; it is on MySQL, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error forUseInQueryAs is not available on a correlated select on SQL Server
     void issuesOfOuterProject.forUseInQueryAs('projectIssueIds')
 
@@ -185,26 +204,38 @@ function _typeNegatives() {
     void insertOrg.returningLastInsertedId()
 
     // Rule: SQL Server has no ON CONFLICT DO NOTHING / INSERT IGNORE form.
+    const onConflictDoNothingMessage10 = insertOrg.onConflictDoNothing
+    assertType<Exact<typeof onConflictDoNothingMessage10, { "onConflictDoNothing is not available on SQL Server; it is on MariaDB, MySQL, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error onConflictDoNothing is not available on SQL Server
     void insertOrg.onConflictDoNothing()
 
     // Rule: SQL Server has no ON CONFLICT DO UPDATE / ON DUPLICATE KEY UPDATE form.
+    const onConflictDoUpdateSetMessage11 = insertOrg.onConflictDoUpdateSet
+    assertType<Exact<typeof onConflictDoUpdateSetMessage11, { "onConflictDoUpdateSet is not available on SQL Server; it is on MariaDB, MySQL, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error onConflictDoUpdateSet is not available on SQL Server
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' })
 
     // Rule: SQL Server has no ON CONFLICT DO UPDATE / ON DUPLICATE KEY UPDATE form.
+    const onConflictDoUpdateSetIfValueMessage12 = insertOrg.onConflictDoUpdateSetIfValue
+    assertType<Exact<typeof onConflictDoUpdateSetIfValueMessage12, { "onConflictDoUpdateSetIfValue is not available on SQL Server; it is on MariaDB, MySQL, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error onConflictDoUpdateSetIfValue is not available on SQL Server
     void insertOrg.onConflictDoUpdateSetIfValue({ plan: 'pro' })
 
     // Rule: SQL Server has no ON CONFLICT DO UPDATE / ON DUPLICATE KEY UPDATE form.
+    const onConflictDoUpdateDynamicSetMessage13 = insertOrg.onConflictDoUpdateDynamicSet
+    assertType<Exact<typeof onConflictDoUpdateDynamicSetMessage13, { "onConflictDoUpdateDynamicSet is not available on SQL Server; it is on MariaDB, MySQL, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error onConflictDoUpdateDynamicSet is not available on SQL Server
     void insertOrg.onConflictDoUpdateDynamicSet()
 
     // Rule: SQL Server has no ON CONFLICT clause, so onConflictOn is not offered.
+    const onConflictOnMessage14 = insertOrg.onConflictOn
+    assertType<Exact<typeof onConflictOnMessage14, { "onConflictOn is not available on SQL Server; it is on PostgreSQL and SQLite": never }>>()
     // @ts-expect-error onConflictOn is not available on SQL Server
     void insertOrg.onConflictOn(tOrganization.name)
 
     // Rule: SQL Server has no ON CONFLICT clause, so onConflictOnConstraint is not offered.
+    const onConflictOnConstraintMessage15 = insertOrg.onConflictOnConstraint
+    assertType<Exact<typeof onConflictOnConstraintMessage15, { "onConflictOnConstraint is not available on SQL Server; it is on PostgreSQL": never }>>()
     // @ts-expect-error onConflictOnConstraint is not available on SQL Server
     void insertOrg.onConflictOnConstraint(connection.rawFragment`organization_name_key`)
 
@@ -215,21 +246,29 @@ function _typeNegatives() {
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const joinMessage16 = connection.update(tProject).join
+    assertType<Exact<typeof joinMessage16, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQL Server
     void connection.update(tProject).join(tOrganization)
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const innerJoinMessage17 = connection.update(tProject).innerJoin
+    assertType<Exact<typeof innerJoinMessage17, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error innerJoin is not available on an UPDATE on SQL Server
     void connection.update(tProject).innerJoin(tOrganization)
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const leftJoinMessage18 = connection.update(tProject).leftJoin
+    assertType<Exact<typeof leftJoinMessage18, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftJoin is not available on an UPDATE on SQL Server
     void connection.update(tProject).leftJoin(tOrganization.forUseInLeftJoin())
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const leftOuterJoinMessage19 = connection.update(tProject).leftOuterJoin
+    assertType<Exact<typeof leftOuterJoinMessage19, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on an UPDATE on SQL Server
     void connection.update(tProject).leftOuterJoin(tOrganization.forUseInLeftJoin())
 
@@ -238,6 +277,8 @@ function _typeNegatives() {
 
     // Rule: SqlServerConnection takes the extra tables of an UPDATE in from(...), not in
     // a join, also when the UPDATE is allowed to have no WHERE.
+    const joinMessage20 = connection.updateAllowingNoWhere(tProject).join
+    assertType<Exact<typeof joinMessage20, { "join in an update is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQL Server
     void connection.updateAllowingNoWhere(tProject).join(tOrganization)
 
@@ -248,23 +289,33 @@ function _typeNegatives() {
 
     // Rule: SqlServerConnection takes the extra tables of a DELETE in using(...), not in
     // a join.
+    const joinMessage21 = connection.deleteFrom(tIssue).join
+    assertType<Exact<typeof joinMessage21, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).join(tProject)
 
     // Rule: SqlServerConnection does not join the extra tables of a DELETE.
+    const innerJoinMessage22 = connection.deleteFrom(tIssue).innerJoin
+    assertType<Exact<typeof innerJoinMessage22, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
     // Rule: SqlServerConnection does not join the extra tables of a DELETE.
+    const leftJoinMessage23 = connection.deleteFrom(tIssue).leftJoin
+    assertType<Exact<typeof leftJoinMessage23, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
     // Rule: SqlServerConnection does not join the extra tables of a DELETE.
+    const leftOuterJoinMessage24 = connection.deleteFrom(tIssue).leftOuterJoin
+    assertType<Exact<typeof leftOuterJoinMessage24, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on SQL Server
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
     // Rule: SqlServerConnection does not join the extra tables of a DELETE, also when the
     // DELETE is allowed to have no WHERE.
+    const joinMessage25 = connection.deleteAllowingNoWhereFrom(tIssue).join
+    assertType<Exact<typeof joinMessage25, { "join in a delete is not available on SQL Server; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on a DELETE on SQL Server
     void connection.deleteAllowingNoWhereFrom(tIssue).join(tProject)
 }

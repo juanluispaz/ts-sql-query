@@ -164,7 +164,7 @@ describe(ctx.label, () => {
         `)
         expect(result.map(r => r.status).sort()).toEqual(['in_progress', 'open'])
     })
-    // NOT-APPLICABLE: SQL Server has no `INTERSECT ALL` — `intersectAll` is `never`
+    // NOT-APPLICABLE: SQL Server has no `INTERSECT ALL` — `intersectAll` is a compile error
     // on the compounded interface too (compile-time frontier, paired with this
     // dialect's `types.negative` suite).
     /*
@@ -193,7 +193,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQL Server has no `EXCEPT ALL` — `exceptAll` is `never` on the
+    // NOT-APPLICABLE: SQL Server has no `EXCEPT ALL` — `exceptAll` is a compile error on the
     // compounded interface too (compile-time frontier, paired with this
     // dialect's `types.negative` suite).
     /*

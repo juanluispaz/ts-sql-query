@@ -354,7 +354,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so returning on an insert from a select is never.
+    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so returning on an insert from a select is a compile error.
     /*
     test('insert-from-select-into-a-sequence-primary-key-returning-the-rows', async () => {
         // INSERT ... SELECT into the table whose id comes from the sequence, with

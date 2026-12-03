@@ -401,7 +401,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: MySQL has no RETURNING on DELETE; `.returningOneColumn(...)` is typed `never` on `MySqlConnection`.
+    // NOT-APPLICABLE: MySQL has no RETURNING on DELETE; `.returningOneColumn(...)` is a compile error on `MySqlConnection`.
     /*
     test('delete-using-returning-one-column-auxiliary-using-column', async () => {
         // `returningOneColumn(project.slug)` returns a column of the USING-joined table —

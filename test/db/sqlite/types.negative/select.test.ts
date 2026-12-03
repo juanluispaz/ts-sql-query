@@ -261,15 +261,15 @@ function _typeNegatives() {
 
     // Rule: SQLite exposes `minus` (rewritten to EXCEPT) but not the `*All`
     // family — SQLite has no INTERSECT ALL / EXCEPT ALL / MINUS ALL. The
-    // fluent API narrows `intersectAll`, `exceptAll` and `minusAll` to
-    // `never` for the sqlite dialect. This is the
+    // fluent API types `intersectAll`, `exceptAll` and `minusAll` as a
+    // compile error that says it for the sqlite dialect. This is the
     // compile-time pairing for the NOT-APPLICABLE wrap in
     // test/db/sqlite/newest/<connector>/select.compound-extras.test.ts.
     {
         const compoundable = connection.selectFrom(tIssue).select({ id: tIssue.id })
-        assertType<Exact<typeof compoundable.intersectAll, never>>()
-        assertType<Exact<typeof compoundable.exceptAll, never>>()
-        assertType<Exact<typeof compoundable.minusAll, never>>()
+        assertType<Exact<typeof compoundable.intersectAll, { "intersectAll is not available on SQLite; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
+        assertType<Exact<typeof compoundable.exceptAll, { "exceptAll is not available on SQLite; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
+        assertType<Exact<typeof compoundable.minusAll, { "minusAll is not available on SQLite; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     }
 
     // Rule: aggregate functions are not allowed in a WHERE clause. An

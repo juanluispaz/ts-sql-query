@@ -358,7 +358,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support UPDATE ... RETURNING, so the returning() form of an UPDATE is typed never here.
+    // NOT-APPLICABLE: This dialect does not support UPDATE ... RETURNING, so the returning() form of an UPDATE is a compile error here.
     /*
     test('update-returning-rule1-gate-null-drops-object-default', async () => {
         // Object-form RETURNING with a RULE-1 gate: `meta.gate` is
@@ -390,7 +390,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support UPDATE ... RETURNING, so the returning() form of an UPDATE is typed never here.
+    // NOT-APPLICABLE: This dialect does not support UPDATE ... RETURNING, so the returning() form of an UPDATE is a compile error here.
     /*
     test('update-returning-rule1-gate-null-drops-object-as-nullable', async () => {
         // The same rule-1 gate under `projectingOptionalValuesAsNullable()`: the whole

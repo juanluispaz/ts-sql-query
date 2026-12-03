@@ -14,6 +14,7 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import { DBConnection, tIssue, tOrganization, tProject } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime.
@@ -90,14 +91,20 @@ function _typeNegatives() {
     void issuesSelect.where(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of PostgreSQL.
+    const startWithMessage1 = issuesSelect.startWith
+    assertType<Exact<typeof startWithMessage1, { "startWith is not available on PostgreSQL; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error startWith is not available on PostgreSQL
     void issuesSelect.startWith(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of PostgreSQL.
+    const connectByMessage2 = issuesSelect.connectBy
+    assertType<Exact<typeof connectByMessage2, { "connectBy is not available on PostgreSQL; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectBy is not available on PostgreSQL
     void issuesSelect.connectBy(() => tIssue.id.isNotNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of PostgreSQL.
+    const connectByNoCycleMessage3 = issuesSelect.connectByNoCycle
+    assertType<Exact<typeof connectByNoCycleMessage3, { "connectByNoCycle is not available on PostgreSQL; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectByNoCycle is not available on PostgreSQL
     void issuesSelect.connectByNoCycle(() => tIssue.id.isNotNull())
 
@@ -110,16 +117,22 @@ function _typeNegatives() {
 
     // Rule: PostgreSQL's ON CONFLICT DO UPDATE needs a conflict target, so the
     // untargeted form is not offered; use onConflictOn(...).doUpdateSet(...).
+    const onConflictDoUpdateSetMessage4 = insertOrg.onConflictDoUpdateSet
+    assertType<Exact<typeof onConflictDoUpdateSetMessage4, { "onConflictDoUpdateSet without the target of the conflict is not available on PostgreSQL; it is on MariaDB, MySQL and SQLite. Give the target first: onConflictOn(...).doUpdateSet(...) or onConflictOnConstraint(...).doUpdateSet(...)": never }>>()
     // @ts-expect-error onConflictDoUpdateSet needs a conflict target on PostgreSQL
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' })
 
     // Rule: PostgreSQL's ON CONFLICT DO UPDATE needs a conflict target, so the
     // untargeted form is not offered; use onConflictOn(...).doUpdateSetIfValue(...).
+    const onConflictDoUpdateSetIfValueMessage5 = insertOrg.onConflictDoUpdateSetIfValue
+    assertType<Exact<typeof onConflictDoUpdateSetIfValueMessage5, { "onConflictDoUpdateSetIfValue without the target of the conflict is not available on PostgreSQL; it is on MariaDB, MySQL and SQLite. Give the target first: onConflictOn(...).doUpdateSetIfValue(...) or onConflictOnConstraint(...).doUpdateSetIfValue(...)": never }>>()
     // @ts-expect-error onConflictDoUpdateSetIfValue needs a conflict target on PostgreSQL
     void insertOrg.onConflictDoUpdateSetIfValue({ plan: 'pro' })
 
     // Rule: PostgreSQL's ON CONFLICT DO UPDATE needs a conflict target, so the
     // untargeted form is not offered; use onConflictOn(...).doUpdateDynamicSet().
+    const onConflictDoUpdateDynamicSetMessage6 = insertOrg.onConflictDoUpdateDynamicSet
+    assertType<Exact<typeof onConflictDoUpdateDynamicSetMessage6, { "onConflictDoUpdateDynamicSet without the target of the conflict is not available on PostgreSQL; it is on MariaDB, MySQL and SQLite. Give the target first: onConflictOn(...).doUpdateDynamicSet(...) or onConflictOnConstraint(...).doUpdateDynamicSet(...)": never }>>()
     // @ts-expect-error onConflictDoUpdateDynamicSet needs a conflict target on PostgreSQL
     void insertOrg.onConflictDoUpdateDynamicSet()
 
@@ -130,21 +143,29 @@ function _typeNegatives() {
 
     // Rule: PostgreSqlConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const joinMessage7 = connection.update(tProject).join
+    assertType<Exact<typeof joinMessage7, { "join in an update is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on an UPDATE on PostgreSQL
     void connection.update(tProject).join(tOrganization)
 
     // Rule: PostgreSqlConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const innerJoinMessage8 = connection.update(tProject).innerJoin
+    assertType<Exact<typeof innerJoinMessage8, { "join in an update is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error innerJoin is not available on an UPDATE on PostgreSQL
     void connection.update(tProject).innerJoin(tOrganization)
 
     // Rule: PostgreSqlConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const leftJoinMessage9 = connection.update(tProject).leftJoin
+    assertType<Exact<typeof leftJoinMessage9, { "join in an update is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftJoin is not available on an UPDATE on PostgreSQL
     void connection.update(tProject).leftJoin(tOrganization.forUseInLeftJoin())
 
     // Rule: PostgreSqlConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const leftOuterJoinMessage10 = connection.update(tProject).leftOuterJoin
+    assertType<Exact<typeof leftOuterJoinMessage10, { "join in an update is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on an UPDATE on PostgreSQL
     void connection.update(tProject).leftOuterJoin(tOrganization.forUseInLeftJoin())
 
@@ -153,6 +174,8 @@ function _typeNegatives() {
 
     // Rule: PostgreSqlConnection takes the extra tables of an UPDATE in from(...), not in
     // a join, also when the UPDATE is allowed to have no WHERE.
+    const joinMessage11 = connection.updateAllowingNoWhere(tProject).join
+    assertType<Exact<typeof joinMessage11, { "join in an update is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on an UPDATE on PostgreSQL
     void connection.updateAllowingNoWhere(tProject).join(tOrganization)
 
@@ -163,23 +186,33 @@ function _typeNegatives() {
 
     // Rule: PostgreSqlConnection takes the extra tables of a DELETE in using(...), not in
     // a join.
+    const joinMessage12 = connection.deleteFrom(tIssue).join
+    assertType<Exact<typeof joinMessage12, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).join(tProject)
 
     // Rule: PostgreSqlConnection does not join the extra tables of a DELETE.
+    const innerJoinMessage13 = connection.deleteFrom(tIssue).innerJoin
+    assertType<Exact<typeof innerJoinMessage13, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
     // Rule: PostgreSqlConnection does not join the extra tables of a DELETE.
+    const leftJoinMessage14 = connection.deleteFrom(tIssue).leftJoin
+    assertType<Exact<typeof leftJoinMessage14, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
     // Rule: PostgreSqlConnection does not join the extra tables of a DELETE.
+    const leftOuterJoinMessage15 = connection.deleteFrom(tIssue).leftOuterJoin
+    assertType<Exact<typeof leftOuterJoinMessage15, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on PostgreSQL
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
     // Rule: PostgreSqlConnection does not join the extra tables of a DELETE, also when the
     // DELETE is allowed to have no WHERE.
+    const joinMessage16 = connection.deleteAllowingNoWhereFrom(tIssue).join
+    assertType<Exact<typeof joinMessage16, { "join in a delete is not available on PostgreSQL; it is on MariaDB and MySQL. Add the other table with using(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on a DELETE on PostgreSQL
     void connection.deleteAllowingNoWhereFrom(tIssue).join(tProject)
 }

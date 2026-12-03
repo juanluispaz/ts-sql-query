@@ -1026,7 +1026,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as `never` for an inline aggregate carrying `group by` (also `having`/`compound`/`distinct`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so this correlated wrapped-object shape is forbidden by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution (ER_BAD_FIELD_ERROR: Unknown column 'project.id'). Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for an inline aggregate carrying `group by` (also `having`/`compound`/`distinct`) — MariaDB allows no outer references in an inner FROM (no LATERAL), so this correlated wrapped-object shape is forbidden by design. A MariaDB user can never build it; casting past the guard only emits SQL MariaDB rejects at execution (ER_BAD_FIELD_ERROR: Unknown column 'project.id'). Body kept (canonical shape) for cross-cell diff parity per the symmetry rule.
     /*
     test('aggregate-of-wrapped-object-with-uuid-column', async () => {
         // WRAPPED-object aggregate whose object carries a uuid column, grouped so the

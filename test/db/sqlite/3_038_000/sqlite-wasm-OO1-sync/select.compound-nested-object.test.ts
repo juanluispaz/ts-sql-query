@@ -742,7 +742,7 @@ describe(ctx.label, () => {
         expect('body' in rows[0]!.detail).toBe(false)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('intersectAll-of-rule-3-required-object-with-optional-leaf-default', async () => {
         ctx.mockNext([
@@ -805,7 +805,7 @@ describe(ctx.label, () => {
         expect('body' in rows[0]!.detail).toBe(false)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('exceptAll-of-rule-3-required-object-with-optional-leaf-default', async () => {
         ctx.mockNext([
@@ -868,7 +868,7 @@ describe(ctx.label, () => {
         expect('body' in rows[0]!.detail).toBe(false)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('minusAll-of-rule-3-required-object-with-optional-leaf-default', async () => {
         ctx.mockNext([

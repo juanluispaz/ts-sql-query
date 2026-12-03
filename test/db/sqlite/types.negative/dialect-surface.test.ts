@@ -15,6 +15,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import { Table } from '../../../../src/Table.js'
 import { DBConnection, tIssue, tOrganization, tProject } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime.
@@ -125,14 +126,20 @@ function _typeNegatives() {
     void issuesOfProject1.minus(issuesOfProject2)
 
     // Rule: SQLite has no INTERSECT ALL.
+    const intersectAllMessage1 = issuesOfProject1.intersectAll
+    assertType<Exact<typeof intersectAllMessage1, { "intersectAll is not available on SQLite; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     // @ts-expect-error intersectAll is not available on SQLite
     void issuesOfProject1.intersectAll(issuesOfProject2)
 
     // Rule: SQLite has no EXCEPT ALL.
+    const exceptAllMessage2 = issuesOfProject1.exceptAll
+    assertType<Exact<typeof exceptAllMessage2, { "exceptAll is not available on SQLite; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     // @ts-expect-error exceptAll is not available on SQLite
     void issuesOfProject1.exceptAll(issuesOfProject2)
 
     // Rule: SQLite has no EXCEPT ALL (minusAll is its alias).
+    const minusAllMessage3 = issuesOfProject1.minusAll
+    assertType<Exact<typeof minusAllMessage3, { "minusAll is not available on SQLite; it is on MariaDB, MySQL, Oracle and PostgreSQL": never }>>()
     // @ts-expect-error minusAll is not available on SQLite
     void issuesOfProject1.minusAll(issuesOfProject2)
 
@@ -142,14 +149,20 @@ function _typeNegatives() {
     void issuesSelect.where(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of SQLite.
+    const startWithMessage4 = issuesSelect.startWith
+    assertType<Exact<typeof startWithMessage4, { "startWith is not available on SQLite; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error startWith is not available on SQLite
     void issuesSelect.startWith(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of SQLite.
+    const connectByMessage5 = issuesSelect.connectBy
+    assertType<Exact<typeof connectByMessage5, { "connectBy is not available on SQLite; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectBy is not available on SQLite
     void issuesSelect.connectBy(() => tIssue.id.isNotNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of SQLite.
+    const connectByNoCycleMessage6 = issuesSelect.connectByNoCycle
+    assertType<Exact<typeof connectByNoCycleMessage6, { "connectByNoCycle is not available on SQLite; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectByNoCycle is not available on SQLite
     void issuesSelect.connectByNoCycle(() => tIssue.id.isNotNull())
 
@@ -162,6 +175,8 @@ function _typeNegatives() {
 
     // Rule: SQLite's ON CONFLICT names the conflicting columns, never a constraint,
     // so onConflictOnConstraint is not offered; use onConflictOn(...).
+    const onConflictOnConstraintMessage7 = insertOrg.onConflictOnConstraint
+    assertType<Exact<typeof onConflictOnConstraintMessage7, { "onConflictOnConstraint is not available on SQLite; it is on PostgreSQL. Give the columns of the conflict with onConflictOn(...)": never }>>()
     // @ts-expect-error onConflictOnConstraint is not available on SQLite
     void insertOrg.onConflictOnConstraint(connection.rawFragment`organization_name_key`)
 
@@ -172,21 +187,29 @@ function _typeNegatives() {
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const joinMessage8 = connection.update(tProject).join
+    assertType<Exact<typeof joinMessage8, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQLite
     void connection.update(tProject).join(tOrganization)
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const innerJoinMessage9 = connection.update(tProject).innerJoin
+    assertType<Exact<typeof innerJoinMessage9, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error innerJoin is not available on an UPDATE on SQLite
     void connection.update(tProject).innerJoin(tOrganization)
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const leftJoinMessage10 = connection.update(tProject).leftJoin
+    assertType<Exact<typeof leftJoinMessage10, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftJoin is not available on an UPDATE on SQLite
     void connection.update(tProject).leftJoin(tOrganization.forUseInLeftJoin())
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join.
+    const leftOuterJoinMessage11 = connection.update(tProject).leftOuterJoin
+    assertType<Exact<typeof leftOuterJoinMessage11, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on an UPDATE on SQLite
     void connection.update(tProject).leftOuterJoin(tOrganization.forUseInLeftJoin())
 
@@ -195,6 +218,8 @@ function _typeNegatives() {
 
     // Rule: SqliteConnection takes the extra tables of an UPDATE in from(...), not in
     // a join, also when the UPDATE is allowed to have no WHERE.
+    const joinMessage12 = connection.updateAllowingNoWhere(tProject).join
+    assertType<Exact<typeof joinMessage12, { "join in an update is not available on SQLite; it is on MariaDB and MySQL. Add the other table with from(...) and write the condition in the where": never }>>()
     // @ts-expect-error join is not available on an UPDATE on SQLite
     void connection.updateAllowingNoWhere(tProject).join(tOrganization)
 
@@ -204,32 +229,46 @@ function _typeNegatives() {
     void connection.deleteFrom(tIssue).where(tIssue.projectId.in(connection.selectFrom(tProject).where(tProject.archivedAt.isNotNull()).selectOneColumn(tProject.id)))
 
     // Rule: SQLite's DELETE takes no extra tables, so using is not offered.
+    const usingMessage13 = connection.deleteFrom(tIssue).using
+    assertType<Exact<typeof usingMessage13, { "using in a delete is not available on SQLite; it is on MariaDB, MySQL, Oracle, PostgreSQL and SQL Server. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error using is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).using(tProject)
 
     // Rule: SQLite's DELETE takes no extra tables, so using is not offered,
     // also when the DELETE is allowed to have no WHERE.
+    const usingMessage14 = connection.deleteAllowingNoWhereFrom(tIssue).using
+    assertType<Exact<typeof usingMessage14, { "using in a delete is not available on SQLite; it is on MariaDB, MySQL, Oracle, PostgreSQL and SQL Server. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error using is not available on a DELETE on SQLite
     void connection.deleteAllowingNoWhereFrom(tIssue).using(tProject)
 
     // Rule: SQLite's DELETE takes no extra tables, so join is not offered.
+    const joinMessage15 = connection.deleteFrom(tIssue).join
+    assertType<Exact<typeof joinMessage15, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error join is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).join(tProject)
 
     // Rule: SqliteConnection does not join the extra tables of a DELETE.
+    const innerJoinMessage16 = connection.deleteFrom(tIssue).innerJoin
+    assertType<Exact<typeof innerJoinMessage16, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error innerJoin is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).innerJoin(tProject)
 
     // Rule: SqliteConnection does not join the extra tables of a DELETE.
+    const leftJoinMessage17 = connection.deleteFrom(tIssue).leftJoin
+    assertType<Exact<typeof leftJoinMessage17, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error leftJoin is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).leftJoin(tProject.forUseInLeftJoin())
 
     // Rule: SqliteConnection does not join the extra tables of a DELETE.
+    const leftOuterJoinMessage18 = connection.deleteFrom(tIssue).leftOuterJoin
+    assertType<Exact<typeof leftOuterJoinMessage18, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error leftOuterJoin is not available on a DELETE on SQLite
     void connection.deleteFrom(tIssue).leftOuterJoin(tProject.forUseInLeftJoin())
 
     // Rule: SqliteConnection does not join the extra tables of a DELETE, also when the
     // DELETE is allowed to have no WHERE.
+    const joinMessage19 = connection.deleteAllowingNoWhereFrom(tIssue).join
+    assertType<Exact<typeof joinMessage19, { "join in a delete is not available on SQLite; it is on MariaDB and MySQL. Refer to the other table with a subquery in the where": never }>>()
     // @ts-expect-error join is not available on a DELETE on SQLite
     void connection.deleteAllowingNoWhereFrom(tIssue).join(tProject)
 }

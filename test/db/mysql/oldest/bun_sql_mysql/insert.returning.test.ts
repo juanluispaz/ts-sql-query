@@ -395,7 +395,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support INSERT ... RETURNING an object projection, so returning() is typed never here.
+    // NOT-APPLICABLE: This dialect does not support INSERT ... RETURNING an object projection, so returning() is a compile error here.
     /*
     test('insert-returning-rule1-gate-null-drops-object-default', async () => {
         // Object-form RETURNING with a RULE-1 gate on INSERT: `meta.gate` is
@@ -424,7 +424,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: This dialect does not support INSERT ... RETURNING an object projection, so returning() is typed never here.
+    // NOT-APPLICABLE: This dialect does not support INSERT ... RETURNING an object projection, so returning() is a compile error here.
     /*
     test('insert-returning-rule1-gate-null-drops-object-as-nullable', async () => {
         // The same INSERT rule-1 gate under `projectingOptionalValuesAsNullable()`: the

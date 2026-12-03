@@ -199,7 +199,7 @@ describe(ctx.label, () => {
         expect(organizationsWithProjectCount).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: MariaDB types `forUseAsInlineAggregatedArrayValue` as never for a distinct source: the derived table it needs can't reference an outer table (no LATERAL)
+    // NOT-APPLICABLE: MariaDB makes `forUseAsInlineAggregatedArrayValue` a compile error for a distinct source: the derived table it needs can't reference an outer table (no LATERAL)
     /*
     test('docs:cte-subqueries/inline-subquery-distinct', async () => {
         ctx.mockNext([

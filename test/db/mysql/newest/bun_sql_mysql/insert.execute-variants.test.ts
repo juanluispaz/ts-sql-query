@@ -110,7 +110,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — multi-row .returningLastInsertedId() narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — multi-row .returningLastInsertedId() is a compile error.
     /*
     test('execute-insert-multi-row-throws-when-too-few-ids', async () => {
         // Same multi-row path; insert 3 rows but require min = 4 so
@@ -136,7 +136,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — multi-row .returningLastInsertedId() narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — multi-row .returningLastInsertedId() is a compile error.
     /*
     test('execute-insert-multi-row-throws-when-too-many-ids', async () => {
         // Same multi-row path; insert 3 rows with max = 1 so real DB
@@ -161,7 +161,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`. Kept commented
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error. Kept commented
     // for symmetry.
     /*
     test('execute-insert-none-or-one-with-returning-one-column', async () => {
@@ -185,7 +185,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('execute-insert-none-or-one-with-returning-one-column-empty-result', async () => {
         // A 0-row `INSERT ... SELECT` (the source select matches no row) inserts
@@ -212,7 +212,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) is a compile error.
     /*
     test('execute-insert-none-or-one-with-returning-row-shape-empty-result', async () => {
         // A 0-row `INSERT ... SELECT` inserts nothing, so RETURNING yields no
@@ -238,7 +238,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('execute-insert-one-with-returning-one-column-empty-result-throws-no-result', async () => {
         // A 0-row `INSERT ... SELECT` inserts nothing, so RETURNING yields no
@@ -268,7 +268,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('execute-insert-one-with-returning-one-column', async () => {
         // `executeInsertOne()` + `returningOneColumn(col)` covers the
@@ -290,7 +290,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) narrows to `never`. Kept commented for
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) is a compile error. Kept commented for
     // symmetry.
     /*
     test('execute-insert-one-throws-no-result-when-row-missing', async () => {
@@ -313,7 +313,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('execute-insert-many-with-returning-one-column', async () => {
         // `executeInsertMany()` + `returningOneColumn(col)` lands on
@@ -340,7 +340,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) is a compile error.
     /*
     test('execute-insert-many-with-min-throws-when-empty', async () => {
         // `executeInsertMany(min, max)` checks `rows.length` after
@@ -366,7 +366,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returning({...}) is a compile error.
     /*
     test('execute-insert-many-with-max-throws-when-over-limit', async () => {
         // Same guard but on the max side: insert 3 rows with
@@ -508,7 +508,7 @@ describe(ctx.label, () => {
             expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
         })
     })
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-many-with-returning-row-shape-in-range-passes', async () => {
         // `executeInsertMany(min, max)` with a `.returning({...})` row-shape and
@@ -547,7 +547,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-many-with-returning-one-column-in-range-passes', async () => {
         // The one-column arity of the many-in-range PASS: `executeInsertMany(min,
@@ -580,7 +580,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-none-or-one-with-returning-row-shape', async () => {
         // `.values({...})` + `.returning({...})` + `executeInsertNoneOrOne()`
@@ -610,7 +610,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-many-one-column-with-min-throws-when-empty', async () => {
         // The one-column arity of the many min-throw arm: `executeInsertMany(min)`
@@ -636,7 +636,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-row-shape-execute-one-throws-more-than-one-row', async () => {
         // `INSERT ... SELECT` whose source matches MORE THAN ONE row (both seeded
@@ -678,7 +678,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-row-shape-execute-none-or-one-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the none-or-one row-shape path:
@@ -718,7 +718,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-one-column-execute-one-throws-more-than-one-row', async () => {
         // The one-column arity of the MORE_THAN_ONE_ROW guard on insert:
@@ -757,7 +757,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause narrows to never.
+    // NOT-APPLICABLE: MySQL has no RETURNING — the RETURNING clause is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-one-column-execute-none-or-one-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the one-column none-or-one path:
@@ -803,7 +803,7 @@ describe(ctx.label, () => {
     // mock-only BY CONSTRUCTION: a real driver never hands back the offending shape
     // for the projected column of a row it actually inserted, so the injection is
     // only possible through the mock and the body early-returns on the real DB.
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('insert-returning-one-column-throws-invalid-value-on-wrong-typed-value', async () => {
         // The one-column value is PRESENT but of a shape the required-`int`
@@ -828,7 +828,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('insert-returning-one-column-throws-mandatory-value-on-present-null', async () => {
         // The one-column value is PRESENT but null on a required column

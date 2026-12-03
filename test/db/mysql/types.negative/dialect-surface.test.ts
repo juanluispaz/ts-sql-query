@@ -15,6 +15,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import { Table } from '../../../../src/Table.js'
 import { DBConnection, tIssue, tOrganization, tProject } from '../domain/connection.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but
 // never invoked at runtime.
@@ -136,14 +137,20 @@ function _typeNegatives() {
     void issuesSelect.where(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of MySQL.
+    const startWithMessage1 = issuesSelect.startWith
+    assertType<Exact<typeof startWithMessage1, { "startWith is not available on MySQL; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error startWith is not available on MySQL
     void issuesSelect.startWith(tIssue.parentId.isNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of MySQL.
+    const connectByMessage2 = issuesSelect.connectBy
+    assertType<Exact<typeof connectByMessage2, { "connectBy is not available on MySQL; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectBy is not available on MySQL
     void issuesSelect.connectBy(() => tIssue.id.isNotNull())
 
     // Rule: START WITH / CONNECT BY hierarchical queries are not part of MySQL.
+    const connectByNoCycleMessage3 = issuesSelect.connectByNoCycle
+    assertType<Exact<typeof connectByNoCycleMessage3, { "connectByNoCycle is not available on MySQL; it is on Oracle. For a hierarchical query, use a recursive union: recursiveUnionAll(...) or recursiveUnionAllOn(...)": never }>>()
     // @ts-expect-error connectByNoCycle is not available on MySQL
     void issuesSelect.connectByNoCycle(() => tIssue.id.isNotNull())
 
@@ -158,25 +165,35 @@ function _typeNegatives() {
     void insertOrg.executeInsert()
 
     // Rule: MySQL's INSERT has no RETURNING.
+    const returningMessage4 = insertOrg.returning
+    assertType<Exact<typeof returningMessage4, { "returning in an insert is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returning is not available on MySQL
     void insertOrg.returning({ id: tOrganization.id })
 
     // Rule: MySQL's INSERT has no RETURNING.
+    const returningOneColumnMessage5 = insertOrg.returningOneColumn
+    assertType<Exact<typeof returningOneColumnMessage5, { "returningOneColumn in an insert is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returningOneColumn is not available on MySQL
     void insertOrg.returningOneColumn(tOrganization.id)
 
     // Rule: MySQL reports only the first generated id of a multi-row insert, so
     // returningLastInsertedId is not offered on it.
+    const returningLastInsertedIdMessage6 = connection.insertInto(tOrganization).values([{ name: 'Acme', plan: 'free' }, { name: 'Initech', plan: 'pro' }]).returningLastInsertedId
+    assertType<Exact<typeof returningLastInsertedIdMessage6, { "returningLastInsertedId in an insert of several rows is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returningLastInsertedId is not available on a multi-row insert on MySQL
     void connection.insertInto(tOrganization).values([{ name: 'Acme', plan: 'free' }, { name: 'Initech', plan: 'pro' }]).returningLastInsertedId()
 
     // Rule: MySQL's ON DUPLICATE KEY UPDATE has no conflict target, so onConflictOn
     // is not offered.
+    const onConflictOnMessage7 = insertOrg.onConflictOn
+    assertType<Exact<typeof onConflictOnMessage7, { "onConflictOn is not available on MySQL; it is on PostgreSQL and SQLite. MariaDB and MySQL take the conflict of any unique key: call onConflictDoNothing(), onConflictDoUpdateSet(...) or onConflictDoUpdateSetIfValue(...) directly": never }>>()
     // @ts-expect-error onConflictOn is not available on MySQL
     void insertOrg.onConflictOn(tOrganization.name)
 
     // Rule: MySQL's ON DUPLICATE KEY UPDATE has no conflict target, so
     // onConflictOnConstraint is not offered.
+    const onConflictOnConstraintMessage8 = insertOrg.onConflictOnConstraint
+    assertType<Exact<typeof onConflictOnConstraintMessage8, { "onConflictOnConstraint is not available on MySQL; it is on PostgreSQL. MariaDB and MySQL take the conflict of any unique key: call onConflictDoNothing(), onConflictDoUpdateSet(...) or onConflictDoUpdateSetIfValue(...) directly": never }>>()
     // @ts-expect-error onConflictOnConstraint is not available on MySQL
     void insertOrg.onConflictOnConstraint(connection.rawFragment`organization_name_key`)
 
@@ -184,10 +201,14 @@ function _typeNegatives() {
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).executeInsert()
 
     // Rule: MySQL's ON DUPLICATE KEY UPDATE has no WHERE.
+    const whereMessage9 = insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).where
+    assertType<Exact<typeof whereMessage9, { "where in the update of an on conflict is not available on MySQL; it is on PostgreSQL and SQLite": never }>>()
     // @ts-expect-error where is not available after onConflictDoUpdateSet on MySQL
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).where(tOrganization.plan.notEquals('pro'))
 
     // Rule: MySQL's ON DUPLICATE KEY UPDATE has no WHERE.
+    const dynamicWhereMessage10 = insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere
+    assertType<Exact<typeof dynamicWhereMessage10, { "dynamicWhere in the update of an on conflict is not available on MySQL; it is on PostgreSQL and SQLite": never }>>()
     // @ts-expect-error dynamicWhere is not available after onConflictDoUpdateSet on MySQL
     void insertOrg.onConflictDoUpdateSet({ plan: 'pro' }).dynamicWhere()
 
@@ -195,11 +216,15 @@ function _typeNegatives() {
     void insertOrg.onConflictDoNothing().executeInsert()
 
     // Rule: MySQL's INSERT has no RETURNING.
+    const returningMessage11 = insertOrg.onConflictDoNothing().returning
+    assertType<Exact<typeof returningMessage11, { "returning in an insert is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returning is not available after onConflictDoNothing on MySQL
     void insertOrg.onConflictDoNothing().returning({ id: tOrganization.id })
 
     // Rule: MySQL cannot report the generated id of an insert that may be
     // ignored or turned into an update by its conflict clause.
+    const returningLastInsertedIdMessage12 = insertOrg.onConflictDoNothing().returningLastInsertedId
+    assertType<Exact<typeof returningLastInsertedIdMessage12, { "returningLastInsertedId after an on conflict is not available on MySQL; it is on MariaDB, PostgreSQL and SQLite": never }>>()
     // @ts-expect-error returningLastInsertedId is not available after onConflictDoNothing on MySQL
     void insertOrg.onConflictDoNothing().returningLastInsertedId()
 
@@ -209,14 +234,20 @@ function _typeNegatives() {
     void insertOrgFromSelect.executeInsert()
 
     // Rule: MySQL's INSERT has no RETURNING.
+    const returningMessage13 = insertOrgFromSelect.returning
+    assertType<Exact<typeof returningMessage13, { "returning in an insert from a select is not available on MySQL; it is on MariaDB, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returning is not available on an INSERT ... SELECT on MySQL
     void insertOrgFromSelect.returning({ id: tOrganization.id })
 
     // Rule: MySQL's INSERT has no RETURNING.
+    const returningOneColumnMessage14 = insertOrgFromSelect.returningOneColumn
+    assertType<Exact<typeof returningOneColumnMessage14, { "returningOneColumn in an insert from a select is not available on MySQL; it is on MariaDB, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returningOneColumn is not available on an INSERT ... SELECT on MySQL
     void insertOrgFromSelect.returningOneColumn(tOrganization.id)
 
     // Rule: MySQL cannot report the generated ids of an INSERT ... SELECT.
+    const returningLastInsertedIdMessage15 = insertOrgFromSelect.returningLastInsertedId
+    assertType<Exact<typeof returningLastInsertedIdMessage15, { "returningLastInsertedId in an insert from a select is not available on MySQL; it is on MariaDB, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returningLastInsertedId is not available on an INSERT ... SELECT on MySQL
     void insertOrgFromSelect.returningLastInsertedId()
 
@@ -228,10 +259,14 @@ function _typeNegatives() {
     void updateProject.executeUpdate()
 
     // Rule: MySQL's UPDATE has no RETURNING.
+    const returningMessage16 = updateProject.returning
+    assertType<Exact<typeof returningMessage16, { "returning in an update is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returning is not available on MySQL
     void updateProject.returning({ id: tProject.id })
 
     // Rule: MySQL's UPDATE has no RETURNING.
+    const returningOneColumnMessage17 = updateProject.returningOneColumn
+    assertType<Exact<typeof returningOneColumnMessage17, { "returningOneColumn in an update is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returningOneColumn is not available on MySQL
     void updateProject.returningOneColumn(tProject.id)
 
@@ -243,10 +278,14 @@ function _typeNegatives() {
     void deleteIssue.executeDelete()
 
     // Rule: MySQL's DELETE has no RETURNING.
+    const returningMessage18 = deleteIssue.returning
+    assertType<Exact<typeof returningMessage18, { "returning in a delete is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returning is not available on MySQL
     void deleteIssue.returning({ id: tIssue.id })
 
     // Rule: MySQL's DELETE has no RETURNING.
+    const returningOneColumnMessage19 = deleteIssue.returningOneColumn
+    assertType<Exact<typeof returningOneColumnMessage19, { "returningOneColumn in a delete is not available on MySQL; it is on MariaDB, Oracle, PostgreSQL, SQLite and SQL Server": never }>>()
     // @ts-expect-error returningOneColumn is not available on MySQL
     void deleteIssue.returningOneColumn(tIssue.id)
 }

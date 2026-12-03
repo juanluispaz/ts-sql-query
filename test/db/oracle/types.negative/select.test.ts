@@ -618,20 +618,20 @@ function _typeNegatives() {
     void connection.const(7, ReleaseTagType)
         .equals(connection.const(5, ReleaseTagType))
     // Rule: Oracle's recursive CTE only supports UNION ALL, so the DISTINCT
-    // `recursiveUnion` / `recursiveUnionOn` are typed `never` on this dialect — only the
+    // `recursiveUnion` / `recursiveUnionOn` are a compile error that says it on this dialect — only the
     // `*All` variants are reachable.
     const _recBase = connection.selectFrom(tIssue).where(tIssue.id.equals(1))
         .select({ id: tIssue.id, title: tIssue.title })
-    assertType<Exact<typeof _recBase.recursiveUnion, never>>()
-    assertType<Exact<typeof _recBase.recursiveUnionOn, never>>()
+    assertType<Exact<typeof _recBase.recursiveUnion, { "recursiveUnion is not available on Oracle; it is on MariaDB, MySQL, PostgreSQL and SQLite. Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAll(...)": never }>>()
+    assertType<Exact<typeof _recBase.recursiveUnionOn, { "recursiveUnionOn is not available on Oracle; it is on MariaDB, MySQL, PostgreSQL and SQLite. Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAllOn(...)": never }>>()
 
     // Rule: a correlated sub-select (`subSelectUsing(...)`) cannot be promoted to a named
     // CTE via `forUseInQueryAs(...)` on Oracle (no correlated-CTE / LATERAL support), so
-    // the method is typed `never`.
+    // the method is a compile error that says it.
     const _corr = connection.subSelectUsing(tProject).from(tIssue)
         .where(tIssue.projectId.equals(tProject.id))
         .select({ id: tIssue.id })
-    assertType<Exact<typeof _corr.forUseInQueryAs, never>>()
+    assertType<Exact<typeof _corr.forUseInQueryAs, { "forUseInQueryAs of a select that refers to tables of the outer query is not available on Oracle; it is on MySQL, PostgreSQL and SQLite": never }>>()
     // Rule: a `subSelectUsing(...)`-scoped select keeps the correlated outer
     // table(s) in its REQUIRED set (they are supplied by the enclosing query, not
     // this select's own FROM), so it is a correlated SUB-select — the row

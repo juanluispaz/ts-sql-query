@@ -54,7 +54,7 @@ describe(ctx.label, () => {
             expect(typeof id).toBe('number')
         })
     })
-    // NOT-APPLICABLE: MySQL can't return the last inserted id of an insert of multiple rows, so returningLastInsertedId is typed never after values(array)
+    // NOT-APPLICABLE: MySQL can't return the last inserted id of an insert of multiple rows, so returningLastInsertedId is a compile error after values(array)
     /*
     test('docs:shapes/insert-multiple-with-shape', async () => {
         // Section "Insert multiple rows with a shape" — combine

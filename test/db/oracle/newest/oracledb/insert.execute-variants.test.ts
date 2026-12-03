@@ -209,7 +209,7 @@ describe(ctx.label, () => {
     // empty-result -> null coercion (pure JS in the result processor) is therefore
     // unreachable on a real Oracle engine; it is validated on the dialects whose
     // from-select RETURNING supports a 0-row insert.
-    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so a 0-row returning insert is not expressible (returningOneColumn on from-select is `never`).
+    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so a 0-row returning insert is not expressible (returningOneColumn on from-select is a compile error).
     /*
     test('execute-insert-none-or-one-with-returning-one-column-empty-result', async () => {
         // would drive a never-matching INSERT ... SELECT and assert
@@ -217,7 +217,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so a 0-row returning insert is not expressible (returning on from-select is `never`).
+    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so a 0-row returning insert is not expressible (returning on from-select is a compile error).
     /*
     test('execute-insert-none-or-one-with-returning-row-shape-empty-result', async () => {
         // A 0-row `INSERT ... SELECT` inserts nothing, so RETURNING yields no
@@ -243,7 +243,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so a 0-row returning insert is not expressible (returning on from-select is `never`).
+    // NOT-APPLICABLE: Oracle rejects RETURNING with INSERT...SELECT (ORA-03049), so a 0-row returning insert is not expressible (returning on from-select is a compile error).
     /*
     test('execute-insert-one-with-returning-one-column-empty-result-throws-no-result', async () => {
         // A 0-row `INSERT ... SELECT` inserts nothing, so RETURNING yields no
@@ -685,7 +685,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path narrows to never.
+    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-row-shape-execute-one-throws-more-than-one-row', async () => {
         // `INSERT ... SELECT` whose source matches MORE THAN ONE row (both seeded
@@ -731,7 +731,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path narrows to never.
+    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-row-shape-execute-none-or-one-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the none-or-one row-shape path:
@@ -775,7 +775,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path narrows to never.
+    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-one-column-execute-one-throws-more-than-one-row', async () => {
         // The one-column arity of the MORE_THAN_ONE_ROW guard on insert:
@@ -818,7 +818,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path narrows to never.
+    // NOT-APPLICABLE: Oracle has no INSERT ... SELECT ... RETURNING — the from(select) + returning path is a compile error.
     /*
     test('execute-insert-from-multi-row-select-returning-one-column-execute-none-or-one-throws-more-than-one-row', async () => {
         // Same MORE_THAN_ONE_ROW guard on the one-column none-or-one path:

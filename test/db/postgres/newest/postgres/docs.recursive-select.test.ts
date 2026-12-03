@@ -280,7 +280,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: `.startWith` / `.connectBy` are typed `never` on this connection; the hierarchical query clauses exist only on Oracle.
+    // NOT-APPLICABLE: `.startWith` / `.connectBy` are a compile error on this connection; the hierarchical query clauses exist only on Oracle.
     /*
     test('docs:recursive-select/connect-by', async () => {
         // Issues 2 and 3 become children of issue 1, inside the rollback. The

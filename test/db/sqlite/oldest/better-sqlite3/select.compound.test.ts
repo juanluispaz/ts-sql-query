@@ -1321,7 +1321,7 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-intersectAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
@@ -1359,7 +1359,7 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-exceptAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]
@@ -1397,7 +1397,7 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are typed never here.
+    // NOT-APPLICABLE: This dialect does not support the INTERSECT ALL / EXCEPT ALL set operators, so intersectAll / exceptAll / minusAll are a compile error here.
     /*
     test('compound-minusAll-order-by-raw-fragment-embedding-value-source', async () => {
         const expected = [{ iid: 1 }]

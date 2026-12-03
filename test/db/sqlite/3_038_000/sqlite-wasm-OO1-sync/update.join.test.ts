@@ -330,7 +330,7 @@ describe(ctx.label, () => {
     })
 
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-inner-join-on-condition', async () => {
         // Bump priority of every issue whose project is archived.
@@ -361,7 +361,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-inner-join-targets-rows-by-joined-column', async () => {
         // Update issues belonging to a project with a specific slug.
@@ -396,7 +396,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-multi-condition-on-clause-via-and', async () => {
         // The `on(...)` chain followed by `.and(...)` accumulates into
@@ -435,7 +435,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-left-join-targets-rows-with-no-match', async () => {
         // Anti-join update: LEFT JOIN the assignee onto each issue and
@@ -466,7 +466,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-dynamic-on-builds-compound-join-condition-via-or', async () => {{
         // `innerJoin(...).dynamicOn()` opens an empty join predicate that
@@ -501,7 +501,7 @@ describe(ctx.label, () => {
     }})
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-left-outer-join-targets-rows-with-no-match', async () => {
         // Same anti-join as the `leftJoin` test, written with the explicit
@@ -531,7 +531,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-with-dynamic-on-then-and-builds-join-condition', async () => {
         // `innerJoin(...).dynamicOn()` opens an empty join predicate; the
@@ -564,7 +564,7 @@ describe(ctx.label, () => {
     */
 
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-allowing-no-where-with-inner-join-touches-all-matched-rows', async () => {
         // `updateAllowingNoWhere(t).innerJoin(j).on(...)` reaches the
@@ -591,7 +591,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-allowing-no-where-with-join-touches-all-matched-rows', async () => {
         // `updateAllowingNoWhere(t).join(j).on(...)` — the `.join` alias of
@@ -616,7 +616,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-allowing-no-where-with-left-join-touches-all-rows', async () => {
         // `updateAllowingNoWhere(t).leftJoin(j).on(...)` — the LEFT JOIN limb on
@@ -643,7 +643,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are typed `never` on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
+    // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-allowing-no-where-with-left-outer-join-touches-all-rows', async () => {
         // `updateAllowingNoWhere(t).leftOuterJoin(j).on(...)` — the explicit

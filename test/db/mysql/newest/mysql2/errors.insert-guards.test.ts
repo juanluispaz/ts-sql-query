@@ -147,7 +147,7 @@ describe(ctx.label, () => {
 
 
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('insert-guards/empty-values-returning-one-column-none-or-one-resolves-null', async () => {
         // `values([])` with `returningOneColumn(...)`: the empty batch short-circuits,
@@ -159,7 +159,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('insert-guards/empty-values-returning-one-column-one-throws-no-result', async () => {
         // `values([])` with `returningOneColumn(...)`: `executeInsertOne()` needs
@@ -173,7 +173,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no RETURNING — .returningOneColumn(...) is a compile error.
     /*
     test('insert-guards/empty-values-returning-one-column-many-resolves-empty-array', async () => {
         // `values([])` with `returningOneColumn(...)`: the empty batch short-circuits,

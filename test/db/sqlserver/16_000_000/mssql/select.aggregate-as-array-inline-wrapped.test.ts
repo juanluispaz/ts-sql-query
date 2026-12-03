@@ -759,7 +759,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: SQL Server does not allow a recursive WITH inside the aggregate subquery, so forUseAsInlineAggregatedArrayValue is typed never on a recursive inline aggregate
+    // NOT-APPLICABLE: SQL Server does not allow a recursive WITH inside the aggregate subquery, so forUseAsInlineAggregatedArrayValue is a compile error on a recursive inline aggregate
     /*
     test('inline-aggregate-of-correlated-recursive-select-over-a-chain-of-ancestors', async () => {
         // A recursive select correlated with the outer issue, used as an inline

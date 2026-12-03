@@ -142,7 +142,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MySQL has no multi-row `returningLastInsertedId()`; the array `values([...])` form types the returned id as multiple, which MySQL's connection narrows to `never`.
+    // NOT-APPLICABLE: MySQL has no multi-row `returningLastInsertedId()`; the array `values([...])` form types the returned id as multiple, which MySQL's connection makes a compile error.
     /*
     test('single-element-values-array-returning-last-id-wraps-in-array', async () => {
         // A single-element array `.values([oneRow])` emits a plain single-row

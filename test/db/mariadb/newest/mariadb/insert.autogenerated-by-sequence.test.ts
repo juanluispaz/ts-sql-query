@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tAuditEntry, tAuditEntryNoAdapter, tInvoice, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { TsSqlError } from '../../../../../src/TsSqlError.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -365,5 +366,35 @@ describe(ctx.label, () => {
             expect(ids[1]).toBe(ids[0]! + 1)
             expect(ids[0]).toBeGreaterThanOrEqual(1001)
         })
+    })
+
+    test('insert-from-select-into-a-sequence-primary-key-that-fails-leaves-the-select-as-it-was', async () => {
+        // Building the insert adds the sequence to the columns it writes; when the build fails, here because a
+        // fragment after the query has a value not allowed, the select keeps only its own columns, and runs as it is
+        const select = ctx.conn.selectFrom(tIssue)
+            .where(tIssue.projectId.equals(1))
+            .select({ action: tIssue.status })
+        let reason: string | undefined
+        try {
+            await ctx.conn.insertInto(tAuditEntry)
+                .from(select)
+                .customizeQuery({ afterQuery: ctx.conn.rawFragment` ${ctx.conn.const(1, 'int').allowWhen(false, 'Not allowed')}` })
+                .executeInsert()
+        } catch (error) {
+            reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)
+        }
+        expect(reason).toBe('DISALLOWED')
+
+        const expected = [{ action: 'in_progress' }, { action: 'open' }]
+        ctx.mockNext(expected)
+        const rows = await select.orderBy('action').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as action from issue where project_id = ? order by action"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ action: string }>>>()
+        expect(rows).toEqual(expected)
     })
 })

@@ -2721,80 +2721,84 @@ export class AbstractSqlBuilder implements SqlBuilder {
 
         this._setSafeTableOrView(context, table)
 
-        let insertQuery = ''
-        if (customization && customization.beforeQuery) {
-            insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
-        }
-        if (this._useInsertSupportWith()) {
-            insertQuery += this._buildWith(query, context)
-        }
-        insertQuery += 'insert '
-        if (customization && customization.afterInsertKeyword) {
-            insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-        }
-        insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-        insertQuery += 'into '
-        insertQuery += this._appendTableOrViewName(table, context)
-
-        const columnsForInsert: { [name: string]: DBColumn | undefined } = {}
-
-        let columns = ''
+        // The sequences are added to the columns of the select while the insert is built, and taken out after
         const addedColumns: string[] = []
-        const flatSelectColumns: FlatQueryColumns = {}
-        flattenQueryColumns(selectColumns, flatSelectColumns, '')
-        for (const columnName of __columnPathsOf(table)) {
-            if (columnName in flatSelectColumns) {
-                continue
+        try {
+            let insertQuery = ''
+            if (customization && customization.beforeQuery) {
+                insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
             }
-            const column = __getColumnOfObject(table, columnName)
-            if (!column) {
-                continue
+            if (this._useInsertSupportWith()) {
+                insertQuery += this._buildWith(query, context)
             }
-            const nodeColumn = __asDBColumnValueSource(column)
-            if (!nodeColumn.__sequenceName) {
-                continue
+            insertQuery += 'insert '
+            if (customization && customization.afterInsertKeyword) {
+                insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
+            }
+            insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
+            insertQuery += 'into '
+            insertQuery += this._appendTableOrViewName(table, context)
+
+            const columnsForInsert: { [name: string]: DBColumn | undefined } = {}
+
+            let columns = ''
+            const flatSelectColumns: FlatQueryColumns = {}
+            flattenQueryColumns(selectColumns, flatSelectColumns, '')
+            for (const columnName of __columnPathsOf(table)) {
+                if (columnName in flatSelectColumns) {
+                    continue
+                }
+                const column = __getColumnOfObject(table, columnName)
+                if (!column) {
+                    continue
+                }
+                const nodeColumn = __asDBColumnValueSource(column)
+                if (!nodeColumn.__sequenceName) {
+                    continue
+                }
+
+                addedColumns.push(columnName)
+                columnsForInsert[columnName] = column
+                const sequenceValue = __createSequence('_nextSequenceValue', nodeColumn.__sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), nodeColumn.__typeAdapter), 'required')
+                selectColumns[columnName] = sequenceValue
+                flatSelectColumns[columnName] = sequenceValue
+            }
+            const properties = Object.getOwnPropertyNames(flatSelectColumns)
+            for (let i = 0, length = properties.length; i < length; i++) {
+                if (columns) {
+                    columns += ', '
+                }
+
+                const property = properties[i]!
+                const column = __getColumnOfObject(table, property)
+                if (column) {
+                    columns += this._appendRawColumnName(column, context)
+                    columnsForInsert[property] = column
+                } else {
+                    throw new TsSqlProcessingError({ reason: 'COLUMN_FOR_INSERT_COMING_FROM_SUBQUERY_NOT_IN_TABLE', column: property }, 'Unable to find the column "' + property + ' in the table "' + this._getTableOrViewVisibleName(table) +'". The column is not included in the table definition')
+                }
             }
 
-            addedColumns.push(columnName)
-            columnsForInsert[columnName] = column
-            const sequenceValue = __createSequence('_nextSequenceValue', nodeColumn.__sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), nodeColumn.__typeAdapter), 'required')
-            selectColumns[columnName] = sequenceValue
-            flatSelectColumns[columnName] = sequenceValue
+            insertQuery += ' (' + columns + ')'
+            insertQuery += this._buildInsertOutput(query, context)
+            insertQuery += ' ' + this._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
+            insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
+            insertQuery += this._buildInsertReturning(query, context)
+            if (customization && customization.afterQuery) {
+                insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
+            }
+
+            return insertQuery
+        } finally {
+            for (let i = 0, length = addedColumns.length; i < length; i++) {
+                const columnName = addedColumns[i]!
+                delete selectColumns[columnName]
+            }
+
+            this._setSafeTableOrView(context, oldSafeTableOrView)
+            context.fakeNamesOf = oldFakeNameOf
+            this._resetRootQuery(query, context)
         }
-        const properties = Object.getOwnPropertyNames(flatSelectColumns)
-        for (let i = 0, length = properties.length; i < length; i++) {
-            if (columns) {
-                columns += ', '
-            }
-
-            const property = properties[i]!
-            const column = __getColumnOfObject(table, property)
-            if (column) {
-                columns += this._appendRawColumnName(column, context)
-                columnsForInsert[property] = column
-            } else {
-                throw new TsSqlProcessingError({ reason: 'COLUMN_FOR_INSERT_COMING_FROM_SUBQUERY_NOT_IN_TABLE', column: property }, 'Unable to find the column "' + property + ' in the table "' + this._getTableOrViewVisibleName(table) +'". The column is not included in the table definition')
-            }
-        }
-
-        insertQuery += ' (' + columns + ')'
-        insertQuery += this._buildInsertOutput(query, context)
-        insertQuery += ' ' + this._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
-        insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-        insertQuery += this._buildInsertReturning(query, context)
-        if (customization && customization.afterQuery) {
-            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-        }
-
-        for (let i = 0, length = addedColumns.length; i < length; i++) {
-            const columnName = addedColumns[i]!
-            delete selectColumns[columnName]
-        }
-
-        this._setSafeTableOrView(context, oldSafeTableOrView)
-        context.fakeNamesOf = oldFakeNameOf
-        this._resetRootQuery(query, context)
-        return insertQuery
     }
     _buildInsertOutput(_query: InsertData, _context: SqlBuildContext): string {
         return ''

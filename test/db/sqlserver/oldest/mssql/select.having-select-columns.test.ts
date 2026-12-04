@@ -253,7 +253,7 @@ describe(ctx.label, () => {
             .groupBy('approved')
             .having(columns => columns.approved.negate())
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(case approved when 'A' then 1 when 'R' then 0 else null end as bit) as approved, count(*) as worklogs from issue_worklog group by cast(case approved when 'A' then 1 when 'R' then 0 else null end as bit) having not (cast(case approved when 'A' then 1 when 'R' then 0 else null end as bit) = 1)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) as approved, count(*) as worklogs from issue_worklog group by cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) having not (cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) = 1)"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ approved?: boolean; worklogs: number }>>>()
         expect(rows).toEqual(expected)

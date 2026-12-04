@@ -447,7 +447,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "id", proOrganization.id as "proOrganization.id", proOrganization.name as "proOrganization.name", proOrganization."plan" as "proOrganization.plan", case proOrganization.verified when 'Y' then 1 when 'N' then 0 else null end as "proOrganization.verified", proOrganization.created_at as "proOrganization.createdAt" from project left join "organization" proOrganization on proOrganization.id = project.organization_id and proOrganization."plan" = :0 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as "id", proOrganization.id as "proOrganization.id", proOrganization.name as "proOrganization.name", proOrganization."plan" as "proOrganization.plan", case when proOrganization.verified = 'Y' then 1 when proOrganization.verified <> 'Y' then 0 end as "proOrganization.verified", proOrganization.created_at as "proOrganization.createdAt" from project left join "organization" proOrganization on proOrganization.id = project.organization_id and proOrganization."plan" = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "pro",

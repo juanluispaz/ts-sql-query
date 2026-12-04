@@ -215,7 +215,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (nodeColumn.__optionalType === 'required') {
                     return 'cast(case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 else 0 end as bit)'
                 } else {
-                    return 'cast(case ' + this._appendRawColumnName(column, context) + ' when ' + this._appendLiteralValue(typeAdapter.trueValue, context) +  ' then 1 when ' + this._appendLiteralValue(typeAdapter.falseValue, context) + ' then 0 else null end as bit)'
+                    // A value that is neither its true nor its false value is false, as a where sees it; null stays null
+                    return 'cast(case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 when ' + this._appendRawColumnName(column, context) + ' <> ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 0 end as bit)'
                 }
             }
         }

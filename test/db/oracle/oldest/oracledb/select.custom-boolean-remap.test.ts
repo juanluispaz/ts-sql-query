@@ -923,7 +923,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where case approved when 'A' then 1 when 'R' then 0 else null end = :0 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where case when approved = 'A' then 1 when approved <> 'A' then 0 end = :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1023,7 +1023,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where decode(case approved when 'A' then 1 when 'R' then 0 else null end, :0, 1, 0 ) = 1 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where decode(case when approved = 'A' then 1 when approved <> 'A' then 0 end, :0, 1, 0 ) = 1 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1124,7 +1124,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where case approved when 'A' then 1 when 'R' then 0 else null end <> :0 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where case when approved = 'A' then 1 when approved <> 'A' then 0 end <> :0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1224,7 +1224,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where decode(case approved when 'A' then 1 when 'R' then 0 else null end, :0, 1, 0 ) = 0 order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where decode(case when approved = 'A' then 1 when approved <> 'A' then 0 end, :0, 1, 0 ) = 0 order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1756,7 +1756,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where billable in (select case other.approved when 'A' then 1 when 'R' then 0 else null end as "result" from issue_worklog other where other.id = :0) order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where billable in (select case when other.approved = 'A' then 1 when other.approved <> 'A' then 0 end as "result" from issue_worklog other where other.id = :0) order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1822,7 +1822,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where nvl(case approved when 'A' then 1 when 'R' then 0 else null end, :0) in (select nvl(other.billable, :1) as "result" from issue_worklog other where other.id = :2) order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where nvl(case when approved = 'A' then 1 when approved <> 'A' then 0 end, :0) in (select nvl(other.billable, :1) as "result" from issue_worklog other where other.id = :2) order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1888,7 +1888,7 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with flags as (select id as id, case approved when 'A' then 1 when 'R' then 0 else null end as approved, case when invoiced = 1 then 1 else 0 end as invoiced, case when (approved = 'A') and (billable = 1) and (invoiced = 1) then 1 when not ((approved = 'A') and (billable = 1) and (invoiced = 1)) then 0 else null end as ands, case when (approved = 'A') or (billable = 1) or (invoiced = 1) then 1 when not ((approved = 'A') or (billable = 1) or (invoiced = 1)) then 0 else null end as ors from issue_worklog) select id as "id", approved as "approved", invoiced as "invoiced", ands as "ands", ors as "ors", case when (approved = 1) and (invoiced = 1) then 1 when not ((approved = 1) and (invoiced = 1)) then 0 else null end as "approvedAndInvoiced" from flags order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with flags as (select id as id, case when approved = 'A' then 1 when approved <> 'A' then 0 end as approved, case when invoiced = 1 then 1 else 0 end as invoiced, case when (approved = 'A') and (billable = 1) and (invoiced = 1) then 1 when not ((approved = 'A') and (billable = 1) and (invoiced = 1)) then 0 else null end as ands, case when (approved = 'A') or (billable = 1) or (invoiced = 1) then 1 when not ((approved = 'A') or (billable = 1) or (invoiced = 1)) then 0 else null end as ors from issue_worklog) select id as "id", approved as "approved", invoiced as "invoiced", ands as "ands", ors as "ors", case when (approved = 1) and (invoiced = 1) then 1 when not ((approved = 1) and (invoiced = 1)) then 0 else null end as "approvedAndInvoiced" from flags order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean; invoiced: boolean; ands?: boolean; ors?: boolean; approvedAndInvoiced?: boolean }>>>()
         expect(rows).toEqual(expected)
@@ -1924,7 +1924,7 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select case other.approved when 'A' then 1 when 'R' then 0 else null end as "result" from issue_worklog other where other.id = issue_worklog.id) as "approved", (select case when (other.approved = 'A') and (other.invoiced = 1) then 1 when not ((other.approved = 'A') and (other.invoiced = 1)) then 0 else null end as "result" from issue_worklog other where other.id = issue_worklog.id) as "approvedAndInvoiced", (select case when (other.approved = 'A') or (other.invoiced = 1) then 1 when not ((other.approved = 'A') or (other.invoiced = 1)) then 0 else null end as "result" from issue_worklog other where other.id = issue_worklog.id) as "approvedOrInvoiced" from issue_worklog order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (select case when other.approved = 'A' then 1 when other.approved <> 'A' then 0 end as "result" from issue_worklog other where other.id = issue_worklog.id) as "approved", (select case when (other.approved = 'A') and (other.invoiced = 1) then 1 when not ((other.approved = 'A') and (other.invoiced = 1)) then 0 else null end as "result" from issue_worklog other where other.id = issue_worklog.id) as "approvedAndInvoiced", (select case when (other.approved = 'A') or (other.invoiced = 1) then 1 when not ((other.approved = 'A') or (other.invoiced = 1)) then 0 else null end as "result" from issue_worklog other where other.id = issue_worklog.id) as "approvedOrInvoiced" from issue_worklog order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean; approvedAndInvoiced?: boolean; approvedOrInvoiced?: boolean }>>>()
         expect(rows).toEqual(expected)

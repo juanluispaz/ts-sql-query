@@ -6,8 +6,8 @@
 // expression, or a plain literal. A column that already stores the target's own
 // literals short-circuits to the bare column name; the other four kinds each
 // split by whether the TARGET column is required or optional, for nine forms in
-// total. An optional target always gets a third `else null` arm so a NULL source
-// is stored as NULL instead of collapsing to the false literal. The two
+// total. An optional target keeps a NULL source as NULL instead of collapsing it
+// to the false literal. The two
 // required-target forms fed by a differently-mapped column and by a boolean
 // expression are already pinned by the select-side custom-boolean coverage in
 // this cell, so they are not repeated here.
@@ -59,10 +59,10 @@ describe(ctx.label, () => {
         })
     })
 
-    test('custom-boolean-remap/a-column-with-different-literals-to-an-optional-target-emits-case-source-when-mapped-else-null', async () => {
-        // The optional target matches the source column against BOTH of the
-        // source's literals and falls through to NULL, so a NULL source is
-        // preserved rather than read as false. invoiced (1 / 0) re-encodes into
+    test('custom-boolean-remap/a-column-with-different-literals-to-an-optional-target-maps-true-and-the-rest-keeping-null', async () => {
+        // The optional target is the true value where the source is its true value,
+        // the false value where it is any other, and NULL where it is NULL, so a NULL
+        // source is preserved rather than read as false. invoiced (1 / 0) re-encodes into
         // approved ('A' / 'R'); worklog 3 is invoiced 1 with approved NULL, so it
         // becomes 'A'.
         await ctx.withRollback(async () => {
@@ -72,7 +72,7 @@ describe(ctx.label, () => {
                 .where(tIssueWorklog.id.equals(3))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case invoiced when 1 then 'A' when 0 then 'R' else null end where id = $1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when invoiced = 1 then 'A' when invoiced <> 1 then 'R' end where id = $1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 3,

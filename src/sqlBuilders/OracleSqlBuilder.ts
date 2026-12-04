@@ -525,7 +525,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 if (nodeColumn.__optionalType === 'required') {
                     return 'case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 else 0 end'
                 } else {
-                    return 'case ' + this._appendRawColumnName(column, context) + ' when ' + this._appendLiteralValue(typeAdapter.trueValue, context) +  ' then 1 when ' + this._appendLiteralValue(typeAdapter.falseValue, context) + ' then 0 else null end'
+                    // A value that is neither its true nor its false value is false, as a where sees it; null stays null
+                    return 'case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 when ' + this._appendRawColumnName(column, context) + ' <> ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 0 end'
                 }
             }
         }
@@ -595,7 +596,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                         return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
                         // remapped
-                        return 'case ' + this._appendRawColumnName(value, context) + ' when ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendLiteralValue(valueTypeAdapter.falseValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
+                        // A value that is neither its true nor its false value is false, as a where sees it; null stays null
+                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value, context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     }
                 } else {
                     if (nodeColumn.__optionalType === 'required') {

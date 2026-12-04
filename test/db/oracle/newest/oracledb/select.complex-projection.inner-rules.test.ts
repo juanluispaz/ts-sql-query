@@ -3728,7 +3728,7 @@ describe(ctx.label, () => {
             .select({ wid: wlCte.wid, status: wlCte.status })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with wl_cte as (select id as wid, case approved when 'A' then 1 when 'R' then 0 else null end as "status.approved" from issue_worklog where id = :0) select wid as "wid", "status.approved" as "status.approved" from wl_cte"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with wl_cte as (select id as wid, case when approved = 'A' then 1 when approved <> 'A' then 0 end as "status.approved" from issue_worklog where id = :0) select wid as "wid", "status.approved" as "status.approved" from wl_cte"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

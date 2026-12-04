@@ -31,7 +31,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case approved when 'A' then 1 when 'R' then 0 else null end as bit) as approved from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) as approved from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean }>>>()
         expect(rows).toEqual(expected)
@@ -187,7 +187,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case approved when 'A' then 1 when 'R' then 0 else null end as bit) as approved, cast(case when (approved = 'A') and (invoiced = 1) then 1 when not ((approved = 'A') and (invoiced = 1)) then 0 else null end as bit) as approvedAndInvoiced, cast(case when (approved = 'A') or (invoiced = 1) then 1 when not ((approved = 'A') or (invoiced = 1)) then 0 else null end as bit) as approvedOrInvoiced from issue_worklog order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) as approved, cast(case when (approved = 'A') and (invoiced = 1) then 1 when not ((approved = 'A') and (invoiced = 1)) then 0 else null end as bit) as approvedAndInvoiced, cast(case when (approved = 'A') or (invoiced = 1) then 1 when not ((approved = 'A') or (invoiced = 1)) then 0 else null end as bit) as approvedOrInvoiced from issue_worklog order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; approved: boolean | null; approvedAndInvoiced: boolean | null; approvedOrInvoiced: boolean | null }>>>()
         expect(rows).toEqual(expected)

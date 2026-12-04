@@ -715,7 +715,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", nvl(case approved when 'A' then 1 when 'R' then 0 else null end, :0) as "awn", nullif(case approved when 'A' then 1 when 'R' then 0 else null end, :1) as "ani" from issue_worklog order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", nvl(case when approved = 'A' then 1 when approved <> 'A' then 0 end, :0) as "awn", nullif(case when approved = 'A' then 1 when approved <> 'A' then 0 end, :1) as "ani" from issue_worklog order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -756,7 +756,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", nvl(case approved when 'A' then 1 when 'R' then 0 else null end, case when invoiced = 1 then 1 else 0 end) as "awn", nullif(case approved when 'A' then 1 when 'R' then 0 else null end, case when invoiced = 1 then 1 else 0 end) as "ani" from issue_worklog order by "id""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", nvl(case when approved = 'A' then 1 when approved <> 'A' then 0 end, case when invoiced = 1 then 1 else 0 end) as "awn", nullif(case when approved = 'A' then 1 when approved <> 'A' then 0 end, case when invoiced = 1 then 1 else 0 end) as "ani" from issue_worklog order by "id""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; awn: boolean; ani?: boolean }>>>()
         expect(rows).toEqual(expected)
@@ -1300,7 +1300,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case published when 't' then 1 when 'f' then 0 else null end as "req", null as "own", null as "ign" from project where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when published = 't' then 1 when published <> 't' then 0 end as "req", null as "own", null as "ign" from project where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1777,7 +1777,7 @@ describe(ctx.label, () => {
                 ign: tOrganization.verified.ignoreWhenAsNull(true),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case verified when 'Y' then 1 when 'N' then 0 else null end as "req", null as "own", null as "ign" from "organization" where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when verified = 'Y' then 1 when verified <> 'Y' then 0 end as "req", null as "own", null as "ign" from "organization" where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1803,7 +1803,7 @@ describe(ctx.label, () => {
                 ign: tIssueWorklog.approved.ignoreWhenAsNull(true),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case approved when 'A' then 1 when 'R' then 0 else null end as "req", null as "own", null as "ign" from issue_worklog where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "req", null as "own", null as "ign" from issue_worklog where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1829,7 +1829,7 @@ describe(ctx.label, () => {
                 ign: tIssueWorklog.invoiced.ignoreWhenAsNull(true),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case invoiced when 1 then 1 when 0 then 0 else null end as "req", null as "own", null as "ign" from issue_worklog where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when invoiced = 1 then 1 when invoiced <> 1 then 0 end as "req", null as "own", null as "ign" from issue_worklog where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

@@ -21,26 +21,55 @@ export type OrderByMode = 'asc' | 'desc' | 'asc nulls first' | 'asc nulls last' 
 
 /** The customization of a select; SCOPE is what its fragments can refer to */
 export interface SelectCustomization</*in|out*/ SCOPE extends HasSource<any>> {
+    /** Raw SQL right after the `select` keyword, before the `distinct`: for a hint or a modifier, never a column */
     afterSelectKeyword?: IRawFragment<SCOPE[typeof source]>
+    /** Raw SQL before the columns, after the `distinct`: for a hint or a modifier, never a column */
     beforeColumns?: IRawFragment<SCOPE[typeof source]>
+    /** A `window` clause; the library writes the `window` keyword */
     customWindow?: IRawFragment<SCOPE[typeof source]>
+    /** An item of the `order by`, before the items of `orderBy` */
     beforeOrderByItems?: IRawFragment<SCOPE[typeof source]>
+    /** An item of the `order by`, after the items of `orderBy` */
     afterOrderByItems?: IRawFragment<SCOPE[typeof source]>
+    /** Raw SQL at the beginning of the query, before the `with` */
     beforeQuery?: IRawFragment<SCOPE[typeof source]>
+    /** Raw SQL at the end of the query, after the `limit` and the `offset` */
     afterQuery?: IRawFragment<SCOPE[typeof source]>
+    /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL before its opening parenthesis */
     beforeWithQuery?: IRawFragment<SCOPE[typeof source]>
+    /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL after its closing parenthesis */
     afterWithQuery?: IRawFragment<SCOPE[typeof source]>
+    /**
+     * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
+     * It doesn't change the SQL
+     */
     queryExecutionName?: string
+    /**
+     * Any data for the execution of the query: a query runner reads it as
+     * `getQueryContext(query, params).executionMetadata`. It doesn't change the SQL
+     */
     queryExecutionMetadata?: any
 }
 
 /** The customization of a compound select; SCOPE is what its fragments can refer to */
 export interface CompoundSelectCustomization</*in|out*/ SCOPE extends HasSource<any>> {
+    /** Raw SQL at the beginning of the compound select */
     beforeQuery?: IRawFragment<SCOPE[typeof source]>
+    /** Raw SQL at the end of the compound select */
     afterQuery?: IRawFragment<SCOPE[typeof source]>
+    /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL before its opening parenthesis */
     beforeWithQuery?: IRawFragment<SCOPE[typeof source]>
+    /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL after its closing parenthesis */
     afterWithQuery?: IRawFragment<SCOPE[typeof source]>
+    /**
+     * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
+     * It doesn't change the SQL
+     */
     queryExecutionName?: string
+    /**
+     * Any data for the execution of the query: a query runner reads it as
+     * `getQueryContext(query, params).executionMetadata`. It doesn't change the SQL
+     */
     queryExecutionMetadata?: any
 }
 
@@ -164,71 +193,259 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
     // instantiations of an alias, an arm with an extra column was taken as compatible
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 
+    /**
+     * Adds another table or view to the `from`, separated by a comma: the condition that relates it goes in the
+     * `where`. The tables go before the other clauses, and the tables of `from` before the joins
+     */
     from: FromFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
+    /**
+     * Adds a table or view joined to the query, `join <table>`, with its condition in the `on` that follows: a row is
+     * kept only when it has a matching row in the table
+     */
     join: JoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'join'>
+    /**
+     * Adds a table or view joined to the query, `inner join <table>`, with its condition in the `on` that follows: a
+     * row is kept only when it has a matching row in the table
+     */
     innerJoin: JoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'innerJoin'>
+    /**
+     * Adds a table or view joined to the query, `left join <table>`, with its condition in the `on` that follows: a row
+     * without a matching row in the table is kept, with nulls in its columns. It receives the table after
+     * `forUseInLeftJoin()`, whose columns can be null
+     */
     leftJoin: LeftJoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'leftJoin'>
+    /**
+     * Adds a table or view joined to the query, `left outer join <table>`, with its condition in the `on` that follows:
+     * a row without a matching row in the table is kept, with nulls in its columns. It receives the table after
+     * `forUseInLeftJoin()`, whose columns can be null
+     */
     leftOuterJoin: LeftJoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'leftOuterJoin'>
+    /**
+     * As `join`, but the join is written only when the query uses the table: one of its columns is selected, or it is
+     * in a condition that wasn't left out because it had no value. Leaving out an inner join also keeps the rows it
+     * would drop
+     */
     optionalJoin: JoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'optionalJoin'>
+    /**
+     * As `innerJoin`, but the join is written only when the query uses the table: one of its columns is selected, or it
+     * is in a condition that wasn't left out because it had no value. Leaving out an inner join also keeps the rows it
+     * would drop
+     */
     optionalInnerJoin: JoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'optionalInnerJoin'>
+    /**
+     * As `leftJoin`, but the join is written only when the query uses the table: one of its columns is selected, or it
+     * is in a condition that wasn't left out because it had no value
+     */
     optionalLeftJoin: LeftJoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'optionalLeftJoin'>
+    /**
+     * As `leftOuterJoin`, but the join is written only when the query uses the table: one of its columns is selected,
+     * or it is in a condition that wasn't left out because it had no value
+     */
     optionalLeftOuterJoin: LeftJoinFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS, 'optionalLeftOuterJoin'>
+    /**
+     * The condition of the join written right before. Called several times, the conditions are joined with `and`. A
+     * condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+     */
     on: OnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
 
+    /**
+     * Adds a condition to the `where`: only the rows that meet it are read. Called several times, the conditions are
+     * joined with `and`. A condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+     */
     where: Gate<CLAUSES, NotAfterRecursive<CLAUSES, 'where'>,
         (condition: ILogicalValueSource<ScopeOf<FROM, REQUIRED>, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'where', RESULT, COLUMNS>>
+    /**
+     * Oracle's hierarchical query: the condition of the starting rows, `start with ...`, before its `connectBy`.
+     * Without it, every row is a starting row
+     */
     startWith: StartWithFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
+    /**
+     * Oracle's hierarchical query: the condition that links a row with the previous level, `connect by ...`. The
+     * function receives `prior`, which gives the column of the row of the previous level
+     */
     connectBy: ConnectByFn<'connectBy', FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
+    /**
+     * As `connectBy`, `connect by nocycle ...`, for data that can have a cycle: it doesn't follow the row that closes
+     * the cycle, where `connectBy` makes Oracle raise an error
+     */
     connectByNoCycle: ConnectByFn<'connectByNoCycle', FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
 
+    /**
+     * The columns of the result: an object whose properties are the values to return (columns, expressions, aggregates,
+     * or objects of them). Written once
+     */
     select: Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'select'>, Once<CLAUSES, 'select', 'select'>>,
         <COLUMNS2 extends SelectColumns<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>>(columns: COLUMNS2) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'select', ResultObjectValues<COLUMNS2>, COLUMNS2>>
+    /** The only column of the result: each row is that value, not an object. Written once */
     selectOneColumn: Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'selectOneColumn'>, Once<CLAUSES, 'select', 'select'>>,
         <COLUMN extends ValueSourceOf<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>>(column: COLUMN) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'select', ValueSourceValueTypeForResult<COLUMN>, COLUMN>>
+    /** The number of rows, `count(*)`, as the only column of the result; it always has a value. Written once */
     selectCountAll: Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'selectCountAll'>, Once<CLAUSES, 'select', 'select'>>,
         () => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'select' | 'required result', number, ValueSource<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>, IntType, 'required'>>>
 
+    /**
+     * Adds columns to the `group by`: the rows with the same values in them form one row of the result, where the other
+     * columns must be aggregated. It receives names of the columns of the select or values. Called several times, the
+     * columns are added
+     */
     groupBy: Gate<CLAUSES, NotAfterRecursive<CLAUSES, 'groupBy'>, GroupByFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * Groups by every column of the select that isn't an aggregate, and the part outside the aggregate of a column that
+     * mixes both, leaving out the ones already grouped
+     */
     groupByNonAggregatedColumns: Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'groupByNonAggregatedColumns'>, NeedsColumns<CLAUSES, 'groupByNonAggregatedColumns'>>,
         () => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>>
+    /**
+     * Adds a condition to the `having`: it chooses the rows after grouping, so it can use aggregates. After a
+     * `groupBy`. Called several times, the conditions are joined with `and`. A condition without a value (of an
+     * `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+     */
     having: Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'having'>, 'group by' extends CLAUSES ? never : 'having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()'>,
         HavingFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
 
+    /**
+     * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the order
+     * mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items are added in
+     * that order
+     */
     orderBy: Gate<CLAUSES, never, OrderByFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The `order by` from a text, as it comes in a request: with the syntax of an SQL `order by` and the names of the
+     * properties of the select, like `'lastName desc, firstName insensitive'`. A name that isn't a property of the
+     * select is rejected, so the text never becomes SQL
+     */
     orderByFromString: Gate<CLAUSES, NeedsColumns<CLAUSES, 'orderByFromString'>,
         (orderBy: string) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>>
+    /**
+     * As `orderByFromString`, but null, undefined or an empty string (unless the connection allows empty strings) add
+     * no order
+     */
     orderByFromStringIfValue: Gate<CLAUSES, NeedsColumns<CLAUSES, 'orderByFromStringIfValue'>,
         (orderBy: string | null | undefined) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>>
+    /**
+     * Oracle's hierarchical query: the `orderBy` orders only the rows with the same parent, `order siblings by`, and
+     * keeps each row below its parent. After an `orderBy`
+     */
     orderingSiblingsOnly: OrderingSiblingsOnlyFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
+    /**
+     * Returns at most that number of rows. It applies after the order: without an `orderBy`, the database decides which
+     * rows. Written once
+     */
     limit: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
         (limit: number) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'limit', RESULT, COLUMNS>>
+    /** As `limit`, but null or undefined add no limit. Written once, counting `limit` */
     limitIfValue: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
         (limit: number | null | undefined) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'limit', RESULT, COLUMNS>>
+    /**
+     * Skips that number of rows. It applies after the order: without an `orderBy`, the database decides which rows. It
+     * doesn't need a `limit`. Written once
+     */
     offset: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'offset', RESULT, COLUMNS>>
+    /** As `offset`, but null or undefined add no offset. Written once, counting `offset` */
     offsetIfValue: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number | null | undefined) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'offset', RESULT, COLUMNS>>
+    /**
+     * Raw SQL in fixed positions of the select (hooks), and a name and data for its execution: for what has no method,
+     * like a hint or `for update`. Written once, with all the hooks in the same object
+     */
     customizeQuery: Gate<CLAUSES, First<NeedsColumns<CLAUSES, 'customizeQuery'>, Once<CLAUSES, 'customized', 'customizeQuery'>>,
         (customization: SelectCustomization<HasSource<ScopeOf<FROM, REQUIRED>>>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'customized', RESULT, COLUMNS>>
+    /**
+     * The optional values of the rows as properties that are always present, with `null` when there is no value,
+     * instead of properties that are missing. Written once
+     */
     projectingOptionalValuesAsNullable: Gate<CLAUSES, First<NeedsColumns<CLAUSES, 'projectingOptionalValuesAsNullable'>, First<Once<CLAUSES, 'nullable optionals', 'projectingOptionalValuesAsNullable'>, NamedColumns<COLUMNS, 'projectingOptionalValuesAsNullable'>>>,
         () => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'nullable optionals', ResultObjectValuesProjectedAsNullable<COLUMNS>, COLUMNS>>
 
+    /**
+     * The rows of both selects, without duplicates: `union`. Two rows are the same when all their columns are, two
+     * nulls included. The selects need the same columns; what follows applies to the whole compound select
+     */
     union: Gate<CLAUSES, ArmMessage<CLAUSES, 'union'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows of both selects, all of them: `union all`. Two rows are the same when all their columns are, two nulls
+     * included. The selects need the same columns; what follows applies to the whole compound select
+     */
     unionAll: Gate<CLAUSES, ArmMessage<CLAUSES, 'unionAll'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows that are in both selects, without duplicates: `intersect`. Two rows are the same when all their columns
+     * are, two nulls included. The selects need the same columns; what follows applies to the whole compound select
+     */
     intersect: Gate<CLAUSES, ArmMessage<CLAUSES, 'intersect'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows that are in both selects, as many times as they are in both: `intersect all`. Two rows are the same when
+     * all their columns are, two nulls included. The selects need the same columns; what follows applies to the whole
+     * compound select
+     */
     intersectAll: Gate<CLAUSES, ArmMessage<CLAUSES, 'intersectAll'>, CompoundAllFn<'intersectAll', REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows of the first select that aren't in the second one, without duplicates: `except`. Two rows are the same
+     * when all their columns are, two nulls included. The selects need the same columns; what follows applies to the
+     * whole compound select
+     */
     except: Gate<CLAUSES, ArmMessage<CLAUSES, 'except'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows of the first select, each one removed as many times as it is in the second one: `except all`. Two rows
+     * are the same when all their columns are, two nulls included. The selects need the same columns; what follows
+     * applies to the whole compound select
+     */
     exceptAll: Gate<CLAUSES, ArmMessage<CLAUSES, 'exceptAll'>, CompoundAllFn<'exceptAll', REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * Another name for `except`: the rows of the first select that aren't in the second one, without duplicates. Two
+     * rows are the same when all their columns are, two nulls included. The selects need the same columns; what follows
+     * applies to the whole compound select
+     */
     minus: Gate<CLAUSES, ArmMessage<CLAUSES, 'minus'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * Another name for `exceptAll`: the rows of the first select, each one removed as many times as it is in the second
+     * one. Two rows are the same when all their columns are, two nulls included. The selects need the same columns;
+     * what follows applies to the whole compound select
+     */
     minusAll: Gate<CLAUSES, ArmMessage<CLAUSES, 'minusAll'>, CompoundAllFn<'minusAll', REQUIRED, CLAUSES, RESULT, COLUMNS>>
 
+    /**
+     * A recursive select: this select gives the starting rows, and the function, which receives a view with the rows
+     * found in the previous step, returns the select that repeats, joined with that view; it repeats until a step finds
+     * no new rows. It discards a row already found (`union`), which walks a graph or data with a cycle. What follows
+     * applies to the whole result
+     */
     recursiveUnion: Gate<CLAUSES, RecursiveMessage<CLAUSES, 'recursiveUnion'>, RecursiveUnionFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * A recursive select: this select gives the starting rows, and the function, which receives a view with the rows
+     * found in the previous step, returns the select that repeats, joined with that view; it repeats until a step finds
+     * no rows. It keeps the rows found more than once (`union all`). What follows applies to the whole result
+     */
     recursiveUnionAll: Gate<CLAUSES, RecursiveMessage<CLAUSES, 'recursiveUnionAll'>, RecursiveUnionAllFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * A recursive select: this select gives the starting rows, and the function, which receives a view with the rows
+     * found in the previous step, returns only the join condition: the part that repeats is this select, with its
+     * columns, tables and joins but not its `where`, joined with that view. It discards a row already found (`union`),
+     * which walks a graph or data with a cycle. What follows applies to the whole result
+     */
     recursiveUnionOn: Gate<CLAUSES, RecursiveOnMessage<CLAUSES, COLUMNS, 'recursiveUnionOn'>, RecursiveUnionOnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * A recursive select: this select gives the starting rows, and the function, which receives a view with the rows
+     * found in the previous step, returns only the join condition: the part that repeats is this select, with its
+     * columns, tables and joins but not its `where`, joined with that view. It keeps the rows found more than once
+     * (`union all`). What follows applies to the whole result
+     */
     recursiveUnionAllOn: Gate<CLAUSES, RecursiveOnMessage<CLAUSES, COLUMNS, 'recursiveUnionAllOn'>, RecursiveUnionAllOnFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>>
 
+    /**
+     * This select as a view with that name, for the `from` or a join of another query: it is written in a `with` of
+     * that query
+     */
     forUseInQueryAs: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseInQueryAs'>, ForUseInQueryAs<REQUIRED, CLAUSES, COLUMNS>>
+    /**
+     * This select of one column as a value of another query, a subquery in parentheses: in its columns, a condition or
+     * an `orderBy`. Without rows the value is null, so it is optional, except a `selectCountAll`
+     */
     forUseAsInlineQueryValue: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseAsInlineQueryValue'>, ForUseAsInlineQueryValue<REQUIRED[typeof source], CLAUSES, COLUMNS>>
+    /**
+     * This select as an array value of another query: an element for each row, an object, or the value with
+     * `selectOneColumn`; an empty array when there are no rows
+     */
     forUseAsInlineAggregatedArrayValue: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseAsInlineAggregatedArrayValue'>, ForUseAsInlineAggregatedArrayValue<REQUIRED, CLAUSES, COLUMNS>>
 
     /*
@@ -238,15 +455,31 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
      *
      * Please, don't remove it or put in a type declaration
      */
+    /**
+     * Executes the select and gives its row, or `null` when there is none. More than one row rejects the promise
+     * (`MORE_THAN_ONE_ROW`)
+     */
     executeSelectNoneOrOne: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectNoneOrOne'>,
         (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>>
+    /**
+     * Executes the select and gives its row. No row rejects the promise (`NO_RESULT`), and more than one too
+     * (`MORE_THAN_ONE_ROW`)
+     */
     executeSelectOne: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectOne'>,
         (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })>>
+    /** Executes the select and gives its rows, an empty array when there is none */
     executeSelectMany: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectMany'>,
         (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>) => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>>
+    /**
+     * Sends two queries and gives `{ data, count }`: the rows of the page, with the `limit` and `offset`, and the
+     * number of rows without them. With `extras`, their properties are added to the result, and a `data` or a `count`
+     * given is used instead of sending its query
+     */
     executeSelectPage: Gate<CLAUSES, ExecuteMessage<REQUIRED, CLAUSES, 'executeSelectPage'>, ExecuteSelectPageFn<COLUMNS, RESULT, GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>>>
 
+    /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query: Gate<CLAUSES, NeedsColumns<CLAUSES, 'query'>, () => string>
+    /** The values of the parameters of the query, in the order of their placeholders in `query()` */
     params: Gate<CLAUSES, NeedsColumns<CLAUSES, 'params'>, () => any[]>
 }
 
@@ -254,6 +487,10 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
  * A select of subSelectUsing before its from: it refers to the tables of the outer query given to subSelectUsing
  */
 export interface SubSelectExpression</*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause> {
+    /**
+     * The table or view of the `from` of this select, which can also refer to the tables of the outer query given to
+     * `subSelectUsing`
+     */
     from<T extends ITableOrView<any>>(table: T & OfSameDB<REQUIRED>): SelectExpression<T, REQUIRED, CLAUSES, undefined, undefined>
 }
 
@@ -275,43 +512,151 @@ export interface CompoundSelectExpression</*in|out*/ REQUIRED extends HasSource<
     // instantiations of an alias, an arm with an extra column was taken as compatible
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 
+    /**
+     * Not available after a union, intersect, except or minus: it would apply to the whole compound select; add it to
+     * each select
+     */
     where: CompileErrorOnCompound<CLAUSES, 'where'>
+    /**
+     * Not available after a union, intersect, except or minus: it would apply to the whole compound select; add it to
+     * each select
+     */
     select: CompileErrorOnCompound<CLAUSES, 'select'>
+    /**
+     * Not available after a union, intersect, except or minus: it would apply to the whole compound select; add it to
+     * each select
+     */
     join: CompileErrorOnCompound<CLAUSES, 'join'>
+    /**
+     * Not available after a union, intersect, except or minus: it would apply to the whole compound select; add it to
+     * each select
+     */
     groupBy: CompileErrorOnCompound<CLAUSES, 'groupBy'>
+    /**
+     * Not available after a union, intersect, except or minus: it would apply to the whole compound select; add it to
+     * each select
+     */
     having: CompileErrorOnCompound<CLAUSES, 'having'>
 
+    /**
+     * Adds an item to the `order by`: the name of a property of the select, a value that does not use the tables of the
+     * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
+     * Called several times, the items are added in that order. It applies to the whole compound select
+     */
     orderBy: Gate<CLAUSES, never, CompoundOrderByFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The `order by` from a text, as it comes in a request: with the syntax of an SQL `order by` and the names of the
+     * properties of the select, like `'lastName desc, firstName insensitive'`. A name that isn't a property of the
+     * select is rejected, so the text never becomes SQL
+     */
     orderByFromString: Gate<CLAUSES, never,
         (orderBy: string) => CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>>
+    /**
+     * As `orderByFromString`, but null, undefined or an empty string (unless the connection allows empty strings) add
+     * no order
+     */
     orderByFromStringIfValue: Gate<CLAUSES, never,
         (orderBy: string | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>>
+    /**
+     * Returns at most that number of rows. It applies after the order: without an `orderBy`, the database decides which
+     * rows. Written once. It applies to the whole compound select
+     */
     limit: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
         (limit: number) => CompoundSelectExpression<REQUIRED, CLAUSES | 'limit', RESULT, COLUMNS>>
+    /** As `limit`, but null or undefined add no limit. Written once, counting `limit` */
     limitIfValue: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
         (limit: number | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'limit', RESULT, COLUMNS>>
+    /**
+     * Skips that number of rows. It applies after the order: without an `orderBy`, the database decides which rows. It
+     * doesn't need a `limit`. Written once. It applies to the whole compound select
+     */
     offset: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number) => CompoundSelectExpression<REQUIRED, CLAUSES | 'offset', RESULT, COLUMNS>>
+    /** As `offset`, but null or undefined add no offset. Written once, counting `offset` */
     offsetIfValue: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'offset', RESULT, COLUMNS>>
+    /**
+     * Raw SQL in fixed positions of the compound select (hooks), and a name and data for its execution. Written once,
+     * with all the hooks in the same object; to customize a select inside it, call `customizeQuery` on that select
+     * before combining it
+     */
     customizeQuery: Gate<CLAUSES, Once<CLAUSES, 'customized', 'customizeQuery'>,
         (customization: CompoundSelectCustomization<REQUIRED>) => CompoundSelectExpression<REQUIRED, CLAUSES | 'customized', RESULT, COLUMNS>>
+    /**
+     * The optional values of the rows as properties that are always present, with `null` when there is no value,
+     * instead of properties that are missing. Written once
+     */
     projectingOptionalValuesAsNullable: Gate<CLAUSES, First<Once<CLAUSES, 'nullable optionals', 'projectingOptionalValuesAsNullable'>, NamedColumns<COLUMNS, 'projectingOptionalValuesAsNullable'>>,
         () => CompoundSelectExpression<REQUIRED, CLAUSES | 'nullable optionals', ResultObjectValuesProjectedAsNullable<COLUMNS>, COLUMNS>>
     // No orderingSiblingsOnly here: Oracle allows ORDER SIBLINGS BY only in the hierarchical query itself, not in a
     // compound query that contains it (ORA-30929)
 
+    /**
+     * The rows of both selects, without duplicates: `union`. Two rows are the same when all their columns are, two
+     * nulls included. The selects need the same columns; what follows applies to the whole compound select. Before the
+     * `orderBy`, `limit`, `offset` and `customizeQuery` of the compound
+     */
     union: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'union'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows of both selects, all of them: `union all`. Two rows are the same when all their columns are, two nulls
+     * included. The selects need the same columns; what follows applies to the whole compound select. Before the
+     * `orderBy`, `limit`, `offset` and `customizeQuery` of the compound
+     */
     unionAll: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'unionAll'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows that are in both selects, without duplicates: `intersect`. Two rows are the same when all their columns
+     * are, two nulls included. The selects need the same columns; what follows applies to the whole compound select.
+     * Before the `orderBy`, `limit`, `offset` and `customizeQuery` of the compound
+     */
     intersect: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'intersect'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows that are in both selects, as many times as they are in both: `intersect all`. Two rows are the same when
+     * all their columns are, two nulls included. The selects need the same columns; what follows applies to the whole
+     * compound select. Before the `orderBy`, `limit`, `offset` and `customizeQuery` of the compound
+     */
     intersectAll: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'intersectAll'>, CompoundAllFn<'intersectAll', REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows of the first select that aren't in the second one, without duplicates: `except`. Two rows are the same
+     * when all their columns are, two nulls included. The selects need the same columns; what follows applies to the
+     * whole compound select. Before the `orderBy`, `limit`, `offset` and `customizeQuery` of the compound
+     */
     except: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'except'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * The rows of the first select, each one removed as many times as it is in the second one: `except all`. Two rows
+     * are the same when all their columns are, two nulls included. The selects need the same columns; what follows
+     * applies to the whole compound select. Before the `orderBy`, `limit`, `offset` and `customizeQuery` of the
+     * compound
+     */
     exceptAll: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'exceptAll'>, CompoundAllFn<'exceptAll', REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * Another name for `except`: the rows of the first select that aren't in the second one, without duplicates. Two
+     * rows are the same when all their columns are, two nulls included. The selects need the same columns; what follows
+     * applies to the whole compound select. Before the `orderBy`, `limit`, `offset` and `customizeQuery` of the
+     * compound
+     */
     minus: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'minus'>, CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>>
+    /**
+     * Another name for `exceptAll`: the rows of the first select, each one removed as many times as it is in the second
+     * one. Two rows are the same when all their columns are, two nulls included. The selects need the same columns;
+     * what follows applies to the whole compound select. Before the `orderBy`, `limit`, `offset` and `customizeQuery`
+     * of the compound
+     */
     minusAll: Gate<CLAUSES, CompoundAfterOrdering<CLAUSES, 'minusAll'>, CompoundAllFn<'minusAll', REQUIRED, CLAUSES, RESULT, COLUMNS>>
 
+    /**
+     * This select as a view with that name, for the `from` or a join of another query: it is written in a `with` of
+     * that query
+     */
     forUseInQueryAs: Gate<CLAUSES, never, ForUseInQueryAs<REQUIRED, CLAUSES, COLUMNS>>
+    /**
+     * This select of one column as a value of another query, a subquery in parentheses: in its columns, a condition or
+     * an `orderBy`. Without rows the value is null, so it is optional, except a `selectCountAll`
+     */
     forUseAsInlineQueryValue: Gate<CLAUSES, never, ForUseAsInlineQueryValue<REQUIRED[typeof source], CLAUSES, COLUMNS>>
+    /**
+     * This select as an array value of another query: an element for each row, an object, or the value with
+     * `selectOneColumn`; an empty array when there are no rows
+     */
     forUseAsInlineAggregatedArrayValue: Gate<CLAUSES, never, ForUseAsInlineAggregatedArrayValue<REQUIRED, CLAUSES, COLUMNS>>
 
     /*
@@ -321,15 +666,31 @@ export interface CompoundSelectExpression</*in|out*/ REQUIRED extends HasSource<
      *
      * Please, don't remove it or put in a type declaration
      */
+    /**
+     * Executes the select and gives its row, or `null` when there is none. More than one row rejects the promise
+     * (`MORE_THAN_ONE_ROW`)
+     */
     executeSelectNoneOrOne: Gate<CLAUSES, NotOnSubselect<REQUIRED, 'executeSelectNoneOrOne'>,
         () => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>>
+    /**
+     * Executes the select and gives its row. No row rejects the promise (`NO_RESULT`), and more than one too
+     * (`MORE_THAN_ONE_ROW`)
+     */
     executeSelectOne: Gate<CLAUSES, NotOnSubselect<REQUIRED, 'executeSelectOne'>,
         () => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })>>
+    /** Executes the select and gives its rows, an empty array when there is none */
     executeSelectMany: Gate<CLAUSES, NotOnSubselect<REQUIRED, 'executeSelectMany'>,
         () => Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>>
+    /**
+     * Sends two queries and gives `{ data, count }`: the rows of the page, with the `limit` and `offset`, and the
+     * number of rows without them. With `extras`, their properties are added to the result, and a `data` or a `count`
+     * given is used instead of sending its query
+     */
     executeSelectPage: Gate<CLAUSES, NotOnSubselect<REQUIRED, 'executeSelectPage'>, ExecuteSelectPageFn<COLUMNS, RESULT, unknown>>
 
+    /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
+    /** The values of the parameters of the query, in the order of their placeholders in `query()` */
     params(): any[]
 }
 
@@ -339,7 +700,17 @@ type ExecuteMessage<REQUIRED extends HasSource<any>, CLAUSES, WHAT extends strin
     First<NeedsColumns<CLAUSES, WHAT>, NotOnSubselect<REQUIRED, WHAT>>
 
 type ExecuteSelectPageFn<COLUMNS, RESULT, THIS> = {
+    /**
+     * Sends two queries and gives `{ data, count }`: the rows of the page, with the `limit` and `offset`, and the
+     * number of rows without them. With `extras`, their properties are added to the result, and a `data` or a `count`
+     * given is used instead of sending its query
+     */
     (this: THIS): Promise<{ data: ( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[], count: number }>
+    /**
+     * Sends two queries and gives `{ data, count }`: the rows of the page, with the `limit` and `offset`, and the
+     * number of rows without them. With `extras`, their properties are added to the result, and a `data` or a `count`
+     * given is used instead of sending its query
+     */
     <EXTRAS extends {}>(this: THIS, extras: EXTRAS & { data?: ( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[], count?: number }): Promise<{ [Q in keyof SelectPageWithExtras<COLUMNS, RESULT, EXTRAS>]: SelectPageWithExtras<COLUMNS, RESULT, EXTRAS>[Q] }>
 }
 
@@ -382,7 +753,17 @@ type OnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES 
 type GroupByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     'select' extends CLAUSES
     ? {
+        /**
+         * Adds columns to the `group by`: the rows with the same values in them form one row of the result, where the
+         * other columns must be aggregated. It receives names of the columns of the select or values. Called several
+         * times, the columns are added
+         */
         (...columns: NonAggregatedColumnNames<COLUMNS>[]): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
+        /**
+         * Adds columns to the `group by`: the rows with the same values in them form one row of the result, where the
+         * other columns must be aggregated. It receives names of the columns of the select or values. Called several
+         * times, the columns are added
+         */
         (...columns: ValueSourceOf<ScopeOf<FROM, REQUIRED>>[]): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
     }
     : (...columns: ValueSourceOf<ScopeOf<FROM, REQUIRED>>[]) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
@@ -390,7 +771,17 @@ type GroupByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
 type HavingFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     'select' extends CLAUSES
     ? {
+        /**
+         * Adds a condition to the `having`: it chooses the rows after grouping, so it can use aggregates. After a
+         * `groupBy`. Called several times, the conditions are joined with `and`. A condition without a value (of an
+         * `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+         */
         (condition: ILogicalValueSource<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
+        /**
+         * Adds a condition to the `having`: it chooses the rows after grouping, so it can use aggregates. After a
+         * `groupBy`. Called several times, the conditions are joined with `and`. A condition without a value (of an
+         * `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+         */
         (condition: (columns: COLUMNS) => ILogicalValueSource<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
     }
     : (condition: ILogicalValueSource<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
@@ -405,24 +796,79 @@ type HavingFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAU
 type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     'recursive' extends CLAUSES
     ? {
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: RequiredColumnNames<COLUMNS>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: ValueSourceOf<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: IRawFragment<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
     }
     : 'select' extends CLAUSES
     ? {
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: RequiredColumnNames<COLUMNS>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: ValueSourceOf<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: IRawFragment<ScopeOf<FROM, REQUIRED>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
     }
     : {
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: ValueSourceOf<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
+        /**
+         * Adds an item to the `order by`: the name of a property of the select, a value, or a raw fragment, with the
+         * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
+         * are added in that order
+         */
         (column: IRawFragment<ScopeOf<FROM, REQUIRED>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
     }
 
 type CompoundOrderByFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = {
+    /**
+     * Adds an item to the `order by`: the name of a property of the select, a value that does not use the tables of the
+     * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
+     * Called several times, the items are added in that order. It applies to the whole compound select
+     */
     (column: RequiredColumnNames<COLUMNS>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+    /**
+     * Adds an item to the `order by`: the name of a property of the select, a value that does not use the tables of the
+     * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
+     * Called several times, the items are added in that order. It applies to the whole compound select
+     */
     (column: ValueSourceOf<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+    /**
+     * Adds an item to the `order by`: the name of a property of the select, a value that does not use the tables of the
+     * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
+     * Called several times, the items are added in that order. It applies to the whole compound select
+     */
     (column: IRawFragment<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
 }
 
@@ -439,7 +885,15 @@ type StartWithFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, C
 
 /** A select with its start with, waiting for its connect by */
 export interface ConnectByExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause, /*in|out*/ RESULT, /*in|out*/ COLUMNS> {
+    /**
+     * Oracle's hierarchical query: the condition that links a row with the previous level, `connect by ...`. The
+     * function receives `prior`, which gives the column of the row of the previous level
+     */
     connectBy(condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => IValueSource<ScopeOf<FROM, REQUIRED>, BooleanType, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
+    /**
+     * As `connectBy`, `connect by nocycle ...`, for data that can have a cycle: it doesn't follow the row that closes
+     * the cycle, where `connectBy` makes Oracle raise an error
+     */
     connectByNoCycle(condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => IValueSource<ScopeOf<FROM, REQUIRED>, BooleanType, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
 }
 

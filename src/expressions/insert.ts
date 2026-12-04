@@ -493,11 +493,27 @@ export interface InsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|
      */
     values: [SHAPE] extends [ResolvedShape<any>]
         ? {
+            /**
+             * The values to insert: an object for one row, as `set`, or an array with an object for each row, to insert
+             * several rows in one query. The insert can be executed once every required column is set
+             */
             <COLUMNS extends MandatoryInsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS): InsertValuesExpression<TABLE, USING, SHAPE, Exclude<RequiredColumnsForSetShaped<TABLE, SHAPE>, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>
+            /**
+             * The values to insert: an object for one row, as `set`, or an array with an object for each row, to insert
+             * several rows in one query. The insert can be executed once every required column is set
+             */
             <COLUMNS extends MandatoryInsertSets<TABLE, USING, SHAPE>>(columns: ReadonlyArray<COLUMNS>): InsertRowsExpression<TABLE, USING, SHAPE, Exclude<RequiredColumnsForSetShaped<TABLE, SHAPE>, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>
         }
         : {
+            /**
+             * The values to insert: an object for one row, as `set`, or an array with an object for each row, to insert
+             * several rows in one query. The insert can be executed once every required column is set
+             */
             (columns: ReadonlyArray<MandatoryInsertSets<TABLE, USING, undefined>>): InsertRowsExpression<TABLE, USING, undefined, never, never>
+            /**
+             * The values to insert: an object for one row, as `set`, or an array with an object for each row, to insert
+             * several rows in one query. The insert can be executed once every required column is set
+             */
             (columns: MandatoryInsertSets<TABLE, USING, undefined>): InsertValuesExpression<TABLE, USING, undefined, never, never>
         }
     /**
@@ -1683,12 +1699,36 @@ type OnConflictDoNothingFnType<TABLE extends HasSource<any>, _USING extends HasS
     : NotOnThisDatabase<TABLE, 'onConflictDoNothing', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
 type OnConflictDoUpdateDynamicSetFn</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ NEXT, /*in|out*/ NEXT_WHERE> = {
+    /**
+     * On the conflict, updates the existing row instead of inserting it, with values that can start empty and be given
+     * by the methods that follow (`set`, `setIfValue`, ...). In the values, a column of the table is the value in the
+     * existing row, and a column of `valuesForInsert()` of the table the value of the new row. When no value is left, a
+     * conflicting row is neither inserted nor updated, as with a do nothing
+     */
     (): InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
+    /**
+     * On the conflict, updates the existing row instead of inserting it, with values that can start empty and be given
+     * by the methods that follow (`set`, `setIfValue`, ...). In the values, a column of the table is the value in the
+     * existing row, and a column of `valuesForInsert()` of the table the value of the new row. When no value is left, a
+     * conflicting row is neither inserted nor updated, as with a do nothing
+     */
     (columns: OnConflictUpdateSets<TABLE, USING, undefined>): InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
 }
 
 type ShapedOnConflictDoUpdateDynamicSetFn</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ NEXT, /*in|out*/ NEXT_WHERE> = {
+    /**
+     * On the conflict, updates the existing row instead of inserting it, with values that can start empty and be given
+     * by the methods that follow (`set`, `setIfValue`, ...). In the values, a column of the table is the value in the
+     * existing row, and a column of `valuesForInsert()` of the table the value of the new row. When no value is left, a
+     * conflicting row is neither inserted nor updated, as with a do nothing
+     */
     (): ShapedInsertOnConflictSetsExpression<TABLE, USING, SHAPE, NEXT, NEXT_WHERE> & NEXT
+    /**
+     * On the conflict, updates the existing row instead of inserting it, with values that can start empty and be given
+     * by the methods that follow (`set`, `setIfValue`, ...). In the values, a column of the table is the value in the
+     * existing row, and a column of `valuesForInsert()` of the table the value of the new row. When no value is left, a
+     * conflicting row is neither inserted nor updated, as with a do nothing
+     */
     (columns: OnConflictUpdateSets<TABLE, USING, SHAPE>): ShapedInsertOnConflictSetsExpression<TABLE, USING, SHAPE, NEXT, NEXT_WHERE> & NEXT
 }
 

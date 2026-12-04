@@ -1632,7 +1632,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ' - ' + this._appendValue(value, context, __registeredDataType('int'), false) + ')'
         }
     }
-    _useForJsonInAggreagteArrayWhenPossible = true
     // SQL Server truncates a fractional scale of round, and its round always takes the scale
     override _roundnTruncatesTheScale = true
     override _appendRoundToInteger(sql: string): string {
@@ -1647,7 +1646,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * by the library, over the select wrapped when it needs it
      */
     _isForJsonPathAggregatedArray(query: SelectData): boolean {
-        return this._useForJsonInAggreagteArrayWhenPossible && !!query.__asInlineAggregatedArrayValue && !query.__oneColumn && query.__type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
+        return !!query.__asInlineAggregatedArrayValue && !query.__oneColumn && query.__type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
     }
     _hasAggregatedArrayValueNeedingTheValue(query: SelectData): boolean {
         const columns: FlatQueryColumns = {}
@@ -1692,7 +1691,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._needAggregateArrayWrapper(query, context)
     }
     override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
-        if (this._useForJsonInAggreagteArrayWhenPossible && query.__type === 'compound' && !query.__oneColumn) {
+        if (query.__type === 'compound' && !query.__oneColumn) {
             const columns = query.__columns
             let requireComma = false
             let result = ''
@@ -1714,7 +1713,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._appendAggregateArrayWrapperBegin(query, context, aggregateId)
     }
     override _appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
-        if (this._useForJsonInAggreagteArrayWhenPossible && query.__type === 'compound' && !query.__oneColumn) {
+        if (query.__type === 'compound' && !query.__oneColumn) {
             let result =  ')'
             if (this._supportTableAliasWithAs) {
                 result += ' as '

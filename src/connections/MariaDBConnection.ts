@@ -37,15 +37,12 @@ export abstract class MariaDBConnection</*in|out*/ NAME extends string> extends 
     }
 
     /**
-     * How UUID values are stored: in MariaDB's native `UUID` column type (`'uuid'`,
-     * requiring MariaDB 10.7+) or in a character column such as `CHAR(36)` (`'string'`).
-     *
-     * With `'uuid'` (and a `compatibilityVersion` of 10.7 or newer) `asString()` of a uuid
-     * is written `cast(... as char(36))`: an expression over a native `UUID` column has the
-     * type `UUID`, and a text that isn't a uuid mixed with it (`valueWhenNull('(no ref)')`,
-     * a `case`, the other arm of a `union`) becomes NULL. Everything else is written the
-     * same with both strategies: the driver hands both back as a string, and a string
-     * parameter binds against either.
+     * How a uuid is stored: `'uuid'` (the default), the native `UUID` type of MariaDB 10.7 or later; `'string'`, a text
+     * column like `CHAR(36)`, whose uuids are sent and read in lower case; or `'string as sent'`, a text column whose
+     * uuids are sent and read in the case they have. With `'uuid'` (and a `compatibilityVersion` of 10.7 or later) the
+     * text of a uuid (`asString()`) is written `cast(... as char(36))` where it meets another text (`valueWhenNull`, a
+     * column of a compound select, a fragment), because MariaDB gives NULL for a text that isn't a uuid mixed with a
+     * `UUID`; everywhere else it is written as it is
      */
     protected uuidStrategy: 'string' | 'string as sent' | 'uuid' = 'uuid'
 
@@ -132,29 +129,58 @@ export abstract class MariaDBConnection</*in|out*/ NAME extends string> extends 
      */
     protected useSimultaneousAssignment: boolean = false
 
+    /** A connection to MariaDB that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new MariaDBSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('mariaDB')
     }
 
+    /**
+     * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
+     */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'mariaDB', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'mariaDB', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
         return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
     }
+    /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'mariaDB', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
         return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
     }
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
         return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')
     }
 
+    /**
+     * The `default` keyword as the value of a column in an insert or an update: the database puts the default of the
+     * column
+     */
     default(): Default {
         return new DefaultImpl()
     }
 
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
+     * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'snapshot'` is MariaDB's
+     * `REPEATABLE READ`, its default; until MariaDB 11.6.2, or with `innodb_snapshot_isolation` off, a write isn't
+     * refused when the row changed after the snapshot
+     */
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
+     * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'snapshot'` is MariaDB's
+     * `REPEATABLE READ`, its default; until MariaDB 11.6.2, or with `innodb_snapshot_isolation` off, a write isn't
+     * refused when the row changed after the snapshot
+     */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
         if (level === 'read write' || level === 'read only') {

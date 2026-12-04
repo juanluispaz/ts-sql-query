@@ -41,6 +41,10 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
         return postgreSqlNativeSqlDataTypeOf(sqlDataType, this.compatibilityVersion)
     }
 
+    /** Durations are kept in the intervals of the database */
+    protected override hasNativeDurations(): boolean {
+        return true
+    }
     /**
      * Minimum PostgreSQL version the generated SQL must support, encoded as
      * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `18_000_000` for
@@ -55,16 +59,13 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      *   Below this breakpoint, the FROM-subquery is used to capture pre-update
      *   values and the updated table is aliased as `_new_`.
      */
-    /** Durations are kept in the intervals of the database */
-    protected override hasNativeDurations(): boolean {
-        return true
-    }
     protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
 
     /**
-     * With a databaseTimeZone other than UTC, a localDateTime, a localTime or an instant parameter goes as a timestamptz of its
-     * instant, which the database converts with its session (the zone of the database) into the wall clock it stores
-     * or compares with
+     * Converts a value sent to the database as the type requested for it in the context, as the connection of every
+     * database does. On PostgreSQL, with a databaseTimeZone other than UTC, a localDateTime, a localTime or an instant
+     * goes as a timestamptz of its instant, which the database converts with its session (the zone of the database)
+     * into the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         if (this.isDatabaseOutsideUtc()) {
@@ -75,9 +76,10 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
         return super.transformValueToDB(value, context)
     }
     /**
-     * With a databaseTimeZone other than UTC, a localDateTime or a localTime leaves the database as the instant the
-     * database completes with its session, `(<sql>)::timestamptz` (see postgreSqlZonedValueSql), and as its text inside
-     * the JSON of an aggregated array
+     * The SQL of a value as it leaves the database, as the type requested for it in the context. On PostgreSQL, with a
+     * databaseTimeZone other than UTC, a localDateTime or a localTime leaves the database as the instant the database
+     * completes with its session, `(<sql>)::timestamptz` (a localTime on the date of `dateToConvertTimesBetweenZones`),
+     * and as its text inside the JSON of an aggregated array; a zoned date and time compares as `'equality'`
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         if (__isZonedDateTimeClass(context.requestedType)) {
@@ -177,34 +179,65 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
 
 
 
+    /** A connection to PostgreSQL that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new PostgreSqlSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('postgreSql')
     }
 
+    /**
+     * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
+     */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'postgreSql', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'postgreSql', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
         return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
     }
+    /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'postgreSql', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
         return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
     }
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
         return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')
     }
 
+    /**
+     * `any_value(value)`: any value of the group, for a column that isn't in the group by, of the data type of the
+     * value. Optional: when some rows of the group have null, the result can be null even if others have a value
+     */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'postgreSql', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
         return (__createAggregateFunction1('_anyValue', value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')) as any
     }
 
+    /**
+     * The `default` keyword as the value of a column in an insert or an update: the database puts the default of the
+     * column
+     */
     default(): Default {
         return new DefaultImpl()
     }
 
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
+     * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'read committed'` is the
+     * default of PostgreSQL, and `'snapshot'` is its `REPEATABLE READ`
+     */
     isolationLevel(level: 'read committed' | 'snapshot' | 'serializable', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>>
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
+     * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'read committed'` is the
+     * default of PostgreSQL, and `'snapshot'` is its `REPEATABLE READ`
+     */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>>
     isolationLevel(level: 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>> {
         if (level === 'read write' || level === 'read only') {

@@ -44,6 +44,13 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
         return oracleNativeSqlDataTypeOf(sqlDataType, this.compatibilityVersion, this.booleanStorage, this.uuidStrategy)
     }
 
+    /**
+     * How a uuid is stored: `'built-in'` (the default), a `RAW(16)` converted with Oracle's `UUID_TO_RAW` and
+     * `RAW_TO_UUID` (Oracle 23.9 or later), which accept only version 4 uuids; `'custom-functions'`, the same `RAW(16)`
+     * converted with the functions of the library `tsq_uuid_to_raw` and `tsq_raw_to_uuid`, for any version of uuid and
+     * of Oracle; `'string'`, a text column like `CHAR(36)`, whose uuids are sent and read in lower case; or `'string as
+     * sent'`, a text column whose uuids are sent and read in the case they have
+     */
     protected uuidStrategy: 'string' | 'string as sent' | 'custom-functions' | 'built-in' = 'built-in'
 
     protected override __normalizeUuidText(value: string): string {
@@ -164,12 +171,16 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      */
     protected replaceInsensitiveCollation: string = 'BINARY_CI'
 
+    /** Durations are kept in the intervals of the database */
+    protected override hasNativeDurations(): boolean {
+        return true
+    }
     /**
      * Minimum Oracle Database version the generated SQL must support, encoded as
      * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `23_009_000` for Oracle
      * Database 23.9). Defaults to `Number.POSITIVE_INFINITY` (latest). Recognized
      * breakpoints:
-     *   - `>= 23_004_000` (Oracle Database 23ai) — the [[Values]] feature emits
+     *   - `>= 23_004_000` (Oracle Database 23ai) — `Values` emits
      *     the SQL-standard `WITH name(cols) AS (VALUES (…), …)` table constructor
      *     introduced in 23ai. On older Oracle versions ts-sql-query emulates it
      *     as `WITH name(cols) AS (SELECT … FROM dual UNION ALL SELECT … FROM
@@ -179,34 +190,59 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      * `LISTAGG(DISTINCT …)`, which requires Oracle Database 19c or later (the
      * `DISTINCT` keyword inside `LISTAGG` was added in 19c).
      */
-    /** Durations are kept in the intervals of the database */
-    protected override hasNativeDurations(): boolean {
-        return true
-    }
     protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
 
+    /** A connection to Oracle that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new OracleSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('oracle')
     }
 
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows. It needs
+     * Oracle 19c or later
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows. It needs
+     * Oracle 19c or later
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
         return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')
     }
 
+    /**
+     * `any_value(value)`: any value of the group, for a column that isn't in the group by, of the data type of the
+     * value. Optional: when some rows of the group have null, the result can be null even if others have a value
+     */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'oracle', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'oracle', NAME>>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
         return (__createAggregateFunction1('_anyValue', value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')) as any
     }
 
+    /**
+     * The `default` keyword as the value of a column in an insert or an update: the database puts the default of the
+     * column
+     */
     default(): Default {
         return new DefaultImpl()
     }
 
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does: `'read committed'`,
+     * the default of Oracle, or `'snapshot'`, its `SERIALIZABLE`; or only the access mode (`'read write'`, the default,
+     * or `'read only'`). Oracle doesn't take both together
+     */
     isolationLevel(level: 'read committed' | 'snapshot'): TransactionIsolationLevel<NConnection<'oracle', NAME>>
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does: `'read committed'`,
+     * the default of Oracle, or `'snapshot'`, its `SERIALIZABLE`; or only the access mode (`'read write'`, the default,
+     * or `'read only'`). Oracle doesn't take both together
+     */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'oracle', NAME>>
     isolationLevel(level: 'read committed' | 'snapshot' | 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'oracle', NAME>> {
         if (level === 'read write' || level === 'read only') {
@@ -216,11 +252,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
     }
 
     /**
-     * A boolean is sent as 1 or 0 unless it is stored as a BOOLEAN. With a databaseTimeZone other than UTC, a
-     * localDateTime or a localTime parameter goes as a TIMESTAMP WITH LOCAL TIME ZONE of its instant, which the database
-     * converts with its session (the zone of the database) into the wall clock it stores or compares with
-     */
-    /**
      * Oracle writes the text of a number without the zeros at the end of its decimals. A column of the result is read
      * by the query runner, which gives it the decimals the database says (the scale of a NUMBER(10, 2) column) or, when
      * it doesn't say them (a computed value, a returning), the ones of its SQL data type; a value inside an aggregated
@@ -229,6 +260,14 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
     protected override __exactDecimalTextLacksTheDecimalsOfTheDatabase(output: ProjectionOutput): boolean {
         return output === 'aggregatedArrayValue'
     }
+    /**
+     * Converts a value sent to the database as the type requested for it in the context, as the connection of every
+     * database does. On Oracle, a boolean is sent as 1 or 0 unless `booleanStorage` is `'boolean'`; a duration that
+     * doesn't fit the interval of its column (years and months, or days to seconds) throws
+     * (`INVALID_VALUE_TO_SEND_TO_DATABASE`); and with a databaseTimeZone other than UTC, a localDateTime, a localTime or
+     * an instant goes as the instant it is, which the database converts with its session (the zone of the database) into
+     * the wall clock it stores or compares with
+     */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         if ((__isLocalDateTimeClass(context.requestedType) || __isLocalTimeClass(context.requestedType) || __isInstantClass(context.requestedType)) && this.isDatabaseOutsideUtc()) {
             context.setMetadata(oracleZonedParam, true)
@@ -259,9 +298,12 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
     }
 
     /**
-     * With a databaseTimeZone other than UTC, a localDateTime or a localTime leaves the database as the instant the
-     * database completes with its session, `cast(<sql> as timestamp with time zone)` (see oracleZonedValueSql), also
-     * inside the JSON of an aggregated array, where Oracle writes it as a text with its zone
+     * The SQL of a value as it leaves the database, as the type requested for it in the context. On Oracle, a Temporal
+     * date, time, instant or zoned date and time in a column of the result leaves the database as its text, with all the
+     * digits of its fraction of a second (oracledb gives a date as a Date, which drops the ones below the millisecond),
+     * and compares as `'equality'`; with a databaseTimeZone other than UTC, a localDateTime or a localTime leaves the
+     * database as the instant the database completes with its session, `cast(<sql> as timestamp with time zone)`, also
+     * inside the JSON of an aggregated array
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         if ((context.output === 'resultColumn' || context.output === 'aggregatedArrayValue') && __isZonedDateTimeClass(context.requestedType)) {

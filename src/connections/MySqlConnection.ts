@@ -32,6 +32,11 @@ export abstract class MySqlConnection</*in|out*/ NAME extends string> extends Ab
         return mySqlMariaDBNativeSqlDataTypeOf(sqlDataType, 'mySql', this.compatibilityVersion, this.uuidStrategy)
     }
 
+    /**
+     * How a uuid is stored: `'binary'` (the default), a `BINARY(16)` converted with `UUID_TO_BIN` and `BIN_TO_UUID`,
+     * built in from MySQL 8; `'string'`, a text column like `CHAR(36)`, whose uuids are sent and read in lower case; or
+     * `'string as sent'`, a text column whose uuids are sent and read in the case they have
+     */
     protected uuidStrategy: 'string' | 'string as sent' | 'binary' = 'binary'
 
     protected override __normalizeUuidText(value: string): string {
@@ -94,28 +99,57 @@ export abstract class MySqlConnection</*in|out*/ NAME extends string> extends Ab
      */
     protected libraryFunctions: 'installed' | 'not installed' = 'not installed'
 
+    /** A connection to MySQL that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder: MySqlSqlBuilder = new MySqlSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('mySql')
     }
 
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
+    /**
+     * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
+     * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
+     */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
         return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')
     }
 
+    /**
+     * `any_value(value)`: any value of the group, for a column that isn't in the group by, of the data type of the
+     * value. Optional: when some rows of the group have null, the result can be null even if others have a value
+     */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'mySql', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'mySql', NAME>>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
         return (__createAggregateFunction1('_anyValue', value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')) as any
     }
 
+    /**
+     * The `default` keyword as the value of a column in an insert or an update: the database puts the default of the
+     * column
+     */
     default(): Default {
         return new DefaultImpl()
     }
 
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
+     * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'snapshot'` is MySQL's
+     * `REPEATABLE READ`, its default, a snapshot for plain reads only: a write is never refused when the row changed after
+     * the snapshot
+     */
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>>
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does, with an optional
+     * access mode (`'read write'`, the default, or `'read only'`), or only the access mode. `'snapshot'` is MySQL's
+     * `REPEATABLE READ`, its default, a snapshot for plain reads only: a write is never refused when the row changed after
+     * the snapshot
+     */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>> {
         if (level === 'read write' || level === 'read only') {

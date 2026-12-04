@@ -29,9 +29,11 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
     }
 
     /**
-     * The driver gives a decimal as a JavaScript number, which loses digits and the scale; the text of a decimal in a
-     * column of the result keeps every digit of a decimal(38): 38 digits, the sign and the point. A decimal is an exact
-     * number of its SQL data type that isn't an integer of a fixed size (the driver gives a bigint as its text)
+     * The SQL of a value as it leaves the database, as the type requested for it in the context. On SQL Server, a decimal
+     * in a column of the result leaves the database as its text, which keeps every digit of a decimal(38), and compares
+     * as `'columnEquality'`: the driver gives a decimal as a JavaScript number, which loses digits and the scale. A
+     * decimal is an exact number of its SQL data type that isn't an integer of a fixed size (the driver gives a bigint
+     * as its text)
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
@@ -58,9 +60,8 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      *     semantics are identical across versions and only the inner form differs.
      *   - `>= 17_000_000` (SQL Server 2025) — `aggregateAsArray` and
      *     `aggregateAsArrayOfOneColumn` emit the native `json_arrayagg` /
-     *     `json_object` aggregates instead of a `string_agg`-based emulation
-     *     (the `Distinct` variants still use the emulation because
-     *     `json_arrayagg` does not accept `DISTINCT`); `substring(...)` with
+     *     `json_object` aggregates instead of a `string_agg`-based emulation;
+     *     `substring(...)` with
      *     no end argument emits `substring(x, start + 1)` instead of
      *     `substring(x, start + 1, len(x) - start)`; `currentDate()` emits
      *     the native `current_date` keyword instead of `cast(getdate() as
@@ -167,15 +168,25 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      */
     protected replaceCollation: string = 'Latin1_General_BIN2'
 
+    /** A connection to SQL Server that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new SqlServerSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('sqlServer')
     }
 
+    /**
+     * An isolation level for `transaction` and `beginTransaction`, named as the SQL standard does: `'read committed'`
+     * is the default of SQL Server, and `'snapshot'` needs the `ALLOW_SNAPSHOT_ISOLATION` option of the database. SQL
+     * Server has no access mode
+     */
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable'): TransactionIsolationLevel<NConnection<'sqlServer', NAME>> {
         return [level] as any
     }
 
+    /**
+     * The `default` keyword as the value of a column in an insert or an update: the database puts the default of the
+     * column
+     */
     default(): Default {
         return new DefaultImpl()
     }

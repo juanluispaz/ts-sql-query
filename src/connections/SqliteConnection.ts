@@ -78,6 +78,12 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         }
     }
 
+    /**
+     * How a uuid is stored: `'uuid-extension'` (the default), a blob of 16 bytes converted with the functions `uuid`,
+     * `uuid_str` and `uuid_blob` of SQLite's uuid extension, which some builds of SQLite have and
+     * `registerSqliteFunctions` registers; `'string'`, a text column, whose uuids are sent and read in lower case; or
+     * `'string as sent'`, a text column whose uuids are sent and read in the case they have
+     */
     protected uuidStrategy: 'string' | 'string as sent' | 'uuid-extension' = 'uuid-extension'
 
     protected override __normalizeUuidText(value: string): string {
@@ -118,7 +124,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * `tsq_duration_negated`, the ones that add a duration of the query to a value, `tsq_day_in_month_or_error`, `tsq_utc_of_epoch`, `tsq_date_with`), and
      * `tsq_zoned_wall` for the date and time and the parts of a zoned date and time kept as its text, which write the
      * value once. The connectors without functions
-     * written in JavaScript (`bun:sql`) can't register it.
+     * written in JavaScript (`bun:sql`) can't register them.
      */
     protected libraryFunctions: 'installed' | 'not installed' = 'not installed'
 
@@ -146,26 +152,26 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     protected usePlatformDependentRound: boolean = false
 
+    /** A connection to SQLite that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new SqliteSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('sqlite')
     }
 
+    /**
+     * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
+     */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'sqlite', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'sqlite', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
         return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
     }
+    /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
         return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
     }
     /**
-     * SQLite's `GROUP_CONCAT` rejects `DISTINCT` together with a separator
-     * argument: the engine raises `DISTINCT aggregates must have exactly one
-     * argument`. This is a hard SQLite restriction (see
-     * https://www.sqlite.org/lang_aggfunc.html#groupconcat), not a version
-     * quirk, so the `(value, separator)` overload of `stringConcatDistinct` is
-     * not exposed on `SqliteConnection`. Use `stringConcatDistinct(value)` (the
-     * default separator is `,`) or `stringConcat(value, separator)` if you do
-     * not need distinct.
+     * As `stringConcat`, with each different text once, joined with the default separator `','`, in any order: SQLite
+     * rejects `distinct` with a separator, so there is no separator to give (`stringConcat(value, separator)` takes one,
+     * with the repeated texts). Optional: no value without rows
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: IValueSource<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
@@ -173,6 +179,11 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         return __createAggregateFunction1or2('_stringConcatDistinct', undefined, value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')
     }
 
+    /**
+     * Any value of the group, for a column that isn't in the group by, of the data type of the value: on SQLite the
+     * value is written as it is, a bare column, which SQLite takes from one of the rows of the group. Optional: when some
+     * rows of the group have null, the result can be null even if others have a value
+     */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'sqlite', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
         return (__createAggregateFunction1('_anyValue', value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')) as any
@@ -203,11 +214,30 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
 
+    /**
+     * How a date, a time or a date and time is stored (the argument says which): as a text, in the zone of the
+     * application (`'localdate …'`) or in UTC (`'UTC …'`), with seconds or milliseconds, or as a number, a Julian day
+     * or a Unix time in seconds or milliseconds. `'localdate milliseconds as text'` by default for the three. Override
+     * it to choose another. A value read is accepted in any of these forms
+     */
     protected getDateTimeFormat(_type: SqliteDateTimeFormatType): SqliteDateTimeFormat {
         return 'localdate milliseconds as text'
     }
+    /**
+     * How a number is read where a date of a text format is expected: by default (`false`) an integer is a Unix time
+     * and a number with decimals a Julian day; `true` reads every number as a Julian day, so a Julian day at noon, an
+     * integer, isn't read as a Unix time
+     */
     protected treatUnexpectedIntegerDateTimeAsJulian: boolean = false
+    /**
+     * How a text without zone is read where a date of a number format (a Julian day or a Unix time) is expected: by
+     * default (`false`) in the zone of the application; `true` reads it in UTC
+     */
     protected treatUnexpectedStringDateTimeAsUTC: boolean = false
+    /**
+     * Where a date of a text format is expected and an integer is read as a Unix time: by default (`false`) its seconds
+     * since 1970-01-01; `true` reads its milliseconds
+     */
     protected unexpectedUnixDateTimeAreMilliseconds: boolean = false
 
     /**
@@ -217,6 +247,12 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     protected override __exactDecimalTextLacksTheDecimalsOfTheDatabase(_output: ProjectionOutput): boolean {
         return true
     }
+    /**
+     * Converts a value received from the database as the type requested for it in the context, as the connection of
+     * every database does. On SQLite, a date or a time is read in the format `getDateTimeFormat` gives for it, and in
+     * the other formats as `treatUnexpectedIntegerDateTimeAsJulian`, `treatUnexpectedStringDateTimeAsUTC` and
+     * `unexpectedUnixDateTimeAreMilliseconds` say
+     */
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
         if (value === undefined || value == null || (value === '' && !this.allowEmptyString)) {
             return super.transformValueFromDB(value, context)
@@ -542,6 +578,11 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         }
         return this.unexpectedUnixDateTimeAreMilliseconds ? number : number * 1000
     }
+    /**
+     * Converts a value sent to the database as the type requested for it in the context, as the connection of every
+     * database does. On SQLite, a date or a time is sent in the format `getDateTimeFormat` gives for it, and a bigint
+     * whose SQL data type is wider than the 64 bits of SQLite as its text
+     */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         if (value === undefined || value == null || (value === '' && !this.allowEmptyString)) {
             return super.transformValueToDB(value, context)

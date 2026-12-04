@@ -589,6 +589,35 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
+    // NOT-APPLICABLE: a real sqlite engine in a text format returns a string, never an integer, so the auto-detect arm is only reachable via the mock.
+    test('localDateTime decode: unexpected integer given as a bigint under text format is read as unix seconds', async () => {
+        // A driver reading integers as bigint gives 1705314645n: an integer, so a
+        // unix time in seconds, as the number 1705314645 is.
+        ctx.mockOnlyConnection()
+        const conn = ctx.withDateTimeFormat('localdate milliseconds as text')
+        const expected = { v: new Date(Date.UTC(2024, 0, 15, 10, 30, 45, 0)) }
+        ctx.mockNext({ v: 1705314645n })
+        const row = sync(conn.selectFromNoTable()
+            .select({ v: conn.const(REF, 'localDateTime') })
+            .executeSelectOne())
+        assertType<Exact<typeof row, { v: Date }>>()
+        expect(row).toEqual(expected)
+    })
+
+    // NOT-APPLICABLE: a real sqlite engine in a text format returns a string, never an integer, so the auto-detect arm is only reachable via the mock.
+    test('localDate decode: unexpected integer given as a bigint under text format is read as unix seconds', async () => {
+        // 1705314645 is an integer, so a unix time in seconds: 2024-01-15.
+        ctx.mockOnlyConnection()
+        const conn = ctx.withDateTimeFormat('localdate milliseconds as text')
+        const expected = { v: new Date(Date.UTC(2024, 0, 15, 10, 0, 0, 0)) }
+        ctx.mockNext({ v: 1705314645n })
+        const row = sync(conn.selectFromNoTable()
+            .select({ v: conn.const(REF, 'localDate') })
+            .executeSelectOne())
+        assertType<Exact<typeof row, { v: Date }>>()
+        expect(row).toEqual(expected)
+    })
+
     // NOT-APPLICABLE: a real sqlite engine never returns a boolean for a localDate column, so this defensive type guard is only reachable via the mock.
     test('localDate decode: a non-date, non-string, non-number value is rejected', async () => {
         ctx.mockOnlyConnection()

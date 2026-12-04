@@ -358,7 +358,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 } else {
                     // Try to automatically detect if it is a julian or a unix time
                     // If it have decimal, it will be considered julian, otherwise unix time
-                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(value)) {
+                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
                         result = new Date(julianToMilliseconds(number))
                     } else if (this.unexpectedUnixDateTimeAreMilliseconds) {
                         result = new Date(number)
@@ -536,7 +536,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 } else {
                     // Try to automatically detect if it is a julian or a unix time
                     // If it have decimal, it will be considered julian, otherwise unix time
-                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(value)) {
+                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
                         result = new Date(julianToMilliseconds(number))
                     } else if (this.unexpectedUnixDateTimeAreMilliseconds) {
                         result = new Date(number)

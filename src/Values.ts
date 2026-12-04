@@ -1,16 +1,15 @@
 import type { AnyTableOrView, HasIsValue, IValues, IWithView, NoTableOrViewRequiredOfSameDB } from './utils/ITableOrView.js'
-import { TableOrViewRoot, __asTableOrViewRoot } from './internal/TableOrViewRoot.js'
+import { TableOrViewRoot } from './internal/TableOrViewRoot.js'
+import { __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './internal/tableOrViewMembers.js'
 import type { TypeAdapter } from './TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './utils/tableOrViewUtils.js'
 import type { Column } from './utils/Column.js'
 import { __flattenSets } from './utils/columnPaths.js'
-import { __createDBColumn, __createValueSourceFromBuilder, __asColumn, __asOptionalColumn, __isColumn, __asDBColumnValueSource, __inCreation, isValueSource } from './typeSystem/valueSourceFactory.js'
+import { __asColumn, __asOptionalColumn, __isColumn, __asDBColumnValueSource, __inCreation, isValueSource } from './typeSystem/valueSourceFactory.js'
 import type { connection, dontCallConstructor, isTableOrViewObject, source, type } from './utils/symbols.js'
 import type { IConnection } from './utils/IConnection.js'
-import { FragmentQueryBuilder } from './queryBuilders/FragmentQueryBuilder.js'
 import type { MandatoryInsertSets } from './expressions/insert.js'
 import type { NDBWithType, NGetNameFrom, NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NValues } from './utils/sourceName.js'
-import { __setColumnsForLeftJoin } from './utils/leftJoinUtils.js'
 import type { QueryColumns, WithValuesData } from './sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from './sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from './TsSqlError.js'
@@ -19,10 +18,8 @@ import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, Data
 import type { AnyTypeClass, IValueSource, TypeClass, ValueSource } from './typeSystem/base.js'
 import type { NullableType } from './typeSystem/nullable.js'
 import type { FragmentExpression } from './typeSystem/fragments.js'
-import { __dataTypeClassFrom } from './typeSystem/dataTypeClasses.js'
 // Registers the data types of the library (the only module with side effects)
 import './typeSystem/registerDataTypes.js'
-import { __adaptedTypeClassOf } from './nodes/adaptedTypeClass.js'
 
 /**
  * Values at run time: a TableOrViewRoot with its rows, written as a `with`. ValuesOf extends it through a cast TypeScript
@@ -99,10 +96,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        const result = __inCreation((this as unknown as ValuesRoot).__copy())
-        result.__as = as
-        __asTableOrViewRoot(this).__customizationApply?.(result)
-        return result as any
+        return __aliasedCopy(this, __inCreation((this as unknown as ValuesRoot).__copy()), as)
     }
     /**
      * A copy of the table or view for a left join, where every column is optional: a row without a matching row gets
@@ -116,12 +110,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        const result = __inCreation((this as unknown as ValuesRoot).__copy())
-        result.__as = as
-        result.__forUseInLeftJoin = true
-        __setColumnsForLeftJoin(result as any)
-        __asTableOrViewRoot(this).__customizationApply?.(result)
-        return result as any
+        return __leftJoinCopy(this, __inCreation((this as unknown as ValuesRoot).__copy()), as)
     }
 
     /**
@@ -139,7 +128,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
         // provided rows, so it must carry the writable-column marker (like a
         // table column, not a read-only view column). `__asColumn()` sets it,
         // matching `optionalColumn` below. See `Column.ts` for the model.
-        return __asColumn(__createDBColumn(this, '', __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter)))
+        return __asColumn(__declaredColumn(this, '', type, adapter))
     }
 
     /**
@@ -153,7 +142,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected optionalColumn<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
     protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __asOptionalColumn(__createDBColumn(this, '', __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter)))
+        return __asOptionalColumn(__declaredColumn(this, '', type, adapter))
     }
 
     /**
@@ -169,8 +158,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected virtualColumnFromFragment<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
     protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        const fragmentBuilder =  new FragmentQueryBuilder(__dataTypeClassFrom(type), 'required', adapter)
-        return __createValueSourceFromBuilder(fn, fragmentBuilder, __dataTypeClassFrom(type), 'required', adapter)
+        return __virtualColumnFromFragment(type, fn, 'required', adapter)
     }
 
     /**
@@ -186,8 +174,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected optionalVirtualColumnFromFragment<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        const fragmentBuilder =  new FragmentQueryBuilder(__dataTypeClassFrom(type), 'optional', adapter)
-        return __createValueSourceFromBuilder(fn, fragmentBuilder, __dataTypeClassFrom(type), 'optional', adapter)
+        return __virtualColumnFromFragment(type, fn, 'optional', adapter)
     }
 }
 

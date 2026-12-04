@@ -75,7 +75,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _falseValue = 'convert(bit, 0)'
     override _trueValueForCondition = '(1=1)'
     override _falseValueForCondition = '(0=1)'
-    _nullValueForCondition = '(0=null)'
     override _appendSql(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (isValueSource(value) && !__isColumn(value)) {
             const nodeValueSource = __asNodeValueSource(value)
@@ -517,7 +516,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _buildUpdateReturning(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
     }
-    override _buidDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+    override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.__using, query.__joins, undefined, context)
         if (result) {
             return ' from ' + result
@@ -634,9 +633,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else {
             return this._equals(context, valueSource, value, typeClass)
         }
-
-        // Alternative implementation that avoid evaluate multiple times the arguments
-        // return 'exists(select ' + this._appendSqlParenthesis(valueSource, params) + ' intersect select ' + this._appendValueParenthesis(value, params, typeClass) + ')'
     }
     override _isNot(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
@@ -662,9 +658,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else {
             return this._notEquals(context, valueSource, value, typeClass)
         }
-
-        // Alternative implementation that avoid evaluate multiple times the arguments
-        // return 'not exists(select ' + this._appendSqlParenthesis(valueSource, params) + ' intersect select ' + this._appendValueParenthesis(value, params, typeClass) + ')'
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         // Emit `coalesce`, not T-SQL's `isnull`. `isnull(a, b)` types its result as its
@@ -1773,9 +1766,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // dialect-specific syntactic validation. Consumers needing
         // distinct aggregation on SQL Server should pre-deduplicate via
         // a subquery (`subSelectUsing(...).distinct().select(...).forUseAsInlineAggregatedArrayValue()`).
-        const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         if (isValueSource(aggregatedArrayColumns)) {
-            return "concat('[', string_agg(" + distict + this._appendJsonValueForAggregate(aggregatedArrayColumns, context) + ", ','), ']')"
+            return "concat('[', string_agg(" + distinct + this._appendJsonValueForAggregate(aggregatedArrayColumns, context) + ", ','), ']')"
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -1789,7 +1782,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 }
             }
 
-            return `concat('[', string_agg(` + distict + `concat('{', ` + result + `, '}'), ','), ']')`
+            return `concat('[', string_agg(` + distinct + `concat('{', ` + result + `, '}'), ','), ']')`
         }
     }
     _appendJsonValueForAggregate(valueSource: AnyValueSource, context: SqlBuildContext): string {

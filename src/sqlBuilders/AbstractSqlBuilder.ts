@@ -105,15 +105,11 @@ export function __zonedTextInstantValue(value: unknown): unknown {
 }
 
 export class AbstractSqlBuilder implements SqlBuilder {
-    // @ts-ignore
-    _defaultTypeAdapter: DefaultTypeAdapter
+    _defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
-    // @ts-ignore
-    _nextTypeAdapter: DefaultTypeAdapter
-    // @ts-ignore
-    _queryRunner: QueryRunner
-    // @ts-ignore
-    _connectionConfiguration: ConnectionConfiguration
+    _nextTypeAdapter!: DefaultTypeAdapter
+    _queryRunner!: QueryRunner
+    _connectionConfiguration!: ConnectionConfiguration
     _operationsThatNeedParenthesis: OperationsThatNeedParenthesis = operationsThatNeedParenthesis
     /** The name of a table or view as it is written in the query (a generated name gets the one it has there) */
     _tableOrViewName(tableRoot: { __name: string, __generatedName?: boolean | undefined }, context: SqlBuildContext): string {
@@ -165,9 +161,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return !!query.__customization?.beforeColumns
     }
     // Read in the query runner
-    _getContainsInsertReturningClause(context: SqlBuildContext): boolean | undefined {
-        return context.queryContext.containsInsertReturningClause
-    }
     _setContainsInsertReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
         context.queryContext.containsInsertReturningClause = value
     }
@@ -413,7 +406,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return ''
     }
     _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string {
-        return this._appendSql(rawFragment as any as ToSql, context, false) // RawFragment has a hidden implemetation of ToSql
+        return this._appendSql(rawFragment as any as ToSql, context, false) // RawFragment has a hidden implementation of ToSql
     }
     _appendCondition(condition: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         if (hasToSql(condition)) {
@@ -421,20 +414,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid value source' }, 'Conditions must have a __toSqlForCondition method')
     }
-    _appendConditionParenthesis(condition: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
-        if (this._needParenthesis(condition)) {
-            return '(' + this._appendCondition(condition, context) + ')'
-        }
-        return this._appendCondition(condition, context)
-    }
-    _appendConditionParenthesisExcluding(condition: ILogicalValueSource<any, any>, context: SqlBuildContext, excluding: keyof SqlOperation): string {
-        if (this._needParenthesisExcluding(condition, excluding)) {
-            return '(' + this._appendCondition(condition, context) + ')'
-        }
-        return this._appendCondition(condition, context)
-    }
     _appendSql(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return (value as ToSql).__toSql(this, context, forceTypeCast) // All ValueSource or Column have a hidden implemetation of ToSql
+        return (value as ToSql).__toSql(this, context, forceTypeCast) // All ValueSource or Column have a hidden implementation of ToSql
     }
     _appendSqlParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
@@ -487,13 +468,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return this._appendValue(value, context, typeClass, forceTypeCast)
     }
     _appendConditionSql(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return (value as ToSql).__toSqlForCondition(this, context, forceTypeCast) // All ValueSource or Column have a hidden implemetation of ToSql
-    }
-    _appendConditionSqlParenthesisExcluding(value: ToSql | AnyValueSource, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
-        if (this._needParenthesisExcluding(value, excluding)) {
-            return '(' + this._appendConditionSql(value, context, forceTypeCast) + ')'
-        }
-        return this._appendConditionSql(value, context, forceTypeCast)
+        return (value as ToSql).__toSqlForCondition(this, context, forceTypeCast) // All ValueSource or Column have a hidden implementation of ToSql
     }
     _appendConditionSqlParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
@@ -510,12 +485,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _appendConditionValueParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
-            return '(' + this._appendConditionValue(value, context, typeClass, forceTypeCast) + ')'
-        }
-        return this._appendConditionValue(value, context, typeClass, forceTypeCast)
-    }
-    _appendConditionValueParenthesisExcluding(value: any, context: SqlBuildContext, typeClass: DataTypeClass, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
-        if (this._needParenthesisExcluding(value, excluding)) {
             return '(' + this._appendConditionValue(value, context, typeClass, forceTypeCast) + ')'
         }
         return this._appendConditionValue(value, context, typeClass, forceTypeCast)
@@ -1539,9 +1508,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
 
         // Oracle recursive
-        const connectdBy = query.__connectBy
-        if (connectdBy) {
-            const connectByCondition = this._appendCondition(connectdBy, context)
+        const connectBy = query.__connectBy
+        if (connectBy) {
+            const connectByCondition = this._appendCondition(connectBy, context)
             if (!connectByCondition) {
                 // Every part of the condition was an IfValue without value. There is no condition with the same
                 // meaning: always true walks without end, always false returns only the start rows, and dropping
@@ -2433,7 +2402,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (isValueSource(value) && __isDurationClass(__classOf(nodeColumn)) && __isDurationClass(__classOf(__asNodeValueSource(value)))) {
             // A duration of the query kept another way than the column keeps it: in the way of the column
             const columnText = this._isDurationKeptAsText(column as unknown as ToSql)
-            const duration = __asNodeValueSource(value) as unknown as ToSql
+            const duration: ToSql = __asNodeValueSource(value)
             if (columnText !== this._isDurationKeptAsText(duration)) {
                 return columnText ? this._durationIntervalAsText(context, duration) : this._durationTextAsInterval(context, duration, column as unknown as ToSql)
             }
@@ -2560,9 +2529,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (shape) {
             columnsInShape = {}
             for (let property in shape) {
-                const colunName = shape[property]
-                if (typeof colunName === 'string') {
-                    columnsInShape[colunName] = true
+                const columnName = shape[property]
+                if (typeof columnName === 'string') {
+                    columnsInShape[columnName] = true
                 }
             }
         }
@@ -3141,11 +3110,11 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 if (!nodeColumn.__isPrimaryKey) {
                     continue
                 }
-                const oldCoumn = __getValueSourceOfObject(oldValues, property)
-                if (!oldCoumn) {
+                const oldColumn = __getValueSourceOfObject(oldValues, property)
+                if (!oldColumn) {
                     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'The column ' + property + ' is missing from the old values table')
                 }
-                const condition = (column as any as ValueSource<any, EqualableType<any, any>, any>).equals(oldCoumn)
+                const condition = (column as any as ValueSource<any, EqualableType<any, any>, any>).equals(oldColumn)
                 if (where) {
                     where = where.and(condition)
                 } else {
@@ -3444,7 +3413,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         deleteQuery += this._appendTableOrViewName(table, context)
 
         deleteQuery += this._buildDeleteOutput(query, context)
-        deleteQuery += this._buidDeleteUsing(query, context)
+        deleteQuery += this._buildDeleteUsing(query, context)
 
         if (query.__where) {
             const whereCondition = this._appendCondition(query.__where, context)
@@ -3468,7 +3437,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         this._resetRootQuery(query, context)
         return deleteQuery
     }
-    _buidDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+    _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.__using, query.__joins, undefined, context)
         if (result) {
             return ' using ' + result
@@ -4634,7 +4603,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             // Its fields are of the time alone
             return this._instantOfUtc(context, this._withSignOfDurationFieldsChecked(context, sum, value, 'timestamp'))
         }
-        return this._instantOfUtc(context, this._valueOrErrorWhenDurationHasDays(context, sum, __asNodeValueSource(value as AnyValueSource) as unknown as ToSql))
+        return this._instantOfUtc(context, this._valueOrErrorWhenDurationHasDays(context, sum, __asNodeValueSource(value as AnyValueSource)))
     }
     /**
      * A date and time, or an error of the query when the duration has days, weeks, months or years: the date and time
@@ -4672,14 +4641,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _addDuration(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (__isPlainYearMonthClass(typeClass) && isValueSource(value)) {
-            return this._appendYearMonthWithDurationOfQuery(context, valueSource, __asNodeValueSource(value) as unknown as ToSql, 1)
+            return this._appendYearMonthWithDurationOfQuery(context, valueSource, __asNodeValueSource(value), 1)
         }
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         return this._withSignOfDurationFieldsChecked(context, this._appendPlusDuration(context, valueSource, value, fields, 1) ?? this._appendWithDuration(context, valueSource, value, typeClass, 1), value, fields)
     }
     _subtractDuration(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (__isPlainYearMonthClass(typeClass) && isValueSource(value)) {
-            return this._appendYearMonthWithDurationOfQuery(context, valueSource, __asNodeValueSource(value) as unknown as ToSql, -1)
+            return this._appendYearMonthWithDurationOfQuery(context, valueSource, __asNodeValueSource(value), -1)
         }
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         return this._withSignOfDurationFieldsChecked(context, this._appendPlusDuration(context, valueSource, value, fields, -1) ?? this._appendWithDuration(context, valueSource, value, typeClass, -1), value, fields)
@@ -4726,7 +4695,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             // A duration of fields of the query is written by its parts, where each one is used
             return undefined
         }
-        const duration = __asNodeValueSource(value as AnyValueSource) as unknown as ToSql
+        const duration: ToSql = __asNodeValueSource(value as AnyValueSource)
         const name = this._plusDurationFunction(fields, duration)
         if (name === undefined) {
             return undefined
@@ -5514,7 +5483,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     /** Whether the duration may have months: a constant with them, or a value source (an interval of days to seconds of Oracle has none) */
     _hasDurationMonths(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): boolean {
         const parts = this._constantDurationParts(value, typeClass, fields, sign)
-        return parts ? parts.months !== 0 : this._durationHasPart(__asNodeValueSource(value as AnyValueSource) as unknown as ToSql, 'M')
+        return parts ? parts.months !== 0 : this._durationHasPart(__asNodeValueSource(value as AnyValueSource), 'M')
     }
     /** The months of a duration (multiplied by sign), with its years */
     _durationMonthsSql(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): string {
@@ -7053,10 +7022,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return result
     }
     _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         const arrayFunction = this._aggregateArrayFunction('json_agg', 'json_build_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
-            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, []), context, false), context) + ')'
+            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, []), context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -7069,7 +7038,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, []), context, false), context)
             }
 
-            return arrayFunction + '(' +  distict + 'json_build_object(' + result + '))'
+            return arrayFunction + '(' +  distinct + 'json_build_object(' + result + '))'
         }
     }
     _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
@@ -7100,7 +7069,6 @@ function secondsWithFraction(seconds: string, nanoseconds: string): string {
 /** A field of a duration, as Temporal names it */
 export type DurationField = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
 
-/** Whether a value source is a duration plus or minus another one */
 /** The names of the fields of a duration, from the largest */
 const durationFieldNamesInOrder = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
 
@@ -7192,6 +7160,7 @@ function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' | 'D' | 
     }
 }
 
+/** Whether a value source is a duration plus or minus another one */
 export function __isDurationSum(valueSource: ToSql): boolean {
     if (!isValueSource(valueSource)) {
         return false

@@ -250,22 +250,11 @@ export interface InsertData extends WithQueryData {
     __onConflictUpdateShape?: { [property: string] : string } | undefined
     __onConflictUpdateSets?: { [property: string]: any } | undefined
     __onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
-    // Pseudo-table tracking — twin of `UpdateData.__oldValues`. Holds the
-    // `valuesForInsert()` pseudo-table (the `excluded` / `_new_` / `VALUES()`
-    // row) when the `on conflict do update` set/where references it; populated by
-    // `InsertQueryBuilder` walking those clauses through `__getValuesForInsert`.
-    // Purpose: let the builder EXCLUDE this pseudo-table from any table listing it
-    // derives from the query, exactly as `_extractAdditionalRequiredTablesForUpdate`
-    // drops `__oldValues` from the emulated `update ... from`.
-    //
-    // WRITE-ONLY BY DESIGN (do not flag as dead): unlike UPDATE — whose
-    // `update ... from` emulation has to list the real tables involved — no INSERT
-    // build path derives such a listing yet, because the `excluded` / `_new_` /
-    // `VALUES()` pseudo-tables are implicit in each dialect's `on conflict` syntax.
-    // The reference SQL comes solely from the boolean flag on the table clone
-    // (`TableOf.__valuesForInsert` → `AbstractSqlBuilder._appendRawColumnName`), not
-    // from this field. It is kept populated for symmetry with `__oldValues` and so a
-    // future insert-side table listing can filter it out without re-deriving it.
+    // The `valuesForInsert()` pseudo-table (the `excluded` / `_new_` / `VALUES()` row) when the
+    // `on conflict do update` set/where references it; set by `InsertQueryBuilder` walking those
+    // clauses through `__getValuesForInsert`. The SQL of a column of it comes from the table itself
+    // (`_appendRawColumnName`); MySQL 8.0.19+ reads this field in an insert from a select, which
+    // becomes a derived table named `_new_` only when the on conflict clause reads that row.
     __valuesForInsert?: AnyTableOrView | undefined
 }
 
@@ -277,7 +266,7 @@ export interface UpdateData extends WithQueryData {
     __allowNoWhere: boolean
     __customization?: UpdateCustomization<any, any> | undefined
     __columns?: QueryColumns | undefined
-    // Pseudo-table tracking — the CONSUMED twin of `InsertData.__valuesForInsert`.
+    // The twin of `InsertData.__valuesForInsert`.
     // Holds the `oldValues()` pseudo-table referenced by this update, so the builder
     // can EXCLUDE it from any table listing it derives from the query. Consumed by
     // `_extractAdditionalRequiredTablesForUpdate`, which collects the real tables the
@@ -357,7 +346,6 @@ export interface SqlBuilder extends SqlOperation {
     _rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string
     _rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string
 
-    _inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string
     _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
     _aggregateValueAsArray(valueSource: IValueSource<any, AggregatedArrayType<any>, any>, context: SqlBuildContext): string
 }

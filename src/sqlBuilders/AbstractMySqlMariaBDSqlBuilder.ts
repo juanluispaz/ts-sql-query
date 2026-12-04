@@ -403,9 +403,6 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         this._resetRootQuery(query, context)
         return insertQuery
     }
-    override _buildInsertOutput(_query: InsertData, _context: SqlBuildContext): string {
-        return ''
-    }
     override _buildInsertOnConflictBeforeInto(query: InsertData, _context: SqlBuildContext): string {
         // `insert ignore` covers both an explicit `onConflictDoNothing()` and an
         // on-conflict `do update` whose assignment list resolved to no columns:
@@ -686,7 +683,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _buildUpdateFrom(_query: UpdateData, _updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _requiredColumns: Set<DBColumn> | undefined, _context: SqlBuildContext): string {
         return ''
     }
-    override _buidDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+    override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.__using, query.__joins, undefined, context)
         if (result) {
             if (query.__using && query.__using.length > 0) {
@@ -1354,10 +1351,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'cast(' + sql + ' as char)'
     }
     override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
-            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
+            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -1370,7 +1367,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
             }
 
-            return arrayFunction + '(' +  distict + 'json_object(' + result + '))'
+            return arrayFunction + '(' +  distinct + 'json_object(' + result + '))'
         }
     }
     override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {

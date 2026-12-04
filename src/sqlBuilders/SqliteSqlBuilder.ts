@@ -1052,9 +1052,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     override _appendUpdateOldValueForUpdate(_query: UpdateData, _updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
         return ''
     }
-    override _buildInsertOutput(_query: InsertData, _context: SqlBuildContext): string {
-        return ''
-    }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
         if (this._connectionConfiguration.compatibilityVersion >= 3_035_000 || query.__from || query.__multiple || query.__columns || query.__onConflictUpdateSets) {
             return super._buildInsertReturning(query, context)
@@ -1194,9 +1191,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         // contract is uniform across engines and survives strict i64 → JS
         // number drivers (notably `node:sqlite`).
         return '(random() / 18446744073709551616.0 + 0.5)'
-    }
-    override _ln(context: SqlBuildContext, valueSource: ToSql): string {
-        return 'ln(' + this._appendSql(valueSource, context, false) + ')'
     }
     override _log10(context: SqlBuildContext, valueSource: ToSql): string {
         return 'log10(' + this._appendSql(valueSource, context, false) + ')'
@@ -1697,18 +1691,18 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return 'uuid_str(' + this._appendSql(valueSource, context, false) + ')'
     }
     override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         const arrayFunction = this._aggregateArrayFunction('json_group_array', 'json_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
             if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._getUuidStrategy() === 'uuid-extension') {
-                return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'uuid_str(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
+                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'uuid_str(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
             }
             if (this._isCustomDecimal(aggregatedArrayColumns) && (aggregatedArrayDistinct || this._isCanonicalDecimalText())) {
                 // The distinct values of an exact decimal are the distinct numbers, each in its normal form; in a
                 // canonical text variant every value goes in its canonical text
-                return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._decimalComparableText(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false)), context) + ')'
+                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._decimalComparableText(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false)), context) + ')'
             }
-            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
+            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -1729,7 +1723,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
                 }
             }
 
-            return arrayFunction + '(' + distict + 'json_object(' + result + '))'
+            return arrayFunction + '(' + distinct + 'json_object(' + result + '))'
         }
     }
     override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {

@@ -394,7 +394,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // Oracle's LIKE has no default escape character, so the `\`-escaped wildcards
     // produced by `_escapeLikeWildcard` need an explicit `escape '\'` clause.
     override _likeEscape = " escape '\\'"
-    _nullValueForCondition = '(0=null)'
     /**
      * The booleans are stored as Oracle's BOOLEAN (`booleanStorage: 'boolean'`, Oracle 23ai): they are written as in the
      * SQL standard, like the base builder does; otherwise a boolean is a number 1 / 0
@@ -957,9 +956,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (shape) {
             columnsInShape = {}
             for (let property in shape) {
-                const colunName = shape[property]
-                if (typeof colunName === 'string') {
-                    columnsInShape[colunName] = true
+                const columnName = shape[property]
+                if (typeof columnName === 'string') {
+                    columnsInShape[columnName] = true
                 }
             }
         }
@@ -1202,9 +1201,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         context.fakeNamesOf = oldFakeNameOf
         this._resetRootQuery(query, context)
         return insertQuery
-    }
-    override _buildInsertOutput(_query: InsertData, _context: SqlBuildContext): string {
-        return ''
     }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
         const idColumn = query.__idColumn
@@ -1599,7 +1595,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 hasDate: undefined,
             }
         }
-        const duration = __asNodeValueSource(value as AnyValueSource) as unknown as ToSql
+        const duration: ToSql = __asNodeValueSource(value as AnyValueSource)
         if (__durationFieldsOf(duration)) {
             const parts = this._zonedDurationOfFieldsParts(context, duration, sign)
             const time = parts.seconds === undefined ? (parts.nanoseconds === undefined ? undefined : parts.nanoseconds + ' / 1000000000') : parts.nanoseconds === undefined ? parts.seconds : parts.seconds + ' + ' + parts.nanoseconds + ' / 1000000000'
@@ -1770,7 +1766,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      * its text, the name Temporal checked; a value source as it is
      */
     _oracleTimeZoneSql(context: SqlBuildContext, value: unknown): string {
-        const zone = __isConst(value) ? (value as unknown as { __value: unknown }).__value : value
+        const zone: unknown = __isConst(value) ? value.__value : value
         if (typeof zone === 'string') {
             return "'" + zone.replace(/'/g, "''") + "'"
         }
@@ -2306,13 +2302,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // below emits. The inherited `_escapeLikeWildcard` produces exactly that
     // backslash escaping (`%`->`\%`, `_`->`\_`, `\`->`\\`), so no override.
     override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distict = aggregatedArrayDistinct ? 'distinct ' : ''
+        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
             if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._uuidUsesRawFunctions()) {
-                return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._rawToUuidFunction() + '(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
+                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._rawToUuidFunction() + '(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
             }
-            return arrayFunction + '(' + distict + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
+            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -2331,7 +2327,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 }
             }
 
-            return arrayFunction + '(' + distict + 'json_object(' + result + '))'
+            return arrayFunction + '(' + distinct + 'json_object(' + result + '))'
         }
     }
     override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {

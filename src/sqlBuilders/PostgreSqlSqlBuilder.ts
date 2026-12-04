@@ -709,10 +709,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         while (node) {
             if (__isColumn(node)) {
                 // A column keeps its zone in brackets after its date and time (see _appendColumnName)
-                return "rtrim(split_part(" + super._appendColumnName(node as unknown as DBColumn, context) + ", '[', 2), ']')"
+                return "rtrim(split_part(" + super._appendColumnName(node, context) + ", '[', 2), ']')"
             }
             if (__isConst(node)) {
-                const value = (node as unknown as { __value: unknown }).__value
+                const value: unknown = node.__value
                 if (isZonedDateTimeValue(value)) {
                     return this._zonedTimeZoneSql(context, value.timeZoneId)
                 }
@@ -748,7 +748,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * is (see _pgWallAt)
      */
     override _zonedTimeZoneSql(context: SqlBuildContext, value: unknown): string {
-        const zone = __isConst(value) ? (value as unknown as { __value: unknown }).__value : value
+        const zone: unknown = __isConst(value) ? value.__value : value
         if (typeof zone === 'string') {
             const id = new (__temporal('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
             return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replace(/'/g, "''") + "'"
@@ -1073,7 +1073,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 hasDate: undefined,
             }
         }
-        const duration = __asNodeValueSource(value as AnyValueSource) as unknown as ToSql
+        const duration: ToSql = __asNodeValueSource(value as AnyValueSource)
         if (__durationFieldsOf(duration)) {
             const parts = this._zonedDurationOfFieldsParts(context, duration, sign)
             const time = parts.seconds === undefined ? (parts.nanoseconds === undefined ? undefined : parts.nanoseconds + ' / 1000000000.0') : parts.nanoseconds === undefined ? parts.seconds : parts.seconds + ' + ' + parts.nanoseconds + ' / 1000000000.0'

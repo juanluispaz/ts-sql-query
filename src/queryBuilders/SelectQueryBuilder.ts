@@ -342,7 +342,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         } else if (!ordering) {
             this.__addOrderBy(realColumnName)
         } else {
-            throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column, ordering }, 'Unknow ordering clause "' + ordering + '" in the order by related to the column "' + column + '"')
+            throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column, ordering }, 'Unknown ordering clause "' + ordering + '" in the order by related to the column "' + column + '"')
         }
     }
     orderingSiblingsOnly(): any {
@@ -640,6 +640,8 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             __registerRequiredColumn(join.__on, sqlBuilder, requiredColumns, onlyForTablesOrViews)
         }
         __registerRequiredColumn(this.__where, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__startWith, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__connectBy, sqlBuilder, requiredColumns, onlyForTablesOrViews)
         __registerRequiredColumn(this.__having, sqlBuilder, requiredColumns, onlyForTablesOrViews)
         
         const groupBy = this.__groupBy
@@ -1118,6 +1120,14 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         if (where) {
             __asNodeValueSource(where).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
         }
+        const startWith = this.__startWith
+        if (startWith) {
+            __asNodeValueSource(startWith).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+        }
+        const connectBy = this.__connectBy
+        if (connectBy) {
+            __asNodeValueSource(connectBy).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+        }
         const groupBy = this.__groupBy
         for (let i = 0, lenght = groupBy.length; i < lenght; i++) {
             const value = groupBy[i]!
@@ -1298,6 +1308,18 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 return false
             }
         }
+        if (this.__startWith) {
+            result = __asNodeValueSource(this.__startWith).__isAllowed(sqlBuilder)
+            if (!result) {
+                return false
+            }
+        }
+        if (this.__connectBy) {
+            result = __asNodeValueSource(this.__connectBy).__isAllowed(sqlBuilder)
+            if (!result) {
+                return false
+            }
+        }
         if (this.__having) {
             result = __asNodeValueSource(this.__having).__isAllowed(sqlBuilder)
             if (!result) {
@@ -1387,7 +1409,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             return false // a select used inside another one aggregates its own rows
         }
         // Mirrors `__isAllowed`, skipping the tables/views (which never carry
-        // an aggregate). Walks join conditions, where, having, group by, order
+        // an aggregate). Walks join conditions, where, start with, connect by, having, group by, order
         // by, projected columns, limit/offset and customization fragments,
         // recursing into subqueries so an aggregate at any depth is reported.
         const joins = this.__joins
@@ -1400,6 +1422,12 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             }
         }
         if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
+            return true
+        }
+        if (this.__startWith && __asNodeValueSource(this.__startWith).__hasAggregation(sqlBuilder)) {
+            return true
+        }
+        if (this.__connectBy && __asNodeValueSource(this.__connectBy).__hasAggregation(sqlBuilder)) {
             return true
         }
         if (this.__having && __asNodeValueSource(this.__having).__hasAggregation(sqlBuilder)) {

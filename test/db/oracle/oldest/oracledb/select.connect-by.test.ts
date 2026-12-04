@@ -160,6 +160,90 @@ describe(ctx.label, () => {
         }
     })
 
+    test('start-with-over-an-optional-join-keeps-the-join', async () => {
+        // The optional join is used only by START WITH, so it must stay in the
+        // query. Tree {3 ← 2 ← 1, 4}: the root is the issue of the project
+        // 'Internal tools' (issue 3), and the walk reaches 2 and 1.
+        ctx.mockNext([
+            { id: 3 },
+            { id: 2, parentId: 3 },
+            { id: 1, parentId: 2 },
+        ])
+
+        const runQuery = () => ctx.conn.selectFrom(tIssue)
+            .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+            .startWith(tProject.name.equals('Internal tools'))
+            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId))
+            .select({
+                id:       tIssue.id,
+                parentId: tIssue.parentId,
+            })
+            .executeSelectMany()
+
+        let rows!: Array<{ id: number; parentId?: number }>
+        if (ctx.realDbEnabled) {
+            await ctx.withRollback(async () => {
+                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
+                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                rows = await runQuery()
+            })
+        } else {
+            rows = await runQuery()
+        }
+
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select issue.id as "id", issue.parent_id as "parentId" from issue join project on project.id = issue.project_id start with project.name = :0 connect by prior issue.id = issue.parent_id"`)
+        expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
+          [
+            "Internal tools",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
+        expect(rows.map(r => r.id).sort()).toEqual([1, 2, 3])
+    })
+
+    test('connect-by-over-an-optional-join-keeps-the-join', async () => {
+        // The optional join is used only by CONNECT BY: the walk goes down only
+        // to the children in the project 'Marketing site'. Tree {3 ← 2 ← 1, 4}:
+        // the roots are 3 and 4, and from 3 the walk reaches 2 (project 1) and 1
+        // (project 1).
+        ctx.mockNext([
+            { id: 3 },
+            { id: 2, parentId: 3 },
+            { id: 1, parentId: 2 },
+            { id: 4 },
+        ])
+
+        const runQuery = () => ctx.conn.selectFrom(tIssue)
+            .optionalJoin(tProject).on(tProject.id.equals(tIssue.projectId))
+            .startWith(tIssue.parentId.isNull())
+            .connectBy(prior => prior(tIssue.id).equals(tIssue.parentId).and(tProject.name.equals('Marketing site')))
+            .select({
+                id:       tIssue.id,
+                parentId: tIssue.parentId,
+            })
+            .executeSelectMany()
+
+        let rows!: Array<{ id: number; parentId?: number }>
+        if (ctx.realDbEnabled) {
+            await ctx.withRollback(async () => {
+                await ctx.conn.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(1)).executeUpdate()
+                await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+                rows = await runQuery()
+            })
+        } else {
+            rows = await runQuery()
+        }
+
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select issue.id as "id", issue.parent_id as "parentId" from issue join project on project.id = issue.project_id start with issue.parent_id is null connect by prior issue.id = issue.parent_id and project.name = :0"`)
+        expect(ctx.lastNoTransactionParams).toMatchInlineSnapshot(`
+          [
+            "Marketing site",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; parentId?: number }>>>()
+        expect(rows.map(r => r.id).sort()).toEqual([1, 2, 3, 4])
+    })
+
     test('connect-by-ordering-siblings-only-emits-order-siblings-by', async () => {
         // `.orderingSiblingsOnly()` swaps the trailing `order by` for
         // Oracle's hierarchical `order siblings by`, which orders rows

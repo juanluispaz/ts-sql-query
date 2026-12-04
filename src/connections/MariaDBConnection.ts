@@ -18,7 +18,6 @@ import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } fr
 import type { IValueSource, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
 import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
-import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export abstract class MariaDBConnection</*in|out*/ NAME extends string> extends AbstractAdvancedConnection<NConnection<'mariaDB', NAME>> {
     /**
@@ -157,7 +156,7 @@ export abstract class MariaDBConnection</*in|out*/ NAME extends string> extends 
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __adaptedTypeClassOf(__typeClassOf(nodeValue), nodeValue.__typeAdapter), 'optional')
+        return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __typeClassOf(nodeValue), 'optional')
     }
 
     /**

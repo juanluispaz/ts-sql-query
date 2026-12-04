@@ -158,14 +158,14 @@ add(value: any): any {
 **The type adapter of a result** is decided by the method, by what the operation gives
 ([`adaptedTypeClass.ts`](./adaptedTypeClass.ts)):
 
-- a value of one of its operands (`valueWhenNull`, `nullIfValue`, `max`, `minValue`, `asOptional`, `allowWhen`, a
+- a value of one of its operands (`valueWhenNull`, `nullIfValue`, `max`, `anyValue`, `minValue`, `asOptional`, `allowWhen`, a
   `*WhenNoValue`, `collate`): the type adapter of the receiver as it has it, with its SQL data type (`__keptClassOf`);
   a fallback of another SQL data type keeps only its conversions;
 - a number computed from the receiver, of its data type (`add`, `subtract`, `multiply`, `modulo`, `abs`, `round`,
   `roundn`, the `divide` of a `RealsType`, `sum`): the conversions of its type adapter, without its SQL data type
   (`__computedClassOf`): a value computed from a column is not a value of that column;
 - anything else, none: a comparison, `length`, `sign`, the mathematical functions, an `as*`, `average`, `count`, and the
-  operations of a text that give a new text (`concat`, `substr`, `replaceAll`, `trim`, ...): an adapter of a text says
+  operations of a text that give a new text (`concat`, `substr`, `replaceAll`, `trim`, `stringConcat`, ...): an adapter of a text says
   how the stored value is written, and a piece of it is not that value.
 
 With two operands the receiver decides; the type adapter of the other one is never taken. A value given to an operation

@@ -227,6 +227,47 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
+    test('version-bracketed-into-string-concat-reads-the-result-without-the-adapter', async () => {
+        // `stringConcat(versionBracketed)` gives a new text without the
+        // bracketAdapter: the only release 2 is '1.3.0-beta.1', read back as it is.
+        const expected = '1.3.0-beta.1'
+        ctx.mockNext('1.3.0-beta.1')
+        const value = await ctx.conn.selectFrom(vReleaseOverview)
+            .where(vReleaseOverview.id.equals(2))
+            .selectOneColumn(ctx.conn.stringConcat(vReleaseOverview.versionBracketed))
+            .executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(version_bracketed, ',') as result from release_overview where id = $1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof value, string | null>>()
+        expect(value).toEqual(expected)
+    })
+
+    test('version-bracketed-into-string-concat-distinct-reads-the-result-without-the-adapter', async () => {
+        // `stringConcatDistinct(versionBracketed)` gives a new text without the
+        // bracketAdapter, as `stringConcat`: the only release 2 is '1.3.0-beta.1',
+        // read back as it is.
+        const expected = '1.3.0-beta.1'
+        ctx.mockNext('1.3.0-beta.1')
+        const value = await ctx.conn.selectFrom(vReleaseOverview)
+            .where(vReleaseOverview.id.equals(2))
+            .selectOneColumn(ctx.conn.stringConcatDistinct(vReleaseOverview.versionBracketed))
+            .executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(distinct version_bracketed, ',') as result from release_overview where id = $1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof value, string | null>>()
+        expect(value).toEqual(expected)
+    })
+
     test('version-bracketed-into-replace-all-reads-the-result-without-the-adapter', async () => {
         // `versionBracketed.replaceAll('.', '_')` gives a new text without
         // bracketAdapter, so replace('1.3.0-beta.1', '.', '_') = '1_3_0-beta_1' reads

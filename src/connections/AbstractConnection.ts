@@ -1,6 +1,5 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { isUtcTimeZoneName } from '../utils/processTimeZone.js'
 import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } from '../utils/sqlDataTypeNames.js'
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
@@ -67,6 +66,14 @@ import { NextTypeAdapter } from '../internal/TypeAdapterContextImpl.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
 import { decimalsOfSqlDataType, dnumOfText, exactDecimalTextWithDecimals, isDnumValue, scaledDigitsOfText, textOfDnum, textOfScaledDigits } from '../utils/exactDecimalValues.js'
+
+// The texts of a number read from or sent to the database, and of an identifier that needs no quotes
+const integerText = /^(-?\d+)$/
+const integerTextWithZeroFraction = /^-?\d+(\.0+)?$/
+const zeroFraction = /\.0+$/
+const doubleText = /^(-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?|NaN|-?Infinity)$/
+const decimalText = /^-?(\d+(\.\d+)?|\.\d+)$/
+const plainIdentifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
 export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
     [connection]!: DB
@@ -168,7 +175,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     protected yearOfStoredMonthDays: number = 1972
     /** Whether the databaseTimeZone isn't UTC */
     protected isDatabaseOutsideUtc(): boolean {
-        return !isUtcTimeZoneName(this.databaseTimeZone)
+        return this.__sqlBuilder._isDatabaseOutsideUtc()
     }
     /** The query runner the connection was created with: the one that sends every query of the connection to the database */
     readonly queryRunner: QueryRunner
@@ -1781,7 +1788,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // as a string to preserve precision — exactly as the `int`
                 // case below already accommodates. Accept a numeric string
                 // the same way the `number` branch does (`!!value`).
-                if (/^(-?\d+)$/g.test(value)) {
+                if (integerText.test(value)) {
                     return !!(+value)
                 }
                 // A boolean as text, in any case: PostgreSQL writes 't' and 'f' (a driver that hands the text,
@@ -1814,7 +1821,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // `priority + 1` as `3.0` in a JSON aggregate — the lossless parser keeps
                 // that as the string `"3.0"`, and the `number` arm above already treats an
                 // integral float as an int via `Number.isInteger`, so the string arm matches).
-                if (!/^-?\d+(\.0+)?$/g.test(value)) {
+                if (!integerTextWithZeroFraction.test(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
                 }
                 const result = +value
@@ -1857,7 +1864,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // fractional part (`4.5`) leaves the string untouched and still fails `BigInt`,
                 // so it throws — an integer type is not fractional.
                 try {
-                    return BigInt(value.replace(/\.0+$/, ''))
+                    return BigInt(value.replace(zeroFraction, ''))
                 } catch {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid bigint value received from the db: ' + String(value))
                 }
@@ -1879,7 +1886,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // is restored exactly by the lossless parser. The leading-dot form
                 // is defensive for a scalar number a driver may render without a leading zero.
                 // `+value` parses every accepted form back to the exact double.
-                if (!/^(-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?|NaN|-?Infinity)$/g.test(value)) {
+                if (!doubleText.test(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid double value received from the db: ' + String(value))
                 }
                 const result = +value
@@ -1895,7 +1902,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // The value of a scaled bigint is the integer of its digits at the scale of its data type: the decimals
             // the database gives don't matter, only that the value keeps every digit
             let text: string
-            if (typeof value === 'string' && /^-?(\d+(\.\d+)?|\.\d+)$/.test(value)) {
+            if (typeof value === 'string' && decimalText.test(value)) {
                 text = value.startsWith('.') ? '0' + value : value.startsWith('-.') ? '-0' + value.substring(1) : value
             } else if (typeof value === 'bigint') {
                 text = '' + value
@@ -1918,7 +1925,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // The text the database gives keeps its digits, and its decimals when the database keeps them (`1.50`);
                 // the query runner adds the zeros at its end when the driver says the decimals and the text doesn't
                 // have them (Oracle). A number without the zero before the point (`.5`, as Oracle writes it) gets it
-                if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(value)) {
+                if (!decimalText.test(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid decimal value received from the db: ' + String(value))
                 }
                 if (value.startsWith('.')) {
@@ -2111,7 +2118,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         }
         if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint') {
             const text = String(value)
-            for (const enumValue of values) {
+            for (let i = 0, length = values.length; i < length; i++) {
+                const enumValue = values[i]
                 if ((typeof enumValue === 'string' || typeof enumValue === 'number' || typeof enumValue === 'bigint') && String(enumValue) === text) {
                     return enumValue
                 }
@@ -2220,7 +2228,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // A decimal is sent as its text, with a point as the decimal separator and without an exponent, so every
             // database reads it with all its digits
             if (typeof value === 'string') {
-                if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(value)) {
+                if (!decimalText.test(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid decimal value to send to the db: ' + String(value))
                 }
                 return value
@@ -2392,7 +2400,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // Already quoted by the user, the way the database quotes one: written as it is
             return identifier
         }
-        if (strict && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(identifier)) {
+        if (strict && !plainIdentifier.test(identifier)) {
             return this.forceAsIdentifier(identifier)
         }
         if ((!allowReservedKeyword && this.isReservedKeyword(identifier)) || identifier.indexOf(' ') >= 0) {

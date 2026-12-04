@@ -1,5 +1,5 @@
 import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf } from './base.js'
-import type { TypeAdapter } from '../TypeAdapter.js'
+import type { SqlDataType, TypeAdapter } from '../TypeAdapter.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'
 import { FragmentQueryBuilder } from '../queryBuilders/FragmentQueryBuilder.js'
@@ -31,6 +31,20 @@ export type CoalesceTypeOf<X, OPERAND> =
         OPERAND extends IntType ? DataTypeOf<X> :
         NumberType
     ) : DataTypeOf<X>
+
+/**
+ * Whether two SQL data types are the same: the same object, or with the same JSON text. Two of different family never
+ * have the same JSON text
+ */
+function sameSqlDataType(a: SqlDataType | undefined, b: SqlDataType | undefined): boolean {
+    if (a === b) {
+        return true
+    }
+    if (!a || !b || a.family !== b.family) {
+        return false
+    }
+    return JSON.stringify(a) === JSON.stringify(b)
+}
 
 /** A data type whose value can be null */
 export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE_TYPE> {
@@ -112,7 +126,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         // The value is the one of the receiver or of the fallback: the receiver's type adapter, when the data type
         // stays the one of the receiver (an int that becomes a double has none)
         let resultClass = typeClass === __typeClassOf(vs) ? __keptClassOf(vs, typeClass) : typeClass
-        if (isValueSource(value) && JSON.stringify(__sqlDataTypeOf(resultClass)) !== JSON.stringify(__sqlDataTypeOf(__classOf(value)))) {
+        if (isValueSource(value) && !sameSqlDataType(__sqlDataTypeOf(resultClass), __sqlDataTypeOf(__classOf(value)))) {
             // The value can be the one of the fallback, of another SQL data type: it has the conversions of the receiver,
             // but not its SQL data type
             resultClass = __computedClassOf(vs, resultClass)

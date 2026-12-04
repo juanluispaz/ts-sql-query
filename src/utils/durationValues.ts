@@ -19,8 +19,8 @@ type Fields = { [name in typeof fieldNames[number]]?: number }
  */
 function durationOf(fields: Fields, typeName: string): TemporalDuration | undefined {
     let sign = 0
-    for (const name of fieldNames) {
-        const value = fields[name]
+    for (let i = 0, length = fieldNames.length; i < length; i++) {
+        const value = fields[fieldNames[i]!]
         if (value) {
             if (sign !== 0 && Math.sign(value) !== sign) {
                 return undefined
@@ -35,11 +35,17 @@ function durationOf(fields: Fields, typeName: string): TemporalDuration | undefi
     }
 }
 
-/** The fields of the digits of a fraction of a second (up to 9 digits), with the sign given */
-function fractionFields(fraction: string | undefined, sign: number): Fields {
+/** Sets the fields of the digits of a fraction of a second (up to 9 digits), with the sign given, and returns the fields */
+function withFractionFields(fields: Fields, fraction: string | undefined, sign: number): Fields {
     const digits = ((fraction ?? '') + '000000000').slice(0, 9)
-    return { milliseconds: sign * Number(digits.slice(0, 3)), microseconds: sign * Number(digits.slice(3, 6)), nanoseconds: sign * Number(digits.slice(6, 9)) }
+    fields.milliseconds = sign * Number(digits.slice(0, 3))
+    fields.microseconds = sign * Number(digits.slice(3, 6))
+    fields.nanoseconds = sign * Number(digits.slice(6, 9))
+    return fields
 }
+
+const anyDigit = /\d/
+const trailingZeros = /0+$/
 
 // PostgreSQL's output with IntervalStyle 'postgres', the default: `1 year 2 mons 3 days 04:05:06.789`, `-1 days -02:00:00`
 const postgresStyle = /^(?:(-?\d+) years? ?)?(?:(-?\d+) mons? ?)?(?:(-?\d+) days? ?)?(?:([-+])?(\d+):(\d\d):(\d\d)(?:\.(\d+))?)?$/
@@ -65,25 +71,23 @@ export function durationOfReceivedValue(value: unknown, typeName: string): Tempo
         const text = value.trim()
         const iso = isoStyle.exec(text)
         // At least one field: `P` and `PT` aren't a duration
-        if (iso && /\d/.test(text)) {
+        if (iso && anyDigit.test(text)) {
             const outer = iso[1] === '-' ? -1 : 1
-            const [, , years, months, weeks, days, hours, minutes, seconds, fraction] = iso
+            const seconds = iso[8]
             const secondsNumber = seconds === undefined ? 0 : Number(seconds)
             const secondsSign = seconds !== undefined && seconds.startsWith('-') ? -1 : 1
-            return durationOf({
-                years: outer * Number(years ?? 0), months: outer * Number(months ?? 0), weeks: outer * Number(weeks ?? 0),
-                days: outer * Number(days ?? 0), hours: outer * Number(hours ?? 0), minutes: outer * Number(minutes ?? 0),
-                seconds: outer * secondsNumber, ...fractionFields(fraction, outer * secondsSign),
-            }, typeName)
+            return durationOf(withFractionFields({
+                years: outer * Number(iso[2] ?? 0), months: outer * Number(iso[3] ?? 0), weeks: outer * Number(iso[4] ?? 0),
+                days: outer * Number(iso[5] ?? 0), hours: outer * Number(iso[6] ?? 0), minutes: outer * Number(iso[7] ?? 0),
+                seconds: outer * secondsNumber,
+            }, iso[9], outer * secondsSign), typeName)
         }
         const dayToSecond = oracleDayToSecond.exec(text)
         if (dayToSecond) {
-            const [, signText, days, hours, minutes, seconds, fraction] = dayToSecond
-            const sign = signText === '-' ? -1 : 1
-            return durationOf({
-                days: sign * Number(days), hours: sign * Number(hours), minutes: sign * Number(minutes), seconds: sign * Number(seconds),
-                ...fractionFields(fraction, sign),
-            }, typeName)
+            const sign = dayToSecond[1] === '-' ? -1 : 1
+            return durationOf(withFractionFields({
+                days: sign * Number(dayToSecond[2]), hours: sign * Number(dayToSecond[3]), minutes: sign * Number(dayToSecond[4]), seconds: sign * Number(dayToSecond[5]),
+            }, dayToSecond[6], sign), typeName)
         }
         const yearToMonth = oracleYearToMonth.exec(text)
         if (yearToMonth) {
@@ -92,13 +96,11 @@ export function durationOfReceivedValue(value: unknown, typeName: string): Tempo
         }
         const postgres = postgresStyle.exec(text)
         if (postgres && text !== '') {
-            const [, years, months, days, timeSign, hours, minutes, seconds, fraction] = postgres
-            const sign = timeSign === '-' ? -1 : 1
-            return durationOf({
-                years: Number(years ?? 0), months: Number(months ?? 0), days: Number(days ?? 0),
-                hours: sign * Number(hours ?? 0), minutes: sign * Number(minutes ?? 0), seconds: sign * Number(seconds ?? 0),
-                ...fractionFields(fraction, sign),
-            }, typeName)
+            const sign = postgres[4] === '-' ? -1 : 1
+            return durationOf(withFractionFields({
+                years: Number(postgres[1] ?? 0), months: Number(postgres[2] ?? 0), days: Number(postgres[3] ?? 0),
+                hours: sign * Number(postgres[5] ?? 0), minutes: sign * Number(postgres[6] ?? 0), seconds: sign * Number(postgres[7] ?? 0),
+            }, postgres[8], sign), typeName)
         }
         return undefined
     }
@@ -139,11 +141,12 @@ export function durationIsoText(value: TemporalDuration, fractionDigits: number 
 
 function isoTextOf(value: TemporalDuration, weeksAsDays: boolean, signInEachField: boolean, fractionDigits: number = 9): string {
     const sign = value.sign < 0 ? -1 : 1
-    const fields = {
-        years: Math.abs(value.years), months: Math.abs(value.months), weeks: weeksAsDays ? 0 : Math.abs(value.weeks),
-        days: (weeksAsDays ? Math.abs(value.weeks) * 7 : 0) + Math.abs(value.days),
-        hours: Math.abs(value.hours), minutes: Math.abs(value.minutes),
-    }
+    const years = Math.abs(value.years)
+    const months = Math.abs(value.months)
+    const weeks = weeksAsDays ? 0 : Math.abs(value.weeks)
+    const days = (weeksAsDays ? Math.abs(value.weeks) * 7 : 0) + Math.abs(value.days)
+    const hours = Math.abs(value.hours)
+    const minutes = Math.abs(value.minutes)
     // The seconds and the fields below them, as Temporal writes them: one number of seconds with its fraction, as each
     // field may hold more than one of the next (1500 milliseconds are 1.5 seconds)
     let nanoseconds = BigInt(Math.abs(value.seconds)) * 1_000_000_000n + BigInt(Math.abs(value.milliseconds)) * 1_000_000n + BigInt(Math.abs(value.microseconds)) * 1000n + BigInt(Math.abs(value.nanoseconds))
@@ -151,16 +154,16 @@ function isoTextOf(value: TemporalDuration, weeksAsDays: boolean, signInEachFiel
         nanoseconds -= nanoseconds % 10n ** BigInt(9 - fractionDigits)
     }
     const seconds = nanoseconds / 1_000_000_000n
-    const fraction = String(nanoseconds % 1_000_000_000n).padStart(9, '0').replace(/0+$/, '')
+    const fraction = String(nanoseconds % 1_000_000_000n).padStart(9, '0').replace(trailingZeros, '')
     const each = signInEachField && sign < 0 ? '-' : ''
     let date = ''
-    if (fields.years) { date += each + fields.years + 'Y' }
-    if (fields.months) { date += each + fields.months + 'M' }
-    if (fields.weeks) { date += each + fields.weeks + 'W' }
-    if (fields.days) { date += each + fields.days + 'D' }
+    if (years) { date += each + years + 'Y' }
+    if (months) { date += each + months + 'M' }
+    if (weeks) { date += each + weeks + 'W' }
+    if (days) { date += each + days + 'D' }
     let time = ''
-    if (fields.hours) { time += each + fields.hours + 'H' }
-    if (fields.minutes) { time += each + fields.minutes + 'M' }
+    if (hours) { time += each + hours + 'H' }
+    if (minutes) { time += each + minutes + 'M' }
     if (seconds !== 0n || fraction !== '') { time += each + String(seconds) + (fraction === '' ? '' : '.' + fraction) + 'S' }
     const text = 'P' + date + (time === '' ? '' : 'T' + time)
     if (text === 'P') {

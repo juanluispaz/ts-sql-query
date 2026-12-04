@@ -813,12 +813,15 @@ function utcDateOnly(value: Date): Date {
     return new Date(utcDayOf(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()))
 }
 
+const timezoneAtEnd = /(([\+\-]\d\d?(:\d\d?)?)|Z)$/
+const dateAtStart = /^\d+-\d\d?-\d\d?(\s|T)/
+
 function containsTimezone(value: string): boolean {
-    return /(([\+\-]\d\d?(:\d\d?)?)|Z)$/.test(value)
+    return timezoneAtEnd.test(value)
 }
 
 function containsDate(value: string): boolean {
-    return /^\d+-\d\d?-\d\d?(\s|T)/.test(value)
+    return dateAtStart.test(value)
 }
 
 /** The family of a declared type of SQLite (see sqlDataTypeFrom), without its native name */

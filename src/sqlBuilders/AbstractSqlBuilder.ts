@@ -5,7 +5,7 @@ import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
 import type { ToSql, SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, PlainSelectData, CompoundSelectData, SqlOperation, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns } from './SqlBuilder.js'
+import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns, noOtherOperands } from './SqlBuilder.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { DefaultImpl } from '../expressions/Default.js'
@@ -55,6 +55,18 @@ export type SelectColumnSql = { sql: string, name: string, position: number, par
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
+}
+
+/** The flattened columns of each arm of a compound query, in order */
+function collectFlatColumnsOfArms(select: SelectData, arms: FlatQueryColumns[]): void {
+    if (select.__type === 'compound') {
+        collectFlatColumnsOfArms(select.__firstQuery, arms)
+        collectFlatColumnsOfArms(select.__secondQuery, arms)
+    } else {
+        const columns: FlatQueryColumns = {}
+        flattenQueryColumns(select.__columns, columns, '')
+        arms.push(columns)
+    }
 }
 
 /** An entry of an order by as an operand: the column it names written where it is used, again in each place (see _appendOrderByColumnForExpression) */
@@ -733,18 +745,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         const orderBy = query.__orderBy
         if (orderBy) {
-            return orderBy.some(entry => this._isOrderByAliasNeedingTheValue(entry, query, context))
+            return this._hasOrderByAliasNeedingTheValue(orderBy, query, context)
         }
         return false
     }
-    /** A column of the query is converted in the outermost query (`_isConvertedResultColumn`) */
-    _hasConvertedResultColumn(query: SelectData, context: SqlBuildContext): boolean {
-        const queryColumns = query.__columns
-        if (!queryColumns) {
-            return false
-        }
-        const columns: FlatQueryColumns = {}
-        flattenQueryColumns(queryColumns, columns, '')
+    /** A column of the query, given flattened, is converted in the outermost query (`_isConvertedResultColumn`) */
+    _hasConvertedResultColumn(columns: FlatQueryColumns, context: SqlBuildContext): boolean {
         for (const property in columns) {
             if (this._isConvertedResultColumn(columns[property]!, context)) {
                 return true
@@ -760,12 +766,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * conversion doesn't order like the value (`_isOrderByAliasNeedingTheValue`). The distinct is applied to the values,
      * and the wrapper converts them.
      */
-    _needsDistinctConversionWrap(query: SelectData, context: SqlBuildContext): boolean {
+    _needsDistinctConversionWrap(query: SelectData, columns: FlatQueryColumns, context: SqlBuildContext): boolean {
         if (query.__type !== 'plain' || !query.__distinct || query.__asInlineAggregatedArrayValue || context.resultConversionDeferred || !this._isCurrentRootQuery(query, context)) {
             return false
         }
-        const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
         for (const property in columns) {
             if (this._needsTheValueOfResultColumnToCompare(columns[property]!, context)) {
                 return true
@@ -773,7 +777,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         const orderBy = query.__orderBy
         if (orderBy) {
-            return orderBy.some(entry => this._isOrderByAliasNeedingTheValue(entry, query, context))
+            return this._hasOrderByAliasNeedingTheValue(orderBy, query, context)
         }
         return false
     }
@@ -1174,7 +1178,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
             if (uuidTexts) {
                 const previous = context.uuidTextsAsText
                 if (previous) {
-                    previous.forEach(value => uuidTexts.add(value))
+                    for (const value of previous) {
+                        uuidTexts.add(value)
+                    }
                 }
                 context.uuidTextsAsText = uuidTexts
                 try {
@@ -1208,23 +1214,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
     /** The uuid texts of the columns of the arms of a compound query where another arm has a text that isn't a uuid */
     _uuidTextsMixedWithOtherTexts(query: CompoundSelectData): Set<AnyValueSource> | undefined {
         const arms: FlatQueryColumns[] = []
-        const collect = (select: SelectData) => {
-            if (select.__type === 'compound') {
-                collect(select.__firstQuery)
-                collect(select.__secondQuery)
-            } else {
-                const columns: FlatQueryColumns = {}
-                flattenQueryColumns(select.__columns, columns, '')
-                arms.push(columns)
-            }
-        }
-        collect(query)
+        collectFlatColumnsOfArms(query, arms)
         let result: Set<AnyValueSource> | undefined
         for (const name in arms[0]) {
             let uuidText = false
             let otherText = false
-            for (const arm of arms) {
-                const value = arm[name]
+            for (let i = 0, length = arms.length; i < length; i++) {
+                const value = arms[i]![name]
                 if (value) {
                     if (value instanceof UuidTextType) {
                         uuidText = true
@@ -1234,8 +1230,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 }
             }
             if (uuidText && otherText) {
-                for (const arm of arms) {
-                    const value = arm[name]
+                for (let i = 0, length = arms.length; i < length; i++) {
+                    const value = arms[i]![name]
                     if (value instanceof UuidTextType) {
                         if (!result) {
                             result = new Set()
@@ -1427,8 +1423,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
         // An order by written over a query that wraps the select; the columns of the outermost select are converted
         // there when they can't be converted in the select itself
         const emitOrderBy = !query.__asInlineAggregatedArrayValue || !this._supportOrderByWhenAggregateArray || context.aggregateArrayWrapped
-        const distinctConversionWrap = isOutermostQuery && !needAggregateArrayWrapper && this._needsDistinctConversionWrap(query, context)
-        const conversionOnWrapper = distinctConversionWrap || (isOutermostQuery && !context.resultConversionDeferred && this._hasConvertedResultColumn(query, context) && emitOrderBy && !needAggregateArrayWrapper && this._needsSelectOrderByWrap(query, context))
+        const distinctConversionWrap = isOutermostQuery && !needAggregateArrayWrapper && this._needsDistinctConversionWrap(query, columns, context)
+        const conversionOnWrapper = distinctConversionWrap || (isOutermostQuery && !context.resultConversionDeferred && this._hasConvertedResultColumn(columns, context) && emitOrderBy && !needAggregateArrayWrapper && this._needsSelectOrderByWrap(query, context))
         const convertColumns = isOutermostQuery && !conversionOnWrapper && !context.resultConversionDeferred
         const oldResultConversionWithAllColumns = context.resultConversionWithAllColumns
         if (conversionOnWrapper) {
@@ -1737,6 +1733,15 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const column = getQueryColumn(query.__columns, expression)
         return !!column && this._isConvertedResultColumn(column, context)
     }
+    /** An entry of the order by needs the value of the column it names (`_isOrderByAliasNeedingTheValue`) */
+    _hasOrderByAliasNeedingTheValue(orderBy: OrderByEntry[], query: SelectData, context: SqlBuildContext): boolean {
+        for (let i = 0, length = orderBy.length; i < length; i++) {
+            if (this._isOrderByAliasNeedingTheValue(orderBy[i]!, query, context)) {
+                return true
+            }
+        }
+        return false
+    }
     /**
      * The order by names a column of the select that is converted in the outermost query, and its conversion doesn't
      * order like the value (`_needsTheValueOfResultColumnToOrder`): a bare alias would order by the converted value
@@ -1873,7 +1878,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (query.__type !== 'plain' || !query.__distinct || !query.__orderBy || context.resultConversionDeferred || !this._isCurrentRootQuery(query, context)) {
             return false
         }
-        return query.__orderBy.some(entry => this._isOrderByAliasNeedingTheValue(entry, query, context))
+        return this._hasOrderByAliasNeedingTheValue(query.__orderBy, query, context)
     }
     _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         return this._appendCondition(having, context)
@@ -2080,7 +2085,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
     _needsCompoundZonedOrderByWrap(query: SelectData): boolean {
-        return query.__type === 'compound' && !!query.__orderBy && query.__orderBy.some(entry => this._isZonedTextOrderByEntry(entry, query))
+        const orderBy = query.__orderBy
+        if (query.__type !== 'compound' || !orderBy) {
+            return false
+        }
+        for (let i = 0, length = orderBy.length; i < length; i++) {
+            if (this._isZonedTextOrderByEntry(orderBy[i]!, query)) {
+                return true
+            }
+        }
+        return false
     }
     /** The order by names a zoned date and time kept as text (see _zonedKeptAsText) */
     _isZonedTextOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
@@ -6203,7 +6217,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     /** Whether the connection declares a databaseTimeZone other than UTC */
     _isDatabaseOutsideUtc(): boolean {
         const zone = this._connectionConfiguration.databaseTimeZone
-        return zone !== undefined && !isUtcTimeZoneName(zone)
+        return zone !== undefined && zone !== 'UTC' && !isUtcTimeZoneName(zone)
     }
     /** Rejects, for each query executed, a configuration of the connection this database can't honor */
     _checkConnectionConfiguration(): void {
@@ -6226,7 +6240,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         // A const receiver is forced to carry its type cast: an untyped placeholder inside
         // `extract(... from $1)` has no type for the engine to resolve.
         if (isValueSource(valueSource) && __asNodeValueSource(valueSource).isConstValue()) {
-            return this._appendSql(this._typedOperand(valueSource, []), context, true)
+            return this._appendSql(this._typedOperand(valueSource, noOtherOperands), context, true)
         }
         return this._appendSql(valueSource, context, false)
     }
@@ -6745,7 +6759,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _typedConstForCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
         return this._constForCondition(context, value, typeClass, true)
     }
-    _typedOperand<T>(operand: T, _otherOperands: any[], _operation?: string): T {
+    _typedOperand<T>(operand: T, _otherOperands: readonly any[], _operation?: string): T {
         // The operand of an operation, written with its type when the database can't learn it from the other
         // operands (see PostgreSqlSqlBuilder); no other database needs it
         return operand
@@ -7025,7 +7039,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         const arrayFunction = this._aggregateArrayFunction('json_agg', 'json_build_array', query, context)
         if (isValueSource(aggregatedArrayColumns)) {
-            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, []), context, false), context) + ')'
+            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, noOtherOperands), context, false), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -7035,7 +7049,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 if (result) {
                     result += ', '
                 }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, []), context, false), context)
+                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, noOtherOperands), context, false), context)
             }
 
             return arrayFunction + '(' +  distinct + 'json_build_object(' + result + '))'

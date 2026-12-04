@@ -2,7 +2,7 @@ import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../utils/plainTemporalValues.js'
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { ToSql, SelectData, WithValuesData, OrderByEntry, FlatQueryColumns } from './SqlBuilder.js'
-import { flattenQueryColumns } from './SqlBuilder.js'
+import { flattenQueryColumns, noOtherOperands } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { CustomBooleanTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder, secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type SelectColumnSql, type ZonedDurationPartsSql } from './AbstractSqlBuilder.js'
@@ -112,7 +112,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendColumnValue(value, context, isOutermostQuery)
     }
-    override _typedOperand<T>(operand: T, otherOperands: any[], operation?: string): T {
+    override _typedOperand<T>(operand: T, otherOperands: readonly any[], operation?: string): T {
         // A const is a parameter, `unknown` to PostgreSQL until something next to it gives it a type: a column, an
         // expression. When every other operand is a parameter too, some operations fail or compute on text
         // (`$1 + $2`, `$1 < $2`, `coalesce($1, $2)`, `greatest($1, $2)`, `sum($1)`, a uuid or a date compared with
@@ -146,7 +146,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _integerOfBigint(sql: string): string {
         return 'cast(' + sql + ' as integer)'
     }
-    _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperands: any[]): boolean {
+    _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperands: readonly any[]): boolean {
         switch (operation) {
             case '_add':
             case '_subtract':
@@ -339,7 +339,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 if (result) {
                     result += ', '
                 }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, []), context, false), context)
+                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, noOtherOperands), context, false), context)
             }
             return 'json_agg(distinct jsonb_build_object(' + result + '))'
         }

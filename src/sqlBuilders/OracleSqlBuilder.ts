@@ -306,7 +306,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.ignoreNullInConcat || !this._isOptionalValue(value)) {
             return super._likePatternStartingWith(context, value, typeClass, fold)
         }
-        return this._poisonAffixPattern(context, value, typeClass, fold, (term) => term + " || '%'")
+        return this._poisonAffixPattern(context, value, typeClass, fold, '', " || '%'")
     }
     override _likePatternEndingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const concatFunction = this._oracleConcatFunction()
@@ -318,7 +318,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.ignoreNullInConcat || !this._isOptionalValue(value)) {
             return super._likePatternEndingWith(context, value, typeClass, fold)
         }
-        return this._poisonAffixPattern(context, value, typeClass, fold, (term) => "'%' || " + term)
+        return this._poisonAffixPattern(context, value, typeClass, fold, "'%' || ", '')
     }
     override _likePatternContaining(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const concatFunction = this._oracleConcatFunction()
@@ -331,18 +331,18 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.ignoreNullInConcat || !this._isOptionalValue(value)) {
             return super._likePatternContaining(context, value, typeClass, fold)
         }
-        return this._poisonAffixPattern(context, value, typeClass, fold, (term) => "'%' || " + term + " || '%'")
+        return this._poisonAffixPattern(context, value, typeClass, fold, "'%' || ", " || '%'")
     }
     // Default-mode affix pattern for an OPTIONAL term: propagate the NULL Oracle's `||` would
     // swallow, so the predicate matches nothing (as it does on every other dialect) instead of
-    // the whole table. `glue` places the wildcards around one escaped term. The term is escaped
+    // the whole table. `before` and `after` place the wildcards around one escaped term. The term is escaped
     // TWICE — once for the null check, once for the pattern — because it must be re-emitted, not
     // a reused placeholder (see the header comment): `case when <term> is null then null else
-    // <glue(term)> end`.
-    private _poisonAffixPattern(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean, glue: (term: string) => string): string {
+    // <before><term><after> end`.
+    private _poisonAffixPattern(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean, before: string, after: string): string {
         const check = this._escapeLikeWildcard(value, context, typeClass, false)
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
-        const sql = 'case when ' + check + ' is null then null else ' + glue(term) + ' end'
+        const sql = 'case when ' + check + ' is null then null else ' + before + term + after + ' end'
         return fold ? 'lower(' + sql + ')' : '(' + sql + ')'
     }
     override _replaceAll(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {

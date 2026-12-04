@@ -52,6 +52,9 @@ export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSou
     }
 }
 
+/** The other operands of an operand that has none (`_typedOperand`) */
+export const noOtherOperands: readonly any[] = []
+
 export function flattenQueryColumns(columns: QueryColumns, target: FlatQueryColumns, prefix: string) {
     for (let prop in columns) {
         const column = columns[prop]!
@@ -311,6 +314,7 @@ export interface SqlBuilder extends SqlOperation {
     _queryRunner: QueryRunner
     _connectionConfiguration: ConnectionConfiguration
     _checkConnectionConfiguration(): void
+    _isDatabaseOutsideUtc(): boolean
     /** Whether the database keeps a time zone with each value and computes with its rules: a zonedDateTime */
     _supportZonedDateTimes(): boolean
     _zonedKeptAsText(): boolean
@@ -333,7 +337,7 @@ export interface SqlBuilder extends SqlOperation {
     _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean
     _buildUpdate(query: UpdateData, context: SqlBuildContext): string
     _buildDelete(query: DeleteData, context: SqlBuildContext): string
-    _typedOperand<T>(operand: T, otherOperands: any[], operation?: string): T
+    _typedOperand<T>(operand: T, otherOperands: readonly any[], operation?: string): T
     _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
     _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
     _typedConst(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string

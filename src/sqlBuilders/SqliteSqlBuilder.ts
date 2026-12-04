@@ -514,7 +514,16 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (super._needsCompoundOrderByWrap(query)) {
             return true
         }
-        return query.__type === 'compound' && !!query.__orderBy && query.__orderBy.some(entry => this._isDecimalOrderByEntry(entry, query))
+        const orderBy = query.__orderBy
+        if (query.__type !== 'compound' || !orderBy) {
+            return false
+        }
+        for (let i = 0, length = orderBy.length; i < length; i++) {
+            if (this._isDecimalOrderByEntry(orderBy[i]!, query)) {
+                return true
+            }
+        }
+        return false
     }
     /**
      * min and max of an exact decimal compare the numbers: with the decimal strategy 'decimal-functions', the aggregates
@@ -842,8 +851,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
                     result += this._decimalGroupingKey(entry, this._appendSelectColumn(entry, context, undefined, isOutermostQuery))
                 }
             }
-            if (query.__distinct && selectColumnsSql && !this._isCanonicalDecimalText() && [...selectColumnsSql.keys()].some(column => this._isCustomDecimal(column))) {
-                this._rejectDistinctDecimalOfGroups()
+            if (query.__distinct && selectColumnsSql && !this._isCanonicalDecimalText()) {
+                for (const column of selectColumnsSql.keys()) {
+                    if (this._isCustomDecimal(column)) {
+                        this._rejectDistinctDecimalOfGroups()
+                    }
+                }
             }
             return result
         }

@@ -105,7 +105,7 @@ export function isSelectQuery(value: any): value is InlineSelectData {
 
 function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {
     if (selectData.__asInlineAggregatedArrayValue) {
-        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unexpected inline aggregated array vaule')
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unexpected inline aggregated array value')
     } else if (selectData.__oneColumn) {
         const result = selectData.__columns['result']
         if (!isValueSource(result)) {

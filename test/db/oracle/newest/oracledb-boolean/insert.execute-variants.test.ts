@@ -164,7 +164,7 @@ describe(ctx.label, () => {
             } catch (e) {
                 caught = e
             }
-            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
+            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|inserted more than the maximum/)
         })
     })
 
@@ -406,7 +406,7 @@ describe(ctx.label, () => {
             } catch (e) {
                 caught = e
             }
-            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
+            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|inserted more than the maximum/)
         })
     })
     test('values-accepts-a-value-source-rhs', async () => {
@@ -522,7 +522,7 @@ describe(ctx.label, () => {
             } catch (e) {
                 caught = e
             }
-            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
+            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|inserted more than the maximum/)
         })
     })
     test('execute-insert-many-with-returning-row-shape-in-range-passes', async () => {

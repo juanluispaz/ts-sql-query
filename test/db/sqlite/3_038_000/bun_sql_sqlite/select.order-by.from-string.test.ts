@@ -129,7 +129,7 @@ describe(ctx.label, () => {
         } catch (e) {
             caught = e
         }
-        expect(String(caught)).toMatch(/INVALID_ORDER_BY_ORDERING|Unknow ordering clause/)
+        expect(String(caught)).toMatch(/INVALID_ORDER_BY_ORDERING|Unknown ordering clause/)
     })
 
     test('order-by-from-string-bare-column-dialect-default', async () => {

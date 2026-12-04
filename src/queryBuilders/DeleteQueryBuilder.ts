@@ -54,7 +54,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                         throw new TsSqlQueryExecutionError(source, {reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The delete operation didn't delete the minimum of " + min + " row(s)")
                     }
                     if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The delete operation deleted more that the maximum of " + max + " row(s)")
+                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The delete operation deleted more than the maximum of " + max + " row(s)")
                     }
                     return count
                 })
@@ -179,7 +179,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                         throw new TsSqlQueryExecutionError(source, { reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The delete operation didn't delete the minimum of " + min + " row(s)")
                     }
                     if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The delete operation deleted more that the maximum of " + max + " row(s)")
+                        throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The delete operation deleted more than the maximum of " + max + " row(s)")
                     }
                     return rows
                 })

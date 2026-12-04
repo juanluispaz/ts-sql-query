@@ -2161,7 +2161,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.__multiple
         if (!multiple) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Exepected a multiple insert')
+            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Expected a multiple insert')
         }
         if (multiple.length <= 0) {
             return ''
@@ -2707,7 +2707,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string {
         const from = query.__from
         if (!from) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert from select' }, 'Exepected an insert from a subquery')
+            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert from select' }, 'Expected an insert from a subquery')
         }
 
         this._ensureRootQuery(query, context)

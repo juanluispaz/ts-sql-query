@@ -184,7 +184,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                         throw new TsSqlQueryExecutionError(source, {reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The insert operation didn't insert the minimum of " + min + " row(s)")
                     }
                     if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The insert operation insert more that the maximum of " + max + " row(s)")
+                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The insert operation inserted more than the maximum of " + max + " row(s)")
                     }
                     return result
                 })
@@ -330,7 +330,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                         throw new TsSqlQueryExecutionError(source, {reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The insert operation didn't insert the minimum of " + min + " row(s)")
                     }
                     if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The insert operation insert more that the maximum of " + max + " row(s)")
+                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The insert operation inserted more than the maximum of " + max + " row(s)")
                     }
                     return rows
                 })

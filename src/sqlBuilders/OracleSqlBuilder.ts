@@ -932,7 +932,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.__multiple
         if (!multiple) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Exepected a multiple insert')
+            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Expected a multiple insert')
         }
         if (multiple.length <= 0) {
             return ''

@@ -68,7 +68,7 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                         throw new TsSqlQueryExecutionError(source, {reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The update operation didn't update the minimum of " + min + " row(s)")
                     }
                     if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The update operation updated more that the maximum of " + max + " row(s)")
+                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The update operation updated more than the maximum of " + max + " row(s)")
                     }
                     return count
                 })
@@ -209,7 +209,7 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                         throw new TsSqlQueryExecutionError(source, {reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The update operation didn't update the minimum of " + min + " row(s)")
                     }
                     if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The update operation updated more that the maximum of " + max + " row(s)")
+                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The update operation updated more than the maximum of " + max + " row(s)")
                     }
                     return rows
                 })

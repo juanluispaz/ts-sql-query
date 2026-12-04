@@ -134,7 +134,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
     executeCommit(opts: CommitOpts = []): Promise<void> {
         if (!this.isTransactionActive() && this.validateInTransaction()) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in an transaction, you cannot commit the transaction'))
+            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'))
         }
         if (this.transactionOutcome.isRolledBackByTheDatabase()) {
             return this.createRejectedPromise(this.transactionOutcome.rolledBackError())
@@ -147,7 +147,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
     executeRollback(opts: RollbackOpts = []): Promise<void> {
         if (!this.isTransactionActive() && this.validateInTransaction()) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in an transaction, you cannot rollback the transaction'))
+            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'))
         }
         if (this.transactionOutcome.rollbackAlreadyDone()) {
             this.rollbackAlreadyDoneByTheDatabase()

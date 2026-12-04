@@ -344,7 +344,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         result = utcDateOnly(sqliteDateOfText(value, true))
                         break
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
                 }
             } else if (typeof value === 'number' || typeof value === 'bigint') {
                 let number: number = (typeof value === 'bigint') ? Number(value) : value;
@@ -442,7 +442,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         }
                         break
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
                 }
             } else if (typeof value === 'number' || typeof value === 'bigint') {
                 let number: number = (typeof value === 'bigint') ? Number(value) : value;
@@ -522,7 +522,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         result = sqliteDateOfText(value, true)
                         break
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
                 }
             } else if (typeof value === 'number' || typeof value === 'bigint') {
                 let number: number = (typeof value === 'bigint') ? Number(value) : value;
@@ -633,7 +633,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         return utcDayOf(value.getFullYear(), value.getMonth(), value.getDate())
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
                 }
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${value} (type ${typeof value})`)
@@ -667,7 +667,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         return Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
                 }
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${value} (type ${typeof value})`)
@@ -719,7 +719,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         return value.getTime()
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
                 }
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${value} (type ${typeof value})`)

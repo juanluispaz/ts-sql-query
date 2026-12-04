@@ -1113,7 +1113,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
                 // The date has no sub-second component, so seconds * 1000 is exact
                 return '(' + this._unixEpochSeconds(today) + ' * 1000)'
             default:
-                throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
         }
     }
     override _currentTime(_context: SqlBuildContext): string {
@@ -1144,7 +1144,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             case 'Unix time milliseconds as integer':
                 return this._unixEpochMilliseconds("strftime('1970-01-01 %H:%M:%f', 'now')")
             default:
-                throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
         }
     }
     override _currentTimestamp(_context: SqlBuildContext): string {
@@ -1181,7 +1181,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             case 'Unix time milliseconds as integer':
                 return this._unixEpochMilliseconds("'now'")
             default:
-                throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dataTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
         }
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {

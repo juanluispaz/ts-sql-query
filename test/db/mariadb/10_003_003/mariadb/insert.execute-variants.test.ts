@@ -164,7 +164,7 @@ describe(ctx.label, () => {
             } catch (e) {
                 caught = e
             }
-            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
+            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|inserted more than the maximum/)
         })
     })
     */
@@ -423,7 +423,7 @@ describe(ctx.label, () => {
             } catch (e) {
                 caught = e
             }
-            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
+            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|inserted more than the maximum/)
         })
     })
     */
@@ -537,7 +537,7 @@ describe(ctx.label, () => {
             } catch (e) {
                 caught = e
             }
-            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|insert more that the maximum/)
+            expect(String(caught)).toMatch(/MAXIMUM_ROWS_EXCEEDED|inserted more than the maximum/)
         })
     })
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — INSERT … RETURNING requires MariaDB 10.5+; earlier releases reject the RETURNING clause with ER_PARSE_ERROR (1064).

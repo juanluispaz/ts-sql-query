@@ -14,13 +14,23 @@ The two axes don't depend on each other: `price.add(1)` and `quantity.add(1)` ha
 types, and `price` and `price.abs()` the same data type with different nodes. Read the README of the type system
 first; this one says how the nodes are made and why.
 
-Outside this folder, the nodes are reached only through
+Outside this folder, the value sources are created by
 [`src/typeSystem/valueSourceFactory.ts`](../typeSystem/valueSourceFactory.ts), the classes of the data types and
-[`src/internal/columnsFrom.ts`](../internal/columnsFrom.ts) (the columns of a `with` or of a compound select): the
-factory creates the value sources and recognises their nodes for the rest of the library (the SQL builders, the query
-builders, the connections). The one exception is [`adaptedTypeClass.ts`](./adaptedTypeClass.ts), the class of a value
-source with its type adapter, which the tables, the connections, the query builders and the SQL builders import
-directly to give a value its class.
+[`src/internal/columnsFrom.ts`](../internal/columnsFrom.ts) (the columns of a `with` or of a compound select). The
+factory also recognises their nodes for the rest of the library (the SQL builders, the query builders, the connections)
+and re-exports what any of them asks of a value source (`isValueSource`, `__asNodeValueSource`, ...). Some modules
+import a file of this folder directly:
+
+- [`adaptedTypeClass.ts`](./adaptedTypeClass.ts), the class of a value source with its type adapter: the tables, the
+  connections, the query builders and the SQL builders, to give a value its class;
+- [`NodeStrategy.ts`](./NodeStrategy.ts) (`isValueSource`, `__asNodeValueSource`, ...): `AbstractConnection`,
+  `src/internal/columnsFrom.ts` and `src/utils/durationTotal.ts`;
+- [`durationOfFields.ts`](./durationOfFields.ts): the SQL builders, which write the fields given to an operation of
+  Temporal (`__durationFieldsOf`, `__withFieldsOf`), and `AbstractConnection` (`durationFieldNames`);
+- the SQL builders, for what they write from the node of a value source: `__dateOfCalendarValue`
+  ([`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts)), `__reusedConstOf` ([`constants.ts`](./constants.ts)), the
+  fields of an operation (the types `SqlOperation0ValueSource` and `SqlOperation2ValueSource` of
+  [`operations.ts`](./operations.ts)) and, on PostgreSQL, the node of the no-op of `asOptional` (`noopValueSourceNode`).
 
 ## A node is a strategy
 
@@ -211,6 +221,8 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`aggregatedArrays.ts`](./aggregatedArrays.ts) | the aggregates as array (a select used as an aggregated array, `aggregateAsArray`, ...), guarded or not, and the null that replaces them |
 | [`inlineSelect.ts`](./inlineSelect.ts) | a select used as a value |
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`__asPrimaryKey`, ...) |
+| [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |
+| [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
 | [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts) | the name or the alias of a table in a raw fragment, guarded or not: the only value source without a data type, an instance of `ValueSourceRoot` itself |
 
 How a value source is written for each database is the SQL builder's (`sqlBuilder._abs(...)`, ...): a node says which
@@ -232,8 +244,9 @@ operation it is and passes its parts, and never writes the SQL of a database.
 - **A node never imports a class of a data type, nor `ValueSourceRoot`.** It types a value source as a
   `NodeValueSource` and creates it with the class it receives. `ValueSourceRoot` and the classes of the data types
   import the nodes, never the other way round, and the files of this folder don't import each other in a cycle.
-- **A value source is created only through the factory or by the methods of the classes**, which give the class of
-  its data type.
+- **A value source is created only through the factory, `src/internal/columnsFrom.ts` or the methods of the
+  classes**, which give the class of its data type; the SQL builder makes from a constant the one it writes once and
+  repeats (`__reusedConstOf`).
 - **The code of a node runs on each query**: no closure, copy or temporary object per call, no cache of what is cheap
   (the rule of the hot path of `CLAUDE.md`). A strategy is made once; `ifValueNode` and `allowWhenAggregateNode`, which
   make one from another, run when their module is loaded.

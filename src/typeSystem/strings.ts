@@ -19,7 +19,7 @@ import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 export type IStringValue = IValueWithType<'type:string:'>
 
 /** The type in the database of a text */
-export const stringSqlDataType: SqlDataType = { family: 'character string' }
+const stringSqlDataType: SqlDataType = { family: 'character string' }
 
 /** The family of the texts: what every text offers. Its only data type is StringType; a data type of the user doesn't extend it */
 export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE, string> {

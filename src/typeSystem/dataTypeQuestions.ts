@@ -18,10 +18,12 @@ import { EnumType } from './enum.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 
 /*
- * The questions the connections ask about the data type of a value, by its class: how the library converts the values
- * of each of its data types (transformValueFromDB / transformValueToDB of the connection, which the user can override,
- * requesting another type). A class answers as the family it extends, also one of the user. Only the connections ask
- * them: the SQL builders and the query runners decide by the SQL data type of the data type (dataTypes.ts).
+ * The questions about the data type of a value by its class: the connections ask them to convert the values of each of
+ * its data types (transformValueFromDB / transformValueToDB of the connection, which the user can override, requesting
+ * another type). A class answers as the family it extends, also one of the user. The SQL builders and the query runners
+ * decide by the SQL data type of the data type (dataTypes.ts), and ask these only where it doesn't tell two data types
+ * apart (an instant and a zonedDateTime are both a timestamp; a Temporal value and a Date share the SQL data types of
+ * the dates and times).
  */
 
 /** Whether the class is the one given or extends it */

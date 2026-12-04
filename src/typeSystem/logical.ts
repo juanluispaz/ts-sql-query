@@ -21,7 +21,7 @@ import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 export type IBooleanValue = IValueWithType<'type:boolean:logical:'>
 
 /** The type in the database of a boolean */
-export const booleanSqlDataType: SqlDataType = { family: 'boolean' }
+const booleanSqlDataType: SqlDataType = { family: 'boolean' }
 
 /** A boolean value */
 export abstract class BooleanType extends EqualableType<boolean, string> {

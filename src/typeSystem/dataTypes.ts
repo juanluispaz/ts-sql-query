@@ -1,8 +1,8 @@
 import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
 
 // Questions about what a value is, asked with the SQL data type of the class of its data type: the SQL builders, the
-// query runners and the connections decide by them, never by knowing the class. Also the type name of a value source,
-// for the messages of the errors.
+// query runners and the connections decide by them, and ask by the class (dataTypeQuestions.ts) only where the SQL data
+// type doesn't tell two data types apart. Also the type name of a value source, for the messages of the errors.
 
 /** The type name of the data type of a value source, for the messages of the errors */
 export function __valueSourceTypeNameOf(valueSource: object): string {
@@ -53,8 +53,9 @@ export function __sqlDataTypeDescribes(declared: SqlDataType, requestedType: Dat
 }
 
 /**
- * The fields of the date or time of a data type, by the SQL data type of its class: `'date'` for a localDate,
- * `'time'` for a localTime, `'timestamp'` for a localDateTime; undefined for any other
+ * The fields of the date or time of a data type, by the SQL data type of its class: `'date'` for a localDate or a
+ * plainDate (a plainYearMonth and a plainMonthDay too, kept as a date), `'time'` for a localTime or a plainTime,
+ * `'timestamp'` for a localDateTime, a plainDateTime, an instant or a zonedDateTime; undefined for any other
  */
 export function __temporalFieldsOf(typeClass: DataTypeClass | undefined): 'date' | 'time' | 'timestamp' | undefined {
     const sqlDataType = typeClass?.sqlDataType

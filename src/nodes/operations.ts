@@ -10,8 +10,7 @@ import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreati
 import { __typeClassOf, type ValueSourceConstructor } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
-import { __keptClassOf } from './adaptedTypeClass.js'
-import { __classOf, __isComputedTextClass, __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import { type AnyType } from '../typeSystem/base.js'
 
 // The nodes of an operation of a value source (its receiver) with zero, one or two operands, of `in`, `collate`,

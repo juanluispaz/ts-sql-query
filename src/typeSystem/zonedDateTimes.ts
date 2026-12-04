@@ -42,7 +42,7 @@ import { LocalDateTimeType } from './localDates.js'
  */
 export type OfDatabaseWithZoneRules = HasSource<NDBWithType<'oracle' | 'postgreSql' | 'noopDB'>>
 
-export const zonedDateTimeSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp', timeZone: 'kept' }
+const zonedDateTimeSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp', timeZone: 'kept' }
 
 /** The date and time of the zoned date and time in its zone: a plainDateTime */
 function plainDateTimeOf(valueSource: unknown): any {

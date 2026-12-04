@@ -8,7 +8,7 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
 import { type ValueSourceConstructor } from './dataTypeClassOf.js'
-import { __classOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf } from './adaptedTypeClass.js'
 
 // The nodes of a value source without a receiver: a constant, a function or a value of the database without one, a
 // sequence, and the null of a data type.

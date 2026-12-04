@@ -9,7 +9,7 @@ import { UuidTextType } from './uuidText.js'
 import { __operation0 } from '../nodes/operations.js'
 
 /** The type in the database of a uuid */
-export const uuidSqlDataType: SqlDataType = { family: 'uuid' }
+const uuidSqlDataType: SqlDataType = { family: 'uuid' }
 
 /**
  * The family of the uuids: comparable, but not a text; its text is asked with asString, and the text operators apply to

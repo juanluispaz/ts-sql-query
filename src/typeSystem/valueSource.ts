@@ -163,8 +163,9 @@ function classOf(nodeValueSource: NodeValueSource): DataTypeClass {
     return nodeValueSource.constructor as unknown as DataTypeClass
 }
 
-// What the value of a value source is, asked by the SQL data type of its class, as the SQL builders and
-// DynamicConditionBuilder must (dataTypes.ts); dataTypeQuestions.ts asks by the family, for the connections only
+// What the value of a value source is, asked by the SQL data type of its class (dataTypes.ts), for the SQL builders and
+// DynamicConditionBuilder; dataTypeQuestions.ts asks by the family. A date, a time or a timestamp is so whatever its
+// data type: a Date or a value of Temporal of those fields, an instant and a zonedDateTime too (a timestamp)
 
 /** Whether the value source holds a boolean, by the SQL data type of its class */
 export function __isBooleanValueSource(nodeValueSource: NodeValueSource): boolean {

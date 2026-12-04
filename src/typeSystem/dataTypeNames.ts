@@ -78,31 +78,30 @@ export type DataTypeValueOfName<NAME extends DataTypeName> = ValueTypeOf<DataTyp
 
 /*
  * The maps below give, for each type name, its value source, what a position that takes it accepts and its fragment
- * expression; a method that takes a type name reads them as `DataTypeValueSources<SOURCE, OPTIONAL_TYPE>[TYPE]`. Every
- * entry is the same generic type (`ValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>`), so they look like a
- * wrapper that could be written directly, but they are not: indexing a map with a union of names (`t: 'int' | 'string'`)
- * gives the union of its entries, a union of value sources, which is what the value is at run time: one of them. A union
- * in gives a union out, by design. Written directly, the union goes inside, `ValueSource<SOURCE, IntType | StringType,
- * ...>`: one value source with the methods of both data types and a value `number | string`, which no value at run time
- * is. Keep the maps.
+ * expression. Every entry is the same generic type (`ValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>`), so
+ * they look like a wrapper that could be written directly, but they are not: indexing a map with a union of names
+ * (`t: 'int' | 'string'`) gives the union of its entries, a union of value sources, which is what the value is at run
+ * time: one of them. A union in gives a union out, by design. Written directly, the union goes inside,
+ * `ValueSource<SOURCE, IntType | StringType, ...>`: one value source with the methods of both data types and a value
+ * `number | string`, which no value at run time is. Keep the maps.
  * The name of a scaled bigint of any scale (`'ScaledBigInt<2>'`) is a pattern of DataTypes, whose entry in a map is the
  * same for every scale: a method reads the entry of a name with DataTypeValueSourceOfName, DataTypeInputOfName or
- * DataTypeFragmentOfName,
- * which give a name of a scaled bigint its own (the same for every other name, and a union in still gives a union out).
+ * DataTypeFragmentOfName, which give a name of a scaled bigint its own (the same for every other name, and a union in
+ * still gives a union out).
  */
 
 /** The value source of each type name */
-export type DataTypeValueSources<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
+type DataTypeValueSources<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
     [TYPE in DataTypeName]: ValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
 }
 
 /** What a position that takes a value of each type name accepts */
-export type DataTypeInputs<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
+type DataTypeInputs<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
     [TYPE in DataTypeName]: IValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
 }
 
 /** The fragment expression of each type name */
-export type DataTypeFragments<NO_SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> = {
+type DataTypeFragments<NO_SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> = {
     [TYPE in DataTypeName]: FragmentExpression<NO_SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE, EXTRA_SOURCE>
 }
 

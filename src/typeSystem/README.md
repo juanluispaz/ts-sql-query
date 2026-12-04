@@ -40,16 +40,24 @@ BaseType<VALUE_TYPE>                         the NType, the operand NType, the t
 │   │   └── EqualableType<V, NAME>           equals, is, in, inN, ... (and their *IfValue forms)     ← user: compared for equality
 │   │       ├── BooleanType                  negate, and, or, onlyWhen, ...                          (logical.ts)
 │   │       ├── EnumType<V, NAME>            the enumerations                                        ← user (enum.ts)
+│   │       ├── DurationsType<V, NAME>       add, subtract, total, the fields, ...: DurationType (durations.ts)  ← user: as a Temporal.Duration
+│   │       ├── PlainMonthDaysType<V, NAME>  the day of a month, without order: PlainMonthDayType (plainYearMonths.ts)  ← user: as a Temporal.PlainMonthDay
 │   │       └── ComparableType<V, NAME>      lessThan, between, ...                                  ← user: with an order
 │   │           ├── StringsType<V>           StringType (not extended by the user)
 │   │           ├── UuidsType<V, NAME>       UuidType                                                ← user: sent and read as a uuid
-│   │           ├── LocalDatesType / LocalTimesType / LocalDateTimesType<V, NAME> and their leaves   ← user: as a date, a time, both
+│   │           ├── LocalDatesType / LocalTimesType / LocalDateTimesType<V, NAME> and their leaves   ← user: as a date, a time, both, in a Date
+│   │           ├── PlainDatesType / PlainTimesType / PlainDateTimesType<V, NAME> and their leaves (plainDates.ts)  ← user: as a Temporal value without zone
+│   │           ├── PlainYearMonthsType<V, NAME> PlainYearMonthType (plainYearMonths.ts)            ← user: as a Temporal.PlainYearMonth
+│   │           ├── InstantsType<V, NAME>    InstantType (instants.ts)                               ← user: as a Temporal.Instant
+│   │           ├── ZonedDateTimesType<V, NAME>  ZonedDateTimeType (zonedDateTimes.ts)               ← user: as a Temporal.ZonedDateTime
 │   │           └── ArithmeticType<V, NAME>  the numbers (numeric.ts)
 │   │               ├── NumberType           the group number: IntType, DoubleType (number.ts)
 │   │               └── AdditiveType<V, NAME>        abs, sign, minValue, maxValue, add, subtract, modulo   ← user: converts nothing
+│   │                   ├── ScaledBigIntsType<V, NAME>   ceil, floor, round, roundn; what can't be exact gives a double: ScaledBigIntType<SCALE> (scaledBigInts.ts)  ← user: as a bigint with its scale
 │   │                   └── MultipliableType<V, NAME>    multiply                                    ← user: converts nothing
 │   │                       ├── IntegersType<V, NAME>    BigintType (bigint.ts)                      ← user: as an int
 │   │                       ├── DecimalsType<V, NAME>    ceil, floor, round, roundn; what can't be exact gives a double: StringDecimalType (decimals.ts)  ← user: as its text
+│   │                       │   └── DnumDecimalsType<V, NAME>  DnumDecimalType (decimals.ts)         ← user: as a dnum
 │   │                       └── DivisibleType<V, NAME>   divide                                      ← user: converts nothing
 │   │                           └── RealsType<V, NAME>   ceil, floor, round, roundn, the floating point functions, of its data type  ← user: as a double
 │   └── AggregatedArraysType<V>              useEmptyArrayForNoValue, ...: AggregatedArrayType, AggregatedArrayProjectableAsNullableType
@@ -59,7 +67,8 @@ BaseType<VALUE_TYPE>                         the NType, the operand NType, the t
 A data type of the user extends the family of what its values can do, with its type name in the generic and, by
 convention, in its static `type`: `class MoneyType extends AdditiveType<Money, 'Money'> { static override readonly type
 = 'Money' }`. The family gives it its methods, its SQL data type (`IntegersType` an int of 4 bytes, `DecimalsType` an
-exact number, `RealsType` a double, `UuidsType` and the dates theirs; the others none) and how the connection converts
+exact number, as `ScaledBigIntsType`, `RealsType` a double, `UuidsType`, the dates, the times (a month of a year and
+a day of a month are kept as a date) and the durations theirs; the others none) and how the connection converts
 its values (the family it extends, by `instanceof`, in `dataTypeQuestions.ts`; an integer is a `number` when the SQL
 data type of its class fits in one, up to 6 bytes or 15 digits, and a `bigint` otherwise: what its values are says how
 they are kept in JavaScript, so a class of the user says 8 bytes to have a `bigint`). Outside the group number, a data type
@@ -67,13 +76,15 @@ works only with itself: what it takes and what it gives is its data type (the ex
 exact decimal gives a double for what can't be exact, and the number of decimals of `roundn` is a number).
 
 A data type of the user for a specific use (a column) is made by its family with `of`, without declaring a class:
-`IntegersType.of<Units, 'Units'>('Units')`. `EqualableType.of` is the only implementation (`dataTypeOfName.ts`): it makes
-a subclass of the family it's called on with the type name and the statics the family gives for its options
-(`[ofStatics]`: the values of `EnumType`, the SQL data type of the scale of `ScaledBigIntsType`), once for each type
-name, kept on the family under a symbol. Each family redeclares `of` only for TypeScript (`declare static readonly
-of`), so that it gives its own data type; a data type of the library declares it `never`, and a class with a type name
-of its own is rejected at run time. `ScaledBigIntType.of(scale)` is the data type of the library of a scale, with an
-overload that is only there to extend the one of its family.
+`IntegersType.of<Units, 'Units'>('Units')`. `EqualableType.of` implements it for every family
+([`dataTypeOfName.ts`](./dataTypeOfName.ts)): it makes a subclass of the family it's called on with the type name and
+the statics the family gives for its options (`[ofStatics]`: the values of `EnumType`, the SQL data type of the scale
+of `ScaledBigIntsType`), once for each type name, kept on the family under a symbol. Each family redeclares `of` only
+for TypeScript (`declare static readonly of`), so that it gives its own data type; a data type of the library declares
+it `never`, and a class with a type name of its own is rejected at run time. The one other `of` is
+`ScaledBigIntType.of(scale)`: the data type of the library of a scale (type name `'ScaledBigInt<2>'`), made once for
+each scale in [`scaledBigInts.ts`](./scaledBigInts.ts), with an overload that is only there to extend the one of its
+family.
 
 A method that applies to several data types is declared once, in the class they share. The methods are `this`
 relative, so a method of a base gives back the data type of the value source it is called on:
@@ -93,8 +104,8 @@ types extend, which has their shared methods and no type of its own (`UuidsType`
 or one of the user. A file in plural has a family and the built-in data types of it (`uuids.ts`, `localDates.ts`,
 `decimals.ts`); a file in singular has one data type, a group or the tiers (`enum.ts`; `bigint.ts`; `number.ts`, the
 group number; `logical.ts`, the group logical: the boolean and the conditions; `numeric.ts`, `comparable.ts`, ...). A
-new kind of values (the spatial ones, a decimal library) starts with its family in plural, so the data types of the
-user and the ones that come later extend it.
+new group of data types (the spatial ones, the decimals of a library) starts with its family in plural, so the data
+types of the user and the ones that come later extend it.
 
 Each method declares the data type **the runtime gives** for its result (read it in the body of the method before
 declaring it): a getter of a date gives `IntType`, `asString()` of a uuid gives `StringType`, `length()` gives
@@ -112,7 +123,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   `int.add(0.5)` a `DoubleType`, a comparison a `BooleanType` (a condition too). The library creates it with
   `new typeClass(...)` (the `abstract` is only for TypeScript). The run time knows a data type by its class: what a
   value is, by the SQL data type of the class (below), and how the connection converts it, by the family the class
-  extends (`instanceof`, in [`dataTypeQuestions.ts`](./dataTypeQuestions.ts), which only the connections ask).
+  extends (`instanceof`, in [`dataTypeQuestions.ts`](./dataTypeQuestions.ts)).
   **Nothing at run time reads the NType** below: it exists only for TypeScript.
 - **The conversions of the values of a data type** are statics of its class, with the names and parameters of a type
   adapter (`transformValueFromDB`, `transformValueToDB`, `transformPlaceholder`, `transformProjection`), in `BaseType`:
@@ -120,8 +131,13 @@ result, the base declares it through a type that asks the data type, like `Coale
   after the type adapter of the value and before the connection (`NextTypeAdapter`, in
   `src/internal/TypeAdapterContextImpl.ts`). Its static `sqlDataType` is the type in the database of its values when
   the column doesn't say a more precise one: the SQL builders, the query runners and the connections decide by it
-  what the value is, never by knowing the class (`__sqlFamilyOf`, `__temporalFieldsOf`, `__isExactDecimalSql`, ... of
+  what the value is (`__sqlFamilyOf`, `__temporalFieldsOf`, `__isExactDecimalSql`, ... of
   [`dataTypes.ts`](./dataTypes.ts)); how a database that emulates a type keeps it is the strategy of the connection.
+  The conversions of the connections follow the family of the class (`dataTypeQuestions.ts`), and the SQL builders
+  and some query runners ask it too where the SQL data type doesn't tell the values apart: an instant and a
+  zonedDateTime are both a timestamp, a Temporal value and a `Date` share the SQL data types of the dates and times,
+  and a month of a year is kept as a date. A few other places ask by the family where the SQL data type would answer
+  the same (`__isIntClass` of an operand of the epoch, `__isDoubleClass` of a column of a result of mysql2).
 - **What every value source has at run time** (its fields, its node, `isConstValue`, `allowWhen`, ...) is
   `ValueSourceRoot`, in [`src/nodes/`](../nodes/README.md). `BaseType` extends it through a cast that TypeScript doesn't
   see (`ValueSourceRoot as unknown as abstract new () => object`), so the types and the `.d.ts` are only those of the
@@ -151,9 +167,10 @@ result, the base declares it through a type that asks the data type, like `Coale
   a node, passing `this` and the class of the result, which says its type adapter (`__operation1(this, '_add', value,
   __computedClassOf(this, __typeClassOf(this)))`, `__operation0(this, '_length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
-- Nothing outside [`valueSourceFactory.ts`](./valueSourceFactory.ts) and the classes creates them: the factory creates
-  the value sources (`__create*`) and recognises them (`__is*`). Its `__create*` functions return `any`, because the
-  runtime is not typed by the data type: the code that calls them declares what it creates. They receive the class of
+- Outside the classes, the value sources are created by [`valueSourceFactory.ts`](./valueSourceFactory.ts), which
+  creates them (`__create*`) and recognises them (`__is*`); the other doors to the nodes are listed in the README of
+  the nodes. Its `__create*` functions return `any`, because the runtime is not typed by the data type: the code that
+  calls them declares what it creates. They receive the class of
   the data type: a method that takes a data type turns a name of a built-in one into its class once, with
   `__dataTypeClassFrom` of [`dataTypeClasses.ts`](./dataTypeClasses.ts), and a value source of the data type of another
   one takes its class (`__typeClassOf`). `dataTypeClasses.ts` also gives the class a value given to an operation is sent
@@ -197,7 +214,6 @@ An input position never takes a full value source: it takes a light interface wi
 | `IValueSource<SOURCE, TYPE, OPTIONAL_TYPE>` = `IValueSourceOfOperand<SOURCE, TYPE[operandTypeName], OPTIONAL_TYPE>` | a value source of the data type, with a source and an optionality |
 | `INumberValue`, `IStringValue`, `IBooleanValue` | an int or double, a text, a boolean value |
 | `ILogicalValue`, `ILogicalValueSource<S, O>` | a boolean or a condition (`and`, `or`) |
-| `IConditionValueSource<S, O>` | a condition |
 | `IAnyComparableValueSource<S>` | a value source of any data type with an order (`max`, `min`) |
 
 - **The operand NType** (`[operandTypeName]`) is the NType itself, or the pattern of the group for a number
@@ -244,13 +260,15 @@ value source (the comment of `dataTypeNames.ts`).
 by its type name: the built-in ones and the ones the user registers with the public `registerDataType(MoneyType)`,
 which takes the class's own `static type` (a class without one, which has only the name of its class, is an error)
 and needs the name declared in the public interface `DataTypes` (`dataTypeNames.ts`) for TypeScript. A type name is
-registered once: the same class again does nothing, another class is an error, and a name nobody registered is
-`UNKNOWN_DATA_TYPE`. Nothing registers on its own: two classes with the same type name are only a problem for the
-user who registers them. `condition` (the boolean of a condition, only for the run time) is kept apart
-(`__internalDataType`), so it is no type name. The registry imports no class. It is filled by
-[`registerDataTypes.ts`](./registerDataTypes.ts), **the only module of the library with side effects**: it registers
-the data types of the library the same way as any other one, it is declared in `sideEffects` of `package.json`, and
-the modules a user always starts from import it (`AbstractConnection`, `Table`, `View` and `Values`). The user's own
+registered once: the same class again does nothing, another class is an error (also with a name of a pattern of the
+library, `'ScaledBigInt<2>'`), and a name nobody registered is `UNKNOWN_DATA_TYPE`. Nothing registers on its own: two
+classes with the same type name are only a problem for the user who registers them. `condition` (the boolean of a
+condition, only for the run time) is kept apart (`__internalDataType`), so it is no type name. The registry imports no
+class. It is filled by [`registerDataTypes.ts`](./registerDataTypes.ts), **the only module of the library with side
+effects**: it registers the data types of the library by their type names, as `registerDataType` does, and the scaled
+bigints of every scale by the pattern of their names (`'ScaledBigInt<2>'` is `ScaledBigIntType.of(2)`, made when it is
+first asked for); it is declared in `sideEffects` of `package.json`, and the modules a user always starts from import
+it (`AbstractConnection`, `Table`, `View` and `Values`). The user's own
 registration is a call in the user's code, not a side effect of the library.
 
 ## The numbers
@@ -380,13 +398,16 @@ extend them.
 | [`numeric.ts`](./numeric.ts) | the families of the numbers: `ArithmeticType`, `AdditiveType`, `MultipliableType`, `IntegersType`, `DivisibleType`, `RealsType` |
 | [`number.ts`](./number.ts) | the group number: `NumberType`, `IntType`, `DoubleType`, and `PromotedNumberType` |
 | [`bigint.ts`](./bigint.ts) | `BigintType` |
-| [`decimals.ts`](./decimals.ts) | `DecimalsType` and `StringDecimalType`, the exact decimals |
+| [`decimals.ts`](./decimals.ts) | the exact decimals: `DecimalsType` and `StringDecimalType` (sent and read as text), `DnumDecimalsType` and `DnumDecimalType` (delivered as a dnum) |
+| [`scaledBigInts.ts`](./scaledBigInts.ts) | `ScaledBigIntsType` and `ScaledBigIntType`, the exact decimals kept as a `bigint` with their scale in the type (`ScaledBigInt<2>`), and `scaledBigInt`, which makes one |
 | [`numericSqlDataTypes.ts`](./numericSqlDataTypes.ts) | the SQL data types of the numbers, apart so the bases give them without importing the classes that extend them |
 | [`strings.ts`](./strings.ts) | `StringsType` and `StringType`: the comparisons and functions of a text |
 | [`uuids.ts`](./uuids.ts) | `UuidsType` and `UuidType`, with the operations of a text on the text of a uuid |
 | [`uuidText.ts`](./uuidText.ts) | `UuidTextType`, the text of a uuid, only for the run time |
 | [`localDates.ts`](./localDates.ts) | the families and the data types of the dates, the times and both, whose values are a `Date` |
 | [`plainDates.ts`](./plainDates.ts) | the families and the data types of the dates, the times and both whose values are Temporal values without zone (`plainDate`, `plainTime`, `plainDateTime`) |
+| [`plainYearMonths.ts`](./plainYearMonths.ts) | the families and the data types of a month of a year and of a day of a month, whose values are a `Temporal.PlainYearMonth` and a `Temporal.PlainMonthDay` (`plainYearMonth`, `plainMonthDay`) |
+| [`dateTimeSqlDataTypes.ts`](./dateTimeSqlDataTypes.ts) | the SQL data types of the dates and times without a zone, shared by the data types with a `Date` and those of Temporal, apart so their modules give them without importing each other |
 | [`durations.ts`](./durations.ts) | the family and the data type of an amount of time, whose value is a `Temporal.Duration` (`duration`) |
 | [`instants.ts`](./instants.ts) | the family and the data type of an exact moment, whose value is a `Temporal.Instant` (`instant`) |
 | [`zonedDateTimes.ts`](./zonedDateTimes.ts) | the family and the data type of an exact moment in a time zone, whose value is a `Temporal.ZonedDateTime` (`zonedDateTime`) |
@@ -394,12 +415,13 @@ extend them.
 | [`aggregatedArrays.ts`](./aggregatedArrays.ts) | `AggregatedArraysType` and its two data types, the arrays an aggregate as array gives |
 | [`valueSource.ts`](./valueSource.ts) | what every value source has whatever its data type: the optionality (`OptionalType`, `CombinedOptionality`, `__mergeOptional`, ...), `AnyValueSource`, `TypedValueSource`, the types of the value of a result (`ValueSourceValueType*`), the executable queries, and the questions the SQL builders ask about the value of a value source by its SQL data type (`__isBooleanValueSource`, ...) |
 | [`dataTypes.ts`](./dataTypes.ts) | the questions about the SQL data type of a class (`__sqlFamilyOf`, `__isExactDecimalSql`, ...), by which the run time decides what a value is |
-| [`dataTypeQuestions.ts`](./dataTypeQuestions.ts) | the questions about the family of a class (`__isIntClass`, ...), which only the connections ask |
+| [`dataTypeQuestions.ts`](./dataTypeQuestions.ts) | the questions about the family of a class (`__isIntClass`, ...): the conversions of the connections, and what the SQL data type doesn't tell apart (an instant and a zonedDateTime, ...) |
 | [`dataTypeClasses.ts`](./dataTypeClasses.ts) | the class of a data type given by its name (`__dataTypeClassFrom`), the class of a projected column (`__projectedTypeClassOf`), and the class a value given to an operation is sent with |
 | [`dataTypeNames.ts`](./dataTypeNames.ts) | `DataTypes`, `DataTypeName` and the maps of each type name (see above) |
+| [`dataTypeOfName.ts`](./dataTypeOfName.ts) | `of` of the families: the data type of a type name made on a family, once for each type name |
 | [`dataTypeRegistry.ts`](./dataTypeRegistry.ts) | the registry of the data types and `registerDataType` |
 | [`registerDataTypes.ts`](./registerDataTypes.ts) | the registration of the data types of the library, the only module with side effects |
-| [`valueSourceFactory.ts`](./valueSourceFactory.ts) | the creation (`__create*`) and recognition (`__is*`) of the value sources, the only door to the nodes |
+| [`valueSourceFactory.ts`](./valueSourceFactory.ts) | the creation (`__create*`) and recognition (`__is*`) of the value sources, the main door to the nodes |
 | [`arguments.ts`](./arguments.ts) | `Argument`, the argument of a fragment built with arguments, and the helpers that type the fragment and its function (`MapArgumentToValueSource`, `ArgForFn`, ...) |
 | [`fragments.ts`](./fragments.ts) | `FragmentExpression`, the SQL of a fragment of the connection, and `DataTypeFragmentExpression`, the one of a method of a class of a data type; the builders of fragments with arguments are in `src/expressions/fragment.ts` |
 | [`filterOperations.ts`](./filterOperations.ts) | `filterOperation` and `exposeFilterOperations`: how a class says which of its methods a dynamic filter can call. `FilterOf` (in `src/expressions/dynamicConditionUsingFilters.ts`) reads the names from the instance and the value of each from the parameter of its method, and `DynamicConditionBuilder` asks the class at run time |

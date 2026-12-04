@@ -177,11 +177,6 @@ export interface ILogicalValueSource<SOURCE extends NSource, OPTIONAL_TYPE exten
 export interface ILogicalValue extends ILogicalValueSource<any, any> {
 }
 
-/** What a position that takes a condition, of the source and optionality given, accepts */
-export interface IConditionValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> extends ILogicalValueSource<SOURCE, OPTIONAL_TYPE> {
-    [typeName]: 'type:if:logical:' | 'type:alwaysIf:logical:'
-}
-
 /** What a position that takes an int or a double accepts */
 export type INumberValue = IValueWithType<`type:${string}:number:`>
 

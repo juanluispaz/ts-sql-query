@@ -88,7 +88,7 @@ export function __instantFromEpoch(value: unknown, operation: '_instantFromEpoch
  */
 
 /** The type in the database of an instant: a date and a time that hold one normalized instant (PostgreSQL's `timestamptz`) */
-export const instantSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp', timeZone: 'instant' }
+const instantSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp', timeZone: 'instant' }
 
 /**
  * The family of an exact moment whose value is like a Temporal.Instant. A data type of the user extends it with its type

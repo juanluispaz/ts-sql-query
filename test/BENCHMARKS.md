@@ -8,6 +8,9 @@ comparison — some connectors only run real under one runtime (see the ‡ cave
 under [Cross-runtime timings](#cross-runtime-timings)). Update after the matrix
 grows materially or a runtime changes its isolation model.
 
+These are timings of the test suite. The speed and the garbage of the library itself (building
+queries, converting values, reading results) are measured by the bench, [`bench/README.md`](./bench/README.md).
+
 Companion to [`CLI.md`](./CLI.md) (how to run things) and
 [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md) (why docker is the bottleneck once
 it's on).

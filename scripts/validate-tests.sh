@@ -147,6 +147,7 @@ run_runners_slice() {
         "lib/**/*.ts",
         "runners/**/*.ts",
         "environments/**/*.ts",
+        "bench/**/*.ts",
         "db/*/runners.ts",
         "db/*/domain/**/*.ts",
         "../src/**/*.ts"

@@ -3,6 +3,8 @@
 node_modules
 npm-debug.log*
 .test-report
+# Results and baselines of the bench (test/bench/)
+.bench
 package-lock.json
 dist
 generated

@@ -1,0 +1,395 @@
+// The cases of the bench. Each one has a stable name (the key of the baseline): rename one only on purpose, since its
+// history in the baseline is lost. setup() prepares what the case needs and returns the operation that is measured.
+
+import type { DynamicCondition } from '../../src/exports/v2/index.js'
+import { createConnection, tCompany, tCustomer, tOrder } from './schema.js'
+
+export interface BenchCase {
+    /** Stable name, `<group>.<what>` */
+    readonly name: string
+    readonly description: string
+    /** Whether the operation returns a promise, awaited on each iteration */
+    readonly async: boolean
+    /** Why the case can't run in this runtime, when it can't */
+    readonly skipReason?: () => string | undefined
+    readonly setup: () => () => unknown
+}
+
+const ROWS = 100
+
+const temporalMissing = () => typeof Temporal === 'undefined' ? 'the runtime has no global Temporal' : undefined
+
+function dateAt(i: number): Date {
+    return new Date(Date.UTC(2024, 0, 1 + (i % 365), i % 24, i % 60, i % 60, i % 1000))
+}
+
+function pad(n: number, width = 2): string {
+    return String(n).padStart(width, '0')
+}
+
+function localDateText(i: number): string {
+    return '2024-' + pad(1 + (i % 12)) + '-' + pad(1 + (i % 28))
+}
+
+function localDateTimeText(i: number): string {
+    return localDateText(i) + ' ' + pad(i % 24) + ':' + pad(i % 60) + ':' + pad(i % 60) + '.' + pad(i % 1000, 3) + '456'
+}
+
+function decimalText(i: number): string {
+    return String(1000 + i * 37) + '.' + pad(i % 100)
+}
+
+export const cases: readonly BenchCase[] = [
+    {
+        name: 'build.select-simple',
+        description: 'select of 4 columns with a where of 2 conditions and an order by',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            return () => {
+                const query = conn.selectFrom(tCustomer)
+                    .where(tCustomer.companyId.equals(10))
+                    .where(tCustomer.lastName.startsWith('Sm'))
+                    .select({
+                        id: tCustomer.id,
+                        firstName: tCustomer.firstName,
+                        lastName: tCustomer.lastName,
+                        email: tCustomer.email,
+                    })
+                    .orderBy('lastName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.select-joins',
+        description: 'select with an inner join and a left join, 6 columns, where and order by',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const parent = tCompany.forUseInLeftJoinAs('parent')
+            return () => {
+                const query = conn.selectFrom(tCustomer)
+                    .innerJoin(tCompany).on(tCompany.id.equals(tCustomer.companyId))
+                    .leftJoin(parent).on(parent.id.equals(tCompany.parentId))
+                    .where(tCompany.country.equals('ES'))
+                    .select({
+                        id: tCustomer.id,
+                        firstName: tCustomer.firstName,
+                        lastName: tCustomer.lastName,
+                        companyName: tCompany.name,
+                        parentId: parent.id,
+                        parentName: parent.name,
+                    })
+                    .orderBy('companyName')
+                    .orderBy('lastName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.select-nested-projection',
+        description: 'select with joins and a projection of objects nested 3 levels deep',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const parent = tCompany.forUseInLeftJoinAs('parent')
+            return () => {
+                const query = conn.selectFrom(tCustomer)
+                    .innerJoin(tCompany).on(tCompany.id.equals(tCustomer.companyId))
+                    .leftJoin(parent).on(parent.id.equals(tCompany.parentId))
+                    .where(tCustomer.id.greaterThan(3))
+                    .select({
+                        id: tCustomer.id,
+                        name: {
+                            first: tCustomer.firstName,
+                            last: tCustomer.lastName,
+                        },
+                        company: {
+                            id: tCompany.id,
+                            name: tCompany.name,
+                            parent: {
+                                id: parent.id,
+                                name: parent.name,
+                            },
+                        },
+                    })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.compound-union',
+        description: 'union of two selects of 3 columns, ordered and limited',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            return () => {
+                const customers = conn.selectFrom(tCustomer)
+                    .where(tCustomer.companyId.equals(1))
+                    .select({ id: tCustomer.id, name: tCustomer.firstName, kind: conn.const('customer', 'string') })
+                const companies = conn.selectFrom(tCompany)
+                    .where(tCompany.country.equals('ES'))
+                    .select({ id: tCompany.id, name: tCompany.name, kind: conn.const('company', 'string') })
+                const query = customers.union(companies).orderBy('name').limit(50)
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.insert-many',
+        description: 'insert of 20 rows of 7 columns',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const rows = Array.from({ length: 20 }, (_, i) => ({
+                firstName: 'First' + i,
+                lastName: 'Last' + i,
+                email: i % 3 === 0 ? null : 'user' + i + '@example.com',
+                birthday: dateAt(i),
+                registeredAt: dateAt(i + 7),
+                balance: decimalText(i),
+                companyId: i % 5,
+            }))
+            return () => {
+                const query = conn.insertInto(tCustomer).values(rows)
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.update-set-variants',
+        description: 'update with set, setIfValue, setIfNotSet and ignoreIfSet',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const changes: { email?: string | null, companyId?: number | null } = { email: 'john@example.com', companyId: null }
+            const birthday = dateAt(3)
+            return () => {
+                const query = conn.update(tCustomer)
+                    .set({ firstName: 'John', lastName: 'Smith', birthday })
+                    .setIfValue(changes)
+                    .setIfNotSet({ balance: '0.00' })
+                    .ignoreIfSet('birthday')
+                    .where(tCustomer.id.equals(10))
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.dynamic-condition',
+        description: 'select whose where is a dynamicConditionFor filter with or, in, and 5 operators',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const fields = {
+                firstName: tCustomer.firstName,
+                lastName: tCustomer.lastName,
+                email: tCustomer.email,
+                companyId: tCustomer.companyId,
+                registeredAt: tCustomer.registeredAt,
+            }
+            const filter: DynamicCondition<typeof fields> = {
+                or: [
+                    { firstName: { startsWithInsensitive: 'jo' } },
+                    { lastName: { containsInsensitive: 'smi' } },
+                ],
+                email: { isNotNull: true },
+                companyId: { in: [1, 2, 3, 5, 8] },
+                registeredAt: { lessThan: dateAt(10) },
+            }
+            return () => {
+                const query = conn.selectFrom(tCustomer)
+                    .where(conn.dynamicConditionFor(fields).withValues(filter))
+                    .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'convert.params-date',
+        description: 'select with 20 Date parameters (localDate in, localDateTime between)',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const days = Array.from({ length: 18 }, (_, i) => dateAt(i))
+            const from = dateAt(100)
+            const to = dateAt(200)
+            return () => {
+                const query = conn.selectFrom(tCustomer)
+                    .where(tCustomer.birthday.in(days))
+                    .where(tCustomer.registeredAt.between(from, to))
+                    .select({ id: tCustomer.id })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'convert.params-decimal',
+        description: 'select with 20 decimal parameters (10 stringDecimal, 10 dnumDecimal)',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const totals = Array.from({ length: 10 }, (_, i) => decimalText(i))
+            const prices = Array.from({ length: 10 }, (_, i) => [BigInt(1500 + i * 7), 2] as const)
+            return () => {
+                const query = conn.selectFrom(tOrder)
+                    .where(tOrder.total.in(totals))
+                    .where(tOrder.price.in(prices))
+                    .select({ id: tOrder.id })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'convert.params-temporal',
+        description: 'select with 20 Temporal parameters (plainDate, instant, plainDateTime)',
+        async: false,
+        skipReason: temporalMissing,
+        setup() {
+            const conn = createConnection()
+            const days = Array.from({ length: 10 }, (_, i) => Temporal.PlainDate.from(localDateText(i)))
+            const instants = Array.from({ length: 8 }, (_, i) => Temporal.Instant.fromEpochMilliseconds(dateAt(i).getTime()))
+            const from = Temporal.PlainDateTime.from('2024-01-01T00:00:00')
+            const to = Temporal.PlainDateTime.from('2024-12-31T23:59:59.999999')
+            return () => {
+                const query = conn.selectFrom(tOrder)
+                    .where(tOrder.placedOn.in(days))
+                    .where(tOrder.placedAt.in(instants))
+                    .where(tOrder.shippedAt.between(from, to))
+                    .select({ id: tOrder.id })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'convert.read-date',
+        description: 'executes a built select whose mock returns 100 rows of localDate and localDateTime as text',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: ROWS }, (_, i) => ({
+                id: i,
+                birthday: i % 5 === 0 ? null : localDateText(i),
+                registeredAt: localDateTimeText(i),
+            }))
+            const conn = createConnection(() => rows)
+            const query = conn.selectFrom(tCustomer)
+                .select({ id: tCustomer.id, birthday: tCustomer.birthday, registeredAt: tCustomer.registeredAt })
+            return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'convert.read-decimal',
+        description: 'executes a built select whose mock returns 100 rows of stringDecimal and dnumDecimal as text',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: ROWS }, (_, i) => ({
+                id: i,
+                total: decimalText(i),
+                price: decimalText(i * 3),
+            }))
+            const conn = createConnection(() => rows)
+            const query = conn.selectFrom(tOrder)
+                .select({ id: tOrder.id, total: tOrder.total, price: tOrder.price })
+            return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'convert.read-temporal',
+        description: 'executes a built select whose mock returns 100 rows of plainDate, instant and plainDateTime as text',
+        async: true,
+        skipReason: temporalMissing,
+        setup() {
+            const rows = Array.from({ length: ROWS }, (_, i) => ({
+                id: i,
+                placedOn: localDateText(i),
+                placedAt: localDateTimeText(i) + '+00',
+                shippedAt: i % 4 === 0 ? null : localDateTimeText(i + 1),
+            }))
+            const conn = createConnection(() => rows)
+            const query = conn.selectFrom(tOrder)
+                .select({ id: tOrder.id, placedOn: tOrder.placedOn, placedAt: tOrder.placedAt, shippedAt: tOrder.shippedAt })
+            return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'read.nested-projection-100',
+        description: 'executes a built select (3-level nested projection) whose mock returns 100 rows; measures the read',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: ROWS }, (_, i) => ({
+                id: i,
+                'name.first': 'First' + i,
+                'name.last': 'Last' + i,
+                'company.id': i % 10,
+                'company.name': 'Company ' + (i % 10),
+                'company.parent.id': i % 3 === 0 ? null : i % 4,
+                'company.parent.name': i % 3 === 0 ? null : 'Parent ' + (i % 4),
+            }))
+            const conn = createConnection(() => rows)
+            const parent = tCompany.forUseInLeftJoinAs('parent')
+            const query = conn.selectFrom(tCustomer)
+                .innerJoin(tCompany).on(tCompany.id.equals(tCustomer.companyId))
+                .leftJoin(parent).on(parent.id.equals(tCompany.parentId))
+                .select({
+                    id: tCustomer.id,
+                    name: {
+                        first: tCustomer.firstName,
+                        last: tCustomer.lastName,
+                    },
+                    company: {
+                        id: tCompany.id,
+                        name: tCompany.name,
+                        parent: {
+                            id: parent.id,
+                            name: parent.name,
+                        },
+                    },
+                })
+            return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'read.aggregate-array',
+        description: 'executes a built select with aggregateAsArray: 20 rows, each one with an array of 10 objects as JSON',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: 20 }, (_, i) => ({
+                id: i,
+                name: 'Company ' + i,
+                customers: JSON.stringify(Array.from({ length: 10 }, (_, j) => ({
+                    id: i * 10 + j,
+                    firstName: 'First' + j,
+                    lastName: 'Last' + j,
+                    birthday: j % 4 === 0 ? null : localDateText(i + j),
+                }))),
+            }))
+            const conn = createConnection(() => rows)
+            const customer = tCustomer.forUseInLeftJoin()
+            const query = conn.selectFrom(tCompany)
+                .leftJoin(customer).on(customer.companyId.equals(tCompany.id))
+                .select({
+                    id: tCompany.id,
+                    name: tCompany.name,
+                    customers: conn.aggregateAsArray({
+                        id: customer.id,
+                        firstName: customer.firstName,
+                        lastName: customer.lastName,
+                        birthday: customer.birthday,
+                    }),
+                })
+                .groupBy('id', 'name')
+            return () => query.executeSelectMany()
+        },
+    },
+]

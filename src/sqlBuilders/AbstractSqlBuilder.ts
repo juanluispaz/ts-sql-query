@@ -4,9 +4,10 @@ import { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
 import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
+import type { OrderByMode } from '../expressions/select.js'
 import type { ToSql, SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, PlainSelectData, CompoundSelectData, SqlOperation, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns, noOtherOperands } from './SqlBuilder.js'
-import type { AnyTableOrView } from '../utils/ITableOrView.js'
+import type { AnyTableOrView, ITable } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
 import { DefaultImpl } from '../expressions/Default.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -1624,79 +1625,30 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return ''
     }
     _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
-        const orderBy = query.__orderBy
-        if (!orderBy) {
-            let orderByColumns = ''
-
-            const customization = query.__customization
-            if (customization && customization.beforeOrderByItems) {
-                orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-            }
-
-            if (customization && customization.afterOrderByItems) {
-                if (orderByColumns) {
-                    orderByColumns += ', '
-                }
-                orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-            }
-
-            if (!orderByColumns) {
-                return ''
-            }
-            if (query.__orderingSiblingsOnly) {
-                // Oracle recursive
-                return ' order siblings by ' + orderByColumns
-            } else {
-                return ' order by ' + orderByColumns
-            }
-        }
-
-        let orderByColumns = ''
-
         const customization = query.__customization
+        let orderByColumns = ''
         if (customization && customization.beforeOrderByItems) {
             orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
         }
 
-        for (let i = 0, length = orderBy.length; i < length; i++) {
-            const entry = orderBy[i]!
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            const order = entry.order
-            const ownTerms = this._appendOrderByEntryTerms(entry, query, context)
-            if (ownTerms !== undefined) {
-                orderByColumns += ownTerms
-            } else if (!order) {
-                orderByColumns += this._appendOrderByColumnAlias(entry, query, context)
-            } else switch (order) {
-                case 'asc':
-                case 'desc':
-                case 'asc nulls first':
-                case 'asc nulls last':
-                case 'desc nulls first':
-                case 'desc nulls last' :
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' ' + order
-                    break
-                case 'insensitive':
-                case 'asc insensitive':
-                case 'desc insensitive':
-                case 'asc nulls first insensitive':
-                case 'asc nulls last insensitive':
-                case 'desc nulls first insensitive':
-                case 'desc nulls last insensitive': {
-                    let sqlOrder =order.substring(0, order.length - 12)
-                    if (sqlOrder) {
-                        sqlOrder = ' ' + sqlOrder
-                    }
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + sqlOrder
-                    break
+        const orderBy = query.__orderBy
+        if (orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                if (orderByColumns) {
+                    orderByColumns += ', '
                 }
-                default:
-                    throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
+                orderByColumns += this._appendOrderByEntry(orderBy[i]!, query, context)
             }
         }
 
+        return this._completeSelectOrderBy(orderByColumns, query, context)
+    }
+    /**
+     * The order by clause from the items already written (the customization that goes before them and the entries):
+     * it adds the customization that goes after them
+     */
+    _completeSelectOrderBy(orderByColumns: string, query: SelectData, context: SqlBuildContext): string {
+        const customization = query.__customization
         if (customization && customization.afterOrderByItems) {
             if (orderByColumns) {
                 orderByColumns += ', '
@@ -1713,6 +1665,97 @@ export class AbstractSqlBuilder implements SqlBuilder {
         } else {
             return ' order by ' + orderByColumns
         }
+    }
+    /** The terms of the order by for one entry, with its ordering */
+    _appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+        const ownTerms = this._appendOrderByEntryTerms(entry, query, context)
+        if (ownTerms !== undefined) {
+            return ownTerms
+        }
+        const order = entry.order
+        if (!order) {
+            return this._appendOrderByColumnAlias(entry, query, context)
+        }
+        if (!this._supportOrderByNullsFirstLast()) {
+            return this._appendOrderByEntryEmulatingNulls(entry, order, query, context)
+        }
+        switch (order) {
+            case 'asc':
+            case 'desc':
+            case 'asc nulls first':
+            case 'asc nulls last':
+            case 'desc nulls first':
+            case 'desc nulls last' :
+                return this._appendOrderByColumnAlias(entry, query, context) + ' ' + order
+            case 'insensitive':
+            case 'asc insensitive':
+            case 'desc insensitive':
+            case 'asc nulls first insensitive':
+            case 'asc nulls last insensitive':
+            case 'desc nulls first insensitive':
+            case 'desc nulls last insensitive': {
+                let sqlOrder = order.substring(0, order.length - 12)
+                if (sqlOrder) {
+                    sqlOrder = ' ' + sqlOrder
+                }
+                return this._appendOrderByColumnAliasInsensitive(entry, query, context) + sqlOrder
+            }
+            default:
+                throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
+        }
+    }
+    /** The database writes `nulls first` / `nulls last` in the order by */
+    _supportOrderByNullsFirstLast(): boolean {
+        return true
+    }
+    /**
+     * The terms of the order by for one entry with an ordering, where the database has no `nulls first` /
+     * `nulls last`: the order the database gives the nulls by default is written as a plain `asc` / `desc`, and the
+     * other one with a term before the column that puts the nulls on the other side (`_appendOrderByNullsTerm`)
+     */
+    _appendOrderByEntryEmulatingNulls(entry: OrderByEntry, order: OrderByMode, query: SelectData, context: SqlBuildContext): string {
+        switch (order) {
+            case 'asc':
+            case 'asc nulls first':
+                return this._appendOrderByColumnAlias(entry, query, context) + ' asc'
+            case 'desc':
+            case 'desc nulls last':
+                return this._appendOrderByColumnAlias(entry, query, context) + ' desc'
+            case 'asc nulls last': {
+                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is null', query, context)
+                return nullsTerm + ', ' + this._appendOrderByColumnAlias(entry, query, context) + ' asc'
+            }
+            case 'desc nulls first': {
+                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is not null', query, context)
+                return nullsTerm + ', ' + this._appendOrderByColumnAlias(entry, query, context) + ' desc'
+            }
+            case 'insensitive':
+                return this._appendOrderByColumnAliasInsensitive(entry, query, context)
+            case 'asc insensitive':
+            case 'asc nulls first insensitive':
+                return this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
+            case 'desc insensitive':
+            case 'desc nulls last insensitive':
+                return this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
+            case 'asc nulls last insensitive': {
+                // Only the sort term is folded: the null check is a boolean, lowercasing it would be pointless work
+                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is null', query, context)
+                return nullsTerm + ', ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
+            }
+            case 'desc nulls first insensitive': {
+                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is not null', query, context)
+                return nullsTerm + ', ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
+            }
+            default:
+                throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
+        }
+    }
+    /**
+     * The term that puts the nulls of an entry on the other side where the database has no `nulls first` /
+     * `nulls last`: the column with the null check (` is null` or ` is not null`), whose false sorts first
+     */
+    _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
+        return this._appendOrderByColumnForExpression(entry, query, context) + nullCheck
     }
     /**
      * The terms of the order by for an entry that a dialect orders by several expressions of its own, with the
@@ -1810,7 +1853,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         // The insensitive term wraps the column in an expression (`lower(...)` or `<col> collate <name>`)
         const wrapped = this._appendOrderByColumnForExpression(entry, query, context)
         if (collation) {
-            return this._appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + collation
+            return this._appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + this._collationName(collation)
         }
         return 'lower(' + wrapped + ')'
     }
@@ -2156,23 +2199,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         context.fakeNamesOf = undefined
 
         const table = query.__table
-        const customization = query.__customization
         this._setSafeTableOrView(context, table)
 
-        let insertQuery = ''
-        if (customization && customization.beforeQuery) {
-            insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
-        }
-        if (this._useInsertSupportWith()) {
-            insertQuery += this._buildWith(query, context)
-        }
-        insertQuery += 'insert '
-        if (customization && customization.afterInsertKeyword) {
-            insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-        }
-        insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-        insertQuery += 'into '
-        insertQuery += this._appendTableOrViewName(table, context)
+        let insertQuery = this._buildInsertStart(query, context)
 
         const shape = query.__shape
         let usedColumns: { [name: string]: boolean | undefined } = {}
@@ -2224,30 +2253,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
             }
         }
 
-        let columns = ''
-        const nextSequenceValues: Array<{ name: string, typeClass: DataTypeClass }> = []
-        for (const columnName of __columnPathsOf(table)) {
-            if (columnName in usedColumns) {
-                // Set in at least one row: emitted with the used columns, a row that doesn't set it gets the next
-                // value of the sequence there
-                continue
-            }
-            const column = __getColumnOfObject(table, columnName)
-            if (!column) {
-                continue
-            }
-            const nodeColumn = __asDBColumnValueSource(column)
-            if (!nodeColumn.__sequenceName) {
-                continue
-            }
-
-            if (columns) {
-                columns += ', '
-            }
-
-            columns += this._appendRawColumnName(column, context)
-            nextSequenceValues.push({ name: nodeColumn.__sequenceName, typeClass: __classOf(nodeColumn) })
-        }
+        // A column with a sequence set in at least one row is written with the used columns, a row that doesn't set it
+        // gets the next value of the sequence there
+        let columns = this._appendInsertSequenceColumns(table, usedColumns, false, context)
         for (let columnName in usedColumns) {
             const column = __getColumnOfObject(table, columnName)
             if (!column) {
@@ -2266,16 +2274,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
         insertQuery += ' (' + columns + ')'
         insertQuery += this._buildInsertOutput(query, context)
 
+        const sequenceValues = this._appendInsertSequenceColumns(table, usedColumns, true, context)
         let multipleValues = ''
         for (let i = 0, length = multiple.length; i < length; i++) {
-            let values = ''
-            for (let j = 0, length = nextSequenceValues.length; j < length; j++) {
-                if (values) {
-                    values += ', '
-                }
-                const sequence = nextSequenceValues[j]!
-                values += this._nextSequenceValue(context, sequence.name, sequence.typeClass)
-            }
+            let values = sequenceValues
 
             const sets = multiple[i]!
 
@@ -2316,11 +2318,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
 
         insertQuery += ' values ' + multipleValues
-        insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-        insertQuery += this._buildInsertReturning(query, context)
-        if (customization && customization.afterQuery) {
-            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-        }
+        insertQuery += this._buildInsertEnd(query, context)
 
         this._setSafeTableOrView(context, oldSafeTableOrView)
         context.fakeNamesOf = oldFakeNameOf
@@ -2363,7 +2361,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                         return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
                         // remapped
-                        return 'case ' + this._appendValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
+                        return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                     }
                 }
             } else if (isValueSource(value)) {
@@ -2376,12 +2374,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when not ' + this._appendConditionValueParenthesis(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                 }
             } else {
+                const literalForceTypeCast = forceTypeCast || this._forceTypeCastOfCustomBooleanLiteral()
                 if (nodeColumn.__optionalType === 'required') {
                     // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
+                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                 } else {
                     // remapped
-                    return 'case ' + this._appendValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
+                    return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                 }
             }
         }
@@ -2389,6 +2388,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
         // if value is column and its type adapter is CustomBooleanTypeAdapter append value will be required to normalize value
         // if not it is same boolean, nothing to transform here
         return null
+    }
+    /** The boolean compared in `case <boolean> when true then … when false then … else null end`, which remaps it to an optional custom boolean column */
+    _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        return this._appendValue(value, context, typeClass, forceTypeCast)
+    }
+    /** A boolean that isn't a value source, remapped to a custom boolean column, is sent with its type cast */
+    _forceTypeCastOfCustomBooleanLiteral(): boolean {
+        return false
     }
     /**
      * The value of a property in a set or in a row of a `Values`: an invalid value tells the
@@ -2441,70 +2448,23 @@ export class AbstractSqlBuilder implements SqlBuilder {
         context.fakeNamesOf = undefined
 
         const table = query.__table
-        const customization = query.__customization
-
         this._setSafeTableOrView(context, table)
 
-        let insertQuery = ''
-        if (customization && customization.beforeQuery) {
-            insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
-        }
-        if (this._useInsertSupportWith()) {
-            insertQuery += this._buildWith(query, context)
-        }
-        insertQuery += 'insert '
-        if (customization && customization.afterInsertKeyword) {
-            insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-        }
-        insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-        insertQuery += 'into '
-        insertQuery += this._appendTableOrViewName(table, context)
+        let insertQuery = this._buildInsertStart(query, context)
 
-        let columns = ''
-        const sequences: Array<{ name: string, typeClass: DataTypeClass }> = []
-        for (const columnName of __columnPathsOf(table)) {
-            const column = __getColumnOfObject(table, columnName)
-            if (!column) {
-                continue
-            }
-            const nodeColumn = __asDBColumnValueSource(column)
-            if (!nodeColumn.__sequenceName) {
-                continue
-            }
-
-            if (columns) {
-                columns += ', '
-            }
-
-            columns += this._appendRawColumnName(column, context)
-            sequences.push({ name: nodeColumn.__sequenceName, typeClass: __classOf(nodeColumn) })
-        }
-
+        const columns = this._appendInsertSequenceColumns(table, undefined, false, context)
         if (columns) {
             insertQuery += ' (' + columns + ')'
         }
         insertQuery += this._buildInsertOutput(query, context)
 
-        let values = ''
-        for (let i = 0, length = sequences.length; i < length; i++) {
-            const sequence = sequences[i]!
-            if (values) {
-                values += ', '
-            }
-
-            values += this._nextSequenceValue(context, sequence.name, sequence.typeClass)
-        }
-
+        const values = this._appendInsertSequenceColumns(table, undefined, true, context)
         if (values) {
             insertQuery += ' values (' + values + ')'
         } else {
             insertQuery += ' default values'
         }
-        insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-        insertQuery += this._buildInsertReturning(query, context)
-        if (customization && customization.afterQuery) {
-            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-        }
+        insertQuery += this._buildInsertEnd(query, context)
 
         this._setSafeTableOrView(context, oldSafeTableOrView)
         context.fakeNamesOf = oldFakeNameOf
@@ -2517,12 +2477,20 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        const table = query.__table
-        const sets = query.__sets
+        this._setSafeTableOrView(context, query.__table)
+
+        let insertQuery = this._buildInsertStart(query, context)
+        insertQuery += this._buildInsertColumnsAndValues(query, query.__sets, undefined, this._columnsOfInsertShape(query), context)
+        insertQuery += this._buildInsertEnd(query, context)
+
+        this._setSafeTableOrView(context, oldSafeTableOrView)
+        context.fakeNamesOf = oldFakeNameOf
+        this._resetRootQuery(query, context)
+        return insertQuery
+    }
+    /** The start of an insert, up to the name of its table: the customization before the query, its with and `insert … into <table>` */
+    _buildInsertStart(query: InsertData, context: SqlBuildContext): string {
         const customization = query.__customization
-
-        this._setSafeTableOrView(context, table)
-
         let insertQuery = ''
         if (customization && customization.beforeQuery) {
             insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
@@ -2530,54 +2498,88 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (this._useInsertSupportWith()) {
             insertQuery += this._buildWith(query, context)
         }
-        insertQuery += 'insert '
+        return insertQuery + this._buildInsertInto(query, context)
+    }
+    /** `insert … into <table>`, with the customization after the keyword and what the on conflict writes before `into` */
+    _buildInsertInto(query: InsertData, context: SqlBuildContext): string {
+        const customization = query.__customization
+        let insertQuery = 'insert '
         if (customization && customization.afterInsertKeyword) {
             insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
         }
         insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
         insertQuery += 'into '
-        insertQuery += this._appendTableOrViewName(table, context)
-
+        insertQuery += this._appendTableOrViewName(query.__table, context)
+        return insertQuery
+    }
+    /** The end of an insert, after its values: what the on conflict writes there, the returning and the customization after the query */
+    _buildInsertEnd(query: InsertData, context: SqlBuildContext): string {
+        const customization = query.__customization
+        let insertQuery = this._buildInsertOnConflictBeforeReturning(query, context)
+        insertQuery += this._buildInsertReturning(query, context)
+        if (customization && customization.afterQuery) {
+            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
+        }
+        return insertQuery
+    }
+    /** The columns a shape of the insert names, or undefined without shape */
+    _columnsOfInsertShape(query: InsertData): { [columnName: string] : boolean } | undefined {
         const shape = query.__shape
-        let columnsInShape: { [columnName: string] : boolean} | undefined
-        if (shape) {
-            columnsInShape = {}
-            for (let property in shape) {
-                const columnName = shape[property]
-                if (typeof columnName === 'string') {
-                    columnsInShape[columnName] = true
-                }
+        if (!shape) {
+            return undefined
+        }
+        const columnsInShape: { [columnName: string] : boolean } = {}
+        for (let property in shape) {
+            const columnName = shape[property]
+            if (typeof columnName === 'string') {
+                columnsInShape[columnName] = true
             }
         }
-
-        let columns = ''
-        const sequences: Array<{ name: string, typeClass: DataTypeClass }> = []
-        for (const columnName of __columnPathsOf(table)) {
-            if (columnsInShape) {
-                if (columnName in columnsInShape) {
-                    continue
-                }
-            } else {
-                if (columnName in sets) {
-                    continue
-                }
+        return columnsInShape
+    }
+    /**
+     * The columns with a sequence that an insert doesn't set (it sets the ones in setColumns), separated by commas:
+     * their names, or the next values of their sequences when nextValues is true
+     */
+    _appendInsertSequenceColumns(table: ITable<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
+        let result = ''
+        const columnPaths = __columnPathsOf(table)
+        for (let i = 0, length = columnPaths.length; i < length; i++) {
+            const columnName = columnPaths[i]!
+            if (setColumns && columnName in setColumns) {
+                continue
             }
             const column = __getColumnOfObject(table, columnName)
             if (!column) {
                 continue
             }
             const nodeColumn = __asDBColumnValueSource(column)
-            if (!nodeColumn.__sequenceName) {
+            const sequenceName = nodeColumn.__sequenceName
+            if (!sequenceName) {
                 continue
             }
 
-            if (columns) {
-                columns += ', '
+            if (result) {
+                result += ', '
             }
-
-            columns += this._appendRawColumnName(column, context)
-            sequences.push({ name: nodeColumn.__sequenceName, typeClass: __classOf(nodeColumn) })
+            if (nextValues) {
+                result += this._nextSequenceValue(context, sequenceName, __classOf(nodeColumn))
+            } else {
+                result += this._appendRawColumnName(column, context)
+            }
         }
+        return result
+    }
+    /**
+     * The columns and the values of the insert of one row, from the `(` of its columns to the `)` of its values: the
+     * columns with a sequence it doesn't set come first, with the next value of the sequence; the index of the row is
+     * undefined when the insert has only one
+     */
+    _buildInsertColumnsAndValues(query: InsertData, sets: { [property: string]: any }, rowIndex: number | undefined, columnsInShape: { [columnName: string] : boolean } | undefined, context: SqlBuildContext): string {
+        const table = query.__table
+        const shape = query.__shape
+        const setColumns = columnsInShape || sets
+        let columns = this._appendInsertSequenceColumns(table, setColumns, false, context)
         if (shape) { // Follow shape order
             const properties = Object.getOwnPropertyNames(shape)
             for (let i = 0, length = properties.length; i < length; i++) {
@@ -2619,18 +2621,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
             }
         }
 
-        insertQuery += ' (' + columns + ')'
-        insertQuery += this._buildInsertOutput(query, context)
+        let result = ' (' + columns + ')'
+        result += this._buildInsertOutput(query, context)
 
-        let values = ''
-        for (let i = 0, length = sequences.length; i < length; i++) {
-            const sequence = sequences[i]!
-            if (values) {
-                values += ', '
-            }
-
-            values += this._nextSequenceValue(context, sequence.name, sequence.typeClass)
-        }
+        let values = this._appendInsertSequenceColumns(table, setColumns, true, context)
 
         if (shape) { // Follow shape order
             const properties = Object.getOwnPropertyNames(shape)
@@ -2653,7 +2647,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                     values += ', '
                 }
                 const value = sets[property]
-                values += this._appendSetValue(property, undefined, column, value, context)
+                values += this._appendSetValue(property, rowIndex, column, value, context)
             }
         } else { // No shape, follow set order
             const properties = Object.getOwnPropertyNames(sets)
@@ -2671,21 +2665,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
                     values += ', '
                 }
                 const value = sets[property]
-                values += this._appendSetValue(property, undefined, column, value, context)
+                values += this._appendSetValue(property, rowIndex, column, value, context)
             }
         }
 
-        insertQuery += ' values (' + values + ')'
-        insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-        insertQuery += this._buildInsertReturning(query, context)
-        if (customization && customization.afterQuery) {
-            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-        }
-
-        this._setSafeTableOrView(context, oldSafeTableOrView)
-        context.fakeNamesOf = oldFakeNameOf
-        this._resetRootQuery(query, context)
-        return insertQuery
+        result += ' values (' + values + ')'
+        return result
     }
     _buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string {
         const from = query.__from
@@ -2700,27 +2685,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
 
         const table = query.__table
         const selectColumns = from.__columns
-        const customization = query.__customization
 
         this._setSafeTableOrView(context, table)
 
         // The sequences are added to the columns of the select while the insert is built, and taken out after
         const addedColumns: string[] = []
         try {
-            let insertQuery = ''
-            if (customization && customization.beforeQuery) {
-                insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
-            }
-            if (this._useInsertSupportWith()) {
-                insertQuery += this._buildWith(query, context)
-            }
-            insertQuery += 'insert '
-            if (customization && customization.afterInsertKeyword) {
-                insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-            }
-            insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-            insertQuery += 'into '
-            insertQuery += this._appendTableOrViewName(table, context)
+            let insertQuery = this._buildInsertStart(query, context)
 
             const columnsForInsert: { [name: string]: DBColumn | undefined } = {}
 
@@ -2765,11 +2736,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             insertQuery += ' (' + columns + ')'
             insertQuery += this._buildInsertOutput(query, context)
             insertQuery += ' ' + this._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
-            insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-            insertQuery += this._buildInsertReturning(query, context)
-            if (customization && customization.afterQuery) {
-                insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-            }
+            insertQuery += this._buildInsertEnd(query, context)
 
             return insertQuery
         } finally {
@@ -3583,7 +3550,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _equalsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false)
         } else {
@@ -3593,7 +3560,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _notEqualsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false)
         } else {
@@ -3657,9 +3624,27 @@ export class AbstractSqlBuilder implements SqlBuilder {
     // " escape '\\'". Dialects that build a different LIKE shape (SQL Server) override
     // the individual predicates instead of relying on this hook.
     _likeEscape = ''
-    // How the insensitive LIKE predicates below write the name of the collation. A dialect that must quote it overrides this.
+    // How the name of a collation is written after `collate`. A dialect that must quote it overrides this.
     _collationName(collation: string): string {
         return collation
+    }
+    /** The `collate` the insensitive like predicates write after the pattern: none without the name of a collation */
+    _insensitiveCollate(collation: string | undefined): string {
+        return collation ? ' collate ' + this._collationName(collation) : ''
+    }
+    /**
+     * The database compares a like case-insensitively without folding the case of both sides (`ilike`): the insensitive
+     * like predicates use it when no collation is configured
+     */
+    _supportILike(): boolean {
+        return false
+    }
+    /** The operator of the insensitive like predicates, negated or not, with the spaces around it */
+    _likeInsensitiveOperator(negated: boolean): string {
+        if (this._supportILike()) {
+            return negated ? ' not ilike ' : ' ilike '
+        }
+        return negated ? ' not like ' : ' like '
     }
     _like(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValue(value, context, typeClass, false) + this._likeEscape
@@ -3669,20 +3654,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _likeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueParenthesis(value, context, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._appendValueParenthesis(value, context, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like lower(' + this._appendValue(value, context, typeClass, false) + ')' + this._likeEscape
         }
     }
     _notLikeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueParenthesis(value, context, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._appendValueParenthesis(value, context, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like lower(' + this._appendValue(value, context, typeClass, false) + ')' + this._likeEscape
         }
@@ -3744,40 +3725,32 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _startsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternStartingWith(context, value, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternStartingWith(context, value, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._likePatternStartingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like ' + this._likePatternStartingWith(context, value, typeClass, true) + this._likeEscape
         }
     }
     _notStartsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternStartingWith(context, value, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternStartingWith(context, value, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._likePatternStartingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like ' + this._likePatternStartingWith(context, value, typeClass, true) + this._likeEscape
         }
     }
     _endsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternEndingWith(context, value, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternEndingWith(context, value, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._likePatternEndingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like ' + this._likePatternEndingWith(context, value, typeClass, true) + this._likeEscape
         }
     }
     _notEndsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternEndingWith(context, value, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternEndingWith(context, value, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._likePatternEndingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like ' + this._likePatternEndingWith(context, value, typeClass, true) + this._likeEscape
         }
@@ -3790,20 +3763,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _containsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternContaining(context, value, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternContaining(context, value, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._likePatternContaining(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like ' + this._likePatternContaining(context, value, typeClass, true) + this._likeEscape
         }
     }
     _notContainsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternContaining(context, value, typeClass, false) + ' collate ' + this._collationName(collation) + this._likeEscape
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternContaining(context, value, typeClass, false) + this._likeEscape
+        if (collation || collation === '' || this._supportILike()) {
+            return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._likePatternContaining(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like ' + this._likePatternContaining(context, value, typeClass, true) + this._likeEscape
         }
@@ -3922,9 +3891,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
         // `<expr> collate <name>`. The receiver is parenthesised only when it needs it
         // (`_appendSqlParenthesis`), and the whole `collate` expression is wrapped when it is
         // embedded as an operand via `_operationsThatNeedParenthesis._collate` — no hard-coded
-        // parenthesis. Uniform across dialects except PostgreSQL, which quotes the collation
-        // name (see `PostgreSqlSqlBuilder._collate`).
-        return this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation
+        // parenthesis. The name of the collation is written by `_collationName`.
+        return this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation)
     }
     _toLowerCase(context: SqlBuildContext, valueSource: ToSql): string {
         return 'lower(' + this._appendSql(valueSource, context, false) + ')'
@@ -6969,9 +6937,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return hasAggregationOfThisQueryColumns(query.__columns, this)
     }
-    /** The function that builds the array of an inline select: AGGREGATE, or ARRAY_OF_ONE for a select of one row */
-    _aggregateArrayFunction(aggregate: string, arrayOfOne: string, query: SelectData | undefined, context: SqlBuildContext): string {
-        return query && this._isAggregateArrayOfOneRow(query, context) ? arrayOfOne : aggregate
+    /** The function that builds the array of an inline select: the aggregate, or the array of the values given for a select of one row */
+    _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
+        return query && this._isAggregateArrayOfOneRow(query, context) ? this._jsonArrayFunction() : this._jsonArrayAggregateFunction()
     }
     _needAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.__asInlineAggregatedArrayValue) {
@@ -7037,41 +7005,74 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        const arrayFunction = this._aggregateArrayFunction('json_agg', 'json_build_array', query, context)
+        let result = this._aggregateArrayFunction(query, context) + '(' + distinct
         if (isValueSource(aggregatedArrayColumns)) {
-            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(this._typedOperand(aggregatedArrayColumns, noOtherOperands), context, false), context) + ')'
+            result += this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendAggregateArrayValue(aggregatedArrayColumns, aggregatedArrayDistinct, context), context)
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
 
-            let result = ''
+            const separator = this._jsonObjectKeyValueSeparator()
+            let object = ''
             for (let prop in columns) {
-                if (result) {
-                    result += ', '
+                if (object) {
+                    object += ', '
                 }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, noOtherOperands), context, false), context)
+                const column = columns[prop]!
+                object += "'" + prop + "'" + separator + this._appendAggregatedArrayValueProjection(column, this._appendAggregateArrayValue(column, aggregatedArrayDistinct, context), context)
             }
 
-            return arrayFunction + '(' +  distinct + 'json_build_object(' + result + '))'
+            result += this._jsonObjectFunction(aggregatedArrayDistinct) + '(' + object + ')'
         }
+        return result + this._appendAggregateArrayClauses(query, context) + ')'
     }
     _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         if (isValueSource(aggregatedArrayColumns)) {
-            return 'json_agg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.result', context) + ')'
+            return this._jsonArrayAggregateFunction() + '(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._aggregateArrayWrappedValue(aggregatedArrayColumns, 'a_' + aggregateId + '_.result'), context) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
 
+            const separator = this._jsonObjectKeyValueSeparator()
             let result = ''
             for (let prop in columns) {
                 if (result) {
                     result += ', '
                 }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
+                const column = columns[prop]!
+                result += "'" + prop + "'" + separator + this._appendAggregatedArrayValueProjection(column, this._aggregateArrayWrappedValue(column, 'a_' + aggregateId + '_.' + this._escape(prop, true)), context)
             }
 
-            return 'json_agg(json_build_object(' + result + '))'
+            return this._jsonArrayAggregateFunction() + '(' + this._jsonObjectFunction(false) + '(' + result + '))'
         }
+    }
+    /** The aggregate function that builds a JSON array with a value of each row */
+    _jsonArrayAggregateFunction(): string {
+        return 'json_agg'
+    }
+    /** The function that builds a JSON array with the values given */
+    _jsonArrayFunction(): string {
+        return 'json_build_array'
+    }
+    /** The function that builds a JSON object with the keys and values given, as an element of an aggregated array that has distinct elements or not */
+    _jsonObjectFunction(_distinct: boolean): string {
+        return 'json_build_object'
+    }
+    /** What goes between a key and its value in the arguments of the function that builds a JSON object */
+    _jsonObjectKeyValueSeparator(): string {
+        return ', '
+    }
+    /** A value of an aggregated array as the aggregate takes it, before converting it for the JSON; the array has distinct elements or not */
+    _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
+        return this._appendSql(this._typedOperand(value, noOtherOperands), context, false)
+    }
+    /** A value of an aggregated array read from the select of the values it wraps (sql, its column there), before converting it for the JSON */
+    _aggregateArrayWrappedValue(_value: AnyValueSource, sql: string): string {
+        return sql
+    }
+    /** The clauses of the select of an aggregated array written inside its aggregate, after the values (its order by, its limit) */
+    _appendAggregateArrayClauses(_query: SelectData | undefined, _context: SqlBuildContext): string {
+        return ''
     }
 }
 

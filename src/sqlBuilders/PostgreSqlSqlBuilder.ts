@@ -1,10 +1,8 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../utils/plainTemporalValues.js'
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql, SelectData, WithValuesData, OrderByEntry, FlatQueryColumns } from './SqlBuilder.js'
-import { flattenQueryColumns, noOtherOperands } from './SqlBuilder.js'
+import type { ToSql, SelectData, WithValuesData } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { CustomBooleanTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder, secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type SelectColumnSql, type ZonedDurationPartsSql } from './AbstractSqlBuilder.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/zonedOptions.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../utils/plainTemporalRounding.js'
@@ -12,12 +10,10 @@ import { instantRoundingOf } from '../utils/instantOptions.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
 import { __getColumnOfObject } from '../utils/Column.js'
-import { DefaultImpl } from '../expressions/Default.js'
 import { __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { postgreSqlParamType } from '../utils/postgreSql/postgreSqlParamTypes.js'
 import { isPostgreSqlReservedWord } from '../utils/postgreSql/postgreSqlReservedWords.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
-import { __isBooleanValueSource } from '../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __isColumn, __isConst, __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { noopValueSourceNode } from '../nodes/operations.js'
@@ -27,7 +23,7 @@ import { __temporal } from '../typeSystem/temporal.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { durationOfParts, isZeroDuration } from '../utils/durationValues.js'
 import { plainTemporalDifferenceOf } from '../utils/plainTemporalDifference.js'
-import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
@@ -267,38 +263,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
-    override _appendOrderByColumnAliasInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        // PostgreSQL collation identifiers are case-folded to lowercase unless
-        // quoted — the built-in `"C"` / `"POSIX"` and any mixed-case ICU name
-        // resolve only with the quotes. The value-source insensitive ops on
-        // this builder already quote; this override aligns the ORDER BY path
-        // with them so `... order by col collate "<name>"` is emitted.
-        const collation = this._connectionConfiguration.insensitiveCollation
-        const stringColumn = this._isStringOrderByColumn(entry, query)
-        if (!stringColumn || collation === '') {
-            return this._appendOrderByColumnAlias(entry, query, context)
-        }
-        // PostgreSQL doesn't resolve a SELECT alias inside an ORDER BY
-        // expression (see `_appendOrderByColumnForExpression`)
-        const wrapped = this._appendOrderByColumnForExpression(entry, query, context)
-        if (collation) {
-            return wrapped + ' collate "' + collation + '"'
-        }
-        return 'lower(' + wrapped + ')'
-    }
     override _supportOrderByColumnAliasInExpression(): boolean {
         // PostgreSQL resolves a name inside an ORDER BY expression against the
         // input columns, not the SELECT output aliases, so `lower(<alias>)`
         // fails with "column does not exist". Verified against the real engine.
         return false
-    }
-    override _collate(context: SqlBuildContext, valueSource: ToSql, collation: string): string {
-        // PostgreSQL collation identifiers are case-folded to lowercase unless quoted —
-        // the built-in `"C"` / `"POSIX"` / `"ucs_basic"` and any mixed-case ICU name
-        // resolve only with the quotes, exactly as the `insensitiveCollation` path already
-        // emits `collate "<name>"`. Parenthesis handling matches the base (`_collate` is
-        // registered in `_operationsThatNeedParenthesis`).
-        return this._appendSqlParenthesis(valueSource, context, false) + ' collate "' + collation + '"'
     }
     override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // PostgreSQL's `REPLACE` ignores collation; fold case with `regexp_replace(..., 'gi')`.
@@ -313,100 +282,25 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // back the raw JSON string, which `parseJsonPreservingNumbers` then decodes losslessly.
         return '(' + sql + ')::text'
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        if (aggregatedArrayDistinct && !isValueSource(aggregatedArrayColumns)) {
-            // PostgreSQL's `json` type has no equality operator on any
-            // version, so the abstract default
-            // `json_agg(distinct json_build_object(...))` fails with
-            // "could not identify an equality operator for type json".
-            // Build the per-row object with `jsonb_build_object` so
-            // DISTINCT can use jsonb's equality; the outer `json_agg`
-            // still returns a `json` array (json_agg accepts any
-            // element type), so the publicly-visible result type is
-            // unchanged. Equivalence is safe for this call pattern
-            // because `*_build_object(k1, v1, k2, v2, ...)` with the
-            // same key list is deterministic — two rows produce the
-            // same canonical form iff their scalar inputs match. The
-            // singleton-scalar path
-            // (`aggregateAsArrayOfOneColumnDistinct`) is unaffected:
-            // scalar column types have native equality and the abstract
-            // emission `json_agg(distinct scalar)` works on PG.
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(this._typedOperand(columns[prop]!, noOtherOperands), context, false), context)
-            }
-            return 'json_agg(distinct jsonb_build_object(' + result + '))'
+    override _jsonObjectFunction(distinct: boolean): string {
+        if (distinct) {
+            // PostgreSQL's `json` type has no equality operator on any version, so
+            // `json_agg(distinct json_build_object(...))` fails with "could not identify an
+            // equality operator for type json". The object is built with `jsonb_build_object`
+            // so DISTINCT can use jsonb's equality; the outer `json_agg` still returns a `json`
+            // array (json_agg accepts any element type), so the result type is unchanged.
+            // `*_build_object(k1, v1, k2, v2, ...)` with the same key list is deterministic: two
+            // rows give the same object iff their values match. An array of one value is
+            // unaffected: a value has its own equality, and `json_agg(distinct value)` works.
+            return 'jsonb_build_object'
         }
-        return super._appendAggregateArrayColumns(aggregatedArrayColumns, aggregatedArrayDistinct, context, query)
+        return 'json_build_object'
     }
-    override _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string | null {
-        const nodeColumn = __asDBColumnValueSource(column)
-        const columnTypeAdapter = nodeColumn.__typeAdapter
-
-        if (!__isBooleanValueSource(nodeColumn)) {
-            return null // non-boolean
-        }
-
-        if (value instanceof DefaultImpl) {
-            return null // the DEFAULT sentinel is a column-level keyword, not a boolean value — let _appendValue emit it via _default(...)
-        }
-
-        if (columnTypeAdapter instanceof CustomBooleanTypeAdapter) {
-            if (__isColumn(value)) {
-                const nodeValue = __asDBColumnValueSource(value)
-                const valueTypeAdapter = nodeValue.__typeAdapter
-
-                if (valueTypeAdapter instanceof CustomBooleanTypeAdapter) {
-                    if (columnTypeAdapter.trueValue === valueTypeAdapter.trueValue && columnTypeAdapter.falseValue === valueTypeAdapter.falseValue) {
-                        return this._appendRawColumnName(value, context) // same boolean as column
-                    }
-
-                    if (nodeColumn.__optionalType === 'required') {
-                        // remapped
-                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                    } else {
-                        // remapped
-                        // A value that is neither its true nor its false value is false, as a where sees it; null stays null
-                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value, context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                    }
-                } else {
-                    if (nodeColumn.__optionalType === 'required') {
-                        // remapped
-                        return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                    } else {
-                        // remapped
-                        return 'case ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._trueValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._falseValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                    }
-                }
-            } else if (isValueSource(value)) {
-                // There are some boolean expressions involved
-                if (nodeColumn.__optionalType === 'required') {
-                    // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                } else {
-                    // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when not ' + this._appendConditionValueParenthesis(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                }
-            } else {
-                if (nodeColumn.__optionalType === 'required') {
-                    // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), true) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                } else {
-                    // remapped
-                    return 'case ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), true) + ' when ' + this._trueValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._falseValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                }
-            }
-        }
-
-        // if value is column and its type adapter is CustomBooleanTypeAdapter append value will be required to normalize value
-        // if not it is same boolean, nothing to transform here
-        return null
+    override _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        return this._appendConditionValue(value, context, typeClass, forceTypeCast)
+    }
+    override _forceTypeCastOfCustomBooleanLiteral(): boolean {
+        return true
     }
     override _appendCastAsDouble(sql: string): string {
         return sql + '::float'
@@ -513,116 +407,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return 'round((' + this._appendSql(valueSource, context, false) + ')::numeric)'
     }
     override _collationName(collation: string): string {
-        // PostgreSQL folds an unquoted name to lowercase, and `und-x-icu` isn't valid without the quotes.
+        // PostgreSQL folds an unquoted name to lowercase: the built-in `"C"` / `"POSIX"` / `"ucs_basic"` and any
+        // mixed-case ICU name resolve only with the quotes, and `und-x-icu` isn't valid without them.
         return '"' + collation + '"'
     }
-    override _equalsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate "' + collation + '"'
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false)
-        } else {
-            return 'lower(' + this._appendSql(valueSource, context, false) + ') = lower(' + this._appendValue(value, context, typeClass, false) + ')'
-        }
-    }
-    override _notEqualsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate "' + collation + '"'
-        } else if (collation === '') {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false)
-        } else {
-            return 'lower(' + this._appendSql(valueSource, context, false) + ') <> lower(' + this._appendValue(value, context, typeClass, false) + ')'
-        }
-    }
-    override _likeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._likeInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' ilike ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' ilike ' + this._appendValueParenthesis(value, context, typeClass, false)
-        }
-    }
-    override _notLikeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._notLikeInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not ilike ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not ilike ' + this._appendValueParenthesis(value, context, typeClass, false)
-        }
-    }
-    override _startsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._startsWithInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' ilike (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')" + ' collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' ilike (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')"
-        }
-    }
-    override _notStartsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._notStartsWithInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not ilike (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')" + ' collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not ilike (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')"
-        }
-    }
-    override _endsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._endsWithInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + " ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
-        }
-    }
-    override _notEndsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._notEndsWithInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
-        }
-    }
-    override _containsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._containsInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')" + ' collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + " ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')"
-        }
-    }
-    override _notContainsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._connectionConfiguration.useLikeInsteadOfIlike) {
-            return super._notContainsInsensitive(context, valueSource, value, typeClass)
-        }
-        const collation = this._connectionConfiguration.insensitiveCollation
-        if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')" + ' collate "' + collation + '"'
-        } else {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not ilike ('%' || " +  this._escapeLikeWildcard(value, context, typeClass, false) + " || '%')"
-        }
+    override _supportILike(): boolean {
+        return !this._connectionConfiguration.useLikeInsteadOfIlike
     }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
         if (separator === undefined || separator === null) {

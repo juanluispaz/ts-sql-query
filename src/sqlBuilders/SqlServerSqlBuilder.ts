@@ -11,7 +11,6 @@ import type { DBColumn } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
 import { __getColumnOfObject } from '../utils/Column.js'
 import type { ITable } from '../utils/ITableOrView.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
 import { isSqlServerReservedWord } from '../utils/sqlServer/sqlServerReservedWords.js'
 import { __isJsonDocumentSql, __sqlDataTypeDescribes, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import type { AnyValueSource, IExecutableSelectQuery, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
@@ -300,112 +299,37 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
         // How to index it: http://www.sqlines.com/oracle/function_based_indexes
-        const orderBy = query.__orderBy
-        if (!orderBy) {
-            let orderByColumns = ''
+        const result = super._buildSelectOrderBy(query, context)
+        if (result || query.__orderBy) {
+            return result
+        }
 
-            const customization = query.__customization
-            if (customization && customization.beforeOrderByItems) {
-                orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-            }
+        const limit = query.__limit
+        const offset = query.__offset
+        if ((offset !== null && offset !== undefined) || (limit !== null && limit !== undefined)) {
+            // Add fake order by to allow a limit and offset without order by
+            const columns: FlatQueryColumns = {}
+            flattenQueryColumns(query.__columns, columns, '')
 
-            if (customization && customization.afterOrderByItems) {
-                if (orderByColumns) {
-                    orderByColumns += ', '
-                }
-                orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-            }
-
-            if (orderByColumns) {
-                return ' order by ' + orderByColumns
-            }
-
-            const limit = query.__limit
-            const offset = query.__offset
-            if ((offset !== null && offset !== undefined) || (limit !== null && limit !== undefined)) {
-                // Add fake order by to allow a limit and offset without order by
-                const columns: FlatQueryColumns = {}
-                flattenQueryColumns(query.__columns, columns, '')
-
-                let index = 0
-                for (const property in columns) {
-                    index++
-                    const column = columns[property]
-                    if (__isColumn(column)) {
-                        if (__asDBColumnValueSource(column).__isPrimaryKey) {
-                            return ' order by ' + index
-                        }
+            let index = 0
+            for (const property in columns) {
+                index++
+                const column = columns[property]
+                if (__isColumn(column)) {
+                    if (__asDBColumnValueSource(column).__isPrimaryKey) {
+                        return ' order by ' + index
                     }
                 }
-                return ' order by 1'
-            } else {
-                return ''
             }
+            return ' order by 1'
         }
-
-        let orderByColumns = ''
-
-        const customization = query.__customization
-        if (customization && customization.beforeOrderByItems) {
-            orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-        }
-
-        for (let i = 0, length = orderBy.length; i < length; i++) {
-            const entry = orderBy[i]!
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            const order = entry.order
-            if (!order) {
-                orderByColumns += this._appendOrderByColumnAlias(entry, query, context)
-            } else switch (order) {
-                case 'asc':
-                case 'asc nulls first':
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' asc'
-                    break
-                case 'desc':
-                case 'desc nulls last':
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last':
-                    orderByColumns += 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + ' is null, 1, 0), ' + this._appendOrderByColumnAlias(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first':
-                    orderByColumns += 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + ' is not null, 1, 0), ' + this._appendOrderByColumnAlias(entry, query, context) + ' desc'
-                    break
-                case 'insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context)
-                    break
-                case 'asc insensitive':
-                case 'asc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc insensitive':
-                case 'desc nulls last insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last insensitive':
-                    orderByColumns += 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + ' is null, 1, 0), ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first insensitive':
-                    orderByColumns += 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + ' is not null, 1, 0), ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
-                    break
-                default:
-                    throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
-            }
-        }
-
-        if (customization && customization.afterOrderByItems) {
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-        }
-
-        if (!orderByColumns) {
-            return ''
-        }
-        return ' order by ' + orderByColumns
+        return ''
+    }
+    override _supportOrderByNullsFirstLast(): boolean {
+        return false
+    }
+    override _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
+        return 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + nullCheck + ', 1, 0)'
     }
     override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''

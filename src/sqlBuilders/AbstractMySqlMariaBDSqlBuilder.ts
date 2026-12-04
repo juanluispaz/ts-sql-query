@@ -1,8 +1,8 @@
 import { __withFieldsOf } from '../nodes/durationOfFields.js'
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from '../utils/mySqlMariaDB/mySqlMariaDBOperationsThatNeedParenthesis.js'
-import type { ToSql, SqlOperation, SelectData, InsertData, UpdateData, DeleteData, FlatQueryColumns, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
-import { getQueryColumn, flattenQueryColumns } from './SqlBuilder.js'
+import type { ToSql, SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
+import { getQueryColumn } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder, ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstantValue, type PlainTemporalDifferenceSql, type SelectColumnSql } from './AbstractSqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -12,7 +12,7 @@ import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn } from '../utils/ITableOrView.js'
 import { __isOperation1, __isOperation1IfValueOrIgnore, __isColumn, __asDBColumnValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -160,94 +160,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 return false
         }
     }
-    override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
-        const orderBy = query.__orderBy
-        if (!orderBy) {
-            let orderByColumns = ''
-
-            const customization = query.__customization
-            if (customization && customization.beforeOrderByItems) {
-                orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-            }
-
-            if (customization && customization.afterOrderByItems) {
-                if (orderByColumns) {
-                    orderByColumns += ', '
-                }
-                orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-            }
-
-            if (!orderByColumns) {
-                return ''
-            }
-            return ' order by ' + orderByColumns
-        }
-
-        let orderByColumns = ''
-
-        const customization = query.__customization
-        if (customization && customization.beforeOrderByItems) {
-            orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-        }
-
-        for (let i = 0, length = orderBy.length; i < length; i++) {
-            const entry = orderBy[i]!
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            const order = entry.order
-            if (!order) {
-                orderByColumns += this._appendOrderByColumnAlias(entry, query, context)
-            } else switch (order) {
-                case 'asc':
-                case 'asc nulls first':
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' asc'
-                    break
-                case 'desc':
-                case 'desc nulls last':
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is null, ' + this._appendOrderByColumnAlias(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is not null, ' + this._appendOrderByColumnAlias(entry, query, context) + ' desc'
-                    break
-                case 'insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context)
-                    break
-                case 'asc insensitive':
-                case 'asc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc insensitive':
-                case 'desc nulls last insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last insensitive':
-                    // Only the sort term is folded: the `is null` operand is a boolean
-                    // nulls-ordering emulation, so lowercasing it would be pointless work.
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is null, ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is not null, ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
-                    break
-                default:
-                    throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
-            }
-        }
-
-        if (customization && customization.afterOrderByItems) {
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-        }
-
-        if (!orderByColumns) {
-            return ''
-        }
-        return ' order by ' + orderByColumns
+    override _supportOrderByNullsFirstLast(): boolean {
+        return false
     }
     _buildAggregateArrayOrderBy(query: SelectData, context: SqlBuildContext, addSpace: boolean): string {
         const orderBy = query.__orderBy
@@ -389,17 +303,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (customization && customization.beforeQuery) {
             insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
         }
-        insertQuery += 'insert '
-        if (customization && customization.afterInsertKeyword) {
-            insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-        }
-        insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-        insertQuery += 'into ' + this._appendTableOrViewName(query.__table, context) + ' () values ()'
-        insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-        insertQuery += this._buildInsertReturning(query, context)
-        if (customization && customization.afterQuery) {
-            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-        }
+        insertQuery += this._buildInsertInto(query, context) + ' () values ()'
+        insertQuery += this._buildInsertEnd(query, context)
         this._resetRootQuery(query, context)
         return insertQuery
     }
@@ -1350,42 +1255,16 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // hand back the raw JSON string, which `parseJsonPreservingNumbers` decodes losslessly.
         return 'cast(' + sql + ' as char)'
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
-        if (isValueSource(aggregatedArrayColumns)) {
-            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
-            }
-
-            return arrayFunction + '(' +  distinct + 'json_object(' + result + '))'
-        }
+    override _jsonArrayAggregateFunction(): string {
+        return 'json_arrayagg'
     }
-    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
-        if (isValueSource(aggregatedArrayColumns)) {
-            return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.result', context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
-            }
-
-            return 'json_arrayagg(json_object(' + result + '))'
-        }
+    override _jsonArrayFunction(): string {
+        return 'json_array'
+    }
+    override _jsonObjectFunction(_distinct: boolean): string {
+        return 'json_object'
+    }
+    override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
+        return this._appendSql(value, context, false)
     }
 }

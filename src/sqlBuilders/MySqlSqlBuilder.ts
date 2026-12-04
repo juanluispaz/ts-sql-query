@@ -2,15 +2,15 @@ import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaBDSqlBuilder.js'
-import type { FlatQueryColumns, InsertData, SelectData, ToSql, WithQueryData } from './SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn, hasWithData, isWithValuesData } from './SqlBuilder.js'
+import type { InsertData, SelectData, ToSql, WithQueryData } from './SqlBuilder.js'
+import { getQueryColumn, hasWithData, isWithValuesData } from './SqlBuilder.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DBColumn } from '../utils/Column.js'
 import { isMySqlReservedWord } from '../utils/mySqlMariaDB/mySqlReservedWords.js'
 import { __sqlFamilyOf } from '../typeSystem/dataTypes.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __isUuidValueSource } from '../typeSystem/valueSource.js'
-import { __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __asDBColumnValueSource, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
@@ -146,61 +146,17 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         sql = "replace(" + sql + ", '$', '\\\\$')"
         return sql
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
-        if (isValueSource(aggregatedArrayColumns)) {
-            if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._getUuidStrategy() === 'binary') {
-                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'bin_to_uuid(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
-            }
-            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', "
-                const column = columns[prop]!
-                if (__isUuidValueSource(__asNodeValueSource(column)) && this._getUuidStrategy() === 'binary') {
-                    result += this._appendAggregatedArrayValueProjection(column, 'bin_to_uuid(' + this._appendSql(column, context, false) + ')', context)
-                } else {
-                    result += this._appendAggregatedArrayValueProjection(column, this._appendSql(column, context, false), context)
-                }
-            }
-
-            return arrayFunction + '(' +  distinct + 'json_object(' + result + '))'
+    override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
+        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
+            return 'bin_to_uuid(' + super._appendAggregateArrayValue(value, distinct, context) + ')'
         }
+        return super._appendAggregateArrayValue(value, distinct, context)
     }
-    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
-        if (isValueSource(aggregatedArrayColumns)) {
-            if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._getUuidStrategy() === 'binary') {
-                return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'bin_to_uuid(a_' + aggregateId + '_.result)', context) + ')'
-            }
-            return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.result', context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', "
-                const column = columns[prop]!
-                if (__isUuidValueSource(__asNodeValueSource(column)) && this._getUuidStrategy() === 'binary') {
-                    result += this._appendAggregatedArrayValueProjection(column, 'bin_to_uuid(a_' + aggregateId + '_.' + this._escape(prop, true) + ')', context)
-                } else {
-                    result += this._appendAggregatedArrayValueProjection(column, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
-                }
-            }
-
-            return 'json_arrayagg(json_object(' + result + '))'
+    override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
+        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
+            return 'bin_to_uuid(' + sql + ')'
         }
+        return sql
     }
 
     override _buildWith(withData: WithQueryData, context: SqlBuildContext): string {

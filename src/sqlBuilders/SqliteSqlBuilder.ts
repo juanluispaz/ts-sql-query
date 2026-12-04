@@ -12,7 +12,7 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __isConst, __isFragment, __isInlineSelect, __isTableOrViewRawFragment, __isColumn, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __isExactDecimalSql, __sqlFamilyOf, __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { isSqliteReservedWord } from '../utils/sqlite/sqliteReservedWords.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __isLocalDateTimeValueSource, __isLocalDateValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { isPlainTemporalClass } from '../utils/plainTemporalValues.js'
@@ -944,98 +944,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         // Inside an expression of the order by, SQLite takes a column of the from with the same name before the alias
         return false
     }
-    override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 3_030_000) {
-            return super._buildSelectOrderBy(query, context)
-        }
-        const orderBy = query.__orderBy
-        if (!orderBy) {
-            let orderByColumns = ''
-
-            const customization = query.__customization
-            if (customization && customization.beforeOrderByItems) {
-                orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-            }
-
-            if (customization && customization.afterOrderByItems) {
-                if (orderByColumns) {
-                    orderByColumns += ', '
-                }
-                orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-            }
-
-            if (!orderByColumns) {
-                return ''
-            }
-            return ' order by ' + orderByColumns
-        }
-
-        let orderByColumns = ''
-
-        const customization = query.__customization
-        if (customization && customization.beforeOrderByItems) {
-            orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-        }
-
-        for (let i = 0, length = orderBy.length; i < length; i++) {
-            const entry = orderBy[i]!
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            const order = entry.order
-            const ownTerms = this._appendOrderByEntryTerms(entry, query, context)
-            if (ownTerms !== undefined) {
-                orderByColumns += ownTerms
-            } else if (!order) {
-                orderByColumns += this._appendOrderByColumnAlias(entry, query, context)
-            } else switch (order) {
-                case 'asc':
-                case 'asc nulls first':
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' asc'
-                    break
-                case 'desc':
-                case 'desc nulls last':
-                    orderByColumns += this._appendOrderByColumnAlias(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is null, ' + this._appendOrderByColumnAlias(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is not null, ' + this._appendOrderByColumnAlias(entry, query, context) + ' desc'
-                    break
-                case 'insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context)
-                    break
-                case 'asc insensitive':
-                case 'asc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc insensitive':
-                case 'desc nulls last insensitive':
-                    orderByColumns += this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last insensitive':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is null, ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnForExpression(entry, query, context) + ' is not null, ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
-                    break
-                default:
-                    throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
-            }
-        }
-
-        if (customization && customization.afterOrderByItems) {
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-        }
-
-        if (!orderByColumns) {
-            return ''
-        }
-        return ' order by ' + orderByColumns
+    override _supportOrderByNullsFirstLast(): boolean {
+        // Native from SQLite 3.30
+        return this._connectionConfiguration.compatibilityVersion >= 3_030_000
     }
     override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
@@ -1703,68 +1614,31 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
         return 'uuid_str(' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        const arrayFunction = this._aggregateArrayFunction('json_group_array', 'json_array', query, context)
-        if (isValueSource(aggregatedArrayColumns)) {
-            if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._getUuidStrategy() === 'uuid-extension') {
-                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'uuid_str(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
-            }
-            if (this._isCustomDecimal(aggregatedArrayColumns) && (aggregatedArrayDistinct || this._isCanonicalDecimalText())) {
-                // The distinct values of an exact decimal are the distinct numbers, each in its normal form; in a
-                // canonical text variant every value goes in its canonical text
-                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._decimalComparableText(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false)), context) + ')'
-            }
-            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', "
-                const column = columns[prop]!
-                if (__isUuidValueSource(__asNodeValueSource(column)) && this._getUuidStrategy() === 'uuid-extension') {
-                    result += this._appendAggregatedArrayValueProjection(column, 'uuid_str(' + this._appendSql(column, context, false) + ')', context)
-                } else if (this._isCustomDecimal(column) && (aggregatedArrayDistinct || this._isCanonicalDecimalText())) {
-                    result += this._appendAggregatedArrayValueProjection(column, this._decimalComparableText(column, this._appendSql(column, context, false)), context)
-                } else {
-                    result += this._appendAggregatedArrayValueProjection(column, this._appendSql(column, context, false), context)
-                }
-            }
-
-            return arrayFunction + '(' + distinct + 'json_object(' + result + '))'
-        }
+    override _jsonArrayAggregateFunction(): string {
+        return 'json_group_array'
     }
-    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
-        if (isValueSource(aggregatedArrayColumns)) {
-            if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._getUuidStrategy() === 'uuid-extension') {
-                return 'json_group_array(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'uuid_str(a_' + aggregateId + '_.result)', context) + ')'
-            }
-            return 'json_group_array(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.result', context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', "
-                const column = columns[prop]!
-                if (__isUuidValueSource(__asNodeValueSource(column)) && this._getUuidStrategy() === 'uuid-extension') {
-                    result += this._appendAggregatedArrayValueProjection(column, 'uuid_str(a_' + aggregateId + '_.' + this._escape(prop, true) + ')', context)
-                } else {
-                    result += this._appendAggregatedArrayValueProjection(column, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
-                }
-            }
-
-            return 'json_group_array(json_object(' + result + '))'
+    override _jsonArrayFunction(): string {
+        return 'json_array'
+    }
+    override _jsonObjectFunction(_distinct: boolean): string {
+        return 'json_object'
+    }
+    override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
+        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+            return 'uuid_str(' + this._appendSql(value, context, false) + ')'
         }
+        if (this._isCustomDecimal(value) && (distinct || this._isCanonicalDecimalText())) {
+            // The distinct values of an exact decimal are the distinct numbers, each in its normal form; in a
+            // canonical text variant every value goes in its canonical text
+            return this._decimalComparableText(value, this._appendSql(value, context, false))
+        }
+        return this._appendSql(value, context, false)
+    }
+    override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
+        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+            return 'uuid_str(' + sql + ')'
+        }
+        return sql
     }
 }
 

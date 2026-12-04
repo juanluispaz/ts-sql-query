@@ -2,13 +2,12 @@ import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaBDSqlBuilder.js'
 import type { FlatQueryColumns, InsertData, SelectData, ToSql } from './SqlBuilder.js'
-import { flattenQueryColumns } from './SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import { isMariaDBReservedWord } from '../utils/mySqlMariaDB/mariaDBReservedWords.js'
-import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
-import { __asDBColumnValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __asDBColumnValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
@@ -143,26 +142,8 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _getDistinctAggregatedArrayToWrap(_query: SelectData, _columns: FlatQueryColumns): undefined {
         return undefined
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
+    override _appendAggregateArrayClauses(query: SelectData | undefined, context: SqlBuildContext): string {
         let result = ''
-        if (isValueSource(aggregatedArrayColumns)) {
-            result += arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context)
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "', " + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
-            }
-
-            result = arrayFunction + '(' +  distinct + 'json_object(' + result + ')'
-        }
-
         if (query && query.__asInlineAggregatedArrayValue && !context.aggregateArrayWrapped) {
             if (this._supportOrderByWhenAggregateArray) {
                 result += this._buildAggregateArrayOrderBy(query, context, true)
@@ -171,6 +152,6 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
                 result += this._buildSelectLimitOffset(query, context)
             }
         }
-        return result + ')'
+        return result
     }
 }

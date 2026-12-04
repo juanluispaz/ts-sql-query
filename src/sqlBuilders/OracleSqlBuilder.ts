@@ -7,7 +7,6 @@ import type { ToSql, InsertData, CompoundOperator, SelectData, QueryColumns, Fla
 import { flattenQueryColumns, hasToSql, getQueryColumn, operationOf } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { CustomBooleanTypeAdapter, OracleDateAsTimestampTypeAdapter } from '../TypeAdapter.js'
-import { DefaultImpl } from '../expressions/Default.js'
 import { AbstractSqlBuilder, __durationComputedFrom, type DurationField, type PlainTemporalDifferenceSql, type SelectColumnSql, type ZonedDurationPartsSql } from './AbstractSqlBuilder.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/zonedOptions.js'
 import type { PlainTemporalRoundingMode } from '../utils/plainTemporalRounding.js'
@@ -18,10 +17,10 @@ import { __isOperation1, __isOperation1IfValueOrIgnore, type __Operation1ValueSo
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __durationSqlDataTypeOf, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { isOracleReservedWord } from '../utils/oracle/oracleReservedWords.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __isBooleanValueSource, __isLocalDateTimeValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __isCondition } from '../typeSystem/logical.js'
-import { __classOf, __adaptedTypeClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../utils/durationValues.js'
 import { oracleUtcOfInstantOfUtc } from '../utils/oracle/oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../utils/plainTemporalDifference.js'
@@ -565,76 +564,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } 
         return this._buildInlineSelect(query, context)
     }
-    override _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string | null {
-        if (this._nativeBoolean()) {
-            return super._appendCustomBooleanRemapForColumnIfRequired(column, value, context, forceTypeCast)
-        }
-        const nodeColumn = __asDBColumnValueSource(column)
-        const columnTypeAdapter = nodeColumn.__typeAdapter
-
-        if (!__isBooleanValueSource(nodeColumn)) {
-            return null // non-boolean
-        }
-
-        if (value instanceof DefaultImpl) {
-            return null // the DEFAULT sentinel is a column-level keyword, not a boolean value — let _appendValue emit it via _default(...)
-        }
-
-        if (columnTypeAdapter instanceof CustomBooleanTypeAdapter) {
-            if (__isColumn(value)) {
-                const nodeValue = __asDBColumnValueSource(value)
-                const valueTypeAdapter = nodeValue.__typeAdapter
-
-                if (valueTypeAdapter instanceof CustomBooleanTypeAdapter) {
-                    if (columnTypeAdapter.trueValue === valueTypeAdapter.trueValue && columnTypeAdapter.falseValue === valueTypeAdapter.falseValue) {
-                        return this._appendRawColumnName(value, context) // same boolean as column
-                    }
-
-                    if (nodeColumn.__optionalType === 'required') {
-                        // remapped
-                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                    } else {
-                        // remapped
-                        // A value that is neither its true nor its false value is false, as a where sees it; null stays null
-                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value, context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                    }
-                } else {
-                    if (nodeColumn.__optionalType === 'required') {
-                        // remapped
-                        return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                    } else {
-                        // remapped
-                        return 'case ' + this._appendValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._trueValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._falseValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                    }
-                }
-            } else if (isValueSource(value)) {
-                // There are some boolean expressions involved
-                if (nodeColumn.__optionalType === 'required') {
-                    // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                } else {
-                    // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when not ' + this._appendConditionValueParenthesis(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                }
-            } else {
-                if (nodeColumn.__optionalType === 'required') {
-                    // remapped
-                    return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
-                } else if (value === true || value === false) {
-                    // remapped
-                    return 'case ' + this._appendValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._trueValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._falseValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                } else {
-                    // remapped
-                    // A null here is bound with the type of a number by the query runner, so Oracle can compare it with 1
-                    return 'case ' + this._appendValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._trueValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._falseValue + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
-                }
-            }
-        }
-
-        // if value is column and its type adapter is CustomBooleanTypeAdapter append value will be required to normalize value
-        // if not it is same boolean, nothing to transform here
-        return null
-    }
     override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext): string {
         if (this._connectionConfiguration.compatibilityVersion >= 23_004_000) {
             return super._buildWithValues(withValues, context)
@@ -783,94 +712,56 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return super._buildSelectOrderBy(query, context)
         }
 
-        const orderBy = query.__orderBy
-        if (!orderBy) {
-            let orderByColumns = ''
-
-            const customization = query.__customization
-            if (customization && customization.beforeOrderByItems) {
-                orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-            }
-
-            if (customization && customization.afterOrderByItems) {
-                if (orderByColumns) {
-                    orderByColumns += ', '
-                }
-                orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-            }
-
-            if (!orderByColumns) {
-                return ''
-            }
-            if (query.__orderingSiblingsOnly) {
-                // Oracle recursive
-                return ' order siblings by ' + orderByColumns
-            } else {
-                return ' order by ' + orderByColumns
-            }
-        }
-
-        const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
-        const columnNames = Object.getOwnPropertyNames(columns)
-        let orderByColumns = ''
-
         const customization = query.__customization
+        let orderByColumns = ''
         if (customization && customization.beforeOrderByItems) {
             orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
         }
 
-        for (let i = 0, length = orderBy.length; i < length; i++) {
-            const entry = orderBy[i]!
-            if (orderByColumns) {
-                orderByColumns += ', '
-            }
-            const order = entry.order
-            if (!order) {
-                orderByColumns += this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context)
-            } else switch (order) {
-                case 'asc':
-                case 'desc': 
-                case 'asc nulls first':
-                case 'asc nulls last':
-                case 'desc nulls first':
-                case 'desc nulls last' :
-                    orderByColumns += this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context) + ' ' + order
-                    break
-                case 'insensitive':
-                case 'asc insensitive':
-                case 'desc insensitive':
-                case 'asc nulls first insensitive':
-                case 'asc nulls last insensitive':
-                case 'desc nulls first insensitive':
-                case 'desc nulls last insensitive': {
-                    let sqlOrder = order.substring(0, order.length - 12)
-                    if (sqlOrder) {
-                        sqlOrder = ' ' + sqlOrder
-                    }
-                    orderByColumns += this._appendCompoundOrderByColumnAliasInsensitive(entry, columnNames, query, context) + sqlOrder
-                    break
+        const orderBy = query.__orderBy
+        if (orderBy) {
+            const columns: FlatQueryColumns = {}
+            flattenQueryColumns(query.__columns, columns, '')
+            const columnNames = Object.getOwnPropertyNames(columns)
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                if (orderByColumns) {
+                    orderByColumns += ', '
                 }
-                default:
-                    throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
+                orderByColumns += this._appendCompoundOrderByEntry(orderBy[i]!, columnNames, query, context)
             }
         }
 
-        if (customization && customization.afterOrderByItems) {
-            if (orderByColumns) {
-                orderByColumns += ', '
+        return this._completeSelectOrderBy(orderByColumns, query, context)
+    }
+    /** The terms of the order by of a compound query for one entry: a column of the select is written by its position */
+    _appendCompoundOrderByEntry(entry: OrderByEntry, columnNames: string[], query: SelectData, context: SqlBuildContext): string {
+        const order = entry.order
+        if (!order) {
+            return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context)
+        }
+        switch (order) {
+            case 'asc':
+            case 'desc':
+            case 'asc nulls first':
+            case 'asc nulls last':
+            case 'desc nulls first':
+            case 'desc nulls last' :
+                return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context) + ' ' + order
+            case 'insensitive':
+            case 'asc insensitive':
+            case 'desc insensitive':
+            case 'asc nulls first insensitive':
+            case 'asc nulls last insensitive':
+            case 'desc nulls first insensitive':
+            case 'desc nulls last insensitive': {
+                let sqlOrder = order.substring(0, order.length - 12)
+                if (sqlOrder) {
+                    sqlOrder = ' ' + sqlOrder
+                }
+                return this._appendCompoundOrderByColumnAliasInsensitive(entry, columnNames, query, context) + sqlOrder
             }
-            orderByColumns += this._appendRawFragment(customization.afterOrderByItems, context)
-        }
-
-        if (!orderByColumns) {
-            return ''
-        }
-        if (query.__orderingSiblingsOnly) {
-            // Oracle recursive
-            return ' order siblings by ' + orderByColumns
-        } else {
-            return ' order by ' + orderByColumns
+            default:
+                throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
         }
     }
     _appendCompoundOrderByColumnAlias(entry: OrderByEntry, columnNames: string[], query: SelectData, context: SqlBuildContext): string {
@@ -938,12 +829,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
 
         this._ensureRootQuery(query, context)
-        const table = query.__table
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
         const customization = query.__customization
-        this._setSafeTableOrView(context, table)
+        this._setSafeTableOrView(context, query.__table)
 
         let insertQuery = ''
         if (this._useInsertSupportWith()) {
@@ -951,162 +841,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         insertQuery += 'begin '
 
-        const shape = query.__shape
-        let columnsInShape: { [columnName: string] : boolean} | undefined
-        if (shape) {
-            columnsInShape = {}
-            for (let property in shape) {
-                const columnName = shape[property]
-                if (typeof columnName === 'string') {
-                    columnsInShape[columnName] = true
-                }
-            }
-        }
-
+        const columnsInShape = this._columnsOfInsertShape(query)
         for (let i = 0, length = multiple.length; i < length; i++) {
             if (customization && customization.beforeQuery) {
                 insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
             }
-            insertQuery += 'insert '
-            if (customization && customization.afterInsertKeyword) {
-                insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-            }
-            insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-            insertQuery += 'into '
-            insertQuery += this._appendTableOrViewName(table, context)
-
-            const rowIndex = i
-            const sets = multiple[i]!
-            let columns = ''
-            const sequences: Array<{ name: string, typeClass: DataTypeClass }> = []
-            for (const columnName of __columnPathsOf(table)) {
-                if (columnsInShape) {
-                    if (columnName in columnsInShape) {
-                        continue
-                    }
-                } else {
-                    if (columnName in sets) {
-                        continue
-                    }
-                }
-                const column = __getColumnOfObject(table, columnName)
-                if (!column) {
-                    continue
-                }
-                const nodeColumn = __asDBColumnValueSource(column)
-                if (!nodeColumn.__sequenceName) {
-                    continue
-                }
-    
-                if (columns) {
-                    columns += ', '
-                }
-    
-                columns += this._appendSql(column, context, false)
-                sequences.push({ name: nodeColumn.__sequenceName, typeClass: __classOf(nodeColumn) })
-            }
-            if (shape) { // Follow shape order
-                const properties = Object.getOwnPropertyNames(shape)
-                for (let i = 0, length = properties.length; i < length; i++) {
-                    const property = properties[i]!
-                    const columnName = shape[property]!
-                    const column = __getColumnOfObject(table, columnName)
-                    if (!column) {
-                        // Additional property provided in the value object
-                        // Skipped because it is not part of the table
-                        // This allows to have more complex objects used in the query
-                        continue
-                    }
-                    if (!(property in sets)) {
-                        // No value set for that property in the shape
-                        continue
-                    }
-
-                    if (columns) {
-                        columns += ', '
-                    }
-                    columns += this._appendRawColumnName(column, context)
-                }
-            } else { // No shape, follow set order
-                const properties = Object.getOwnPropertyNames(sets)
-                for (let i = 0, length = properties.length; i < length; i++) {
-                    const property = properties[i]!
-                    const column = __getColumnOfObject(table, property)
-                    if (!column) {
-                        // Additional property provided in the value object
-                        // Skipped because it is not part of the table
-                        // This allows to have more complex objects used in the query
-                        continue
-                    }
-
-                    if (columns) {
-                        columns += ', '
-                    }
-                    columns += this._appendRawColumnName(column, context)
-                }
-            }
-
-            insertQuery += ' (' + columns + ')'
-            insertQuery += this._buildInsertOutput(query, context)
-
-            let values = ''
-            for (let i = 0, length = sequences.length; i < length; i++) {
-                const sequence = sequences[i]!
-                if (values) {
-                    values += ', '
-                }
-
-                values += this._nextSequenceValue(context, sequence.name, sequence.typeClass)
-            }
-            if (shape) { // Follow shape order
-                const properties = Object.getOwnPropertyNames(shape)
-                for (let i = 0, length = properties.length; i < length; i++) {
-                    const property = properties[i]!
-                    const columnName = shape[property]!
-                    const column = __getColumnOfObject(table, columnName)
-                    if (!column) {
-                        // Additional property provided in the value object
-                        // Skipped because it is not part of the table
-                        // This allows to have more complex objects used in the query
-                        continue
-                    }
-                    if (!(property in sets)) {
-                        // No value set for that property in the shape
-                        continue
-                    }
-
-                    if (values) {
-                        values += ', '
-                    }
-                    const value = sets[property]
-                    values += this._appendSetValue(property, rowIndex, column, value, context)
-                }
-            } else { // No shape, follow set order
-                const properties = Object.getOwnPropertyNames(sets)
-                for (let i = 0, length = properties.length; i < length; i++) {
-                    const property = properties[i]!
-                    const column = __getColumnOfObject(table, property)
-                    if (!column) {
-                        // Additional property provided in the value object
-                        // Skipped because it is not part of the table
-                        // This allows to have more complex objects used in the query
-                        continue
-                    }
-
-                    if (values) {
-                        values += ', '
-                    }
-                    const value = sets[property]
-                    values += this._appendSetValue(property, rowIndex, column, value, context)
-                }
-            }
-
-            insertQuery += ' values (' + values + ')'
-            insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-            insertQuery += this._buildInsertReturning(query, context)
-            if (customization && customization.afterQuery) {
-                insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-            }
+            insertQuery += this._buildInsertInto(query, context)
+            insertQuery += this._buildInsertColumnsAndValues(query, multiple[i]!, i, columnsInShape, context)
+            insertQuery += this._buildInsertEnd(query, context)
             insertQuery += '; '
         }
 
@@ -1134,25 +876,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         context.fakeNamesOf = undefined
 
         const table = query.__table
-        const customization = query.__customization
-
         this._setSafeTableOrView(context, table)
 
-        let insertQuery = ''
-
-        if (customization && customization.beforeQuery) {
-            insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
-        }
-        if (this._useInsertSupportWith()) {
-            insertQuery += this._buildWith(query, context)
-        }
-        insertQuery += 'insert '
-        if (customization && customization.afterInsertKeyword) {
-            insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
-        }
-        insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
-        insertQuery += 'into '
-        insertQuery += this._appendTableOrViewName(table, context)
+        let insertQuery = this._buildInsertStart(query, context)
 
         let columns = ''
         for (const columnName of __columnPathsOf(table)) {
@@ -1191,11 +917,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         
         insertQuery += ' values (' + values + ')'
-        insertQuery += this._buildInsertOnConflictBeforeReturning(query, context)
-        insertQuery += this._buildInsertReturning(query, context)
-        if (customization && customization.afterQuery) {
-            insertQuery += ' ' + this._appendRawFragment(customization.afterQuery, context)
-        }
+        insertQuery += this._buildInsertEnd(query, context)
 
         this._setSafeTableOrView(context, oldSafeTableOrView)
         context.fakeNamesOf = oldFakeNameOf
@@ -2301,61 +2023,29 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // the backslash declared by the `escape '\'` clause every affix predicate
     // below emits. The inherited `_escapeLikeWildcard` produces exactly that
     // backslash escaping (`%`->`\%`, `_`->`\_`, `\`->`\\`), so no override.
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
-        const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        const arrayFunction = this._aggregateArrayFunction('json_arrayagg', 'json_array', query, context)
-        if (isValueSource(aggregatedArrayColumns)) {
-            if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._uuidUsesRawFunctions()) {
-                return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._rawToUuidFunction() + '(' + this._appendSql(aggregatedArrayColumns, context, false) + ')', context) + ')'
-            }
-            return arrayFunction + '(' + distinct + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "' value "
-                const column = columns[prop]!
-                if (__isUuidValueSource(__asNodeValueSource(column)) && this._uuidUsesRawFunctions()) {
-                    result += this._appendAggregatedArrayValueProjection(column, this._rawToUuidFunction() + '(' + this._appendSql(column, context, false) + ')', context)
-                } else {
-                    result += this._appendAggregatedArrayValueProjection(column, this._appendSql(column, context, false), context)
-                }
-            }
-
-            return arrayFunction + '(' + distinct + 'json_object(' + result + '))'
-        }
+    override _jsonArrayAggregateFunction(): string {
+        return 'json_arrayagg'
     }
-    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
-        if (isValueSource(aggregatedArrayColumns)) {
-            if (__isUuidValueSource(__asNodeValueSource(aggregatedArrayColumns)) && this._uuidUsesRawFunctions()) {
-                return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._rawToUuidFunction() + '(a_' + aggregateId + '_.result)', context) + ')'
-            }
-            return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.result', context) + ')'
-        } else {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(aggregatedArrayColumns, columns, '')
-
-            let result = ''
-            for (let prop in columns) {
-                if (result) {
-                    result += ', '
-                }
-                result += "'" + prop + "' value "
-                const column = columns[prop]!
-                if (__isUuidValueSource(__asNodeValueSource(column)) && this._uuidUsesRawFunctions()) {
-                    result += this._appendAggregatedArrayValueProjection(column, this._rawToUuidFunction() + '(a_' + aggregateId + '_.' + this._escape(prop, true) + ')', context)
-                } else {
-                    result += this._appendAggregatedArrayValueProjection(column, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
-                }
-            }
-
-            return 'json_arrayagg(json_object(' + result + '))'
+    override _jsonArrayFunction(): string {
+        return 'json_array'
+    }
+    override _jsonObjectFunction(_distinct: boolean): string {
+        return 'json_object'
+    }
+    override _jsonObjectKeyValueSeparator(): string {
+        return ' value '
+    }
+    override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
+        if (__isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
+            return this._rawToUuidFunction() + '(' + this._appendSql(value, context, false) + ')'
         }
+        return this._appendSql(value, context, false)
+    }
+    override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
+        if (__isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
+            return this._rawToUuidFunction() + '(' + sql + ')'
+        }
+        return sql
     }
 }
 

@@ -33,9 +33,12 @@ export function registerDataType(dataType: DataTypeClass): void {
     __registerDataType(dataType.type, dataType)
 }
 
-/** Registers the class of a data type by its type name; another class already registered with that name is an error */
+/**
+ * Registers the class of a data type by its type name; another class already registered with that name, or with a name
+ * of a pattern of the library (`'ScaledBigInt<2>'`), is an error
+ */
 export function __registerDataType(name: string, dataType: DataTypeClass): void {
-    const registered = dataTypes[name]
+    const registered = dataTypes[name] ?? dataTypeOfPatternName?.(name)
     if (registered === dataType) {
         return
     }

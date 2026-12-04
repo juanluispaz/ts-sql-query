@@ -11,7 +11,7 @@ import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
 import { getQueryContext } from '../../../src/QueryContext.js'
 import { TsSqlError } from '../../../src/TsSqlError.js'
 import { Table } from '../../../src/Table.js'
-import { IntegersType, RealsType, registerDataType } from '../../../src/exports/v2/index.js'
+import { IntegersType, RealsType, registerDataType, ScaledBigIntType } from '../../../src/exports/v2/index.js'
 import type { DynamicCondition, TypeAdapter } from '../../../src/exports/v2/index.js'
 
 type Points = number & { readonly __brand: 'Points' }
@@ -28,6 +28,11 @@ abstract class OtherPointsType extends IntegersType<number, 'Points'> {
 // A class with the type name of a built-in data type
 abstract class OwnIntType extends IntegersType<number, 'int'> {
     static override readonly type = 'int'
+}
+
+// A class with a type name the library gives by a pattern: a scaled bigint of scale 2
+abstract class OwnScaledBigIntType extends IntegersType<number, 'ScaledBigInt<2>'> {
+    static override readonly type = 'ScaledBigInt<2>'
 }
 
 // A class that doesn't say its type name: it has the one of its class only
@@ -59,6 +64,14 @@ class TScore extends Table<DBConnection, 'TScore'> {
     constructor() { super('score') }
 }
 const tScore = new TScore()
+
+// A column given a name of a pattern of the library
+class TPrice extends Table<DBConnection, 'TPrice'> {
+    id = this.primaryKey('id', 'int')
+    price = this.column('price', 'ScaledBigInt<2>')
+    constructor() { super('price') }
+}
+const tPrice = new TPrice()
 
 /** The reason of the error the function throws, or 'no error' */
 function reasonOf(fn: () => unknown): string {
@@ -120,6 +133,16 @@ describe('DataTypeRegistry', () => {
         expect(reasonOf(() => registerDataType(OwnIntType))).toBe('DATA_TYPE_ALREADY_REGISTERED')
         expect(conn.const(1 as Points, 'Points')).toBeInstanceOf(PointsType)
         expect(conn.const(1, 'int')).not.toBeInstanceOf(OwnIntType)
+    })
+
+    test('a-class-with-a-type-name-of-a-pattern-of-the-library-is-an-error', () => {
+        expect(reasonOf(() => registerDataType(OwnScaledBigIntType))).toBe('DATA_TYPE_ALREADY_REGISTERED')
+        expect(tPrice.price).not.toBeInstanceOf(OwnScaledBigIntType)
+        expect(tPrice.price).toBeInstanceOf(ScaledBigIntType.of(2))
+    })
+
+    test('the-class-of-a-pattern-of-the-library-registered-again-does-nothing', () => {
+        expect(reasonOf(() => registerDataType(ScaledBigIntType.of(3)))).toBe('no error')
     })
 
     test('a-class-without-a-type-name-of-its-own-is-an-error', () => {

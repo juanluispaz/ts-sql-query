@@ -180,7 +180,7 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
     test('executable-select-query-and-params-accessors', async () => {
-        // `.query()` / `.params()` on an ExecutableSelect return the built SQL string
+        // `.query()` / `.params()` on a select return the built SQL string
         // and params array WITHOUT executing; they must match what an execute path
         // emits for the same builder.
         const built = ctx.conn.selectFrom(tProject)

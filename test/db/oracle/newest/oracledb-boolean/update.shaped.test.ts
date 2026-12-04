@@ -383,8 +383,7 @@ describe(ctx.label, () => {
         // The shaped × `from` seam: `update(tProject).from(tOrganization)` joins in
         // the organization, then `.shapedAs({...})` renames the SET keys and the
         // shaped `set({...})` value references a FROM-table column
-        // (`tOrganization.name`). `shapedAs` is reachable after `from` because
-        // `UpdateFromExpression` still carries it. Acme Corp (the only `pro` org)
+        // (`tOrganization.name`). `shapedAs` is reachable after `from` too. Acme Corp (the only `pro` org)
         // owns projects 1 and 2. SQL is dialect-divergent (the FROM rendering and
         // operators differ per dialect), so each cell records its own snapshot.
         const updatedProjects = [
@@ -489,7 +488,7 @@ describe(ctx.label, () => {
 
     test('shaped-allowing-no-where-set-then-extend-shape-executes', async () => {
         // `updateAllowingNoWhere(t).shapedAs({...}).set({...}).extendShape({...})`
-        // — the EXECUTABLE post-set `extendShape` arm (ShapedExecutableUpdateExpression):
+        // — the EXECUTABLE post-set `extendShape` arm:
         // `extendShape` widens the shape AFTER a `set`, and on the allowing-no-where
         // path the result stays executable (no WHERE required), so a second `.set(...)`
         // of the newly exposed renamed key runs directly. Both seeded organizations

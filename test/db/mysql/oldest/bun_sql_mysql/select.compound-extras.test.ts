@@ -119,11 +119,8 @@ describe(ctx.label, () => {
     })
     */
 
-    // The following chain a SECOND set-operator onto an initial compound, so the
-    // second op is reached through `CompoundedExecutableSelectExpression`'s OWN
-    // re-declared overload set (a distinct interface from the first op's). The
-    // suite already chains union-after-union; these cover the set-difference and
-    // intersect families through that compounded interface.
+    // The following chain a second set operator onto a compound select
+    // (`a.op1(b).op2(c)`), for the set-difference and intersect families.
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the EXCEPT / INTERSECT compound operators (incl. the ALL variants) require MySQL 8.0.31+; MySQL 5.7 rejects them with ER_PARSE_ERROR (1064).
     /*

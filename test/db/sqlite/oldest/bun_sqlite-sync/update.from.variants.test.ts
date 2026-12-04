@@ -161,8 +161,7 @@ describe(ctx.label, () => {
         // The three-way cross: a SHAPED set (`shapedAs({...}).set({...})` on renamed
         // keys), a `.from(...)` joined table whose column feeds the shaped SET value,
         // AND a `.returning({...})`. Each pairwise cross exists elsewhere; this pins
-        // the three together. `shapedAs` remains reachable after `from` because
-        // `UpdateFromExpression` still carries it, and the SET value references a
+        // the three together. `shapedAs` remains reachable after `from` too, and the SET value references a
         // FROM-table column (`tOrganization.name`). The RETURNING projection
         // references only *target*-table columns (not every dialect's RETURNING/OUTPUT
         // can project FROM-table columns). Where the dialect has no UPDATE …

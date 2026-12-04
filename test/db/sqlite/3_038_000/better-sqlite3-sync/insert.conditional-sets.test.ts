@@ -805,7 +805,7 @@ describe(ctx.label, () => {
 
     test('dynamic-set-zero-arg-overload-opens-missing-keys-then-set-fills-them', async () => {
         // The no-arg `dynamicSet()` overload opens the insert with every
-        // required column still missing (a MissingKeysInsertExpression); the
+        // required column still missing (it can't be executed yet); the
         // following `.set({...})` supplies them all, so the insert becomes
         // executable. Distinct from the one-arg `dynamicSet({...})` seed above,
         // which starts from a populated column object. The paired plain

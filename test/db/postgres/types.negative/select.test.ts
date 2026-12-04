@@ -629,7 +629,7 @@ function _typeNegatives() {
     // table(s) in its REQUIRED set (they are supplied by the enclosing query, not
     // this select's own FROM), so it is a correlated SUB-select — the row
     // executors `executeSelectMany` / `executeSelectOne` / `executeSelectNoneOrOne`
-    // / `executeSelectPage` are `this`-guarded to `NotSubselectUsing` and excluded
+    // / `executeSelectPage` are refused with a compile error and excluded
     // from it (they belong only to a self-contained `selectFrom(...)` whose REQUIRED
     // set is empty). The supported terminals are `.forUseAsInlineQueryValue()` /
     // `.forUseInQueryAs(...)`. Reaching any executor on a subSelectUsing scope must

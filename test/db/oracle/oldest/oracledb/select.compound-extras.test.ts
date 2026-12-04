@@ -106,11 +106,8 @@ describe(ctx.label, () => {
         expect(result.map(r => r.status).sort()).toEqual(['closed', 'open'])
     })
 
-    // The following chain a SECOND set-operator onto an initial compound, so the
-    // second op is reached through `CompoundedExecutableSelectExpression`'s OWN
-    // re-declared overload set (a distinct interface from the first op's). The
-    // suite already chains union-after-union; these cover the set-difference and
-    // intersect families through that compounded interface.
+    // The following chain a second set operator onto a compound select
+    // (`a.op1(b).op2(c)`), for the set-difference and intersect families.
 
     test('except-after-union', async () => {
         // `a.union(b).except(c)` — `except` is called on the compound

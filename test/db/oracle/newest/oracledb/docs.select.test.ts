@@ -430,10 +430,8 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-order-where-after-groupby', async () => {
-        // Section "Select clauses order" lists a number of legal clause
-        // orderings. The default (logical) and the "alternative" variants
-        // all parse — exercise one alternative (WHERE after GROUP BY) to
-        // lock the contract in.
+        // Section "The order of the clauses": after the tables, the clauses go in any order; here
+        // the where goes after the group by.
         // Real seed: projects 1,2 (org 1, not archived), 3 (org 2, not
         // archived). Project 4 is archived. After WHERE archivedAt IS
         // NULL + GROUP BY org → [{org:1, count:2}, {org:2, count:1}].
@@ -469,8 +467,8 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-where-after-select', async () => {
-        // Section "Select clauses order" — alternative ordering where
-        // WHERE comes AFTER select(): from/groupBy/having/select/where.
+        // Section "The order of the clauses": the where after the select:
+        // from/groupBy/having/select/where.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -503,7 +501,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-where-after-orderby', async () => {
-        // Section "Select clauses order" — WHERE may come AFTER orderBy():
+        // Section "The order of the clauses": the where after the order by:
         // from/groupBy/having/select/orderBy/where/limit/offset.
         const expected = [
             { organizationId: 1, projectCount: 2 },
@@ -537,8 +535,8 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-select-before-where', async () => {
-        // Section "Select clauses order" — the "Alternative order 1" branch
-        // allows select() before where(): from/select/where/groupBy/having.
+        // Section "The order of the clauses": the select before the where:
+        // from/select/where/groupBy/having.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -571,7 +569,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-where-after-customize-query', async () => {
-        // Section "Select clauses order": where as the last clause, with group by and having first.
+        // Section "The order of the clauses": where as the last clause, with group by and having first.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -611,7 +609,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-select-first-where-after-having', async () => {
-        // Section "Select clauses order": select first, where after having.
+        // Section "The order of the clauses": select first, where after having.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -644,7 +642,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-select-first-where-after-order-by', async () => {
-        // Section "Select clauses order": select first, where after order by.
+        // Section "The order of the clauses": select first, where after order by.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -677,7 +675,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-select-first-where-after-offset', async () => {
-        // Section "Select clauses order": select first, where after limit and offset.
+        // Section "The order of the clauses": select first, where after limit and offset.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -714,7 +712,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-select-first-where-after-customize-query', async () => {
-        // Section "Select clauses order": select first, where as the last clause.
+        // Section "The order of the clauses": select first, where as the last clause.
         const expected = [
             { organizationId: 1, projectCount: 2 },
             { organizationId: 2, projectCount: 1 },
@@ -754,7 +752,7 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:select/clauses-oracle-select-first-where-after-ordering-siblings', async () => {
-        // Section "Select clauses order", Oracle variants: select first, then
+        // Section "The order of the clauses", Oracle variants: select first, then
         // start with + connect by, with where after ordering siblings only.
         // No issue has a parent in the seed, so every issue is a root and the
         // where keeps those with priority above 1.

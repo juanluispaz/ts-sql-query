@@ -467,7 +467,7 @@ describe(ctx.label, () => {
     })
 
     // Shaped × MULTI-ROW × on-conflict: `.shapedAs({...}).dynamicValues([...])`
-    // reaches `ShapedExecutableMultipleInsertExpression`, then `.onConflictOn(...)`
+    // is an insert of several rows, then `.onConflictOn(...)`
     // routes into the multi-row conflict node with the renamed keys mapping back to
     // real columns. The single shaped on-conflict tests above are all single-row;
     // this crosses shaped × multi-row × targeted-conflict in one chain.

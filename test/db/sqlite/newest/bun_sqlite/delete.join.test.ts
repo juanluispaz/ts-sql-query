@@ -535,8 +535,7 @@ describe(ctx.label, () => {
     // NOT-APPLICABLE: SQLite does not support multi-table DELETE; `.innerJoin` / `.leftJoin` on DELETE are a compile error for sqlite. On SQLite use `DELETE FROM t WHERE id IN (SELECT …)` — see `delete.where-in-subquery.test.ts`.
     /*
     test('delete-allowing-no-where-with-inner-join-removes-all-matched-rows', async () => {
-        // `deleteAllowingNoWhereFrom(t).innerJoin(j).on(...)` reaches the
-        // OnExpressionAllowingNoWhere interface — executable with NO WHERE. Every
+        // `deleteAllowingNoWhereFrom(t).innerJoin(j).on(...)` is executable with NO WHERE. Every
         // issue matches its project, so all seeded issues are removed (dependent
         // worklog/webhook rows cascade).
         ctx.mockNext(4)
@@ -558,7 +557,7 @@ describe(ctx.label, () => {
     /*
     test('delete-allowing-no-where-with-join-removes-all-matched-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).join(j).on(...)` — the `.join` alias limb,
-        // also reaching OnExpressionAllowingNoWhere with no WHERE.
+        // also executable with no WHERE.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.deleteAllowingNoWhereFrom(tIssue)

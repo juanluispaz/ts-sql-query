@@ -478,7 +478,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-APPLICABLE: MariaDB's `ON DUPLICATE KEY UPDATE` has no WHERE clause, so `dynamicWhere()` / `where(...)` are not typed on the shaped conflict node off `MariaDBConnection`; the targeted `onConflictOn(...).doUpdateSet(...)` opener is not typed either. See this dialect's `types.negative` suite.
+    // NOT-APPLICABLE: MariaDB's `ON DUPLICATE KEY UPDATE` has no WHERE clause, so `where(...)` is not typed on the shaped conflict node off `MariaDBConnection`; the targeted `onConflictOn(...).doUpdateSet(...)` opener is not typed either. See this dialect's `types.negative` suite.
     /*
     test('shaped-do-update-set-where-condition-built-in-variable-matches-the-direct-where', async () => {
         // The DO UPDATE predicate after the shaped `.doUpdateSet({renamedKey})`

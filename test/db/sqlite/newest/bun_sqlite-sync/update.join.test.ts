@@ -534,8 +534,7 @@ describe(ctx.label, () => {
     // NOT-APPLICABLE: SQLite has no `UPDATE … JOIN` syntax. `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on this dialect; the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-allowing-no-where-with-inner-join-touches-all-matched-rows', async () => {
-        // `updateAllowingNoWhere(t).innerJoin(j).on(...)` reaches the
-        // OnExpressionAllowingNoWhere interface — executable with NO WHERE. The
+        // `updateAllowingNoWhere(t).innerJoin(j).on(...)` is executable with NO WHERE. The
         // inner join matches every issue to its project, so every seeded issue is
         // bumped.
         ctx.mockNext(4)
@@ -562,7 +561,7 @@ describe(ctx.label, () => {
     /*
     test('update-allowing-no-where-with-join-touches-all-matched-rows', async () => {
         // `updateAllowingNoWhere(t).join(j).on(...)` — the `.join` alias of
-        // innerJoin, also reaching OnExpressionAllowingNoWhere with no WHERE.
+        // innerJoin, also executable with no WHERE.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
             const affected = await ctx.conn.updateAllowingNoWhere(tIssue)

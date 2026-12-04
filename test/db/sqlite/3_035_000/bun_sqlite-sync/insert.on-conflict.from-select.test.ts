@@ -1,8 +1,5 @@
 // FROM-SELECT × ON CONFLICT DO UPDATE set-arms — the on-conflict update-set
-// helpers reached off `insertInto(t).from(select)` (NON-shaped — the
-// `ShapedInsertExpression` has no `from(select)`, so the shaped twin of this
-// surface is intentionally unreachable; see `OnConflictDoInsertFromSelect` /
-// `CustomizableExecutableInsertFromSelectOnConflict` in src/expressions/insert.ts).
+// helpers reached off `insertInto(t).from(select)` (NON-shaped — an insert with a shape has no `from(select)`, so this has no shaped twin).
 //
 // `insert.from-select.variants.test.ts` already pins the from-select
 // `onConflictDoNothing()` / `onConflictOn(...).doNothing()` / returning arms.

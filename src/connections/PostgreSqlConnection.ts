@@ -344,8 +344,6 @@ function postgreSqlFamilyOf(nativeName: string): SqlDataType {
     return { family: 'user-defined', name: nativeName.trim() }
 }
 
-/** The SQL data type of a type of PostgreSQL, as its catalogue writes it (`format_type`), aliases accepted */
-
 function precisionSuffix(precision: number | undefined): string {
     return precision === undefined ? '' : '(' + precision + ')'
 }

@@ -794,6 +794,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     // "Property 'default' does not exist on type ..." TS error instead of
     // the confusing "Property 'default' is protected ..." that a
     // visibility-narrowed inherited method would produce.
+
     /** The number π, a double */
     pi(): ValueSource<NNoTableOrViewRequired<DB>, DoubleType, 'required'>
     pi(): any {
@@ -1841,7 +1842,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // rounded JavaScript number (its big-integer / fetch-as-string mode is off),
                 // or a bigint travelled through a JSON aggregate as a bare JSON number that
                 // JSON.parse rounded (the emission side quotes bigint leaves precisely so the
-                // aggregate path never hits this — finding A). `BigInt(value)` would mint a
+                // aggregate path never hits this). `BigInt(value)` would mint a
                 // clean but WRONG bigint; throw instead so no route corrupts silently.
                 if (!Number.isSafeInteger(value)) {
                     throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading a bigint value from the db: the driver returned ' + value + ' as a rounded JavaScript number outside the safe integer range. Enable the driver big-integer / fetch-as-string mode so the value arrives exactly.')
@@ -1875,7 +1876,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 // a lossless float→text arrives: SQL Server's `convert(nvarchar, x, 3)` — the
                 // only lossless float conversion, used by the compat JSON-aggregate fallback —
                 // emits e.g. `1.2345678900000000e+002`, which travels back as a JSON number and
-                // is restored exactly by the lossless parser (finding A/B). The leading-dot form
+                // is restored exactly by the lossless parser. The leading-dot form
                 // is defensive for a scalar number a driver may render without a leading zero.
                 // `+value` parses every accepted form back to the exact double.
                 if (!/^(-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?|NaN|-?Infinity)$/g.test(value)) {
@@ -1971,8 +1972,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // A localDate has no time-of-day. If it were pinned at UTC midnight the CALENDAR DATE would shift when
             // the value is read in another timezone (00:00Z is the previous day everywhere west of UTC), so the
             // decoded Date is at 10:00 UTC: a buffer that preserves the intended day across every inhabited offset
-            // (UTC-10..+13; only the effectively-uninhabited +14/-11/-12 would still roll over). A future move to
-            // Temporal's plain-date type would remove the need for this offset.
+            // (UTC-10..+13; only the effectively-uninhabited +14/-11/-12 would still roll over). The plainDate data
+            // type, which has no time of day, needs no such offset.
             const received = this.__receivedDate(value)
             if (!received) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localDate value received from the db: ' + String(value))

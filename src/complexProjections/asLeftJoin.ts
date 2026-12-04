@@ -5,7 +5,7 @@ import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource
 import type { RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
 /*
- * Reasign all columns to in a with view
+ * Reassign all columns to the source of a left join (they become optional)
  */
 
 export type ColumnsForLeftJoin<SOURCE extends NSource, COLUMNS> =

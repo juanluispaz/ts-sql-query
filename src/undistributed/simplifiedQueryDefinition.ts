@@ -2590,6 +2590,7 @@ interface DataTypes {
     stringDecimal: StringDecimalValueSource, dnumDecimal: DnumDecimalValueSource, string: StringValueSource, uuid: UuidValueSource,
     localDate: LocalDateValueSource, localTime: LocalTimeValueSource, localDateTime: LocalDateTimeValueSource,
     plainDate: PlainDateValueSource, plainTime: PlainTimeValueSource, plainDateTime: PlainDateTimeValueSource,
+    plainYearMonth: PlainYearMonthValueSource, plainMonthDay: PlainMonthDayValueSource,
     duration: DurationValueSource, instant: InstantValueSource, zonedDateTime: ZonedDateTimeValueSource
     /** The scaled bigints of every scale, by their name: `'ScaledBigInt<2>'`, with no registration */
     [name: `ScaledBigInt<${number}>`]: ScaledBigIntsValueSource<any, any>
@@ -2664,6 +2665,8 @@ interface TypeAdapterProjectionContext extends TypeAdapterContext {
 }
 
 interface TypeAdapterValueFromDBContext extends TypeAdapterContext {
+    /** Where the value left the database: a column of the result, or a value inside an aggregated array */
+    readonly output: ProjectionOutput
     setRequestedType(type: DataTypeName | DataTypeClass): void
     setRequestedType(type: DataTypeName | DataTypeClass, typeAdapter: TypeAdapter): void
     resetRequestedType(): void

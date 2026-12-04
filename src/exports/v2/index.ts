@@ -225,22 +225,19 @@ export {
 } from '../../dynamic/pick.js'
 
 export {
-    type DynamicCondition,
     type FilterOf,
 } from '../../expressions/dynamicConditionUsingFilters.js'
 
 export {
+    type DynamicCondition,
     type DynamicConditionForModel,
     type DynamicDefinitionForModel,
 } from '../../dynamic/condition.js'
 
 export {
     type OrderByForModel,
-} from '../../dynamic/orderBy.js'
-
-export {
     type OrderByMode,
-} from '../../expressions/select.js'
+} from '../../dynamic/orderBy.js'
 
 export {
     fromRef,

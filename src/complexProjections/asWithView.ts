@@ -4,7 +4,7 @@ import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource
 import type { RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
 /*
- * Reasign all columns to in a with view
+ * Reassign all columns to a with view
  */
 
 export type ColumnsForWithView<SOURCE extends NSource, COLUMNS> =

@@ -313,7 +313,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'localdate seconds as text using T separator':
                     case 'localdate milliseconds as text using T separator':
                         if (value.length <= 10) {
-                            result = sqliteDateOfText(value + ' 00:00', false) // If time is omited, UTC timezone will be used instead the local one
+                            result = sqliteDateOfText(value + ' 00:00', false) // If time is omitted, UTC timezone will be used instead the local one
                         } else {
                             result = sqliteDateOfText(value, false)
                         }
@@ -324,7 +324,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         if (!this.treatUnexpectedStringDateTimeAsUTC) {
                             if (value.length <= 10) {
-                                result = sqliteDateOfText(value + ' 00:00', false) // If time is omited, UTC timezone will be used instead the local one
+                                result = sqliteDateOfText(value + ' 00:00', false) // If time is omitted, UTC timezone will be used instead the local one
                             } else {
                                 result = sqliteDateOfText(value, false)
                             }
@@ -350,14 +350,14 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 let number: number = (typeof value === 'bigint') ? Number(value) : value;
 
                 if (dateTimeFormat === 'Julian day as real number') {
-                    result = new Date(julianToMilliseconds(number)) // Timezone is not compesated due down time is overwrited
+                    result = new Date(julianToMilliseconds(number)) // Timezone is not compensated because the time is cleared below
                 } else if (dateTimeFormat === 'Unix time seconds as integer') {
                     result = new Date(number * 1000)
                 } else if (dateTimeFormat === 'Unix time milliseconds as integer') {
                     result = new Date(number)
                 } else {
                     // Try to automatically detect if it is a julian or a unix time
-                    // If it have decimal, it will be considered julian, otherwise unix time
+                    // If it has decimals, it will be considered julian, otherwise unix time
                     if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
                         result = new Date(julianToMilliseconds(number))
                     } else if (this.unexpectedUnixDateTimeAreMilliseconds) {
@@ -455,7 +455,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     result = new Date(number)
                 } else {
                     // Try to automatically detect if it is a julian or a unix time
-                    // If it have decimal, it will be considered julian, otherwise unix time
+                    // If it has decimals, it will be considered julian, otherwise unix time
                     if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
                         if (number >= -1 && number <= 1) {
                             result = new Date(julianToMilliseconds(number + 2440587.5 /* 1970-01-01 */))
@@ -528,14 +528,14 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 let number: number = (typeof value === 'bigint') ? Number(value) : value;
 
                 if (dateTimeFormat === 'Julian day as real number') {
-                    result = new Date(julianToMilliseconds(number)) // Timezone is not compesated due down time is overwrited
+                    result = new Date(julianToMilliseconds(number)) // Timezone is not compensated
                 } else if (dateTimeFormat === 'Unix time seconds as integer') {
                     result = new Date(number * 1000)
                 } else if (dateTimeFormat === 'Unix time milliseconds as integer') {
                     result = new Date(number)
                 } else {
                     // Try to automatically detect if it is a julian or a unix time
-                    // If it have decimal, it will be considered julian, otherwise unix time
+                    // If it has decimals, it will be considered julian, otherwise unix time
                     if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
                         result = new Date(julianToMilliseconds(number))
                     } else if (this.unexpectedUnixDateTimeAreMilliseconds) {

@@ -9,7 +9,7 @@ import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSyste
  *
  * NOTE:
  * - First level object cannot be marked as optional, then, any rule that mark the container as optional
- *   will remain as optional. Except for aggregateAsArray (in DBConnection) where all rules apply even
+ *   will remain as optional. Except for aggregateAsArray (of the connection) where all rules apply even
  *   in the first level, but on that level the result (returned by the first level) cannot be null or undefined.
  * - Optional properties (no mandatory properties in a select picking) never apply as candidate to detect 
  *   the rules 1, 2 or 3.
@@ -31,7 +31,7 @@ import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSyste
  * 
  * Programmed logic (in priority order):
  *
- * 1.- There are requiredInOptionalObject fieds:
+ * 1.- There are requiredInOptionalObject fields:
  *     + Detected with: ContainsRequiredInOptionalObject type
  *     - The resulting object is marked as optional
  *     - requiredInOptionalObject fields are marked as required
@@ -44,15 +44,17 @@ import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSyste
  *       requiredInOptionalObject in the same way described in the previous point.
  * 3.- There are required fields or required inner objects:
  *     + Detect with: ContainsRequired type. 
- *     > This type is recursive because it must discard rule 2 and 3 recursively (if appy those rules then the object is optional no matter if it contains required properties)
+ *     > It walks the inner objects level by level (ContainsRequired to ContainsRequired5, the deepest nesting of a
+ *       projection) because rules 1 and 2 must be discarded on each inner object first (if those rules apply, the inner
+ *       object is optional no matter if it contains required properties)
  *     - The resulting object is marked as required
  *     - required fields are marked as required
  *     - requiredInOptionalObject & originallyRequired & optional are marked as optional
  *     - inner objects remain as in their definition
  * 4.- There are no required fields or inner objects:
- *     + When the previous cases where not detected 
+ *     + When the previous cases were not detected 
  *     - The resulting object is marked as optional
- *     - requiredInOptionalObject fields ar marked as required
+ *     - requiredInOptionalObject fields are marked as required
  *     - originallyRequired & optional are marked as optional
  *     - inner objects remain as in its definition
  */

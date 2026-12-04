@@ -32,10 +32,7 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         const columns = selectData.__columns
         createColumnsFrom(sqlBuilder, columns, this as any, this, true)
     }
-    // Already defined in IWithView
-    // [type]!: "with"
-    // [tableOrViewRef]!: REF
-    // [database]!: REF[typeof database]
+    // [type]: 'with' is declared in IWithView
 
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
         const result = __inCreation(new WithViewImpl(this.__sqlBuilder, this.__name, this.__selectData))

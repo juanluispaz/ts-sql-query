@@ -5,7 +5,7 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceType } from '../typeSystem/base.js'
 
 /*
- * Reasign all columns to a new table/view alias
+ * Reassign all columns to a new table/view alias
  */
 
 export type ColumnsForAlias<SOURCE extends NSource, COLUMNS> =

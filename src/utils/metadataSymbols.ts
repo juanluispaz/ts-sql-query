@@ -4,18 +4,12 @@
  * error this way on it.
  *
  * Also the keys of what the library keeps for its own query runners in the context of a parameter
- * (QueryParamContextImpl.setMetadata). These symbols are keys of values that exist at run time, unlike the ones of
- * symbols.ts, which have no value.
+ * (QueryParamContextImpl.setMetadata). These symbols are keys of values that exist at run time.
  */
 
 /** Keeps a value under that key in the object, as a hidden property: out of a listing, a spread and JSON.stringify */
 export function setMetadata(target: object, key: symbol, value: unknown): void {
     Object.defineProperty(target, key, { value, writable: true, enumerable: false, configurable: true })
-}
-
-/** The value kept under that key in the object, or undefined */
-export function getMetadata<T = unknown>(target: object | null | undefined, key: symbol): T | undefined {
-    return target ? (target as any)[key] : undefined
 }
 
 // --- Of each parameter ---

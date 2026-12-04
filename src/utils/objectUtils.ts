@@ -27,7 +27,7 @@ export type UsableKeyOf<T> = keyof {
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /*
- * Detect optional keys in a object
+ * Detect the required keys of an object (the ones that aren't optional)
  * https://gist.github.com/eddiemoore/7873191f366675e520e802a9fb2531d8
  * 
  * This works with exactOptionalPropertyTypes in tsconfig
@@ -47,7 +47,6 @@ type AllowedNames<Base, Condition> =
 type SubType<Base, Condition> =
   Pick<Base, AllowedNames<Base, Condition>>
 
-export type OptionalKeys<T> = Exclude<keyof T, NonNullable<keyof SubType<Undefined<T>, never>>>
 export type RequiredKeys<T> = NonNullable<keyof SubType<Undefined<T>, never>>
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

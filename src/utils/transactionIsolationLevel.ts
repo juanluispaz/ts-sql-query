@@ -58,7 +58,7 @@ export function databaseIsolationLevel(database: DatabaseType, level: string | u
         return undefined
     }
     const levels = isolationLevelByDatabase[database]
-    const result = Object.prototype.hasOwnProperty.call(levels, level) ? levels[level as IsolationLevel] : undefined
+    const result = Object.hasOwn(levels, level) ? levels[level as IsolationLevel] : undefined
     if (result === undefined) {
         throw new TsSqlProcessingError({ reason: 'TRANSACTION_LEVEL_NOT_SUPPORTED', transactionLevel: level }, database + " doesn't support the transactions level: " + level)
     }

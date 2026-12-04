@@ -4,10 +4,10 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
 /*
  * Note: 
  * - DB argument is not enforced to make easier to TS process it
- * - Sorces at enforced at the end of the process
- * - Source names always ends in / to easy infering matches
+ * - Sources are enforced at the end of the process
+ * - Source names always end in / to ease inferring matches
  * 
- * Possible strings (using $ for interponated values)
+ * Possible strings (using $ for interpolated values)
  * 
  * Connection
  * - NConnection:             $DB_TYPE:$DB_NAME/
@@ -46,16 +46,13 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  */
 export type NDbType ='mariaDB' | 'mySql' | 'noopDB' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
 export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${any}` ? DB_TYPE : never // Not ended to match any
-export type NGetDBNameFrom<SOURCE extends NSource> = SOURCE extends `${NDbType}:${infer DB_NAME}/${any}` ? DB_NAME : never // Not ended to match any
 export type NConnection<DB_TYPE extends NDbType, DB_NAME extends string> = `${DB_TYPE}:${DB_NAME}/`
 export type NDBWithType<DB_TYPE extends NDbType> = `${DB_TYPE}:${any}` // Not ended to match any
-export type NDB = string // NDBConnection<NDbType, string>
+export type NDB = string // NConnection<NDbType, string>, not enforced (see the note above)
 export type NGetDBFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer NAME}/${any}` ? NConnection<DB_TYPE, NAME> : never // Not ended to match any
 export type NWithDB<DB extends NDB> = `${DB}${any}` // Not ended to match any
 export type NWithSameDB<SOURCE extends NSource> = `${NGetDBFrom<SOURCE>}${any}` // Not ended to match any
 export type NTable<DB extends string /* IDB */, NAME extends string> = `${DB}table:${NAME}/`
-/** deprecated */
-export type NTableOf<_DB extends string /* IDB */, _NAME extends string> = string // NTable<_DB, _NAME>
 export type NView<DB extends string /* IDB */, NAME extends string> = `${DB}view:${NAME}/`
 export type NValues<DB extends string /* IDB */, NAME extends string> = `${DB}values:${NAME}/`
 export type NWith<DB extends string /* IDB */, NAME extends string> = `${DB}with:${NAME}/`
@@ -73,7 +70,6 @@ export type NValuesForInsertFrom<SOURCE extends NSource> = NValuesForInsert<NGet
 export type NRecursive<DB extends string /* IDB */> = `${DB}recursive/`
 export type NRecursiveFrom<SOURCE extends NSource> = NRecursive<NGetDBFrom<SOURCE>>
 export type NCompoundable<DB extends string /* IDB */> = `${DB}compoundable/`
-export type NCompoundableFrom<SOURCE extends NSource> = NRecursive<NGetDBFrom<SOURCE>>
 export type NAggregate<DB extends string /* IDB */> = `${DB}aggregate/`
 export type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURCE>>
 /**
@@ -92,7 +88,7 @@ export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> =
 export type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB> // Not ended to match any
 export type NSourceAllowingAggregate<SOURCE extends NSource> = SOURCE | NAggregateFrom<SOURCE>
 export type NSource = string // Combines all source type in table, view, values, etc.
-export type NType = 'table' | 'view' | 'values' | 'with' /* Specia types with name: */ | 'oldValues' | 'valuesForInsert'
+export type NType = 'table' | 'view' | 'values' | 'with' /* Special types with name: */ | 'oldValues' | 'valuesForInsert'
 export type NJoinType = 'leftJoin'
 export type NGetNameFrom<SOURCE extends NSource> = 
     SOURCE extends `${NDbType}:${any}/${NType}:${infer NAME}/${any}` 

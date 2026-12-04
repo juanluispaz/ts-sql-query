@@ -12,7 +12,7 @@ export function callDeferredFunctionsStoppingOnError<T>(name: 'before next commi
     return internalCallDeferredFunctions(true, name, fns, result, source, transactionError, throwError)
 }
 
-function internalCallDeferredFunctions<T>(stopOnFistError: boolean, name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
+function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
     if (!fns) {
         if (throwError) {
             throw throwError
@@ -21,7 +21,7 @@ function internalCallDeferredFunctions<T>(stopOnFistError: boolean, name: 'befor
     }
 
     let promise: Promise<void> | undefined
-    // A containner is required to allow other functions to modify the value
+    // A container is required to allow other functions to modify the value
     const errorContainer: ErrorContainer = { 
         // An error of the application has no place for more errors: a function that fails
         // becomes the error, with that one as its transactionError
@@ -61,14 +61,14 @@ function internalCallDeferredFunctions<T>(stopOnFistError: boolean, name: 'befor
                 } else {
                     errorContainer.error = err
                 }
-                if (stopOnFistError) {
+                if (stopOnFirstError) {
                     // The functions after the one that failed are not executed, as when it fails asynchronously
                     break
                 }
             }
         } else {
             const fn = fns[i]!
-            promise = promise.then(callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, true), stopOnFistError ? undefined : callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, false))
+            promise = promise.then(callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, true), stopOnFirstError ? undefined : callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, false))
         }
     }
     if (promise) {

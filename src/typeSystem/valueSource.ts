@@ -23,8 +23,8 @@ export type OptionalType = 'required' | 'requiredInOptionalObject'  | 'originall
 /** The optionality of a value computed from two: optional when one of them is */
 export type CombinedOptionality<OP1 extends OptionalType, OP2 extends OptionalType> =
     // Always select the less strict option
-    OP1 extends 'any' ? 'optional' :
-    OP2 extends 'any' ? 'optional' :
+    'any' extends OP1 ? 'optional' :
+    'any' extends OP2 ? 'optional' :
     OP1 extends 'required' ? OP2 :
     OP1 extends 'requiredInOptionalObject' ? (
         OP2 extends 'required' ? 'requiredInOptionalObject' : OP2
@@ -65,8 +65,8 @@ export type MergeRequired<OP1 extends OptionalType, OP2 extends OptionalType> =
     // as the empty string — the strictest operand decides: one operand that is always present makes
     // the result always present, while all-optional operands can leave nothing but the empty string,
     // which the library projects as absent unless `allowEmptyString` says otherwise.
-    OP1 extends 'any' ? 'optional' :
-    OP2 extends 'any' ? 'optional' :
+    'any' extends OP1 ? 'optional' :
+    'any' extends OP2 ? 'optional' :
     OP1 extends 'required' ? 'required' :
     OP2 extends 'required' ? 'required' :
     OP1 extends 'requiredInOptionalObject' ? 'requiredInOptionalObject' :
@@ -89,7 +89,7 @@ export type CombinedOptionalityOfUnion<OPTIONAL_TYPE extends OptionalType> =
  */
 export type OptionalTypeRequiredOrAny<OPTIONAL_TYPE extends OptionalType> =
     // Always select the less strict option
-    OPTIONAL_TYPE extends 'any' ? any :
+    'any' extends OPTIONAL_TYPE ? any :
     OPTIONAL_TYPE extends 'required' ? 'required' : any
 
 /** What an optional value adds to the type of the value: `null | undefined`; nothing to a value of another optionality */

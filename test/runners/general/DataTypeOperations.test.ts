@@ -18,7 +18,7 @@ import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProj
 import { NumberType } from '../../../src/typeSystem/number.js'
 import { IfType } from '../../../src/typeSystem/logical.js'
 import type { AlwaysIfValueSource, IfValueSource } from '../../../src/typeSystem/logical.js'
-import type { TypedValueSource } from '../../../src/typeSystem/valueSource.js'
+import type { CombinedOptionality, MergeRequired, OptionalTypeRequiredOrAny, TypedValueSource } from '../../../src/typeSystem/valueSource.js'
 import type { OptionalityOf, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType, SourceOf, DataTypeOf, ValueSource } from '../../../src/typeSystem/base.js'
 import type { Argument, ArgForFn, MapArgumentToValueSource, TypeOfArgument } from '../../../src/typeSystem/arguments.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../../src/typeSystem/aggregatedArrays.js'
@@ -317,11 +317,7 @@ describe('The operations of the data types', () => {
 
         const fragmentOfOne = conn.fragmentWithType('int', 'optional').sql`${aString} + 1`
         assertType<Exact<typeof fragmentOfOne, ValueSource<S1, IntType, 'optional'>>>()
-        // An argument of type any
-        const equalsAny = aString.equals(5 as any)
-        const equalsAnyIsUsable: ValueSource<S1, BooleanType, 'required'> = equalsAny
         expect(IntType.is(fragmentOfOne)).toBe(true)
-        expect(BooleanType.is(equalsAnyIsUsable)).toBe(true)
     })
 
     test('a-value-that-may-not-be-a-value-source-is-narrowed-by-instanceof', () => {
@@ -514,5 +510,22 @@ describe('The operations of the data types', () => {
         const filter: ProbeFilter = { total: { greaterThan: 1 as Money }, nested: { version: { lessThan: '2' } } }
         const withTuple: ProbeFilterWithTuple = {}
         expect([filter, withTuple].length).toBe(2)
+    })
+
+    test('an-optionality-of-type-any-gives-the-optionality-it-means', () => {
+        // A value source typed any reaches the optionality as any: an operation with it is optional, whichever operand
+        // it is, as a value of an unknown optionality can be null
+        assertType<Exact<CombinedOptionality<any, 'required'>, 'optional'>>()
+        assertType<Exact<CombinedOptionality<'required', any>, 'optional'>>()
+        assertType<Exact<CombinedOptionality<any, any>, 'optional'>>()
+        assertType<Exact<MergeRequired<any, 'required'>, 'optional'>>()
+        assertType<Exact<MergeRequired<'required', any>, 'optional'>>()
+        assertType<Exact<OptionalTypeRequiredOrAny<any>, any>>()
+        // The other optionalities are not taken as any
+        assertType<Exact<CombinedOptionality<'required', 'required'>, 'required'>>()
+        assertType<Exact<CombinedOptionality<'requiredInOptionalObject', 'required'>, 'requiredInOptionalObject'>>()
+        assertType<Exact<MergeRequired<'optional', 'required'>, 'required'>>()
+        assertType<Exact<OptionalTypeRequiredOrAny<'required'>, 'required'>>()
+        expect(true).toBe(true)
     })
 })

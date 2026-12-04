@@ -122,8 +122,10 @@ const noValue = null
 const withValue = 2
 
 const companiesUsingCustomFunctionFragmentIfValue = connection.selectFrom(tCompany)
-    .where(connection.valuePlusOneEqualsIfValue(tCompany.id, noValue))
-        .or(connection.valuePlusOneEqualsIfValue(tCompany.id, withValue))
+    .where(
+        connection.valuePlusOneEqualsIfValue(tCompany.id, noValue)
+            .or(connection.valuePlusOneEqualsIfValue(tCompany.id, withValue))
+    )
     .select({
         id: tCompany.id,
         name: tCompany.name,

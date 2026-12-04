@@ -221,9 +221,10 @@ export class DeleteQueryBuilder extends ComposeSplitQueryBuilder implements HasA
         this.__finishJoin()
         this.__query = ''
         if (this.__where) {
-            throw new Error('Illegal state')
+            this.__where = this.__where.and(asAlwaysIfValueSource(condition))
+        } else {
+            this.__where = asAlwaysIfValueSource(condition)
         }
-        this.__where = asAlwaysIfValueSource(condition)
         __getValueSourcePrivate(condition).__addWiths(this.__sqlBuilder, this.__withs)
         return this
     }
@@ -250,7 +251,7 @@ export class DeleteQueryBuilder extends ComposeSplitQueryBuilder implements HasA
         __getValueSourcePrivate(condition).__addWiths(this.__sqlBuilder, this.__withs)
         if (this.__lastJoin) {
             if (this.__lastJoin.__on) {
-                this.__lastJoin.__on = this.__lastJoin.__on.and(asAlwaysIfValueSource(condition))
+                this.__lastJoin.__on = this.__lastJoin.__on.or(asAlwaysIfValueSource(condition))
             } else {
                 this.__lastJoin.__on = asAlwaysIfValueSource(condition)
             }
@@ -337,7 +338,11 @@ export class DeleteQueryBuilder extends ComposeSplitQueryBuilder implements HasA
         if (!this.__lastJoin) {
             throw new Error('Illegal state')
         }
-        this.__lastJoin.__on = asAlwaysIfValueSource(condition)
+        if (this.__lastJoin.__on) {
+            this.__lastJoin.__on = this.__lastJoin.__on.and(asAlwaysIfValueSource(condition))
+        } else {
+            this.__lastJoin.__on = asAlwaysIfValueSource(condition)
+        }
         if (!this.__joins) {
             this.__joins = []
         }

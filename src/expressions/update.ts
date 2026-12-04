@@ -93,6 +93,7 @@ export interface ExecutableUpdateExpression<TABLE extends ITableOrView<any>, USI
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ExecutableUpdateExpression<TABLE, USING>
 
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IIfValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IBooleanValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
@@ -156,6 +157,7 @@ export interface ShapedExecutableUpdateExpression<TABLE extends ITableOrView<any
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ShapedExecutableUpdateExpression<TABLE, USING, SHAPE>
 
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IIfValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IBooleanValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
@@ -218,6 +220,7 @@ export interface NotExecutableUpdateExpression<TABLE extends ITableOrView<any>, 
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): NotExecutableUpdateExpression<TABLE, USING>
 
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
@@ -281,15 +284,22 @@ export interface ShapedNotExecutableUpdateExpression<TABLE extends ITableOrView<
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): ShapedNotExecutableUpdateExpression<TABLE, USING, SHAPE>
 
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere() : DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
     where(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
 }
 
 export interface DynamicExecutableUpdateExpression<TABLE extends ITableOrView<any>, USING extends ITableOrView<any>> extends ReturnableExecutableUpdate<TABLE, USING> {
+    where(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
+    /** @deprecated Call where again instead: .where(a).where(b) is where a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
+    where(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
+    /** @deprecated Call where again instead: .where(a).where(b) is where a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
+    /** @deprecated Combine the conditions inside where instead: .where(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
+    /** @deprecated Combine the conditions inside where instead: .where(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicExecutableUpdateExpression<TABLE, USING>
 }
 
@@ -426,13 +436,20 @@ export interface UpdateSetJoinExpression<TABLE extends ITableOrView<any>, USING 
 }
 
 export interface DynamicOnExpression<TABLE extends ITableOrView<any>, USING extends ITableOrView<any>> extends UpdateSetJoinExpression<TABLE, USING> {
+    on(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
+    /** @deprecated Call on again instead: .on(a).on(b) is on a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
+    on(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
+    /** @deprecated Call on again instead: .on(a).on(b) is on a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
+    /** @deprecated Combine the conditions inside on instead: .on(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
+    /** @deprecated Combine the conditions inside on instead: .on(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
 }
 
 export interface OnExpression<TABLE extends ITableOrView<any>, USING extends ITableOrView<any>> extends UpdateSetJoinExpression<TABLE, USING> {
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...), that also accepts the tables returned by forUseInLeftJoin(), and pass it to on. It is not available in ts-sql-query v2 */
     dynamicOn(): DynamicOnExpression<TABLE, USING>
     on(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
     on(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpression<TABLE, USING>
@@ -473,13 +490,20 @@ export interface UpdateSetJoinExpressionAllowingNoWhere<TABLE extends ITableOrVi
 }
 
 export interface DynamicOnExpressionAllowingNoWhere<TABLE extends ITableOrView<any>, USING extends ITableOrView<any>> extends UpdateSetJoinExpressionAllowingNoWhere<TABLE, USING> {
+    on(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
+    /** @deprecated Call on again instead: .on(a).on(b) is on a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
+    on(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
+    /** @deprecated Call on again instead: .on(a).on(b) is on a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
+    /** @deprecated Combine the conditions inside on instead: .on(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
+    /** @deprecated Combine the conditions inside on instead: .on(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
 }
 
 export interface OnExpressionAllowingNoWhere<TABLE extends ITableOrView<any>, USING extends ITableOrView<any>> extends UpdateSetJoinExpressionAllowingNoWhere<TABLE, USING> {
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...), that also accepts the tables returned by forUseInLeftJoin(), and pass it to on. It is not available in ts-sql-query v2 */
     dynamicOn(): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
     on(condition: IIfValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>
     on(condition: IBooleanValueSource<USING[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnExpressionAllowingNoWhere<TABLE, USING>

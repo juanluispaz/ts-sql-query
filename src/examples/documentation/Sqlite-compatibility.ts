@@ -272,11 +272,10 @@ async function main() {
     
     const searchedCustomers = await connection.selectFrom(tCustomer)
         .where(
-                    tCustomer.firstName.containsIfValue(firstNameContains)
+            tCustomer.firstName.containsIfValue(firstNameContains)
                 .or(tCustomer.lastName.containsIfValue(lastNameContains))
-            ).and(
-                tCustomer.birthday.equalsIfValue(birthdayIs)
-            )
+        )
+        .where(tCustomer.birthday.equalsIfValue(birthdayIs))
         .select({
             id: tCustomer.id,
             name: tCustomer.firstName.concat(' ').concat(tCustomer.lastName),
@@ -383,7 +382,7 @@ async function main() {
     const customersWithCompanyName = await connection.selectFrom(tCustomer)
         .innerJoin(company).on(tCustomer.companyId.equals(company.id))
         .where(tCustomer.firstName.startsWithInsensitive(firstName))
-            .and(tCustomer.lastName.startsWithInsensitiveIfValue(lastName))
+        .where(tCustomer.lastName.startsWithInsensitiveIfValue(lastName))
         .select({
             id: tCustomer.id,
             firstName: tCustomer.firstName,
@@ -486,8 +485,7 @@ async function main() {
     const customerPageWithName = await connection.selectFrom(tCustomer)
         .where(
             tCustomer.firstName.startsWithInsensitive(customerName)
-        ).or(
-            tCustomer.lastName.startsWithInsensitive(customerName)
+                .or(tCustomer.lastName.startsWithInsensitive(customerName))
         ).select({
             id: tCustomer.id,
             firstName: tCustomer.firstName,
@@ -627,8 +625,10 @@ async function main() {
     const noValue = null
     const withValue = 2
     const companiesUsingCustomFunctionFragmentIfValue = await connection.selectFrom(tCompany)
-        .where(connection.valuePlusOneEqualsIfValue(tCompany.id, noValue))
-            .or(connection.valuePlusOneEqualsIfValue(tCompany.id, withValue))
+        .where(
+            connection.valuePlusOneEqualsIfValue(tCompany.id, noValue)
+                .or(connection.valuePlusOneEqualsIfValue(tCompany.id, withValue))
+        )
         .select({
             id: tCompany.id,
             name: tCompany.name,
@@ -2874,7 +2874,7 @@ async function main() {
             lastName: tCustomer.lastName.concat(' - ').concat(tCompany.name)
         })
         .where(tCustomer.companyId.equals(tCompany.id))
-        .and(tCompany.name.containsInsensitive('ACME'))
+        .where(tCompany.name.containsInsensitive('ACME'))
         .executeUpdate()
 
     assertEquals(addACMECompanyNameToLastName, result)
@@ -4189,7 +4189,7 @@ async function main() {
     // deleteCustomer = await connection.deleteFrom(tCustomer)
     //     .using(customerForDelete)
     //     .where(tCustomer.firstName.equals(customerForDelete.firstName))
-    //     .and(tCustomer.lastName.equals(customerForDelete.lastName))
+    //     .where(tCustomer.lastName.equals(customerForDelete.lastName))
     //     .executeDelete()
     
     // assertEquals(deleteCustomer, result)
@@ -4507,8 +4507,7 @@ async function main() {
     const customerPageWithName2 = await connection.selectFrom(tCustomer)
         .where(
             tCustomer.firstName.startsWithInsensitive(customerName2)
-        ).or(
-            tCustomer.lastName.startsWithInsensitive(customerName2)
+                .or(tCustomer.lastName.startsWithInsensitive(customerName2))
         ).select({
             id: tCustomer.id,
             firstName: tCustomer.firstName,
@@ -4544,8 +4543,7 @@ async function main() {
     const customerPageWithName3 = await connection.selectDistinctFrom(tCustomer)
         .where(
             tCustomer.firstName.startsWithInsensitive(customerName3)
-        ).or(
-            tCustomer.lastName.startsWithInsensitive(customerName3)
+                .or(tCustomer.lastName.startsWithInsensitive(customerName3))
         ).select({
             id: tCustomer.id,
             firstName: tCustomer.firstName,
@@ -4692,7 +4690,7 @@ async function main() {
             .selectFrom(tCompany)
             .optionalLeftOuterJoin(favouriteCoustomer).on(tCompany.favouriteCustomerId.equals(favouriteCoustomer.id))
             .where(dynamicCondition)
-            .and(tCompany.parentId.equals(parentCompanyId))
+            .where(tCompany.parentId.equals(parentCompanyId))
             .select(selectedFields)
             .executeSelectMany()
     

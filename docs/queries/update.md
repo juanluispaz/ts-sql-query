@@ -124,7 +124,7 @@ const addACMECompanyNameToLastName = connection.update(tCustomer)
         lastName: tCustomer.lastName.concat(' - ').concat(tCompany.name)
     })
     .where(tCustomer.companyId.equals(tCompany.id))
-    .and(tCompany.name.containsInsensitive('ACME'))
+    .where(tCompany.name.containsInsensitive('ACME'))
     .executeUpdate()
 ```
 

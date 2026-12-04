@@ -867,7 +867,11 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         if (!this.__lastJoin) {
             throw new Error('Illegal state')
         }
-        this.__lastJoin.__on = asAlwaysIfValueSource(condition)
+        if (this.__lastJoin.__on) {
+            this.__lastJoin.__on = this.__lastJoin.__on.and(asAlwaysIfValueSource(condition))
+        } else {
+            this.__lastJoin.__on = asAlwaysIfValueSource(condition)
+        }
         __getValueSourcePrivate(condition).__addWiths(this.__sqlBuilder, this.__withs)
         return this
     }
@@ -887,9 +891,10 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         this.__finishJoinHaving()
         this.__query = ''
         if (this.__where) {
-            throw new Error('Illegal state')
+            this.__where = this.__where.and(asAlwaysIfValueSource(condition))
+        } else {
+            this.__where = asAlwaysIfValueSource(condition)
         }
-        this.__where = asAlwaysIfValueSource(condition)
         __getValueSourcePrivate(condition).__addWiths(this.__sqlBuilder, this.__withs)
         return this
     }
@@ -956,9 +961,10 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         this.__query = ''
         this.__inHaving = true
         if (this.__having) {
-            throw new Error('Illegal state')
+            this.__having = this.__having.and(asAlwaysIfValueSource(condition))
+        } else {
+            this.__having = asAlwaysIfValueSource(condition)
         }
-        this.__having = asAlwaysIfValueSource(condition)
         __getValueSourcePrivate(condition).__addWiths(this.__sqlBuilder, this.__withs)
         return this
     }

@@ -39,11 +39,10 @@ const searchOrderBy = 'name insensitive, birthday asc nulls last';
 
 const searchedCustomers = connection.selectFrom(tCustomer)
     .where(
-                tCustomer.firstName.containsIfValue(firstNameContains)
+        tCustomer.firstName.containsIfValue(firstNameContains)
             .or(tCustomer.lastName.containsIfValue(lastNameContains))
-        ).and(
-            tCustomer.birthday.equalsIfValue(birthdayIs)
-        )
+    )
+    .where(tCustomer.birthday.equalsIfValue(birthdayIs))
     .select({
         id: tCustomer.id,
         name: tCustomer.firstName.concat(' ').concat(tCustomer.lastName),
@@ -225,6 +224,46 @@ const searchedCustomers: Promise<{
     birthday?: Date;
 }[]>
 ```
+
+The tables received by `dynamicBooleanExpressionUsing` can also be the ones returned by `forUseInLeftJoin()`, allowing you to build the `on` clause of a left join dynamically:
+
+```ts
+const companyLJ = tCompany.forUseInLeftJoin()
+
+let customerCompanyOn = connection.dynamicBooleanExpressionUsing(tCustomer, companyLJ)
+customerCompanyOn = customerCompanyOn.and(companyLJ.id.equals(tCustomer.companyId))
+if (onlyACME) {
+    customerCompanyOn = customerCompanyOn.and(companyLJ.name.containsInsensitive('ACME'))
+}
+
+const customersWithCompany = connection.selectFrom(tCustomer)
+    .leftJoin(companyLJ).on(customerCompanyOn)
+    .select({
+        id: tCustomer.id,
+        companyName: companyLJ.name
+    })
+    .executeSelectMany()
+```
+
+To build the `having` clause dynamically use the `dynamicHavingExpressionUsing` method instead; it works in the same way, but the expression can include aggregate functions:
+
+```ts
+let customerCountHaving = connection.dynamicHavingExpressionUsing(tCustomer)
+if (minCustomers) {
+    customerCountHaving = customerCountHaving.and(connection.countAll().greaterOrEqual(minCustomers))
+}
+
+const companiesWithManyCustomers = connection.selectFrom(tCustomer)
+    .groupBy(tCustomer.companyId)
+    .having(customerCountHaving)
+    .select({
+        companyId: tCustomer.companyId,
+        customerCount: connection.countAll()
+    })
+    .executeSelectMany()
+```
+
+**Note**: In ts-sql-query v1 both methods accept the same expressions; in ts-sql-query v2 only the expression created with `dynamicHavingExpressionUsing` can include aggregate functions, and it can only be used in the `having` clause.
 
 ## Select using a dynamic filter
 
@@ -768,7 +807,7 @@ async function getSubcompanies<FIELDS extends CompanyFields>(connection: DBConne
         .selectFrom(tCompany)
         .optionalLeftOuterJoin(favouriteCoustomer).on(tCompany.favouriteCustomerId.equals(favouriteCoustomer.id))
         .where(dynamicCondition)
-        .and(tCompany.parentId.equals(parentCompanyId))
+        .where(tCompany.parentId.equals(parentCompanyId))
         .select(selectedFields)
         .executeSelectMany()
 

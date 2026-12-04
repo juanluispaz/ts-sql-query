@@ -1810,17 +1810,19 @@ export class InsertQueryBuilder extends ComposeSplitQueryBuilder implements HasA
 
         if (this.__onConflictUpdateSets) {
             if (this.__onConflictUpdateWhere) {
-                throw new Error('Illegal state')
+                this.__onConflictUpdateWhere = this.__onConflictUpdateWhere.and(asAlwaysIfValueSource(condition))
+            } else {
+                this.__onConflictUpdateWhere = asAlwaysIfValueSource(condition)
             }
-            this.__onConflictUpdateWhere = asAlwaysIfValueSource(condition)
             const conditionPrivate = __getValueSourcePrivate(condition)
             conditionPrivate.__addWiths(this.__sqlBuilder, this.__withs)
             this.__valuesForInsert = this.__valuesForInsert || conditionPrivate.__getValuesForInsert(this.__sqlBuilder)
         } else if (this.__onConflictOnColumns) {
             if (this.__onConflictOnColumnsWhere) {
-                throw new Error('Illegal state')
+                this.__onConflictOnColumnsWhere = this.__onConflictOnColumnsWhere.and(asAlwaysIfValueSource(condition))
+            } else {
+                this.__onConflictOnColumnsWhere = asAlwaysIfValueSource(condition)
             }
-            this.__onConflictOnColumnsWhere = asAlwaysIfValueSource(condition)
             __getValueSourcePrivate(condition).__addWiths(this.__sqlBuilder, this.__withs)
         } else {
             throw new Error('Illegal state')

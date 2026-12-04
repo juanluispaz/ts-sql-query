@@ -828,11 +828,22 @@ interface Connection {
      * Return the same special neutral boolean mark returned by the IfValue functions when there is no value in a way it can be used
      * to create dynamic boolean expression where the variable is reasigned (it have a stable type)
      */
-    dynamicBooleanExpressionUsing(table: Table | View): BooleanValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View): BooleanValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View, table3: Table | View): BooleanValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View, table3: Table | View,  table4: Table | View): BooleanValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View, table3: Table | View,  table4: Table | View,  table5: Table | View): BooleanValueSource
+    dynamicBooleanExpressionUsing(table: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource,  table4: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource,  table4: Table | View | OuterJoinSource,  table5: Table | View | OuterJoinSource): BooleanValueSource
+
+    /**
+     * Same as dynamicBooleanExpressionUsing, but intended for the having clause, where the expression
+     * can include aggregate functions. In ts-sql-query v2 only the expression created with this function
+     * can include aggregate functions, and it can only be used in the having clause.
+     */
+    dynamicHavingExpressionUsing(table: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource,  table4: Table | View | OuterJoinSource): BooleanValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource,  table4: Table | View | OuterJoinSource,  table5: Table | View | OuterJoinSource): BooleanValueSource
 
     /**
      * Allows to create a condition where the criteria is provided by an external system
@@ -1777,13 +1788,24 @@ interface InsertExpression {
     doUpdateSetIfValue(columns: UpdateSets): this
 
     // Methods available to specify a where clause inmediatelly after call onConflictOn or any do update method
-    /** Allows to create the where dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...)
+     * or connection.dynamicConditionFor(...).withValues(filter), and pass it to where.
+     * It is not available in ts-sql-query v2
+     */
     dynamicWhere(): this
-    /** Allows to specify the where */
+    /** Allows to specify the where; if called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
-    /** Allows to extends the where using an and */
+    /**
+     * @deprecated Call where again instead: .where(a).where(b) is where a and b.
+     * It is not available in ts-sql-query v2
+     */
     and(condition: BooleanValueSource): this
-    /** Allows to extends the where using an or */
+    /**
+     * @deprecated Combine the conditions inside where instead: .where(a.or(b)), or build the condition
+     * in a variable with connection.dynamicBooleanExpressionUsing(...).
+     * It is not available in ts-sql-query v2
+     */
     or(condition: BooleanValueSource): this
 
     /**
@@ -2045,14 +2067,25 @@ interface UpdateExpression {
     dynamicSet(): this
     dynamicSet(columns: UpdateSets): this
 
-    /** Allows to create the where dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...)
+     * or connection.dynamicConditionFor(...).withValues(filter), and pass it to where.
+     * It is not available in ts-sql-query v2
+     */
     dynamicWhere(): this
-    /** Allows to specify the where */
+    /** Allows to specify the where; if called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
 
-    /** Allows to extends the where or the on clause of a join using an and */
+    /**
+     * @deprecated Call where or on again instead: .where(a).where(b) is where a and b.
+     * It is not available in ts-sql-query v2
+     */
     and(condition: BooleanValueSource): this
-    /** Allows to extends the where or the on clause of a join using an or */
+    /**
+     * @deprecated Combine the conditions inside where or on instead: .where(a.or(b)), or build the condition
+     * in a variable with connection.dynamicBooleanExpressionUsing(...).
+     * It is not available in ts-sql-query v2
+     */
     or(condition: BooleanValueSource): this
 
     /**
@@ -2144,9 +2177,13 @@ interface UpdateExpression {
      */
     leftOuterJoin(source: OuterJoinSource): this
 
-    /** Allows to create the on clause of a join dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...),
+     * that also accepts the tables returned by forUseInLeftJoin(), and pass it to on.
+     * It is not available in ts-sql-query v2
+     */
     dynamicOn(): this
-    /** Allows to specify the on clause of a join */
+    /** Allows to specify the on clause of a join; if called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
     customizeQuery(customization: {
@@ -2174,14 +2211,25 @@ type UpdateShape = { [propertyNameInValues: string]: string /* column name in th
 
 ```ts
 interface DeleteExpression {
-    /** Allows to create the where dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...)
+     * or connection.dynamicConditionFor(...).withValues(filter), and pass it to where.
+     * It is not available in ts-sql-query v2
+     */
     dynamicWhere(): this
-    /** Allows to specify the where */
+    /** Allows to specify the where; if called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
 
-    /** Allows to extends the where or the on clause of a join using an and */
+    /**
+     * @deprecated Call where or on again instead: .where(a).where(b) is where a and b.
+     * It is not available in ts-sql-query v2
+     */
     and(condition: BooleanValueSource): this
-    /** Allows to extends the where or the on clause of a join using an or */
+    /**
+     * @deprecated Combine the conditions inside where or on instead: .where(a.or(b)), or build the condition
+     * in a variable with connection.dynamicBooleanExpressionUsing(...).
+     * It is not available in ts-sql-query v2
+     */
     or(condition: BooleanValueSource): this
 
     /**
@@ -2272,9 +2320,13 @@ interface DeleteExpression {
      */
     leftOuterJoin(source: OuterJoinSource): this
 
-    /** Allows to create the on clause of a join dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...),
+     * that also accepts the tables returned by forUseInLeftJoin(), and pass it to on.
+     * It is not available in ts-sql-query v2
+     */
     dynamicOn(): this
-    /** Allows to specify the on clause of a join */
+    /** Allows to specify the on clause of a join; if called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
     customizeQuery(customization: {
@@ -2336,14 +2388,22 @@ interface SelectExpression {
     optionalLeftJoin(source: OuterJoinSource): this
     optionalLeftOuterJoin(source: OuterJoinSource): this
 
-    /** Allows to create the on clause of a join dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...),
+     * that also accepts the tables returned by forUseInLeftJoin(), and pass it to on.
+     * It is not available in ts-sql-query v2
+     */
     dynamicOn(): this
-    /** Allows to specify the on clause of a join */
+    /** Allows to specify the on clause of a join; if called several times, the conditions are joined with and */
     on(condition: BooleanValueSource): this
 
-    /** Allows to create the where dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...)
+     * or connection.dynamicConditionFor(...).withValues(filter), and pass it to where.
+     * It is not available in ts-sql-query v2
+     */
     dynamicWhere(): this
-    /** Allows to specify the where */
+    /** Allows to specify the where; if called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
     
     /** Allows to specify the group by of the select query */
@@ -2358,9 +2418,12 @@ interface SelectExpression {
      * Note: this overload is only available if you define the select clause first.
      */
     groupBy(...columns: string[]): this
-    /** Allows to create the having clause of the group by dynamically */
+    /**
+     * @deprecated Build the condition in a variable with connection.dynamicHavingExpressionUsing(...)
+     * and pass it to having. It is not available in ts-sql-query v2
+     */
     dynamicHaving(): this
-    /** Allows to specify the having clause of the group by */
+    /** Allows to specify the having clause of the group by; if called several times, the conditions are joined with and */
     having(condition: BooleanValueSource): this
 
     /** 
@@ -2406,9 +2469,16 @@ interface SelectExpression {
     connectByNoCycle(condition: (prior: (column: AnyValueSource) => AnyValueSource) => BooleanValueSource): this
     orderingSiblingsOnly(): this
 
-    /** Allows to extends the where, or the on clause of a join, or the having clause using an and */
+    /**
+     * @deprecated Call where, on or having again instead: .where(a).where(b) is where a and b.
+     * It is not available in ts-sql-query v2
+     */
     and(condition: BooleanValueSource): this
-    /** Allows to extends the where, or the on clause of a join, or the having clause using an or */
+    /**
+     * @deprecated Combine the conditions inside where, on or having instead: .where(a.or(b)), or build the condition
+     * in a variable with connection.dynamicBooleanExpressionUsing(...).
+     * It is not available in ts-sql-query v2
+     */
     or(condition: BooleanValueSource): this
 
     // Query compound operators

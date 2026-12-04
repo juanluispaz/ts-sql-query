@@ -10,7 +10,7 @@ const company = tCompany.as('comp');
 const customersWithCompanyName = connection.selectFrom(tCustomer)
     .innerJoin(company).on(tCustomer.companyId.equals(company.id))
     .where(tCustomer.firstName.startsWithInsensitive(firstName))
-        .and(tCustomer.lastName.startsWithInsensitiveIfValue(lastName))
+    .where(tCustomer.lastName.startsWithInsensitiveIfValue(lastName))
     .select({
         id: tCustomer.id,
         firstName: tCustomer.firstName,

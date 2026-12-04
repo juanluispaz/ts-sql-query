@@ -76,7 +76,7 @@ Sometimes you want to include in the delete query other tables or views to proce
 const deleteACMECustomers = connection.deleteFrom(tCustomer)
     .using(tCompany)
     .where(tCustomer.companyId.equals(tCompany.id))
-    .and(tCompany.name.containsInsensitive('ACME'))
+    .where(tCompany.name.containsInsensitive('ACME'))
     .executeDelete()
 ```
 
@@ -112,7 +112,7 @@ const customerForDelete = Values.create(VCustomerForDelete, 'customerForDelete',
 const deleteCustomer = connection.deleteFrom(tCustomer)
     .using(customerForDelete)
     .where(tCustomer.firstName.equals(customerForDelete.firstName))
-    .and(tCustomer.lastName.equals(customerForDelete.lastName))
+    .where(tCustomer.lastName.equals(customerForDelete.lastName))
     .executeDelete()
 ```
 

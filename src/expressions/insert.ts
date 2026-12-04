@@ -953,6 +953,7 @@ export interface InsertOnConflictSetsExpression<TABLE extends ITableOrView<any>,
     disallowAnyOtherSetWhen(when: boolean, errorMessage: string, ...columns: ColumnsForSetOf<TABLE>[]): InsertOnConflictSetsExpression<TABLE, NEXT, NEXT_WHERE> & NEXT
     disallowAnyOtherSetWhen(when: boolean, error: Error, ...columns: ColumnsForSetOf<TABLE>[]): InsertOnConflictSetsExpression<TABLE, NEXT, NEXT_WHERE> & NEXT
 
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere: OnConflictDoUpdateDynamicWhereFnType<TABLE, NEXT_WHERE>
     where: OnConflictDoUpdateWhereFnType<TABLE, NEXT_WHERE>
 }
@@ -1015,18 +1016,26 @@ export interface ShapedInsertOnConflictSetsExpression<TABLE extends ITableOrView
     disallowAnyOtherSet(errorMessage: string, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedInsertOnConflictSetsExpression<TABLE, SHAPE, NEXT, NEXT_WHERE> & NEXT
     disallowAnyOtherSet(error: Error, ...columns: ColumnsForSetOfWithShape<TABLE, SHAPE>[]): ShapedInsertOnConflictSetsExpression<TABLE, SHAPE, NEXT, NEXT_WHERE> & NEXT
 
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere: OnConflictDoUpdateDynamicWhereFnType<TABLE, NEXT_WHERE>
     where: OnConflictDoUpdateWhereFnType<TABLE, NEXT_WHERE>
 }
 
 export interface DynamicOnConflictWhereExpression<TABLE extends ITableOrView<any>, NEXT> {
+    where(condition: IIfValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
+    /** @deprecated Call where again instead: .where(a).where(b) is where a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IIfValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
+    where(condition: IBooleanValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
+    /** @deprecated Call where again instead: .where(a).where(b) is where a and b. The chained and is not available in ts-sql-query v2 */
     and(condition: IBooleanValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
+    /** @deprecated Combine the conditions inside where instead: .where(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IIfValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
+    /** @deprecated Combine the conditions inside where instead: .where(a.or(b)), or build the condition in a variable with connection.dynamicBooleanExpressionUsing(...). The chained or is not available in ts-sql-query v2 */
     or(condition: IBooleanValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
 }
 
 export interface OnConflictOnColumnWhere<TABLE extends ITableOrView<any>, NEXT> {
+    /** @deprecated Build the condition in a variable with connection.dynamicBooleanExpressionUsing(...) or connection.dynamicConditionFor(...).withValues(filter), and pass it to where. It is not available in ts-sql-query v2 */
     dynamicWhere() : DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
     where(condition: IIfValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT
     where(condition: IBooleanValueSource<TABLE[typeof tableOrViewRef] | NoTableOrViewRequired<TABLE[typeof database]>, any>): DynamicOnConflictWhereExpression<TABLE, NEXT> & NEXT

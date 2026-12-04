@@ -25,15 +25,24 @@
     - `stringConcatDistinct` with a separator in SQLite; use `stringConcatDistinct(value)` instead.
     - `connection.default()` in SQLite; omit the column instead.
     - `orderingSiblingsOnly` after the `orderBy` of a compound query in Oracle.
+- `where`, `on` and `having` can be called several times on the same query; the conditions are joined with `and` (`.where(a).where(b)` is `where a and b`). It applies to select, update and delete queries, and to the `where` of `onConflictOn(...)` and of the on conflict do update in insert queries. Before, a second call wasn't allowed by the types and failed at runtime.
+- Deprecate the `and` and `or` methods of the query, used after `where`, `on` or `having` (e.g. `.where(a).and(b)`, `.on(a).or(b)`); they are not available in ts-sql-query v2. Instead of `and`, call `where`, `on` or `having` again; instead of `or`, combine the conditions inside the expression (`.where(a.or(b))`) or build the condition in a variable with `connection.dynamicBooleanExpressionUsing(...)`.
+- Deprecate `dynamicWhere()` in select, update, delete and insert on conflict queries; it is not available in ts-sql-query v2. Build the condition in a variable with `connection.dynamicBooleanExpressionUsing(...)` or `connection.dynamicConditionFor(...).withValues(filter)` and pass it to `where`; an update or delete with an empty condition still fails because no where is defined, unless it was created allowing no where.
+- `connection.dynamicBooleanExpressionUsing(...)` also accepts the tables returned by `forUseInLeftJoin()`, allowing to build the `on` clause of a left join in a variable.
+- Add `connection.dynamicHavingExpressionUsing(...)` to build in a variable a condition for the `having` clause; in ts-sql-query v1 it is equivalent to `dynamicBooleanExpressionUsing`, but in ts-sql-query v2 only the condition created with it can include aggregate functions, and it can only be used in the `having` clause.
+- Deprecate `dynamicOn()` and `dynamicHaving()`; they are not available in ts-sql-query v2. Build the condition in a variable with `connection.dynamicBooleanExpressionUsing(...)` (for `on`) or `connection.dynamicHavingExpressionUsing(...)` (for `having`) and pass it to `on` or `having`.
 
 **Bug fixes**:
 
 - The `lessOrEqual`, `lessOrEqualIfValue`, `greaterOrEqual` and `greaterOrEqualIfValue` rules of a dynamic condition were accepted at runtime but missing from its type.
 - Fix wrong or misplaced deprecation messages in `greaterOrEqualsIfValue`, `between`, `notBetween`, `notLike`, `notEqualsInsensitive`, `concat` and `roundn`.
+- In update and delete queries, `or` after the `on` of a join combined the conditions with `and` instead of `or`.
 
 **Documentation changes**:
 
 - Custom type examples in the column types documentation now provide the type name as second generic argument.
+- The query examples now call `where` again or combine the conditions with `or` inside the `where`, instead of using the deprecated `and` and `or` methods of the query.
+- Document how to build dynamically the `on` clause of a left join and the `having` clause.
 
 ## v1.68.0 (14 Jun 2026)
 

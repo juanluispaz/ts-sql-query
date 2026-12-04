@@ -8,8 +8,7 @@ const customerName = 'Smi'
 const customerPageWithName = connection.selectFrom(tCustomer)
     .where(
         tCustomer.firstName.startsWithInsensitive(customerName)
-    ).or(
-        tCustomer.lastName.startsWithInsensitive(customerName)
+            .or(tCustomer.lastName.startsWithInsensitive(customerName))
     ).select({
         id: tCustomer.id,
         firstName: tCustomer.firstName,

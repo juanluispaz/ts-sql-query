@@ -1,7 +1,7 @@
 import type { DatabaseType, QueryRunner } from './QueryRunner.js'
 import type { Pool, PoolConnection } from 'mariadb'
 import { MariaDBQueryRunner } from './MariaDBQueryRunner.js'
-import { AbstractPoolQueryRunner } from './AbstractPoolQueryRunner.js'
+import { AbstractPoolQueryRunner, ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -54,7 +54,7 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
         return this.pool.getConnection().then(mariaDBConnection => new MariaDBQueryRunner(mariaDBConnection, this.database as any))
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as PoolConnection).release()
+        (queryRunner.getNativeRunner() as PoolConnection).release().catch(ignoreReleaseFailure)
     }
 
     override getErrorReason(error: unknown): TsSqlErrorReason {

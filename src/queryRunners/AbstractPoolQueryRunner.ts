@@ -92,7 +92,10 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
 
     /** Takes a connection of the pool and gives the query runner over it */
     protected abstract createQueryRunner(): Promise<QueryRunner>
-    /** Gives the connection of the query runner back to the pool */
+    /**
+     * Gives the connection of the query runner back to the pool. When the driver does it with a promise, its failure is
+     * ignored (see ignoreReleaseFailure)
+     */
     protected abstract releaseQueryRunner(queryRunner: QueryRunner): void
 
     /**
@@ -132,4 +135,11 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             this.currentQueryRunner = undefined
         }
     }
+}
+
+/**
+ * Ignores the failure of a driver to take a connection back into its pool: the query, or the transaction, already ended
+ * with its own outcome, and a rejection nobody handles would end the process on Node.js
+ */
+export function ignoreReleaseFailure(): void {
 }

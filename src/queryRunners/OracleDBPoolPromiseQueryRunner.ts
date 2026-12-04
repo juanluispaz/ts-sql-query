@@ -1,7 +1,7 @@
 import type { DatabaseType, QueryRunner } from './QueryRunner.js'
 import type { Pool, Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
-import { AbstractPoolQueryRunner } from './AbstractPoolQueryRunner.js'
+import { AbstractPoolQueryRunner, ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { oracleOutParam, queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -56,7 +56,7 @@ export class OracleDBPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         return this.promisePool.then(pool => pool.getConnection()).then(connection => new OracleDBQueryRunner(connection, this.config))
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as Connection).close()
+        (queryRunner.getNativeRunner() as Connection).close().catch(ignoreReleaseFailure)
     }
         
     override getErrorReason(error: unknown): TsSqlErrorReason {

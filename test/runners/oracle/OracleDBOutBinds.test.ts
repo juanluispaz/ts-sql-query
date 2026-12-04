@@ -122,4 +122,20 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         const sql = `update rt_moment set d = d where id < 0 returning id into ${addOutParam(r(), params, 'id', 'int', false)}`
         expect(await r().executeQuery('updateReturningManyRows', sql, params)).toEqual([])
     })
+
+    test('a-mutation-returning-many-rows-gives-every-row', async () => {
+        // 200 000 rows returned: more than the arguments a function call takes
+        await r().executeQuery('executeDatabaseSchemaModification', "begin execute immediate 'drop table rt_many'; exception when others then if sqlcode != -942 then raise; end if; end;", [])
+        await r().executeQuery('executeDatabaseSchemaModification', 'create table rt_many (id number(10) primary key)', [])
+        try {
+            await r().executeQuery('insert', 'insert into rt_many (id) select level from dual connect by level <= 200000', [])
+            const params: any[] = []
+            const sql = `update rt_many set id = id returning id into ${addOutParam(r(), params, 'id', 'int', false)}`
+            const rows = await r().executeQuery('updateReturningManyRows', sql, params)
+            expect(rows).toHaveLength(200000)
+            expect(rows.map((row: any) => Number(row.id)).sort((a: number, b: number) => a - b).at(-1)).toBe(200000)
+        } finally {
+            await r().executeQuery('executeDatabaseSchemaModification', 'drop table rt_many', [])
+        }
+    }, 300_000)
 })

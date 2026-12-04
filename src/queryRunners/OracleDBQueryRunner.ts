@@ -409,10 +409,16 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             }
         }
 
+        if (rows.length === 1) {
+            return rows[0]!
+        }
         const result: any[] = []
-        rows.forEach(value => {
-            result.push(...value)
-        })
+        for (let i = 0, length = rows.length; i < length; i++) {
+            const value = rows[i]!
+            for (let j = 0, length2 = value.length; j < length2; j++) {
+                result.push(value[j])
+            }
+        }
         return result
     }
 

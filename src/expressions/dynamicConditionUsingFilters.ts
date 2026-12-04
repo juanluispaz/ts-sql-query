@@ -128,6 +128,11 @@ export type DynamicFilter<DEFINITION extends Filterable, EXTENSION extends Dynam
 export interface DynamicConditionExpression<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension> {
     // It is optional because some members can be optionals, another strategy will be look inside the object looking for 
     // any optional, but is provides low value
+    /**
+     * The condition of the filter given, an optional condition: each property of the filter applies its operations to
+     * its field, joined with `and`; `and`, `or` and `not` combine filters, and an operation without a value adds no
+     * condition
+     */
     withValues(filter: DynamicFilter<DEFINITION, EXTENSION>): ValueSource<SourceOf<DEFINITION> | SourceOf<EXTENSION>, BooleanType, 'optional'>
 }
 

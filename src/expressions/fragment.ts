@@ -8,236 +8,866 @@ import type { IfValueSource } from '../typeSystem/logical.js'
 
 
 export interface FragmentBuilder0</*in|out*/ NO_SOURCE extends NSource, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: () => RESULT): () => RESULT
 }
 
 export interface FragmentBuilder1</*in|out*/ NO_SOURCE extends NSource, A1, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>) => RESULT): FragmentFunction1<NO_SOURCE, A1, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder2</*in|out*/ NO_SOURCE extends NSource, A1, A2, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>) => RESULT): FragmentFunction2<NO_SOURCE, A1, A2, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder3</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>) => RESULT): FragmentFunction3<NO_SOURCE, A1, A2, A3, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder4</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>, a4: MapArgumentToValueSource<NO_SOURCE, A4>) => RESULT): FragmentFunction4<NO_SOURCE, A1, A2, A3, A4, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder5</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, A5, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>, a4: MapArgumentToValueSource<NO_SOURCE, A4>, a5: MapArgumentToValueSource<NO_SOURCE, A5>) => RESULT): FragmentFunction5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentFunction1</*in|out*/ NO_SOURCE extends NSource, A1, RESULT, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     (a1: TypeOfArgument<A1>): RemapValueSourceType<NO_SOURCE | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>): RemapValueSourceType<T1 | EXTRA_SOURCE, RESULT>
 }
 
 export interface FragmentFunction2</*in|out*/ NO_SOURCE extends NSource, A1, A2, RESULT, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>): RemapValueSourceType<NO_SOURCE | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>): RemapValueSourceType<T1 | EXTRA_SOURCE, RESULT>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>): RemapValueSourceType<T2 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>): RemapValueSourceType<T1 | T2 | EXTRA_SOURCE, RESULT>
 }
 
 export interface FragmentFunction3</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, RESULT, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>): RemapValueSourceType<NO_SOURCE | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>): RemapValueSourceType<T1 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>): RemapValueSourceType<T2 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>): RemapValueSourceType<T1 | T2 | EXTRA_SOURCE, RESULT>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>): RemapValueSourceType<T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>): RemapValueSourceType<T1 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>): RemapValueSourceType<T2 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>): RemapValueSourceType<T1 | T2 | T3 | EXTRA_SOURCE, RESULT>
 }
 
 export interface FragmentFunction4</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, RESULT, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<NO_SOURCE | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T1 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T2 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T1 | T2 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T1 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T2 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): RemapValueSourceType<T1 | T2 | T3 | EXTRA_SOURCE, RESULT>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T1 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T2 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T1 | T2 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T3 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T1 | T3 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T2 | T3 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): RemapValueSourceType<T1 | T2 | T3 | T4 | EXTRA_SOURCE, RESULT>
 }
 
 export interface FragmentFunction5</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, A5, RESULT, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<NO_SOURCE | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T2 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T2 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T2 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T2 | T3 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T2 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T2 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T3 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T3 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T2 | T3 | T4 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): RemapValueSourceType<T1 | T2 | T3 | T4 | EXTRA_SOURCE, RESULT>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T2 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T2 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T3 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T3 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T2 | T3 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T2 | T3 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T2 | T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T2 | T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T3 | T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T3 | T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T2 extends NSource, T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T2 | T3 | T4 | T5 | EXTRA_SOURCE, RESULT>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): RemapValueSourceType<T1 | T2 | T3 | T4 | T5 | EXTRA_SOURCE, RESULT>
 }
 
 export interface FragmentBuilder0IfValue</*in|out*/ NO_SOURCE extends NSource, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: () => RESULT): () => IfValueSource<NO_SOURCE | EXTRA_SOURCE, RESULT[typeof optionalType]>
 }
 
 export interface FragmentBuilder1IfValue</*in|out*/ NO_SOURCE extends NSource, A1, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>) => RESULT): FragmentFunctionIfValue1<NO_SOURCE, A1, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder2IfValue</*in|out*/ NO_SOURCE extends NSource, A1, A2, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>) => RESULT): FragmentFunctionIfValue2<NO_SOURCE, A1, A2, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder3IfValue</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>) => RESULT): FragmentFunctionIfValue3<NO_SOURCE, A1, A2, A3, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder4IfValue</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>, a4: ArgForBuilderIfValue<NO_SOURCE, A4>) => RESULT): FragmentFunctionIfValue4<NO_SOURCE, A1, A2, A3, A4, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder5IfValue</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, A5, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>, a4: ArgForBuilderIfValue<NO_SOURCE, A4>, a5: ArgForBuilderIfValue<NO_SOURCE, A5>) => RESULT): FragmentFunctionIfValue5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentFunctionIfValue1</*in|out*/ NO_SOURCE extends NSource, A1, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     (a1: TypeOfArgument<A1>): IfValueSource<NO_SOURCE | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>): IfValueSource<T1 | EXTRA_SOURCE, OPTIONAL_TYPE>
 }
 
 export interface FragmentFunctionIfValue2</*in|out*/ NO_SOURCE extends NSource, A1, A2, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>): IfValueSource<NO_SOURCE | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>): IfValueSource<T1 | EXTRA_SOURCE, OPTIONAL_TYPE>
 
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>): IfValueSource<T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>): IfValueSource<T1 | T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
 }
 
 export interface FragmentFunctionIfValue3</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>): IfValueSource<NO_SOURCE | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>): IfValueSource<T1 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>): IfValueSource<T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>): IfValueSource<T1 | T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
 
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>): IfValueSource<T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>): IfValueSource<T1 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>): IfValueSource<T2 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>): IfValueSource<T1 | T2 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
 }
 
 export interface FragmentFunctionIfValue4</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): IfValueSource<NO_SOURCE | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): IfValueSource<T1 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): IfValueSource<T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>): IfValueSource<T1 | T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): IfValueSource<T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): IfValueSource<T1 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): IfValueSource<T2 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>): IfValueSource<T1 | T2 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
 
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): IfValueSource<T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): IfValueSource<T1 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): IfValueSource<T2 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>): IfValueSource<T1 | T2 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): IfValueSource<T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): IfValueSource<T1 | T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): IfValueSource<T2 | T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>): IfValueSource<T1 | T2 | T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
 }
 
 export interface FragmentFunctionIfValue5</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, A5, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     (a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<NO_SOURCE | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T2 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T2 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T2 | T3 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T2 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T2 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T2 | T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T4 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: TypeOfArgument<A5>): IfValueSource<T1 | T2 | T3 | T4 | EXTRA_SOURCE, OPTIONAL_TYPE>
 
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T2 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T2 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T3 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T3 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T2 | T3 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: TypeOfArgument<A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T2 | T3 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T2 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: TypeOfArgument<A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T2 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T3 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: TypeOfArgument<A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T3 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T2 extends NSource, T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: TypeOfArgument<A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T2 | T3 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
+    /**
+     * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
+     * string (unless the connection allows empty strings)
+     */
     <T1 extends NSource, T2 extends NSource, T3 extends NSource, T4 extends NSource, T5 extends NSource>(a1: ArgForFn<T1, A1>, a2: ArgForFn<T2, A2>, a3: ArgForFn<T3, A3>, a4: ArgForFn<T4, A4>, a5: ArgForFn<T5, A5>): IfValueSource<T1 | T2 | T3 | T4 | T5 | EXTRA_SOURCE, OPTIONAL_TYPE>
 }
 
 export interface FragmentBuilderMaybeOptional0</*in|out*/ NO_SOURCE extends NSource, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: () => RESULT): () => RESULT
 }
 
 export interface FragmentBuilderMaybeOptional1</*in|out*/ NO_SOURCE extends NSource, A1, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>) => RESULT): FragmentFunctionMaybeOptional1<NO_SOURCE, A1, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilderMaybeOptional2</*in|out*/ NO_SOURCE extends NSource, A1, A2, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>) => RESULT): FragmentFunctionMaybeOptional2<NO_SOURCE, A1, A2, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilderMaybeOptional3</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>) => RESULT): FragmentFunctionMaybeOptional3<NO_SOURCE, A1, A2, A3, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilderMaybeOptional4</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>, a4: MapArgumentToValueSource<NO_SOURCE, A4>) => RESULT): FragmentFunctionMaybeOptional4<NO_SOURCE, A1, A2, A3, A4, RESULT, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilderMaybeOptional5</*in|out*/ NO_SOURCE extends NSource, A1, A2, A3, A4, A5, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
+     * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
+     */
     as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>, a4: MapArgumentToValueSource<NO_SOURCE, A4>, a5: MapArgumentToValueSource<NO_SOURCE, A5>) => RESULT): FragmentFunctionMaybeOptional5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT, EXTRA_SOURCE>
 }
 

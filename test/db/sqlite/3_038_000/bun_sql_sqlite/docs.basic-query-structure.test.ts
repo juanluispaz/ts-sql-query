@@ -79,6 +79,55 @@ describe(ctx.label, () => {
         expect(whereLast.params()).toEqual(whereFirst.params())
     })
 
+    test('docs:basic-query-structure/refining-a-query', async () => {
+        // Seed: organization 1 has projects 1 (Marketing site) and 2 (Internal tools).
+        const expected = [
+            { id: 1, name: 'Marketing site' },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        // doc-start
+        const projectsOfOrganization = connection.selectFrom(tProject)
+            .where(tProject.organizationId.equals(1))
+            .select({
+                id:   tProject.id,
+                name: tProject.name,
+            })
+
+        const firstTen = projectsOfOrganization.orderBy('name').limit(10)
+        const startingWithM = projectsOfOrganization.where(tProject.name.startsWith('M'))
+        // doc-end
+
+        expect(projectsOfOrganization.query()).toMatchInlineSnapshot(`"select id as id, name as name from project where organization_id = ?1"`)
+        expect(projectsOfOrganization.params()).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        expect(firstTen.query()).toMatchInlineSnapshot(`"select id as id, name as name from project where organization_id = ?1 order by name limit ?2"`)
+        expect(firstTen.params()).toMatchInlineSnapshot(`
+          [
+            1,
+            10,
+          ]
+        `)
+        expect(startingWithM.query()).toMatchInlineSnapshot(`"select id as id, name as name from project where organization_id = ?1 and name like (?2 || '%') escape '\\'"`)
+        expect(startingWithM.params()).toMatchInlineSnapshot(`
+          [
+            1,
+            "M",
+          ]
+        `)
+
+        const rows = await startingWithM.executeSelectMany()
+        assertType<Exact<typeof rows, Array<{
+            id:   number
+            name: string
+        }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('docs-extra:basic-query-structure/select-many', async () => {
         const expected = [
             { id: 1, email: 'ada@acme.test', fullName: 'Ada Lovelace' },

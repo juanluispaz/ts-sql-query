@@ -738,6 +738,8 @@ There are three ways of writing the group by. The first two refer to the columns
 | [`.groupBy('companyId')`](#grouping-by-the-columns-of-the-select) | After the `select` | The columns of the select with those property names. A property in a nested object is written with its path, like `'company.id'`. A property that is an aggregate isn't accepted |
 | [`.groupBy(tCustomer.companyId)`](#group-by-with-the-expressions) | Before or after the `select` | The columns or expressions you give, which don't need to be in the select |
 
+The ways can be combined. `groupBy` can be written several times, and each one adds its columns to the group by; `groupByNonAggregatedColumns()` adds only the columns that aren't grouped yet. With a `groupBy(tCustomer.lastName)` next to it, the query is also grouped by a column it doesn't return.
+
 The third way is the one to use for grouping by something you don't return. Here the customers are grouped by company, without returning the company:
 
 ```ts
@@ -868,7 +870,7 @@ An expression with a parameter can't be written again in the group by: see [An e
 
 ## Grouping by every non-aggregated column
 
-Every column of the select that is not an aggregate must be grouped. If the select has an aggregate and a column that refers to a table or view is neither aggregated nor grouped, because there is no group by at all, the query doesn't compile, with the message *The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)*. It is reported where the select is executed or used inside another query: `forUseInQueryAs`, `forUseAsInlineAggregatedArrayValue`, each select of a [compound select](compound-select.md), `exists` and `notExists`, and `insertInto(...).from(select)`. In a [select that uses tables of the outer query](cte-subqueries.md#inline-subquery-referencing-the-outer-query), a column of the outer query has one value in each group, so it doesn't need the group by.
+Every column of the select that is not an aggregate must be grouped. When the select has an aggregate, a column of a table or view that isn't aggregated, and no group by at all, the query doesn't compile, with the message *The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)*. The message appears where the select is executed, with one of the `executeSelect...` methods, or used inside another query: `forUseInQueryAs`, `forUseAsInlineAggregatedArrayValue`, each select of a [compound select](compound-select.md), `exists` and `notExists`, and `insertInto(...).from(select)`. In a [select that uses tables of the outer query](cte-subqueries.md#inline-subquery-referencing-the-outer-query), a column of the outer query has one value in each group, so it doesn't need the group by.
 
 What isn't detected, and the database reports, or accepts when it allows it:
 

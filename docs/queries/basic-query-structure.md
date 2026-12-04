@@ -128,13 +128,13 @@ The clauses are listed in the order in which a database works with them, which i
 | `join` | `innerJoin(table).on(...)`, `leftJoin(table).on(...)`... | Adds the columns of the related rows of another table. See [the kinds of join](select.md#the-kinds-of-join). |
 | `where` | `where(...)`, once or several times | Keeps only the rows that meet the condition. Written several times, the conditions are joined with `and`. |
 | `group by` | `groupBy(...)` | Makes one row of each group of rows with the same values. See [Aggregate functions, group by and having](aggregate-and-group-by.md). |
-| `having` | `having(...)` | Keeps only the groups that meet the condition: it's a `where` for the groups, and it can use aggregates like `count`. |
+| `having` | `having(...)`, after `groupBy(...)`, once or several times | Keeps only the groups that meet the condition: it's a `where` for the groups, and it can use aggregates like `count`. Written several times, the conditions are joined with `and`. |
 | `select` | `select({...})`, `selectOneColumn(...)`, `selectCountAll()` | The values that each row of the result has, and their names. |
 | `distinct` | `selectDistinctFrom(table)` | Removes the repeated rows from the result. See [Select distinct](select.md#select-distinct). |
-| `order by` | `orderBy(...)` | The order of the rows. Without it, the database can return them in any order. See [Select with joins](select.md#select-with-joins). |
-| `limit`, `offset` | `limit(...)`, `offset(...)` | How many rows to return, and how many to skip first. See [Limit and offset](select.md#limit-and-offset). |
+| `order by` | `orderBy(...)`, once or several times | The order of the rows; each `orderBy` adds its columns. Without it, the database can return them in any order. See [Select with joins](select.md#select-with-joins). |
+| `limit`, `offset` | `limit(...)`, `offset(...)`, once each | How many rows to return, and how many to skip first. See [Limit and offset](select.md#limit-and-offset). |
 
-A condition combines others with `and(...)` and `or(...)`, which compose as they are written, whatever the priority of `and` over `or` in SQL; the library adds the parentheses that are needed:
+Inside a condition, `and(...)` and `or(...)` combine it with others. They compose as they are written, whatever the priority of `and` over `or` in SQL, and the library adds the parentheses that are needed:
 
 - `.where(a.or(b).and(c))` is `(a or b) and c`.
 - `.where(a.and(b).or(c))` is `(a and b) or c`.
@@ -166,11 +166,37 @@ const whereLast = connection.selectFrom(tCustomer)
 
 The order matters for three reasons:
 
-- **A clause where it can't go doesn't compile.** The tables go first (the `from` and the joins, each `on` right after its join), `having` needs a `group by`, and what uses the columns of the select, like `orderBy('firstName')`, needs the `select`. The error has a message that says why, like `having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()`.
-- **A query can be refined:** each method returns a new query and leaves the one it is called on as it was, so a function can return a query and each caller adds its own `where`, order or page to it, without changing what the others get. See [How can I organize my code to reuse some queries in different places?](../about/faqs.md#how-can-i-organize-my-code-to-reuse-some-queries-in-different-places).
+- **A clause where it can't go doesn't compile.** The tables go first (the `from` and the joins, each `on` right after its join), `having` needs a `group by`, what uses the columns of the select, like `orderBy('firstName')`, needs the `select`, and the `select`, `limit` and `offset` are written once. The error has a message that says why, like `having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()`.
+- **A query can be refined:** each method returns a new query and leaves the one it is called on as it was, so a function can return a query and each caller adds its own `where`, order or page to it, without changing what the others get (see the example below).
 - **Writing the `select` before the `groupBy` lets you refer to the columns of the select,** by [their names in the `groupBy`](aggregate-and-group-by.md#grouping-by-the-columns-of-the-select) and [in the `having`](aggregate-and-group-by.md#filtering-the-groups-by-the-columns-of-the-select).
 
-What has a fixed place and what doesn't is in [The order of the clauses](select.md#the-order-of-the-clauses).
+What has a fixed place and what doesn't, and how many times each clause can be written, is in [The order of the clauses](select.md#the-order-of-the-clauses).
+
+### Refining a query
+
+A query that isn't executed yet can be the starting point of others. Here two queries start from the customers of a company: one adds an order and a limit, and the other adds a second `where`, which is joined to the first one with `and`:
+
+```ts
+const customersOfCompany = connection.selectFrom(tCustomer)
+    .where(tCustomer.companyId.equals(1))
+    .select({
+        id: tCustomer.id,
+        firstName: tCustomer.firstName
+    });
+
+const firstTen = customersOfCompany.orderBy('firstName').limit(10);
+const startingWithJ = customersOfCompany.where(tCustomer.firstName.startsWith('J'));
+```
+
+On PostgreSQL, each one sends:
+
+| Query | SQL | Parameters |
+|---|---|---|
+| `customersOfCompany` | `select id as id, first_name as "firstName" from customer where company_id = $1` | `[ 1 ]` |
+| `firstTen` | `select id as id, first_name as "firstName" from customer where company_id = $1 order by "firstName" limit $2` | `[ 1, 10 ]` |
+| `startingWithJ` | `select id as id, first_name as "firstName" from customer where company_id = $1 and first_name like ($2 \|\| '%')` | `[ 1, 'J' ]` |
+
+`customersOfCompany` is still the query without order or limit after the other two are built from it. To share the start of a query across your code, a function can return it: see [How can I organize my code to reuse some queries in different places?](../about/faqs.md#how-can-i-organize-my-code-to-reuse-some-queries-in-different-places).
 
 ## Select one row
 
@@ -267,7 +293,7 @@ const customerWithId: Promise<{
 
 ## Projecting optional values
 
-By default, when an object is returned, optional values will be projected as optional properties in TypeScript, like `birthday?: Date`; when the value is absent, the property will not be set. However, you can change this behaviour so that all properties are always present, even if they contain `null`, like `birthday: Date | null` where, in case there is no value, the property will be set as null. To change this behaviour, call `projectingOptionalValuesAsNullable()` immediately after defining the projected columns with `select({...})`.
+By default, when an object is returned, optional values will be projected as optional properties in TypeScript, like `birthday?: Date`; when the value is absent, the property will not be set. However, you can change this behaviour so that all properties are always present, even if they contain `null`, like `birthday: Date | null` where, in case there is no value, the property will be set as null. To change this behaviour, call `projectingOptionalValuesAsNullable()` after defining the projected columns with `select({...})`.
 
 ```ts
 const customerId = 10;

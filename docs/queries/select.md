@@ -1167,16 +1167,31 @@ See [Aggregate functions, group by and having](aggregate-and-group-by.md).
 
 ## The order of the clauses
 
-The clauses can be written in several orders, and the library generates the SQL in the order SQL requires. [The order of the clauses](basic-query-structure.md#the-order-of-the-clauses) explains why it's useful.
+In SQL, the clauses of a select are written in a fixed order: `select`, `from`, the joins, `where`, `group by`, `having`, `order by`, and then the limit and the offset. In the library the tables go first, and the other clauses can be written in the order that reads best; the library writes the SQL in the order SQL requires. [The order of the clauses](basic-query-structure.md#the-order-of-the-clauses) explains why that is useful.
 
-Part of the order is fixed, because there it changes the meaning of the query:
+| Method | Where it goes | How many times |
+|---|---|---|
+| `selectFrom(...)`, `from(...)` | First. `from` adds [another table to the from](#several-tables-in-the-from), before the joins. | `selectFrom` once; `from` several times, one table each |
+| `join(...)`, `innerJoin(...)`, `leftJoin(...)`, the [optional joins](#optional-joins) | After the from or another join, before any other clause. Not after several tables in the `from`: the join would bind only to the last one, so write that condition in the `where`. | Several, one table each |
+| `on(...)` | Right after its join. | Several, joined with `and` |
+| `where(...)` | After the tables, anywhere. | Several, joined with `and` |
+| `select(...)`, `selectOneColumn(...)`, `selectCountAll()` | After the tables, anywhere. | Once, only one of them |
+| `groupBy(...)` | After the tables, anywhere; with the name of a column of the select, after the `select`. | Several, each one adds its columns |
+| `groupByNonAggregatedColumns()` | After the `select`. | It adds the columns that aren't grouped yet |
+| `having(...)` | After a `groupBy` or `groupByNonAggregatedColumns()`; `having(columns => ...)` also after the `select`. | Several, joined with `and` |
+| `orderBy(...)` | After the tables, anywhere; with the name of a column of the select, after the `select`. | Several, each one adds its columns |
+| `orderByFromString(...)` | After the `select`. | Several, each one adds its columns |
+| `limit(...)`, `limitIfValue(...)` | After the tables, anywhere. | Once, only one of them |
+| `offset(...)`, `offsetIfValue(...)` | After the tables, anywhere. It doesn't need a `limit`. | Once, only one of them |
+| `projectingOptionalValuesAsNullable()` | After the `select`. | Once |
+| `customizeQuery(...)` | After the `select`. | Once |
 
-- The tables go first: the `from` and the joins, each `on` right after its join. A join can't follow several tables in the `from`: it would bind only to the last one.
-- `having` goes after a `group by`.
-- What uses the columns of the select goes after the `select`: `orderBy` and `groupBy` by the name of a column, `having(columns => ...)`, `groupByNonAggregatedColumns()`, `projectingOptionalValuesAsNullable()` and `customizeQuery(...)`.
-- After a `union`, `intersect`, `except` or `minus`, the `orderBy`, `limit`, `offset` and `customizeQuery` apply to the whole [compound select](compound-select.md), and the `where`, `select`, joins and `groupBy` aren't available. What follows a `recursiveUnion...` applies to the whole [recursive select](recursive-select.md).
-- On [Oracle](../databases/oracle/index.md), `startWith` goes right before its `connectBy`, and `orderingSiblingsOnly()` after the `orderBy` it changes to `order siblings by`.
+`where`, `on` and `having` written several times give one condition joined with `and`: `.where(a).where(b)` is `where a and b`, as in [the example of Select with joins](#select-with-joins). To join conditions with `or`, write it inside the condition: `.where(a.or(b))`.
 
-The rest goes in any order: `where`, `select`, `groupBy`, `having`, `orderBy`, `limit` and `offset`. `where`, `on` and `having` can be written several times, and their conditions are joined with `and`; `groupBy` and `orderBy` can be written several times too, and add columns. `select`, `limit`, `offset` and `customizeQuery` are written once. `offset` doesn't need a `limit`.
+Some clauses change what the next ones apply to:
 
-A clause written where it can't go doesn't compile, and the error has a message that says why, like `having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()` or `join goes with the tables, before the other clauses: write it right after selectFrom(...) or its joins`.
+- After a `union`, `intersect`, `except` or `minus`, the `orderBy`, `limit`, `offset`, `customizeQuery` and `projectingOptionalValuesAsNullable()` apply to the whole [compound select](compound-select.md), and the `where`, `select`, joins, `groupBy` and `having` aren't available: they go in each select. After the `orderBy`, `limit`, `offset` or `customizeQuery` of a compound select, another `union` isn't available, because they apply to the end result.
+- After a `recursiveUnion...`, the `orderBy`, `limit` and `offset` apply to the whole [recursive select](recursive-select.md#ordering-and-limiting-the-result), and the `where`, `select`, `groupBy`, `having` and joins aren't available: they belong to its first part, so write them before the `recursiveUnion...`.
+- On [Oracle](../databases/oracle/index.md), `startWith` goes right before its `connectBy`, `connectBy` is written once, and `orderingSiblingsOnly()` goes after the `orderBy` it changes to `order siblings by`.
+
+A clause written where it can't go doesn't compile, and the error has a message that says why, like `having needs a group by first: add groupBy(...) or groupByNonAggregatedColumns()`, `limit is already in the query: it is given once` or `join goes with the tables, before the other clauses: write it right after selectFrom(...) or its joins`.

@@ -20,9 +20,7 @@ import { __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
-// one implement ommited intentionally to don't confuse TypeScript
-
-export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, InsertData, InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {
+export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, InsertData, InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {
     [source]: any
     [from]: any
     [using]: any
@@ -48,9 +46,8 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     __onConflictUpdateSets?: { [property: string]: any } | undefined
     __onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
     // The `valuesForInsert()` pseudo-table referenced by the `on conflict do update`
-    // set/where. Write-only by design — see the doc on `InsertData.__valuesForInsert`
-    // in SqlBuilder.ts (twin of `__oldValues`; kept to filter it out of a future
-    // insert-side table listing, mirroring how UPDATE drops `__oldValues`).
+    // set/where; MySQL reads it to know whether the insert needs its row alias
+    // (`as _new_`) to refer to the values of the row.
     __valuesForInsert?: AnyTableOrView | undefined
 
     __oneColumn?: boolean | undefined
@@ -411,7 +408,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const value = extendShape[property]
-            // It will review only the properties that can be used as shape, skiiping the other one to allow more complex usages
+            // It will review only the properties that can be used as shape, skipping the other one to allow more complex usages
             if (typeof value === 'string' || __isColumn(value)) {
                 const currentShapeValue = shape[property]
                 if (typeof currentShapeValue === 'string' || __isColumn(currentShapeValue)) {
@@ -1231,13 +1228,12 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
 
     disallowIfSet(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
 
         let sets
         if (this.__onConflictUpdateSets) {
             sets = this.__onConflictUpdateSets
         } else if (this.__multiple) {
-            const multiple = this.__getSetsForMultipleInsert()
+            const multiple = this.__multiple
             for (let j = 0, length = multiple.length; j < length; j++) {
                 const item = multiple[j]!
                 for (let i = 0, length = columns.length; i < length; i++) {
@@ -1271,13 +1267,12 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     }
     disallowIfNotSet(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
 
         let sets
         if (this.__onConflictUpdateSets) {
             sets = this.__onConflictUpdateSets
         } else if (this.__multiple) {
-            const multiple = this.__getSetsForMultipleInsert()
+            const multiple = this.__multiple
             for (let j = 0, length = multiple.length; j < length; j++) {
                 const item = multiple[j]!
                 for (let i = 0, length = columns.length; i < length; i++) {
@@ -1311,13 +1306,12 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     }
     disallowIfValue(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
 
         let sets
         if (this.__onConflictUpdateSets) {
             sets = this.__onConflictUpdateSets
         } else if (this.__multiple) {
-            const multiple = this.__getSetsForMultipleInsert()
+            const multiple = this.__multiple
             for (let j = 0, length = multiple.length; j < length; j++) {
                 const item = multiple[j]!
                 for (let i = 0, length = columns.length; i < length; i++) {
@@ -1351,13 +1345,12 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     }
     disallowIfNoValue(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
 
         let sets
         if (this.__onConflictUpdateSets) {
             sets = this.__onConflictUpdateSets
         } else if (this.__multiple) {
-            const multiple = this.__getSetsForMultipleInsert()
+            const multiple = this.__multiple
             for (let j = 0, length = multiple.length; j < length; j++) {
                 const item = multiple[j]!
                 for (let i = 0, length = columns.length; i < length; i++) {
@@ -1391,7 +1384,6 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     }
     disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
         columns = this.__expandColumns(columns)
-        this.__invalidateQuery()
         const allowed: any = {}
         for (let i = 0, length = columns.length; i < length; i++) {
             let column = columns[i]
@@ -1405,7 +1397,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             shape = this.__onConflictUpdateShape || __tableWithColumnPaths(this.__table)
         } else if (this.__multiple) {
             shape = this.__shape || __tableWithColumnPaths(this.__table)
-            const multiple = this.__getSetsForMultipleInsert()
+            const multiple = this.__multiple
             for (let j = 0, length = multiple.length; j < length; j++) {
                 const item = multiple[j]!
                 const properties = Object.getOwnPropertyNames(item)
@@ -1413,7 +1405,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
                     const property = properties[i]!
                     if (!(property in shape)) {
                         // This is not a property that will be included in the update
-                        // Ingoring it allow more complex operations
+                        // Ignoring it allows more complex operations
                         continue
                     }
                     
@@ -1438,7 +1430,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const property = properties[i]!
             if (!(property in shape)) {
                 // This is not a property that will be included in the update
-                // Ingoring it allow more complex operations
+                // Ignoring it allows more complex operations
                 continue
             }
 

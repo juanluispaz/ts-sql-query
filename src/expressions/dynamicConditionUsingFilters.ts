@@ -110,7 +110,7 @@ type ColumnFilterWithExtension<COLUMN_FILTER, EXTENSION> =
     [EXTENSION] extends [never] ? COLUMN_FILTER
     : Omit<COLUMN_FILTER, keyof EXTENSION> & DynamicConditionColumnExtension<EXTENSION>
 
-// RESCURSIVE type
+// Recursive type
 export type DynamicFilter<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension = never> = {
     not?: DynamicFilter<DEFINITION, EXTENSION>
     and?: ReadonlyArray<DynamicFilter<DEFINITION, EXTENSION> | undefined>

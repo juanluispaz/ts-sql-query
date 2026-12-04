@@ -287,7 +287,7 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const value = shape[property]
-            // It will review only the properties that can be used as shape, skiiping the other one to allow more complex usages
+            // It will review only the properties that can be used as shape, skipping the other one to allow more complex usages
             if (typeof value === 'string' || __isColumn(value)) {
                 const currentShapeValue = currentShape[property]
                 if (typeof currentShapeValue === 'string' || __isColumn(currentShapeValue)) {
@@ -714,7 +714,7 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const property = properties[i]!
             if (!(property in shape)) {
                 // This is not a property that will be included in the update
-                // Ingoring it allow more complex operations
+                // Ignoring it allows more complex operations
                 continue
             }
             

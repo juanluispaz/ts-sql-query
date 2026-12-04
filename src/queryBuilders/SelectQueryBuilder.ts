@@ -375,67 +375,44 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         }
     }
 
-    __combineSubSelectUsing(select: ICompoundableSelect<any, any, any>, result: CompoundSelectQueryBuilder) {
-        // Propagate the `projectingOptionalValuesAsNullable()` runtime flag onto the compound builder
-        // (mirroring `__buildRecursive`, which copies it to the recursive select). A call on the first
-        // arm before `.union(...)`/`.intersect(...)`/etc. survives in the TYPE — `union` preserves both
-        // the projected `RESULT` and the `'projectingOptionalValuesAsNullable'` FEATURES marker — so the
-        // compound's result rows and its `forUseAsInlineAggregatedArrayValue()` element are both typed
-        // present-as-null. Without this the runtime would default-drop those null leaves, contradicting
-        // the type. Both arms must share the same projection to type-check, so the first arm is authoritative.
+    /**
+     * The compound of this select and the given one; the subSelectUsing of both is merged, without repetitions, by the
+     * constructor of the compound
+     */
+    __compound(compoundOperator: CompoundOperator, select: ICompoundableSelect<any, any, any>): CompoundSelectQueryBuilder {
+        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), compoundOperator, this.__compoundableAsSelectData(select))
+        // The compound's rows keep the `projectingOptionalValuesAsNullable()` of the first select, as its type does:
+        // `union` and the other operators keep the projected result and the 'projectingOptionalValuesAsNullable'
+        // marker of the type, for the rows and for `forUseAsInlineAggregatedArrayValue()`; without it the null leaves
+        // would be dropped. Both selects must have the same projection to type-check.
         result.__projectOptionalValuesAsNullable = this.__projectOptionalValuesAsNullable
-        const selectPrivate = select as any as AbstractSelect
-        if (this.__subSelectUsing) {
-            if (selectPrivate.__subSelectUsing) {
-                result.__subSelectUsing = this.__subSelectUsing.concat(...selectPrivate.__subSelectUsing)
-            } else {
-                result.__subSelectUsing = this.__subSelectUsing.concat()
-            }
-        } else if (selectPrivate.__subSelectUsing) {
-            result.__subSelectUsing = selectPrivate.__subSelectUsing.concat()
-        }
+        return result
     }
 
     union(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'union', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
+        return this.__compound('union', select)
     }
     unionAll(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'unionAll', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
+        return this.__compound('unionAll', select)
     }
     intersect(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'intersect', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
-    }    
+        return this.__compound('intersect', select)
+    }
     intersectAll(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'intersectAll', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
-    }    
+        return this.__compound('intersectAll', select)
+    }
     except(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'except', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
+        return this.__compound('except', select)
     }
     exceptAll(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'exceptAll', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
+        return this.__compound('exceptAll', select)
     }
     minus(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'minus', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
+        return this.__compound('minus', select)
     }
     minusAll(select: ICompoundableSelect<any, any, any>): any {
-        const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), 'minusAll', this.__compoundableAsSelectData(select))
-        this.__combineSubSelectUsing(select, result)
-        return result
-    };
+        return this.__compound('minusAll', select)
+    }
 
     __compoundableAsSelectData(select: ICompoundableSelect<any, any, any>): SelectData {
         return (select as any as AbstractSelect).__asSelectData()
@@ -475,7 +452,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
             return
         }
 
-        this.__registerRequiredColumnOfColmns(this.__columns, requiredColumns, newOnly)
+        this.__registerRequiredColumnOfColumns(this.__columns, requiredColumns, newOnly)
         __registerRequiredColumn(this.__orderBy, sqlBuilder, requiredColumns, newOnly)
         __registerRequiredColumn(this.__limit, sqlBuilder, requiredColumns, newOnly)
         __registerRequiredColumn(this.__offset, sqlBuilder, requiredColumns, newOnly)
@@ -1129,7 +1106,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             __asNodeValueSource(connectBy).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
         }
         const groupBy = this.__groupBy
-        for (let i = 0, lenght = groupBy.length; i < lenght; i++) {
+        for (let i = 0, length = groupBy.length; i < length; i++) {
             const value = groupBy[i]!
             __asNodeValueSource(value).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
         }
@@ -1139,7 +1116,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         }
         const orderBy = this.__orderBy
         if (orderBy) {
-            for (let i = 0, lenght = orderBy.length; i < lenght; i++) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
                 const expression = orderBy[i]!.expression
                 if (typeof expression !== 'string') { // A name is a column of the select, already registered
                     __registerTableOrView(expression, this.__sqlBuilder, requiredTableOrView)
@@ -1148,7 +1125,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         }
 
         const joins = this.__joins
-        for (let i = 0, lenght = joins.length; i < lenght; i++) {
+        for (let i = 0, length = joins.length; i < length; i++) {
             const join = joins[i]!
             const on = join.__on
             if (!join.__optional && on) {
@@ -1172,13 +1149,13 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         let registeredCount = requiredTableOrView.size
         let updatedCount = requiredTableOrView.size
 
-        let whileItearionCount = 0
+        let whileIterationCount = 0
         do {
-            if (whileItearionCount > 1000) {
+            if (whileIterationCount > 1000) {
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unable to discover optional joins' }, 'Unable to discover all optional joins, it is taking so much iterations')
             }
             registeredCount = updatedCount
-            for (let i = 0, lenght = joins.length; i < lenght; i++) {
+            for (let i = 0, length = joins.length; i < length; i++) {
                 const join = joins[i]!
                 const on = join.__on
                 if (join.__optional && on && requiredTableOrView.has(join.__tableOrView)) {
@@ -1186,7 +1163,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 }
             }
             updatedCount = requiredTableOrView.size
-            whileItearionCount++
+            whileIterationCount++
         } while (registeredCount !== updatedCount)
 
         return requiredTableOrView

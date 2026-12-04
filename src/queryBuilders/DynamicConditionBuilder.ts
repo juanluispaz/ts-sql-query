@@ -249,11 +249,6 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 }
 
-/**
- * The rules of a column filter of version 1 that version 2 renamed, with their name of version 2: they are still
- * applied, so a filter written for version 1, like one sent by another system, keeps working. The types don't declare
- * them: a filter written in code uses the names of version 2
- */
 /** A class of a data type, as a dynamic filter asks it which operations it exposes (see exposeFilterOperations) */
 interface FilterOperationsClass {
     [filterOperation]?: (operation: string) => string | undefined

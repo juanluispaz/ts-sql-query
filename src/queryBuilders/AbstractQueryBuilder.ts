@@ -45,26 +45,6 @@ export class AbstractQueryBuilder {
     }
 
     /**
-     * Drop the cached rendering of the statement, so the next `query()` builds it again.
-     * Every method that mutates the builder must call this.
-     *
-     * The whole render cache goes, not just the SQL text:
-     * - `__params` is the output of that same rendering; keeping it would append the new
-     *   render's parameters *after* the previous one's, shifting every placeholder index.
-     * - `__withsGenerated` latches the first time the withs are collected, and a value
-     *   staged after that first rendering can introduce a CTE that wasn't in the set back
-     *   then; keeping it latched rebuilds a statement that *references* the new CTE while
-     *   the `with` clause declaring it is missing, and the engine rejects it. Re-running
-     *   the collection is safe: every `__addWiths` implementation guards against pushing
-     *   the same view twice.
-     */
-    __invalidateQuery(): void {
-        this.__query = ''
-        this.__params = []
-        this.__withsGenerated = false
-    }
-
-    /**
      * An execute method reports every failure through the promise it returns, so a caller
      * handles them in one place. A query that can't be built ends here, as does a runner
      * that throws instead of rejecting. It uses the runner's promise, because the runners
@@ -223,7 +203,7 @@ export class AbstractQueryBuilder {
         if (isValueSource(columns)) {
             const nodeColumn = __asNodeValueSource(columns)
             if (nodeColumn.__aggregatedArrayColumns) {
-                for (let i = 0, lenght = json.length; i < lenght; i++) {
+                for (let i = 0, length = json.length; i < length; i++) {
                     const resultValue = this.__transformAggregatedArray(!!nodeColumn.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + ']', columns, json[i], index)
                     if (resultValue === null || resultValue === undefined) {
                         continue
@@ -231,7 +211,7 @@ export class AbstractQueryBuilder {
                     result.push(resultValue)
                 }
             } else {
-                for (let i = 0, lenght = json.length; i < lenght; i++) {
+                for (let i = 0, length = json.length; i < length; i++) {
                     const resultValue = this.__transformValueFromDB(columns, json[i], 'aggregatedArrayValue', errorPrefix + '[' + i + ']', index)
                     if (resultValue === null || resultValue === undefined) {
                         continue
@@ -240,7 +220,7 @@ export class AbstractQueryBuilder {
                 }
             }
         } else if (nodeValueSource.__aggregatedArrayMode === 'ResultObject') {
-            for (let i = 0, lenght = json.length; i < lenght; i++) {
+            for (let i = 0, length = json.length; i < length; i++) {
                 let row = json[i]
                 const resultObject = this.__transformRootObject(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + '].', columns, row, 'aggregatedArrayValue', index)
                 if (resultObject === null || resultObject === undefined) {
@@ -249,7 +229,7 @@ export class AbstractQueryBuilder {
                 result.push(resultObject)
             }
         } else {
-            for (let i = 0, lenght = json.length; i < lenght; i++) {
+            for (let i = 0, length = json.length; i < length; i++) {
                 const row = json[i]
                 const resultObject = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix + '[' + i + '].', '', columns, row, 'aggregatedArrayValue', index)
                 if (resultObject === null || resultObject === undefined) {
@@ -471,7 +451,7 @@ export class AbstractQueryBuilder {
         }
     }
 
-    __registerRequiredColumnOfColmns(columns: QueryColumns | undefined, requiredColumns: Set<DBColumn>, newOnly: Set<AnyTableOrView>) {
+    __registerRequiredColumnOfColumns(columns: QueryColumns | undefined, requiredColumns: Set<DBColumn>, newOnly: Set<AnyTableOrView>) {
         for (const property in columns) {
             const column = columns[property]!
             if (!isUsableValue(property, column, columns)) {
@@ -480,7 +460,7 @@ export class AbstractQueryBuilder {
             if (isValueSource(column)) {
                 __asNodeValueSource(column).__registerRequiredColumn(this.__sqlBuilder, requiredColumns, newOnly)
             } else {
-                this.__registerRequiredColumnOfColmns(column, requiredColumns, newOnly)
+                this.__registerRequiredColumnOfColumns(column, requiredColumns, newOnly)
             }
         }
     }

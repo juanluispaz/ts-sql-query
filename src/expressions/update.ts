@@ -48,14 +48,6 @@ export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends Ha
     params(): any[]
 }
 
-export interface CustomizableExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>> extends ExecutableUpdate<TABLE, USING> {
-    /**
-     * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
-     * like a hint. Called once, with all the hooks in the same object
-     */
-    customizeQuery(customization: UpdateCustomization<TABLE, USING>): ExecutableUpdate<TABLE, USING>
-}
-
 /*
  * Whether the update has its where: `update` requires one before it can be executed, `updateAllowingNoWhere` doesn't.
  * `where` can be called several times; the conditions are joined with `and`.

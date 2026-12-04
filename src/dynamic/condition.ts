@@ -15,7 +15,7 @@ export type { DynamicCondition }
  * `DynamicDefinitionForModel<MODEL>` maps a plain business interface to the descriptor
  * map that `DynamicCondition` already understands (`number` → `'int'`, `string` →
  * `'string'`, a string/number literal union → `EnumType<…, string>`, `Date` → date filter, a
- * nested plain object → recurse). `DynamicConditionForModel<MODEL>` then feeds that to
+ * nested plain object → its own level, up to 5 levels deep). `DynamicConditionForModel<MODEL>` then feeds that to
  * `DynamicCondition`, so the produced filter is — by construction — the same shape
  * `dynamicConditionFor(columns).withValues(...)` expects, with no value-source type
  * leaking into the public signature.

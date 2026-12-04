@@ -40,6 +40,17 @@ function _typeNegatives() {
     connection.insertInto(tOrganization).dynamicSet().setIfSet({ name: 'a', plan: 'p' }).executeInsert()
     // @ts-expect-error name and plan are still missing
     connection.insertInto(tOrganization).dynamicSet().setIfHasValue({ name: 'a', plan: 'p' }).executeInsert()
+    // The same for every row of an insert of several rows: setForAllIfSet and setForAllIfHasValue
+    // @ts-expect-error plan is still missing
+    connection.insertInto(tOrganization).dynamicValues([{ name: 'a' }]).setForAllIfSet({ plan: 'p' }).executeInsert()
+    // @ts-expect-error plan is still missing
+    connection.insertInto(tOrganization).dynamicValues([{ name: 'a' }]).setForAllIfSetIfValue({ plan: 'p' }).executeInsert()
+    // @ts-expect-error plan is still missing
+    connection.insertInto(tOrganization).dynamicValues([{ name: 'a' }]).setForAllIfHasValue({ plan: 'p' }).executeInsert()
+    // @ts-expect-error plan is still missing
+    connection.insertInto(tOrganization).dynamicValues([{ name: 'a' }]).setForAllIfHasValueIfValue({ plan: 'p' }).executeInsert()
+    // setForAll gives the value
+    connection.insertInto(tOrganization).dynamicValues([{ name: 'a' }]).setForAll({ plan: 'p' }).executeInsert()
 
     // Rule: optional columns (here `body`) on an INSERT can be omitted, but
     // required columns must be present. The `status` field below is

@@ -856,12 +856,12 @@ export interface InsertRowsExpression</*in|out*/ TABLE extends HasSource<any>, /
      */
     setForAllIfValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: OptionalInsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends OptionalInsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, Exclude<MISSING_KEYS, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>)
     /** As `setForAll`, but only for the columns already set, whatever their value. Each row on its own */
-    setForAllIfSet: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: InsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends InsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, Exclude<MISSING_KEYS, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>)
+    setForAllIfSet: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: InsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends InsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>)
     /**
      * As `setForAllIfSet`, but leaves out each value that is missing: null, undefined, an empty string (unless the
      * connection allows empty strings) or an empty array. Each row on its own
      */
-    setForAllIfSetIfValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: OptionalInsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends OptionalInsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, Exclude<MISSING_KEYS, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>)
+    setForAllIfSetIfValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: OptionalInsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends OptionalInsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>)
     /** As `setForAll`, but only for the columns not set yet. Each row on its own */
     setForAllIfNotSet: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: InsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends InsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, Exclude<MISSING_KEYS, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>)
     /**
@@ -877,12 +877,12 @@ export interface InsertRowsExpression</*in|out*/ TABLE extends HasSource<any>, /
      * As `setForAll`, but only for the columns already set with a value. A value is missing when it is null, undefined,
      * an empty string (unless the connection allows empty strings) or an empty array. Each row on its own
      */
-    setForAllIfHasValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: InsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends InsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, Exclude<MISSING_KEYS, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>)
+    setForAllIfHasValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: InsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends InsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>)
     /**
      * As `setForAllIfHasValue`, but leaves out each value that is missing: null, undefined, an empty string (unless the
      * connection allows empty strings) or an empty array. Each row on its own
      */
-    setForAllIfHasValueIfValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: OptionalInsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends OptionalInsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, Exclude<MISSING_KEYS, NonOptionalKeys<COLUMNS>>, MISSING_KEYS_IN_SHAPE>)
+    setForAllIfHasValueIfValue: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? ((columns: OptionalInsertSets<TABLE, USING, SHAPE>) => InsertRowsExpression<TABLE, USING, SHAPE, never, never>) : (<COLUMNS extends OptionalInsertSets<TABLE, USING, SHAPE>>(columns: COLUMNS) => InsertRowsExpression<TABLE, USING, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE>)
     /**
      * As `setForAll`, but only for the columns not set, or set with a missing value. A value is missing when it is
      * null, undefined, an empty string (unless the connection allows empty strings) or an empty array. Each row on its

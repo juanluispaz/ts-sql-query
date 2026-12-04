@@ -133,12 +133,12 @@ export class AbstractQueryBuilder {
         const result: any = {}
         for (let prop in columns) {
             const valueSource = columns[prop]!
-            let value = prop in row ? row[prop] : row[this.__sqlBuilder._resultColumnKey(prop)]
-            let transformed 
+            let transformed
             if (!isUsableValue(prop, valueSource, columns)) {
                 continue
             }
             if (isValueSource(valueSource)) {
+                const value = prop in row ? row[prop] : row[this.__sqlBuilder._resultColumnKey(prop)]
                 const nodeValueSource = __asNodeValueSource(valueSource)
                 if (nodeValueSource.__aggregatedArrayColumns) {
                     transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, index)
@@ -257,33 +257,34 @@ export class AbstractQueryBuilder {
         let containsRequiredInOptionalObject = false
         let requiredInOptionalObjectHaveValue = true
         // Rule 2
-        let firstRequiredTables = new Set<AnyTableOrView>()
-        let alwaysSameRequiredTablesSize : undefined | boolean = undefined
         let originallyRequiredHaveValue = true
 
-        for (let prop in columns) {
+        const info = projectedObjectInfoOf(columns, pathPrefix, this.__sqlBuilder)
+        const props = info.props
+        const paths = info.paths
+        for (let p = 0, propsLength = props.length; p < propsLength; p++) {
+            const prop = props[p]!
             const valueSource = columns[prop]!
-            if (!isUsableValue(prop, valueSource, columns)) {
-                continue
-            }
-            const propName = pathPrefix + prop
-            let value 
-            const propKey = this.__sqlBuilder._resultColumnKey(propName)
-            if (propName in row) {
-                value = row[propName]
-            } else if (propKey in row) {
-                value = row[propKey]
-            } else {
-                value = row
-                const parts = propName.split('.')
-                for (let i = 0, length = parts.length; i < length; i++) {
-                    if (value) {
-                        value = value[parts[i]!]
+            let transformed
+            if (isValueSource(valueSource)) {
+                const propName = paths[p]!
+                let value
+                if (propName in row) {
+                    value = row[propName]
+                } else {
+                    const propKey = info.keys[p]!
+                    if (propKey in row) {
+                        value = row[propKey]
+                    } else {
+                        value = row
+                        const parts = info.parts[p]!
+                        for (let i = 0, length = parts.length; i < length; i++) {
+                            if (value) {
+                                value = value[parts[i]!]
+                            }
+                        }
                     }
                 }
-            }
-            let transformed 
-            if (isValueSource(valueSource)) {
                 const nodeValueSource = __asNodeValueSource(valueSource)
                 if (nodeValueSource.__aggregatedArrayColumns) {
                     transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, propName, valueSource, value, index)
@@ -303,53 +304,8 @@ export class AbstractQueryBuilder {
                         originallyRequiredHaveValue = false
                     }
                 }
-
-                // For rule 2
-                // A leaf with no required table (e.g. a `connection.const()`) is
-                // a no-table source. The type-level rule 2
-                // (AllFromSameLeftJoinWithOriginallyRequired) absorbs no-table
-                // leaves via NNoTableOrViewRequiredFrom — they don't disqualify
-                // the "all from the same left join" detection — so they must be
-                // ignored here too. Counting the const's empty required-tables
-                // set as a size mismatch would wrongly disable the rule-2 drop,
-                // keeping the object alive on a join miss (const present, the
-                // left-join leaf absent) in violation of its required-when-present
-                // type.
-                let valueSourceRequiredTables = new Set<AnyTableOrView>()
-                nodeValueSource.__registerTableOrView(this.__sqlBuilder, valueSourceRequiredTables)
-                if (valueSourceRequiredTables.size > 1) {
-                    // Rule 2 requires every field to come from the *same single*
-                    // outer (left) join. A single leaf that itself depends on more
-                    // than one table — e.g. a value combining columns of two
-                    // different left joins with an operator — cannot come from a
-                    // single left join, so it disqualifies rule 2. This mirrors the
-                    // type-level AllFromSameLeftJoinWithOriginallyRequired, which is
-                    // false as soon as a field's source spans two joins. Without
-                    // this, a size-2 leaf reaching this point first (nothing yet to
-                    // compare its size against) would leave alwaysSameRequiredTablesSize
-                    // true and wrongly drop an object the type marks as required
-                    // (e.g. one anchored by a no-table const).
-                    alwaysSameRequiredTablesSize = false
-                } else if (valueSourceRequiredTables.size > 0) {
-                    if (alwaysSameRequiredTablesSize === undefined) {
-                        firstRequiredTables = valueSourceRequiredTables
-                        alwaysSameRequiredTablesSize = true
-                    } else if (alwaysSameRequiredTablesSize) {
-                        const initialSize = firstRequiredTables.size
-                        if (initialSize !== valueSourceRequiredTables.size) {
-                            alwaysSameRequiredTablesSize = false
-                        } else {
-                            for (const table of valueSourceRequiredTables) {
-                                firstRequiredTables.add(table)
-                            }
-                            if (initialSize !== firstRequiredTables.size) {
-                                alwaysSameRequiredTablesSize = false
-                            }
-                        }
-                    }
-                }
             } else {
-                transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, propName + '.', valueSource, row, output, index)
+                transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, paths[p]!, valueSource, row, output, index)
             }
             if (transformed !== undefined && transformed !== null) {
                 keepObject = true
@@ -370,16 +326,7 @@ export class AbstractQueryBuilder {
         }
 
         // Rule 2
-        let onlyOuterJoin = true
-        for (const table of firstRequiredTables) {
-            if (!__asTableOrViewRoot(table).__forUseInLeftJoin) {
-                onlyOuterJoin = false
-            }
-        }
-        if (firstRequiredTables.size <= 0) {
-            onlyOuterJoin = false
-        }
-        if (alwaysSameRequiredTablesSize && onlyOuterJoin && !originallyRequiredHaveValue) {
+        if (info.allFromSameLeftJoin && !originallyRequiredHaveValue) {
             return undefined
         }
 
@@ -528,6 +475,140 @@ export class AbstractQueryBuilder {
 }
 
 /**
+ * What reading an object of a projection needs that depends only on the projection, the SQL builder that reads it and
+ * where the object is in the row, the same for every row
+ */
+interface ProjectedObjectInfo {
+    sqlBuilder: SqlBuilder
+    pathPrefix: string
+    /** The properties of the object to read, in its order */
+    props: string[]
+    /** Of each property, its path in the row (pathPrefix + prop); of an inner object, the prefix of the paths of its properties */
+    paths: string[]
+    /** Of each property with a value, the key of its column in the row */
+    keys: string[]
+    /** Of each property with a value, its path split in properties, to read it from nested objects */
+    parts: string[][]
+    /** Rule 2: every value of the object comes from the same left join, so a missing originally required value means no object */
+    allFromSameLeftJoin: boolean
+}
+
+/** Where an object of a projection keeps its info once computed: in the object itself, hidden (not enumerable, under a symbol) */
+const projectedObjectInfoKey: unique symbol = Symbol('projectedObjectInfo')
+
+/**
+ * The info of an object of a projection, computed on its first row and kept in the object. An object that is read with
+ * another SQL builder or in another place of the row computes it again; one that can't be extended (frozen) computes it
+ * on every row.
+ */
+function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder): ProjectedObjectInfo {
+    const holder = columns as unknown as { [projectedObjectInfoKey]?: ProjectedObjectInfo }
+    const hasKept = Object.hasOwn(columns, projectedObjectInfoKey)
+    if (hasKept) {
+        const kept = holder[projectedObjectInfoKey]!
+        if (kept.sqlBuilder === sqlBuilder && kept.pathPrefix === pathPrefix) {
+            return kept
+        }
+    }
+
+    const props: string[] = []
+    const paths: string[] = []
+    const keys: string[] = []
+    const parts: string[][] = []
+
+    let firstRequiredTables = new Set<AnyTableOrView>()
+    let alwaysSameRequiredTablesSize : undefined | boolean = undefined
+
+    for (let prop in columns) {
+        const valueSource = columns[prop]!
+        if (!isUsableValue(prop, valueSource, columns)) {
+            continue
+        }
+        const propName = pathPrefix + prop
+        props.push(prop)
+        if (!isValueSource(valueSource)) {
+            paths.push(propName + '.')
+            keys.push('')
+            parts.push([])
+            continue
+        }
+        paths.push(propName)
+        keys.push(sqlBuilder._resultColumnKey(propName))
+        parts.push(propName.split('.'))
+
+        // A leaf with no required table (e.g. a `connection.const()`) is
+        // a no-table source. The type-level rule 2
+        // (AllFromSameLeftJoinWithOriginallyRequired) absorbs no-table
+        // leaves via NNoTableOrViewRequiredFrom — they don't disqualify
+        // the "all from the same left join" detection — so they must be
+        // ignored here too. Counting the const's empty required-tables
+        // set as a size mismatch would wrongly disable the rule-2 drop,
+        // keeping the object alive on a join miss (const present, the
+        // left-join leaf absent) in violation of its required-when-present
+        // type.
+        let valueSourceRequiredTables = new Set<AnyTableOrView>()
+        __asNodeValueSource(valueSource).__registerTableOrView(sqlBuilder, valueSourceRequiredTables)
+        if (valueSourceRequiredTables.size > 1) {
+            // Rule 2 requires every field to come from the *same single*
+            // outer (left) join. A single leaf that itself depends on more
+            // than one table — e.g. a value combining columns of two
+            // different left joins with an operator — cannot come from a
+            // single left join, so it disqualifies rule 2. This mirrors the
+            // type-level AllFromSameLeftJoinWithOriginallyRequired, which is
+            // false as soon as a field's source spans two joins. Without
+            // this, a size-2 leaf reaching this point first (nothing yet to
+            // compare its size against) would leave alwaysSameRequiredTablesSize
+            // true and wrongly drop an object the type marks as required
+            // (e.g. one anchored by a no-table const).
+            alwaysSameRequiredTablesSize = false
+        } else if (valueSourceRequiredTables.size > 0) {
+            if (alwaysSameRequiredTablesSize === undefined) {
+                firstRequiredTables = valueSourceRequiredTables
+                alwaysSameRequiredTablesSize = true
+            } else if (alwaysSameRequiredTablesSize) {
+                const initialSize = firstRequiredTables.size
+                if (initialSize !== valueSourceRequiredTables.size) {
+                    alwaysSameRequiredTablesSize = false
+                } else {
+                    for (const table of valueSourceRequiredTables) {
+                        firstRequiredTables.add(table)
+                    }
+                    if (initialSize !== firstRequiredTables.size) {
+                        alwaysSameRequiredTablesSize = false
+                    }
+                }
+            }
+        }
+    }
+
+    let onlyOuterJoin = true
+    for (const table of firstRequiredTables) {
+        if (!__asTableOrViewRoot(table).__forUseInLeftJoin) {
+            onlyOuterJoin = false
+        }
+    }
+    if (firstRequiredTables.size <= 0) {
+        onlyOuterJoin = false
+    }
+
+    const result: ProjectedObjectInfo = {
+        sqlBuilder,
+        pathPrefix,
+        props,
+        paths,
+        keys,
+        parts,
+        allFromSameLeftJoin: !!alwaysSameRequiredTablesSize && onlyOuterJoin
+    }
+    if (hasKept) {
+        holder[projectedObjectInfoKey] = result
+    } else if (Object.isExtensible(columns)) {
+        Object.defineProperty(columns, projectedObjectInfoKey, { value: result, writable: true })
+    }
+    return result
+}
+
+/**
  * The columns of the result of a query that projects these columns, in the order the SQL builder writes them (the same
  * flattening), each under the key the query builder reads it from the row; none when there are no columns.
  */
@@ -613,10 +694,13 @@ export function __setQueryMetadata<PARAMS extends any[]>(source: Error, params: 
  * here (see `_finalizeAggregatedArrayResult`).
  */
 export function parseJsonPreservingNumbers(text: string): any {
-    return JSON.parse(text, (_key: string, value: unknown, context?: { source?: string }): unknown => {
-        if (typeof value === 'number' && typeof context?.source === 'string') {
-            return context.source
-        }
-        return value
-    })
+    return JSON.parse(text, numberAsItsSource)
+}
+
+/** The reviver of parseJsonPreservingNumbers: a number is replaced by its source text */
+function numberAsItsSource(_key: string, value: unknown, context?: { source?: string }): unknown {
+    if (typeof value === 'number' && typeof context?.source === 'string') {
+        return context.source
+    }
+    return value
 }

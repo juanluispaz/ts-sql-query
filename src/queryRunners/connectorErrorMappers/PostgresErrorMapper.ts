@@ -1,6 +1,6 @@
 import type { Sql } from 'postgres'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
-import { getPostgresEngineErrorReason, isPostgresSqlState } from '../databaseErrorMappers/PostgresErrorMapper.js'
+import { getPostgresEngineErrorReason, isPostgresSqlStateOfError } from '../databaseErrorMappers/PostgresErrorMapper.js'
 
 /**
  * An error postgres.js raises itself, or one of Node it passes on: an `Error` that may carry a `code` and an `errno`.
@@ -50,7 +50,7 @@ function getPostgresErrorReason(error: PostgresJsError): TsSqlErrorReason {
         return getKnownPostgresJsDriverErrorReason(error) || { reason: 'SQL_UNKNOWN', databaseErrorMessage: error.message }
     }
 
-    if (isPostgresSqlState(code)) {
+    if (isPostgresSqlStateOfError(error, code)) {
         return getPostgresEngineErrorReason({
             sqlState: code,
             databaseErrorNumber: code,
@@ -247,7 +247,7 @@ function asDatabaseError(error: PostgresJsError): PostgresJsDatabaseError | unde
  */
 function getPostgresJsDatabaseErrorNumber(error: PostgresJsError): TsSqlDatabaseErrorNumber | undefined {
     const code = stringValue(error.code)
-    if (isPostgresSqlState(code)) {
+    if (isPostgresSqlStateOfError(error, code)) {
         return code
     }
 

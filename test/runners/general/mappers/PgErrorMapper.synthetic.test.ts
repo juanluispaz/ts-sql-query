@@ -10,6 +10,7 @@ const node = 'Node.js net / dns error codes'
 
 describeSyntheticErrors('pg', () => ({ getErrorReason: getPgErrorReason, isError: isPgError }), [
     { name: 'socket-reset', source: node, error: () => driverError('read ECONNRESET', { code: 'ECONNRESET', errno: -54 }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'ECONNRESET', databaseErrorNumber: -54 } },
+    { name: 'broken-pipe', source: node, error: () => driverError('write EPIPE', { code: 'EPIPE', errno: -32, syscall: 'write' }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'EPIPE', databaseErrorNumber: -32 } },
     { name: 'host-not-found', source: node, error: () => driverError('getaddrinfo ENOTFOUND db', { code: 'ENOTFOUND' }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost' } },
     { name: 'socket-timeout', source: node, error: () => driverError('connect ETIMEDOUT', { code: 'ETIMEDOUT' }), expected: { reason: 'SQL_TIMEOUT', timeoutType: 'connection' } },
     { name: 'expired-certificate', source: 'Node.js tls', error: () => driverError('certificate has expired', { code: 'CERT_HAS_EXPIRED' }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'invalid connection configuration' } },

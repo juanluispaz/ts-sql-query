@@ -1,6 +1,6 @@
 import { DatabaseError } from 'pg'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
-import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlState, POSTGRES_MAX_PARAMETERS } from '../databaseErrorMappers/PostgresErrorMapper.js'
+import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlStateOfError, POSTGRES_MAX_PARAMETERS } from '../databaseErrorMappers/PostgresErrorMapper.js'
 
 /**
  * An error raised through pg: an `Error` that may carry a `code` (a SQLSTATE or a Node error code), an `errno` and a
@@ -182,11 +182,11 @@ function getPgDriverErrorReasonWithoutNumber(error: PgDriverError): TsSqlErrorRe
  */
 function getPgSqlState(error: PgDriverError): string | undefined {
     const code = getStringProperty(error, 'code')
-    if (isPostgresSqlState(code)) {
+    if (isPostgresSqlStateOfError(error, code)) {
         return code
     }
     const sqlState = getStringProperty(error, 'sqlState')
-    return isPostgresSqlState(sqlState) ? sqlState : undefined
+    return isPostgresSqlStateOfError(error, sqlState) ? sqlState : undefined
 }
 
 /**

@@ -79,6 +79,14 @@ export function isPostgresSqlState(code: unknown): code is string {
 }
 
 /**
+ * Whether the code of the error is a SQLSTATE: it has its shape, and the error isn't a system error of the runtime (one
+ * with a `syscall`), whose codes can have that shape too (`EPIPE`).
+ */
+export function isPostgresSqlStateOfError(error: object, code: unknown): code is string {
+    return isPostgresSqlState(code) && typeof (error as { syscall?: unknown }).syscall !== 'string'
+}
+
+/**
  * Gives the condition name of the SQLSTATE code (`unique_violation` for `23505`), or `undefined` when there is no code
  * or it isn't known.
  */

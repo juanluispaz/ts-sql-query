@@ -1134,12 +1134,24 @@ interface Connection {
     /**
      * Returns the same neutral boolean, with a type that stays the same after each and, or, onlyWhen...
      * In this way, you can build a boolean expression in a variable that you reassign.
+     * It receives the tables or views the condition uses (a table of a left join too, after forUseInLeftJoin()),
+     * and it is for a where or the on of a join: it doesn't take aggregates.
      */
-    dynamicBooleanExpressionUsing(table: Table | View): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View, table3: Table | View): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View, table3: Table | View,  table4: Table | View): AlwaysIfValueSource
-    dynamicBooleanExpressionUsing(table1: Table | View, table2: Table | View, table3: Table | View,  table4: Table | View,  table5: Table | View): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(table: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicBooleanExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): AlwaysIfValueSource
+
+    /**
+     * As dynamicBooleanExpressionUsing, for the condition of a having: it also takes aggregates,
+     * so it can only be given to a having.
+     */
+    dynamicHavingExpressionUsing(table: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource): AlwaysIfValueSource
+    dynamicHavingExpressionUsing(table1: Table | View | OuterJoinSource, table2: Table | View | OuterJoinSource, table3: Table | View | OuterJoinSource, table4: Table | View | OuterJoinSource, table5: Table | View | OuterJoinSource): AlwaysIfValueSource
 
     /**
      * Creates a condition whose criteria is provided by an external system
@@ -1427,11 +1439,13 @@ interface MySqlConnectionConfiguration {
 
 interface OracleConnectionConfiguration {
     uuidStrategy: 'string' | 'string as sent' | 'custom-functions' | 'built-in' // Default: 'built-in'
+    booleanStorage: 'number' | 'boolean' // Default: 'number'
     ignoreNullInConcat: boolean // Default: false
     usePlatformDependentRound: boolean // Default: false
     replaceCollation: string // Default: 'BINARY'
     replaceInsensitiveCollation: string // Default: 'BINARY_CI'
     libraryFunctions: 'installed' | 'not installed' // Default: 'not installed'
+    dateOfStoredTimes: string // Default: '1972-01-01', the date of a column of a date that stores only a time of the day
 }
 
 interface PostgreSqlConnectionConfiguration {
@@ -1443,6 +1457,7 @@ interface PostgreSqlConnectionConfiguration {
 
 interface SqliteConnectionConfiguration {
     uuidStrategy: 'string' | 'string as sent' | 'uuid-extension' // Default: 'uuid-extension'
+    decimalStrategy: 'text' | 'canonical text' | 'decimal-functions' | 'decimal-functions with canonical text' | 'decimal-extension and tsq-functions' | 'decimal-extension and tsq-functions with canonical text' // Default: 'decimal-extension and tsq-functions with canonical text'
     libraryFunctions: 'installed' | 'not installed' // Default: 'not installed'
     /** Protected method with the format of a date, a time or a date time. By default, 'localdate milliseconds as text' */
     getDateTimeFormat(type: 'date' | 'time' | 'dateTime'): 'localdate seconds as text' | 'localdate milliseconds as text' | 'localdate seconds as text using T separator' | 'localdate milliseconds as text using T separator' | 'UTC seconds as text' | 'UTC milliseconds as text' | 'UTC seconds as text using T separator' | 'UTC milliseconds as text using T separator' | 'UTC seconds as text using Z timezone' | 'UTC milliseconds as text using Z timezone' | 'UTC seconds as text using T separator and Z timezone' | 'UTC milliseconds as text using T separator and Z timezone' | 'Julian day as real number' | 'Unix time seconds as integer' | 'Unix time milliseconds as integer'

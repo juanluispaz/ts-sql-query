@@ -1182,7 +1182,7 @@ The order of the rows isn't defined unless you ask for it; in particular, don't 
 - **As a value of another select:** `forUseAsInlineQueryValue`, and `forUseAsInlineAggregatedArrayValue` to receive the rows as an array. See [Recursive query as an inline array of objects](aggregate-as-object-array.md#recursive-query-as-an-inline-array-of-objects), and its limitation when referencing an outer table.
 - **As a page:** `executeSelectPage` returns the requested rows, and the count of the whole result.
 
-`customizeQuery` written on a recursive select customizes the whole query, and [`projectingOptionalValuesAsNullable`](basic-query-structure.md#projecting-optional-values) goes right after `select`, before the recursive method.
+`customizeQuery` written on a recursive select customizes the whole query, and [`projectingOptionalValuesAsNullable`](basic-query-structure.md#projecting-optional-values) goes after `select`, before or after the recursive method, with the same result.
 
 ## Recursive connect by
 

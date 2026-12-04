@@ -61,6 +61,13 @@ type IsNestedModel<T> =
 
 // The definition of a model, level by level up to 5 levels, as a complex projection (no recursion): a nested object
 // deeper than that has no filter
+/**
+ * The definition of a dynamic filter built from an interface of yours: `boolean` gives `'boolean'`, `number` `'int'`,
+ * `bigint` `'bigint'`, `string` `'string'`, `Date` `'localDateTime'`, a `Dnum` `'dnumDecimal'`, a `ScaledBigInt<S>`
+ * `ScaledBigIntType<S>`, a Temporal value its type, a union of literals an `EnumType`, a branded text or number a
+ * `ComparableType`, and a nested object a nested definition, up to 5 levels. An array, a `Map`, a `Set` or a binary
+ * value has no filter. To add fields: `DynamicCondition<DynamicDefinitionForModel<M> & { ... }>`
+ */
 export type DynamicDefinitionForModel<MODEL> = DynamicDefinitionForModel1<MODEL>
 type DynamicDefinitionForModel1<MODEL> = {
     [K in keyof MODEL & string]-?: IsNestedModel<NonNullable<MODEL[K]>> extends true ? DynamicDefinitionForModel2<NonNullable<MODEL[K]>> : DynamicDefinitionLeafForModel<NonNullable<MODEL[K]>>
@@ -78,4 +85,9 @@ type DynamicDefinitionForModel5<MODEL> = {
     [K in keyof MODEL & string]-?: IsNestedModel<NonNullable<MODEL[K]>> extends true ? never : DynamicDefinitionLeafForModel<NonNullable<MODEL[K]>>
 }
 
+/**
+ * The type of a dynamic filter from an interface of yours, so a signature doesn't mention the columns:
+ * `DynamicCondition<DynamicDefinitionForModel<MODEL>, EXTENSION>`, received by
+ * `dynamicConditionFor(fields).withValues(filter)`. `EXTENSION` is the type of the rules of your own
+ */
 export type DynamicConditionForModel<MODEL, EXTENSION extends DynamicConditionExtension = never> = DynamicCondition<DynamicDefinitionForModel<MODEL>, EXTENSION>

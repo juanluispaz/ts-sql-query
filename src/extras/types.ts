@@ -13,12 +13,23 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 
 type Selectable = DataToProjectOfAny
 
+/**
+ * The type of a row returned by a select of every column of a table or a view (computed and virtual ones included;
+ * nothing else of the object), or of a select of the given object of columns and expressions. An optional value is an
+ * optional property. The same type as `SelectedValues`, with the name of the `Row` types; with
+ * `projectingOptionalValuesAsNullable()`, use `SelectedRowProjectedAsNullable`
+ */
 export type SelectedRow<TABLE> = 
     TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
     ? ResultObjectValues<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
     : TABLE extends Selectable
     ? ResultObjectValues<TABLE>
     : ResultObjectValues<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
+/**
+ * The type of a row returned by a select of every column of a table or a view (computed and virtual ones included;
+ * nothing else of the object), or of a select of the given object of columns and expressions. An optional value is an
+ * optional property. With `projectingOptionalValuesAsNullable()`, use `SelectedValuesProjectedAsNullable`
+ */
 export type SelectedValues<TABLE> = 
     TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
     ? ResultObjectValues<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
@@ -26,12 +37,20 @@ export type SelectedValues<TABLE> =
     ? ResultObjectValues<TABLE>
     : ResultObjectValues<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
 
+/**
+ * Like `SelectedRow`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is a required property
+ * that can be `null`, instead of an optional property
+ */
 export type SelectedRowProjectedAsNullable<TABLE> = 
     TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
     ? ResultObjectValuesProjectedAsNullable<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
     : TABLE extends Selectable
     ? ResultObjectValuesProjectedAsNullable<TABLE>
     : ResultObjectValuesProjectedAsNullable<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
+/**
+ * Like `SelectedValues`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is a required
+ * property that can be `null`, instead of an optional property
+ */
 export type SelectedValuesProjectedAsNullable<TABLE> = 
     TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
     ? ResultObjectValuesProjectedAsNullable<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
@@ -39,36 +58,90 @@ export type SelectedValuesProjectedAsNullable<TABLE> =
     ? ResultObjectValuesProjectedAsNullable<TABLE>
     : ResultObjectValuesProjectedAsNullable<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
 
+/**
+ * What `set` of an insert into the table expects: a required column without a default value is a required property, the
+ * rest are optional. Unlike `InsertableValues`, each value can also be an expression that needs no table or view of the
+ * query
+ */
 export type InsertableRow<TABLE> = TABLE extends ITable<any>
     ? MakeTypeVisible<MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<TABLE[typeof source]>, undefined>>
     : MakeTypeVisible<MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<InferSourceFrom<TABLE>>, undefined>>
+/**
+ * The values of an insert into the table, as your code has them: a required column without a default value is a
+ * required property, the rest are optional. Only values, not expressions: `InsertableRow` accepts both
+ */
 export type InsertableValues<TABLE> = MakeTypeVisible<MandatoryInsertValues<TABLE, undefined>>
 
+/**
+ * What `onConflictDoUpdateSet` of an insert into the table expects, every property optional. Unlike
+ * `UpdatableOnInsertConflictValues`, each value can also be an expression, which can use the columns of the row that
+ * exists and of `valuesForInsert()`, the row that couldn't be inserted
+ */
 export type UpdatableOnInsertConflictRow<TABLE> = TABLE extends ITable<any>
     ? MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, undefined>>
     : MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<InferSourceFrom<TABLE>>, undefined>>
+/**
+ * The values of `onConflictDoUpdateSet` of an insert into the table, as your code has them, every property optional.
+ * Only values, not expressions: `UpdatableOnInsertConflictRow` accepts both
+ */
 export type UpdatableOnInsertConflictValues<TABLE> = MakeTypeVisible<OnConflictUpdateValues<TABLE, undefined>>
 
+/**
+ * Like `InsertableRow`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
+ * column, like `{ newFirstName: 'firstName' }`
+ */
 export type InsertableRowShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> = 
     MakeTypeVisible<MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>>
+/**
+ * Like `InsertableValues`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
+ * column, like `{ newFirstName: 'firstName' }`
+ */
 export type InsertableValuesShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> = 
     MakeTypeVisible<MandatoryInsertValues<TABLE, ResolveShape<TABLE, SHAPE>>>
 
+/**
+ * Like `UpdatableOnInsertConflictRow`, with a shape: the properties are those of the shape, which maps each one to its
+ * column, like `{ newFirstName: 'firstName' }`
+ */
 export type UpdatableOnInsertConflictRowShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> =
     MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>>
+/**
+ * Like `UpdatableOnInsertConflictValues`, with a shape: the properties are those of the shape, which maps each one to
+ * its column, like `{ newFirstName: 'firstName' }`
+ */
 export type UpdatableOnInsertConflictValuesShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> = 
     MakeTypeVisible<OnConflictUpdateValues<TABLE, ResolveShape<TABLE, SHAPE>>>
 
+/**
+ * What `set` of an update of the table expects, every property optional. Unlike `UpdatableValues`, each value can also
+ * be an expression, which can use the columns of the table, like `tCustomer.firstName.toUpperCase()`
+ */
 export type UpdatableRow<TABLE> = TABLE extends ITable<any>
     ? MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]>, undefined>>
     : MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<InferSourceFrom<TABLE>>, undefined>>
+/**
+ * The values of an update of the table, as your code has them, every property optional. Only values, not expressions:
+ * `UpdatableRow` accepts both
+ */
 export type UpdatableValues<TABLE> = MakeTypeVisible<UpdateValues<TABLE, undefined>>
 
+/**
+ * Like `UpdatableRow`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
+ * column, like `{ newFirstName: 'firstName' }`
+ */
 export type UpdatableRowShapedAs<TABLE extends ITable<any>, SHAPE extends UpdateShape<TABLE, any>> = 
     MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>>
+/**
+ * Like `UpdatableValues`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
+ * column, like `{ newFirstName: 'firstName' }`
+ */
 export type UpdatableValuesShapedAs<TABLE extends ITable<any>, SHAPE extends UpdateShape<TABLE, any>> = 
     MakeTypeVisible<UpdateValues<TABLE, ResolveShape<TABLE, SHAPE>>>
 
+/**
+ * The type of a shape with the writable columns of the object, where each property has the name of its column as its
+ * value, like `{ firstName: 'firstName' }`: what `extractWritableShapeFrom` returns
+ */
 export type WritableShapeFor<TABLE> = ShapeAtPaths<TABLE, WritableColumnKeys<TABLE>>
 
 type MakeTypeVisible<T> = {
@@ -80,6 +153,10 @@ type MakeTypeVisible<T> = {
 // only an object that ends in a column is a group. There are no recursive types: each level has its own type, up to the
 // same depth as the alias and the left join.
 
+/**
+ * The names of the properties of an object that are columns or other expressions, like a table or a view; a column in a
+ * group by its path, like `'ubication.latitude'`
+ */
 export type ColumnKeys<O> = ColumnKeys1<O>
 type ColumnKeys1<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${ColumnKeys2<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type ColumnKeys2<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${ColumnKeys3<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
@@ -87,6 +164,10 @@ type ColumnKeys3<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> 
 type ColumnKeys4<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${ColumnKeys5<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type ColumnKeys5<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? K : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 
+/**
+ * The names of the columns of an object that receive a value in an insert or an update: like `ColumnKeys`, without
+ * computed and virtual columns, the columns of a view and other expressions
+ */
 export type WritableColumnKeys<O> = WritableColumnKeys1<O>
 type WritableColumnKeys1<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBColumn ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${WritableColumnKeys2<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type WritableColumnKeys2<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBColumn ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${WritableColumnKeys3<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
@@ -94,6 +175,10 @@ type WritableColumnKeys3<O> = { [K in keyof O]-?: K extends string ? (O[K] exten
 type WritableColumnKeys4<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBColumn ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${WritableColumnKeys5<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type WritableColumnKeys5<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBColumn ? K : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 
+/**
+ * The names of the columns of the primary key of an object, declared with `primaryKey`, `autogeneratedPrimaryKey` or
+ * `autogeneratedPrimaryKeyBySequence`
+ */
 export type IdColumnKeys<O> = IdColumnKeys1<O>
 type IdColumnKeys1<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumn ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${IdColumnKeys2<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type IdColumnKeys2<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumn ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${IdColumnKeys3<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
@@ -101,6 +186,10 @@ type IdColumnKeys3<O> = { [K in keyof O]-?: K extends string ? (O[K] extends Wri
 type IdColumnKeys4<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumn ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${IdColumnKeys5<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type IdColumnKeys5<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumn ? K : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 
+/**
+ * The names of the columns of the primary key whose value the database generates, declared with
+ * `autogeneratedPrimaryKey` or `autogeneratedPrimaryKeyBySequence`
+ */
 export type AutogeneratedIdColumnKeys<O> = AutogeneratedIdColumnKeys1<O>
 type AutogeneratedIdColumnKeys1<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithDefaultValue ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${AutogeneratedIdColumnKeys2<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type AutogeneratedIdColumnKeys2<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithDefaultValue ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${AutogeneratedIdColumnKeys3<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
@@ -108,6 +197,7 @@ type AutogeneratedIdColumnKeys3<O> = { [K in keyof O]-?: K extends string ? (O[K
 type AutogeneratedIdColumnKeys4<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithDefaultValue ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${AutogeneratedIdColumnKeys5<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type AutogeneratedIdColumnKeys5<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithDefaultValue ? K : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 
+/** The names of the columns of the primary key whose value your code provides, declared with `primaryKey` */
 export type ProvidedIdColumnKeys<O> = ProvidedIdColumnKeys1<O>
 type ProvidedIdColumnKeys1<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithoutDefaultValue ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${ProvidedIdColumnKeys2<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type ProvidedIdColumnKeys2<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithoutDefaultValue ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${ProvidedIdColumnKeys3<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
@@ -116,19 +206,28 @@ type ProvidedIdColumnKeys4<O> = { [K in keyof O]-?: K extends string ? (O[K] ext
 type ProvidedIdColumnKeys5<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithoutDefaultValue ? K : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 
 // The name of a group, to leave out all of its columns
+/**
+ * The names of the groups of columns of an object, like `'ubication'`; a group inside another one by its path. Only an
+ * object with columns is a group
+ */
 export type ColumnGroupKeys<O> = ColumnGroupKeys1<O>
 type ColumnGroupKeys1<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? never : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? ([ColumnKeys2<NonNullable<O[K]>>] extends [never] ? never : K | `${K}.${ColumnGroupKeys2<NonNullable<O[K]>>}`) : never) : never }[keyof O]
 type ColumnGroupKeys2<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? never : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? ([ColumnKeys3<NonNullable<O[K]>>] extends [never] ? never : K | `${K}.${ColumnGroupKeys3<NonNullable<O[K]>>}`) : never) : never }[keyof O]
 type ColumnGroupKeys3<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? never : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? ([ColumnKeys4<NonNullable<O[K]>>] extends [never] ? never : K | `${K}.${ColumnGroupKeys4<NonNullable<O[K]>>}`) : never) : never }[keyof O]
 type ColumnGroupKeys4<O> = { [K in keyof O]-?: K extends string ? (NonNullable<O[K]> extends AnyValueSource ? never : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? ([ColumnKeys5<NonNullable<O[K]>>] extends [never] ? never : K) : never) : never }[keyof O]
 
+/**
+ * What the extract functions can leave out of an object: a column, by its name or its path in a group, or a whole group
+ */
 export type ExcludedColumns<O> = ColumnKeys<O> | ColumnGroupKeys<O>
+/** The paths in `PATHS` without those in `EXCLUDE` and without those inside a group in `EXCLUDE` */
 export type WithoutExcludedPaths<PATHS, EXCLUDE extends string> = PATHS extends EXCLUDE | `${EXCLUDE}.${string}` ? never : PATHS
 
 type FirstOfPath<PATHS> = PATHS extends `${infer FIRST}.${string}` ? FIRST : PATHS
 type RestOfPath<PATHS, FIRST extends string> = PATHS extends `${FIRST}.${infer REST}` ? REST : never
 
 // The object with only the columns named by the paths, with their groups
+/** The object with only the columns of `O` named by `PATHS`, keeping their groups */
 export type ColumnsAtPaths<O, PATHS> = ColumnsAtPaths1<O, PATHS>
 type ColumnsAtPaths1<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? O[K] : ColumnsAtPaths2<NonNullable<O[K]>, RestOfPath<PATHS, K & string>> }
 type ColumnsAtPaths2<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? O[K] : ColumnsAtPaths3<NonNullable<O[K]>, RestOfPath<PATHS, K & string>> }
@@ -137,6 +236,10 @@ type ColumnsAtPaths4<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extend
 type ColumnsAtPaths5<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? O[K] : never }
 
 // The same object, where each column has its name in the table, as a shape expects
+/**
+ * The object with only the columns of `O` named by `PATHS`, keeping their groups, where each column has its path as its
+ * value, as a shape expects
+ */
 export type ShapeAtPaths<O, PATHS> = ShapeAtPaths1<O, PATHS, ''>
 type ShapeAtPaths1<O, PATHS, PREFIX extends string> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? `${PREFIX}${K & string}` : ShapeAtPaths2<NonNullable<O[K]>, RestOfPath<PATHS, K & string>, `${PREFIX}${K & string}.`> }
 type ShapeAtPaths2<O, PATHS, PREFIX extends string> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? `${PREFIX}${K & string}` : ShapeAtPaths3<NonNullable<O[K]>, RestOfPath<PATHS, K & string>, `${PREFIX}${K & string}.`> }
@@ -144,6 +247,11 @@ type ShapeAtPaths3<O, PATHS, PREFIX extends string> = { [K in FirstOfPath<PATHS>
 type ShapeAtPaths4<O, PATHS, PREFIX extends string> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? `${PREFIX}${K & string}` : ShapeAtPaths5<NonNullable<O[K]>, RestOfPath<PATHS, K & string>, `${PREFIX}${K & string}.`> }
 type ShapeAtPaths5<O, PATHS, PREFIX extends string> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? `${PREFIX}${K & string}` : never }
 
+/**
+ * The type of a parameter that receives the table or view used by a query, as a reference: with the alias given as the
+ * second argument, that alias (`tCompany.as('company')`); without it, the table or view or any alias of it. It has no
+ * columns: `fromRef` turns it into the table or view with them
+ */
 export type TableOrViewOf<T extends ITableOrView<any>, ALIAS extends string = ''> = 
     ALIAS extends false /*ALIAS is any*/ 
     ? ITableOrView<NMaybyAliased<T[typeof source]>>
@@ -151,6 +259,12 @@ export type TableOrViewOf<T extends ITableOrView<any>, ALIAS extends string = ''
     ? ITableOrView<NMaybyAliased<T[typeof source]>> 
     : ITableOrView<NAlias<T[typeof source], ALIAS>>
 
+/**
+ * The type of a parameter that receives the table or view prepared for a left join, as a reference: with the alias
+ * given as the second argument, that alias (`tCompany.forUseInLeftJoinAs('company')`); without it,
+ * `forUseInLeftJoin()` or any alias of it. It has no columns: `fromRef` turns it into the table or view with them, all
+ * optional
+ */
 export type TableOrViewLeftJoinOf<T extends ITableOrView<any>, ALIAS extends string = ''> =  
     ALIAS extends false /*ALIAS is any*/ 
     ? ForUseInLeftJoin<NMaybyAliased<NAsLeftJoin<T[typeof source]>>>
@@ -158,7 +272,17 @@ export type TableOrViewLeftJoinOf<T extends ITableOrView<any>, ALIAS extends str
     ? ForUseInLeftJoin<NMaybyAliased<NAsLeftJoin<T[typeof source]>>>
     : ForUseInLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>>
 
+/**
+ * The table or view of a reference received as `TableOrViewOf` or `TableOrViewLeftJoinOf`, with its columns, to use in
+ * a query: the first argument is the table or view (or its class) and the second one the reference, which must be of
+ * it. At run time it returns the reference as it is
+ */
 export function fromRef<T extends ITableOrView<any>, S extends NMaybyAliased<T[typeof source]>, REF extends ITableOrView<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & ITableOrView<S>): FromRefBySource<T, SourceOfRef<S, REF>>
+/**
+ * The table or view of a reference received as `TableOrViewOf` or `TableOrViewLeftJoinOf`, with its columns, to use in
+ * a query: the first argument is the table or view (or its class) and the second one the reference, which must be of
+ * it. At run time it returns the reference as it is
+ */
 export function fromRef<T extends ITableOrView<any>, S extends NMaybyAliased<NAsLeftJoin<T[typeof source]>>, REF extends ForUseInLeftJoin<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & ForUseInLeftJoin<S>): FromRefBySourceLeftJoin<T, SourceOfRef<S, REF>>
 export function fromRef(_tableOrView: any, ref: any): any {
     return ref as any

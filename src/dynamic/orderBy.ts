@@ -6,7 +6,7 @@ export type { OrderByMode }
 
 /*
  * A dynamic order-by clause typed from a business model. This is the order-by counterpart
- * of `DynamicConditionForModel` (in `./dynamicCondition.ts`) — ordering is not a condition,
+ * of `DynamicConditionForModel` (in `./condition.ts`) — ordering is not a condition,
  * so it lives in its own module.
  *
  * `orderByFromString(...)` still takes a plain `string`; this type lets the caller OPT IN to
@@ -74,4 +74,9 @@ type OrderableLeafPaths5<MODEL> =
             : never
     }[keyof NonNullable<MODEL> & string]
 
+/**
+ * One clause of an order for `orderByFromString`, checked against an interface of yours: the path of a property that
+ * holds a value, optionally followed by a mode, like `'company.name asc nulls last'`. A nested object as a whole and an
+ * array aren't accepted; a `Dnum` is. For several columns, join an array of clauses with `', '`
+ */
 export type OrderByForModel<MODEL> = `${OrderableLeafPaths<MODEL>}` | `${OrderableLeafPaths<MODEL>} ${OrderByMode}`

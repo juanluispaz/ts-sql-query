@@ -375,7 +375,7 @@ Any scale works, by its name, so the scale is the one of the column. Some usual 
 |---|---|
 | 2 | Money in most currencies, in cents: `decimal(10, 2)` |
 | 3 | The currencies with thousandths, like the Kuwaiti and the Bahraini dinar |
-| 4 | Unit prices and exchange rates; the `money` of SQL Server |
+| 4 | Unit prices and exchange rates; the `money` of SQL Server, a column that declares its [SQL data type](../advanced/data-types/sql-data-types.md#what-the-library-does-with-it) `money` |
 | 6 | Coordinates in degrees, to about 10 cm; the USDC token |
 | 8 | Bitcoin, in satoshis |
 | 18 | Ether, in wei, in a column wide enough, like `decimal(38, 18)` |

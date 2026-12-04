@@ -50,6 +50,20 @@ describe(ctx.label, () => {
         expect(timesInTheStack(error, 'Transaction source:')).toBe(1)
     })
 
+    test('an-error-shows-no-property-it-does-not-have', () => {
+        // A property not given isn't on the error, so it doesn't show when the error is printed; the ones given are
+        // read through their name, and only the name of the error is listed
+        const error = new TsSqlQueryExecutionError(new QueryExecutionSource('Query'), { reason: 'UNKNOWN' }, 'failure')
+        expect(Object.keys(error)).toEqual(['name'])
+        expect('transactionSource' in error).toBe(false)
+        expect('rollbackError' in error).toBe(false)
+        expect('transactionError' in error).toBe(false)
+        expect('additionalErrors' in error).toBe(false)
+        error.attachTransactionSource(new QueryExecutionSource('Transaction'))
+        expect(Object.keys(error)).toEqual(['name'])
+        expect(transactionSourceOf(error)?.message).toBe('Transaction')
+    })
+
     // NOT-APPLICABLE: SQLite has no procedures.
     /*
     test('a-procedure-gives-its-source-to-the-query-runner', async () => {

@@ -412,7 +412,7 @@ export type TsSqlErrorReason =
  */
 export class TsSqlError extends Error {
     /** Identifies the error category and provides additional details about what went wrong. */
-    errorReason: TsSqlErrorReason
+    declare errorReason: TsSqlErrorReason
 
     constructor(errorReason: TsSqlErrorReason, message: string)
     constructor(errorReason: TsSqlErrorReason, message: string, cause: unknown)
@@ -450,15 +450,15 @@ export class TsSqlError extends Error {
  */
 export class TsSqlQueryExecutionError extends TsSqlError {
     /** Captures where the failing query execution was requested. */
-    source: QueryExecutionSource
+    declare source: QueryExecutionSource
     /** Captures where the surrounding transaction was started, when available. */
-    transactionSource?: QueryExecutionSource
+    declare transactionSource?: QueryExecutionSource
     /** Error thrown while attempting to rollback after the main execution error. */
-    rollbackError?: unknown
+    declare rollbackError?: unknown
     /** Error thrown by the transaction handling itself. */
-    transactionError?: unknown
+    declare transactionError?: unknown
     /** Additional errors produced by related handlers during error processing. */
-    additionalErrors?: Array<unknown>
+    declare additionalErrors?: Array<unknown>
 
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string)
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string, cause: unknown)

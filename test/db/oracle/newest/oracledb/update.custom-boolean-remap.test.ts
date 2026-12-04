@@ -162,10 +162,8 @@ describe(ctx.label, () => {
         // The optional target renders the expression TWICE — plainly for the true
         // arm and behind `not` for the false arm — so its param is bound twice.
         // The parentheses the false arm puts around a comparison are cosmetic:
-        // `not` binds looser than `>` in every target dialect. PostgreSQL's remap
-        // emits that second copy unparenthesised, so on that cell this test and
-        // the null-check one below produce the same shape and the pair pins
-        // nothing there. Worklog 2 has minutes NULL, so neither arm holds and the
+        // `not` binds looser than `>` in every target dialect. Worklog 2 has
+        // minutes NULL, so neither arm holds and the
         // `else null` arm replaces the seeded 'R' with NULL.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
@@ -281,6 +279,45 @@ describe(ctx.label, () => {
                 { id: 1, approved: true },
                 { id: 2, approved: true },
                 { id: 3, approved: false },
+            ]
+            ctx.mockNext(expected)
+            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+                .select({ id: tIssueWorklog.id, approved: tIssueWorklog.approved })
+                .orderBy('id')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "approved" from issue_worklog order by "id""`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+            assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean }>>>()
+            expect(rows).toEqual(expected)
+        })
+    })
+
+    test('custom-boolean-remap/an-and-expression-stores-the-target-literals-negating-the-whole-expression', async () => {
+        // approved takes `invoiced and billable`. The false arm must negate the
+        // whole conjunction: worklog 1 (1 and true) becomes 'A', worklog 2 (0 and
+        // false) becomes 'R', and worklog 3 (1 and NULL) is NULL, so it stays NULL.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(3)
+            const affected = await ctx.conn.update(tIssueWorklog)
+                .set({ approved: tIssueWorklog.invoiced.and(tIssueWorklog.billable) })
+                .where(tIssueWorklog.id.in([1, 2, 3]))
+                .executeUpdate()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set approved = case when (invoiced = 1) and (billable = 1) then 'A' when not ((invoiced = 1) and (billable = 1)) then 'R' else null end where id in (:0, :1, :2)"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+                2,
+                3,
+              ]
+            `)
+            assertType<Exact<typeof affected, number>>()
+            expect(affected).toBe(3)
+
+            const expected = [
+                { id: 1, approved: true },
+                { id: 2, approved: false },
+                { id: 3 },
             ]
             ctx.mockNext(expected)
             const rows = await ctx.conn.selectFrom(tIssueWorklog)

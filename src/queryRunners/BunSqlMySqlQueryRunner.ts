@@ -43,9 +43,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     }
     protected override executeMutation(query: string, params: any[]): Promise<number> {
         const sql = this.transaction || this.lowLevelTransaction || this.connection
-        return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then((result) => {
-            return result.affectedRows
-        }, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
@@ -53,9 +51,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         }
 
         const sql = this.transaction || this.lowLevelTransaction || this.connection
-        // A suppressed `insert ignore` inserts no row and reports insert id 0: fall back to null (the same absence
-        // the RETURNING path reports) when nothing was inserted.
-        return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then((result) => result.affectedRows === 0 ? null : result.lastInsertRowid, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))
@@ -118,4 +114,17 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isBunSqlMySqlAnyError(error)
     }
+}
+
+/** The number of rows a statement changed */
+function affectedRowsOf(result: any): number {
+    return result.affectedRows
+}
+
+/**
+ * The id the insert generated, or null when it inserted no row: a suppressed `insert ignore` reports insert id 0 (null
+ * is the same absence the RETURNING path reports)
+ */
+function insertIdOf(result: any): any {
+    return result.affectedRows === 0 ? null : result.lastInsertRowid
 }

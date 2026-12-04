@@ -1,5 +1,5 @@
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
-import type { ClientBase, CustomTypesConfig } from 'pg'
+import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
@@ -67,10 +67,10 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: plainTemporalResultColumns(params) ? this.plainTemporalTypes : this.types }).then((result) => result.rows, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: plainTemporalResultColumns(params) ? this.plainTemporalTypes : this.types }).then(rowsOf, this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: this.types }).then((result) => result.rowCount || 0, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: this.types }).then(rowCountOf, this.statementOfTheTransactionFailed)
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
@@ -135,4 +135,14 @@ function pgQueryTypes(connection: ClientBase, asText: boolean): CustomTypesConfi
 /** The text of a value, as the database gives it */
 function keepText(text: string): string {
     return text
+}
+
+/** The rows of the result of a query */
+function rowsOf(result: QueryResult): any[] {
+    return result.rows
+}
+
+/** The number of rows a statement changed */
+function rowCountOf(result: QueryResult): number {
+    return result.rowCount || 0
 }

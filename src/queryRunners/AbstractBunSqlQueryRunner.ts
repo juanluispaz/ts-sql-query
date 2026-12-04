@@ -73,16 +73,12 @@ export abstract class AbstractBunSqlQueryRunner extends SqlTransactionQueryRunne
         return params
     }
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then((result) => {
-            // then is called to ensure the query is executed
-            return result
-        }, (error) => this.statementOfTheTransactionFailed(error))
+        // then is called to ensure the query is executed
+        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(resultItself, this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then((result) => {
-            // then is called to ensure the query is executed
-            return result.count
-        }, (error) => this.statementOfTheTransactionFailed(error))
+        // then is called to ensure the query is executed
+        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(countOf, this.statementOfTheTransactionFailed)
     }
     protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
         return this.reserveForTransaction().then((reserved) => {
@@ -225,4 +221,14 @@ export abstract class AbstractBunSqlQueryRunner extends SqlTransactionQueryRunne
             return this.connection.begin(callback) as Promise<T>
         }
     }
+}
+
+/** The result of a query as it is: the rows Bun SQL gives */
+function resultItself(result: any): any {
+    return result
+}
+
+/** The number of rows a statement changed, as Bun SQL counts them */
+export function countOf(result: any): number {
+    return result.count
 }

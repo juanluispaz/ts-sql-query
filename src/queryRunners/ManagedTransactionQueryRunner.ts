@@ -211,8 +211,12 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         }
         return undefined
     }
-    /** A statement failed: inside a transaction, it checks whether the database rolled the transaction back with it */
-    protected statementOfTheTransactionFailed<T>(error: unknown): Promise<T> {
+    /**
+     * A statement failed: inside a transaction, it checks whether the database rolled the transaction back with it.
+     * A function created once per query runner, so the promise of each statement gets it as its handler of a failure
+     * without creating one.
+     */
+    protected readonly statementOfTheTransactionFailed = (error: unknown): Promise<never> => {
         if (this.isTransactionActive()) {
             this.transactionOutcome.statementFailed(error, true)
             let open
@@ -276,6 +280,6 @@ function noRows(): any[] {
  * Gives undefined: the result of a statement that gives nothing, passed to `then` without creating a function on each
  * call
  */
-function nothing(): undefined {
+export function nothing(): undefined {
     return undefined
 }

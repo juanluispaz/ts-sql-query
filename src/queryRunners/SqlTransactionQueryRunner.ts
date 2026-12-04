@@ -1,4 +1,4 @@
-import { ManagedTransactionQueryRunner } from './ManagedTransactionQueryRunner.js'
+import { ManagedTransactionQueryRunner, nothing } from './ManagedTransactionQueryRunner.js'
 import type { BeginTransactionOpts, CommitOpts, RollbackOpts } from './QueryRunner.js'
 
 /**
@@ -59,12 +59,4 @@ export abstract class SqlTransactionQueryRunner extends ManagedTransactionQueryR
         }
         return sql
     }
-}
-
-/**
- * Gives undefined: the result of a statement that gives nothing, passed to `then` without creating a function on each
- * call
- */
-function nothing(): undefined {
-    return undefined
 }

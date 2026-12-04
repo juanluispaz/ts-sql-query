@@ -10,8 +10,8 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
 /**
- * The options the mariadb connector is given with every query of the library, which replace the ones of the
- * connection, so the values are received as the library reads them whatever the connection was configured with:
+ * The query the mariadb connector is given, with the options of every query of the library, which replace the ones of
+ * the connection, so the values are received as the library reads them whatever the connection was configured with:
  * - `dateStrings`: a DATE, a DATETIME and a TIMESTAMP as their text, which the library reads as UTC (the connector
  *   builds a Date from the zone of the process or of `timezone`), with the microseconds;
  * - `supportBigNumbers: false`, `bigIntAsNumber: false`, `decimalAsNumber: false` and `insertIdAsNumber: false`: a
@@ -23,22 +23,38 @@ import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
  * - `typeCast: undefined`: no function of the user changes the values (the connector skips a typeCast that is not
  *   set, and its typing doesn't admit undefined).
  */
-const mariaDBQueryOptions = {
-    dateStrings: true,
-    supportBigNumbers: false,
-    bigIntAsNumber: false,
-    decimalAsNumber: false,
-    insertIdAsNumber: false,
-    rowsAsArray: false,
-    metaAsArray: false,
-    nestTables: false,
-    typeCast: undefined,
-} as unknown as Omit<QueryOptions, 'sql'>
+function mariaDBQueryOptions(sql: string): QueryOptions {
+    return {
+        dateStrings: true,
+        supportBigNumbers: false,
+        bigIntAsNumber: false,
+        decimalAsNumber: false,
+        insertIdAsNumber: false,
+        rowsAsArray: false,
+        metaAsArray: false,
+        nestTables: false,
+        typeCast: undefined,
+        sql,
+    } as unknown as QueryOptions
+}
 
 /** What mariadb gives for a statement without rows: the number of rows changed and the id it generated */
 type UpsertResult = {
     affectedRows: number
     insertId: number | bigint
+}
+
+/** The number of rows a statement changed */
+function affectedRowsOf(result: UpsertResult): number {
+    return result.affectedRows
+}
+
+/**
+ * The id the insert generated, or null when it inserted no row: a suppressed `insert ignore` reports insert id 0 (null
+ * is the same absence the RETURNING path reports)
+ */
+function insertIdOf(result: UpsertResult): number | bigint | null {
+    return result.affectedRows === 0 ? null : result.insertId
 }
 
 
@@ -93,19 +109,17 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query({ ...mariaDBQueryOptions, sql: query }, mySqlMariaDBDriverParams(params)).catch((error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).catch(this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query({ ...mariaDBQueryOptions, sql: query }, mySqlMariaDBDriverParams(params)).then((result: UpsertResult) => result.affectedRows, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
 
-        // A suppressed `insert ignore` inserts no row and reports insert id 0: fall back to null (the same absence
-        // the RETURNING path reports) when nothing was inserted.
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query({ ...mariaDBQueryOptions, sql: query }, mySqlMariaDBDriverParams(params)).then((result: UpsertResult) => result.affectedRows === 0 ? null : result.insertId, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))

@@ -1,5 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from './QueryRunner.js'
-import type { ConnectionPool, ISqlType, ISqlTypeFactory, Request, Transaction } from 'mssql'
+import type { ConnectionPool, IResult, ISqlType, ISqlTypeFactory, Request, Transaction } from 'mssql'
 import mssql from 'mssql'
 import { ManagedTransactionQueryRunner } from './ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../TsSqlError.js"
@@ -102,22 +102,26 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             const type = this.getInputType(params, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
-        return req.query(query).then((result) => {
-            if (!result.recordset) {
-                return []
-            }
-            const plainTemporalColumns = plainTemporalResultColumns(params)
-            if (plainTemporalColumns) {
+        const plainTemporalColumns = plainTemporalResultColumns(params)
+        if (plainTemporalColumns) {
+            return req.query(query).then((result: IResult<any>) => {
+                const recordset = result.recordset
+                if (!recordset) {
+                    return []
+                }
                 // A Temporal value without zone is read as its text, with the digits below the millisecond that
                 // tedious keeps apart
-                for (const row of result.recordset) {
-                    for (const name of plainTemporalColumns) {
+                for (let i = 0, length = recordset.length; i < length; i++) {
+                    const row = recordset[i]
+                    for (let j = 0, columnsLength = plainTemporalColumns.length; j < columnsLength; j++) {
+                        const name = plainTemporalColumns[j]!
                         row[name] = sqlServerTemporalText(row[name])
                     }
                 }
-            }
-            return result.recordset
-        }, (error) => this.statementFailed(error))
+                return recordset
+            }, this.statementFailed)
+        }
+        return req.query(query).then(recordsetOf, this.statementFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
@@ -129,11 +133,14 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             const type = this.getInputType(params, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
-        return req.query(query).then((result) => {
-            return result.rowsAffected[0]!
-        }, (error) => this.statementFailed(error))
+        return req.query(query).then(rowsAffectedOf, this.statementFailed)
     }
-    private statementFailed(error: unknown): never {
+    /**
+     * A statement failed: inside a transaction, it checks whether the server rolled the transaction back with it. A
+     * function created once per query runner, so the promise of each statement gets it as its handler of a failure
+     * without creating one.
+     */
+    private readonly statementFailed = (error: unknown): never => {
         if (this.transaction) {
             this.transactionOutcome.statementFailed(error, true)
             if (this.transactionOutcome.isRolledBackByTheDatabase()) {
@@ -490,4 +497,14 @@ function driverValueOf(type: ISqlType, value: unknown): unknown {
     }
     // A Temporal value without zone goes as the Date tedious binds with all its digits
     return sqlServerTemporalDate(value) ?? value
+}
+
+/** The rows of the result of a query */
+function recordsetOf(result: IResult<any>): any[] {
+    return result.recordset || []
+}
+
+/** The number of rows a statement changed */
+function rowsAffectedOf(result: IResult<any>): number {
+    return result.rowsAffected[0]!
 }

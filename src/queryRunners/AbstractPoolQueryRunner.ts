@@ -14,13 +14,13 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     private transactionOpts?: BeginTransactionOpts | undefined
 
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return this.getQueryRunner().then(queryRunner => queryRunner.execute(fn)).finally(() => this.releaseIfNeeded())
+        return this.getQueryRunner().then(queryRunner => queryRunner.execute(fn)).finally(this.releaseIfNeeded)
     }
     executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, "You are trying to configure a connection when you didn't request a dedicated connection. Begin a transaction to get a dedicated connection"))
         }
-        return this.getQueryRunner().then(queryRunner => queryRunner.executeQuery(queryType, query, params)).finally(() => this.releaseIfNeeded())
+        return this.getQueryRunner().then(queryRunner => queryRunner.executeQuery(queryType, query, params)).finally(this.releaseIfNeeded)
     }
     executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
         if (!this.nestedTransactionsSupported && this.transactionLevel >= 1) {
@@ -128,8 +128,11 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         }
         return this.createResolvedPromise(this.currentQueryRunner)
     }
-    /** Outside a transaction, gives the connection back to the pool */
-    private releaseIfNeeded(): void {
+    /**
+     * Outside a transaction, gives the connection back to the pool. A function created once per query runner, so the
+     * promise of each query gets it without creating one.
+     */
+    private readonly releaseIfNeeded = (): void => {
         if (this.transactionLevel <= 0 && this.currentQueryRunner) {
             this.releaseQueryRunner(this.currentQueryRunner)
             this.currentQueryRunner = undefined

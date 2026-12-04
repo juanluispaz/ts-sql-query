@@ -1,7 +1,8 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, QueryResultColumn, RollbackOpts } from './QueryRunner.js'
-import type { Connection, DbType, ExecuteOptions, FetchTypeResponse, Metadata } from 'oracledb'
+import type { Connection, DbType, ExecuteOptions, FetchTypeResponse, Metadata, Result } from 'oracledb'
 import oracleDb from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from './DelegatedSetTransactionQueryRunner.js'
+import { nothing } from './ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { getOracleDBErrorReason, isOracleDBError } from './connectorErrorMappers/OracleDBErrorMapper.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../utils/processTimeZone.js'
@@ -100,7 +101,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             fetchTypeHandler: this.fetchTypeHandlerFor(query, params),
         }
         const binds = this.bindParams(params)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, options).then((result) => result.rows || [])
+        return this.connection.execute(withBindsComment(query, binds, params.length), binds, options).then(rowsOf)
     }
     /**
      * The fetch type handler of an execution of the library, which replaces the global one of oracledb
@@ -125,7 +126,8 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         // The columns read as text, by name, with the decimals their SQL data type says
         let names: Map<string, number | undefined> | undefined
         if (columns) {
-            for (const column of columns) {
+            for (let i = 0, length = columns.length; i < length; i++) {
+                const column = columns[i]!
                 const sqlDataType = sqlDataTypeOfColumn(column)
                 if (!isReadAsText(sqlDataType)) {
                     continue
@@ -157,16 +159,15 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return rejected
         }
         const binds = this.bindParams(params)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()}).then((result) => {
-            // A multi-row INSERT is executed as an anonymous PL/SQL block, for
-            // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
-            // the affected-row count instead (see OracleSqlBuilder._buildInsertMultiple).
-            const forced = this.getForcedAffectedRowCount(params)
-            if (forced !== undefined) {
-                return forced
-            }
-            return result.rowsAffected || 0
-        })
+        const executed = this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()})
+        // A multi-row INSERT is executed as an anonymous PL/SQL block, for
+        // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
+        // the affected-row count instead (see OracleSqlBuilder._buildInsertMultiple).
+        const forced = this.getForcedAffectedRowCount(params)
+        if (forced !== undefined) {
+            return executed.then(() => forced)
+        }
+        return executed.then(rowsAffectedOf)
     }
     protected override executeMutationReturning(query: string, params: any[]): Promise<any[]> {
         const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, params)
@@ -194,7 +195,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return rejected
         }
         const binds = this.bindParams(params, false, true)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()}).then(() => undefined)
+        return this.connection.execute(withBindsComment(query, binds, params.length), binds, {autoCommit: this.autoCommit()}).then(nothing)
     }
     /**
      * The params as oracledb binds them by name: the placeholders this runner emits are named after the index of their
@@ -327,7 +328,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     }
     protected override doSetTransaction(sql: string, _opts: BeginTransactionOpts): Promise<void> {
         // SET TRANSACTION opens the transaction it configures, so it must not be committed
-        return this.connection.execute(sql, [], {autoCommit: false}).then(() => undefined)
+        return this.connection.execute(sql, [], {autoCommit: false}).then(nothing)
     }
     protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
         // Oracle begins the transaction by itself with the first statement; the level and the access mode, when given,
@@ -572,14 +573,25 @@ function readLobsOfOutBinds(outBinds: any): Promise<any> {
         } else if (Array.isArray(value) && value.some(isLob)) {
             const values = value.slice()
             result[key] = values
-            values.forEach((item, index) => {
+            for (let index = 0, length = values.length; index < length; index++) {
+                const item = values[index]
                 if (isLob(item)) {
                     reads.push(item.getData().then((data: unknown) => { values[index] = data }))
                 }
-            })
+            }
         }
     }
     return Promise.all(reads).then(() => result)
+}
+
+/** The rows of the result of a query */
+function rowsOf(result: Result<any>): any[] {
+    return result.rows || []
+}
+
+/** The number of rows a statement changed */
+function rowsAffectedOf(result: Result<any>): number {
+    return result.rowsAffected || 0
 }
 
 /** Whether the value is a Lob of oracledb, read with getData */

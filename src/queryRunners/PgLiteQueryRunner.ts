@@ -1,6 +1,7 @@
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
-import type { PGlite, QueryOptions, Transaction } from '@electric-sql/pglite'
+import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/pglite'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
+import { nothing } from './ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { getPgLiteErrorReason, isPgLiteError } from './connectorErrorMappers/PgLiteErrorMapper.js'
@@ -96,7 +97,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         return paramTypes ? { parsers, paramTypes } : parsers === pgLiteParsers ? pgLiteQueryOptions : pgLitePlainTemporalQueryOptions
     }
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then((result) => result.rows, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(rowsOf, this.statementOfTheTransactionFailed)
     }
     protected override executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
         // A script of several statements, without params, runs whole with exec: a query with the extended protocol
@@ -104,10 +105,10 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         if (params.length > 0) {
             return super.executeDatabaseSchemaModification(query, params)
         }
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.exec(query).then(() => undefined, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.exec(query).then(nothing, this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then((result) => result.affectedRows || 0, (error) => this.statementOfTheTransactionFailed(error))
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.query(query, postgreSqlDriverParams(params), this.queryOptions(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
@@ -177,4 +178,14 @@ const pgLitePlainTemporalQueryOptions: QueryOptions = { parsers: pgLitePlainTemp
 /** The text of a value, as the database gives it */
 function keepText(text: string): string {
     return text
+}
+
+/** The rows of the result of a query */
+function rowsOf(result: Results<unknown>): any[] {
+    return result.rows
+}
+
+/** The number of rows a statement changed */
+function affectedRowsOf(result: Results<unknown>): number {
+    return result.affectedRows || 0
 }

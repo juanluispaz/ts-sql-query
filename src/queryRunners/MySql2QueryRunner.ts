@@ -29,16 +29,13 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     readonly connection: Connection
 
     private config: MySql2QueryRunnerConfig
-    /** The options of every query of the library (see mySql2QueryOptions) */
-    private readonly queryOptions: MySql2QueryOptions
-    /** The options of a query of the library with a double in its result: the typeCast that reads it whole */
-    private readonly queryOptionsWithDoubles: MySql2QueryOptions
+    /** Whether every query of the library is given the typeCast of the library (see mySql2QueryOptions) */
+    private readonly typeCastAlways: boolean
 
     constructor(connection: Connection, config: MySql2QueryRunnerConfig = {}) {
         super()
         this.connection = connection
-        this.queryOptions = mySql2QueryOptions(connection)
-        this.queryOptionsWithDoubles = { ...this.queryOptions, typeCast: mySql2TypeCast }
+        this.typeCastAlways = isTypeCastAlwaysNeeded(connection)
         this.config = config
         this.currentDatabase = config.database || 'mySql'
     }
@@ -70,26 +67,25 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
         return this.rejectWhenRolledBackByTheDatabase() || new Promise<any[]>((resolve, reject) => {
-            const options = hasDoubleResultColumn(params) ? this.queryOptionsWithDoubles : this.queryOptions
-            this.connection.query({ ...options, sql: query }, mySqlMariaDBDriverParams(params), (error: QueryError | null, results: RowDataPacket[]) => {
+            this.connection.query(mySql2QueryOptions(query, this.typeCastAlways || hasDoubleResultColumn(params)), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: RowDataPacket[]) => {
                 if (error) {
                     reject(error)
                 } else {
                     resolve(results)
                 }
             })
-        }).catch((error) => this.statementOfTheTransactionFailed(error))
+        }).catch(this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
         return this.rejectWhenRolledBackByTheDatabase() || new Promise<number>((resolve, reject) => {
-            this.connection.query({ ...this.queryOptions, sql: query }, mySqlMariaDBDriverParams(params), (error: QueryError | null, results: ResultSetHeader) => {
+            this.connection.query(mySql2QueryOptions(query, this.typeCastAlways), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: ResultSetHeader) => {
                 if (error) {
                     reject(error)
                 } else {
                     resolve(results.affectedRows)
                 }
             })
-        }).catch((error) => this.statementOfTheTransactionFailed(error))
+        }).catch(this.statementOfTheTransactionFailed)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
@@ -97,7 +93,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         }
         
         return this.rejectWhenRolledBackByTheDatabase() || new Promise((resolve, reject) => {
-            this.connection.query({ ...this.queryOptions, sql: query }, mySqlMariaDBDriverParams(params), (error: QueryError | null, results: ResultSetHeader) => {
+            this.connection.query(mySql2QueryOptions(query, this.typeCastAlways), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: ResultSetHeader) => {
                 if (error) {
                     reject(error)
                 } else {
@@ -106,7 +102,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
                     resolve(results.affectedRows === 0 ? null : results.insertId)
                 }
             })
-        }).catch((error) => this.statementOfTheTransactionFailed(error))
+        }).catch(this.statementOfTheTransactionFailed)
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))
@@ -173,7 +169,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 }
 
-/** The options of mysql2 given with every query of the library (see mySql2QueryOptions) */
+/** The query mysql2 is given, with the options of every query of the library (see mySql2QueryOptions) */
 interface MySql2QueryOptions {
     /** A DATE, a DATETIME and a TIMESTAMP as their text */
     readonly dateStrings: true
@@ -189,28 +185,37 @@ interface MySql2QueryOptions {
      * reads it with these options
      */
     readonly typeCast?: (field: { type: string, string(encoding?: string): string | null }, next: () => unknown) => unknown
+    /** The SQL of the query */
+    readonly sql: string
 }
 
 /**
- * The options mysql2 is given with every query of the library, over the ones of the connection, so the values are
- * received as the library reads them whatever the connection was configured with:
+ * The query mysql2 is given, with the options of every query of the library, over the ones of the connection, so the
+ * values are received as the library reads them whatever the connection was configured with:
  * - `dateStrings`: a DATE, a DATETIME and a TIMESTAMP as their text, which the library reads as UTC (mysql2 builds a
  *   Date from the zone of the process or of `timezone`), with the microseconds;
  * - `supportBigNumbers` and `bigNumberStrings`: a BIGINT and a DECIMAL as their exact text;
  * - `rowsAsArray: false`: the rows as objects, the library reads each column by its name;
  * - a `typeCast` only when the connection has one of its own, `typeCast: false` (every value as a Buffer) or
- *   `decimalNumbers` (which mysql2 reads only from the connection): a typeCast given with the query replaces the one of
- *   the connection, and this one reads a DECIMAL as its text, a DOUBLE and a FLOAT from their text, and every other value
- *   as mysql2 does with the options above (`next`). A query whose result has a double gets it too (see
- *   hasDoubleResultColumn).
+ *   `decimalNumbers` (which mysql2 reads only from the connection, see isTypeCastAlwaysNeeded): a typeCast given with
+ *   the query replaces the one of the connection, and this one reads a DECIMAL as its text, a DOUBLE and a FLOAT from
+ *   their text, and every other value as mysql2 does with the options above (`next`). A query whose result has a
+ *   double gets it too (see hasDoubleResultColumn).
  */
-function mySql2QueryOptions(connection: Connection): MySql2QueryOptions {
-    const config = (connection as { config?: { typeCast?: unknown, decimalNumbers?: unknown } }).config
-    const options = { dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, rowsAsArray: false } as const
-    if (typeof config?.typeCast === 'function' || config?.typeCast === false || config?.decimalNumbers === true) {
-        return { ...options, typeCast: mySql2TypeCast }
+function mySql2QueryOptions(sql: string, typeCast: boolean): MySql2QueryOptions {
+    if (typeCast) {
+        return { dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, rowsAsArray: false, typeCast: mySql2TypeCast, sql }
     }
-    return options
+    return { dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, rowsAsArray: false, sql }
+}
+
+/**
+ * Whether the connection has a typeCast of its own, `typeCast: false` or `decimalNumbers`, which would change the
+ * values: every query of the library is given the typeCast of the library, which replaces the one of the connection
+ */
+function isTypeCastAlwaysNeeded(connection: Connection): boolean {
+    const config = (connection as { config?: { typeCast?: unknown, decimalNumbers?: unknown } }).config
+    return typeof config?.typeCast === 'function' || config?.typeCast === false || config?.decimalNumbers === true
 }
 
 /**
@@ -236,8 +241,9 @@ function hasDoubleResultColumn(params: any[]): boolean {
     if (!columns) {
         return false
     }
-    for (const column of columns) {
-        if (column.requestedType !== undefined && __isDoubleClass(column.requestedType)) {
+    for (let i = 0, length = columns.length; i < length; i++) {
+        const requestedType = columns[i]!.requestedType
+        if (requestedType !== undefined && __isDoubleClass(requestedType)) {
             return true
         }
     }

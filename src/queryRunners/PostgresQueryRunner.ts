@@ -142,16 +142,16 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
             // A query with a Temporal value without zone among its result columns is read as the text of each value
             // (raw), which keeps all the digits of its fraction of a second: the parser of each column gives the
             // others what postgres.js would
-            return sql.unsafe(query, driverParams).raw().then((result) => getResult(rowsOfRawResult(result, plainTemporalColumns)), (error) => this.statementOfTheTransactionFailed(error))
+            return sql.unsafe(query, driverParams).raw().then((result) => getResult(rowsOfRawResult(result, plainTemporalColumns)), this.statementOfTheTransactionFailed)
         }
         // then is called to ensure the query is executed
-        return sql.unsafe(query, driverParams).then(getResult, (error) => this.statementOfTheTransactionFailed(error))
+        return sql.unsafe(query, driverParams).then(getResult, this.statementOfTheTransactionFailed)
     }
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, (result) => result)
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, resultItself)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, (result) => result.count)
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, countOf)
     }
     protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
         return this.reserveForTransaction().then((reserved) => {
@@ -367,10 +367,20 @@ const utf8 = new TextDecoder()
  */
 function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
     const columns: { name: string, parser?: ((text: string) => unknown) | null | undefined }[] = result.columns ?? []
-    const rows: any = []
-    for (const raw of result as unknown[][]) {
+    const columnsLength = columns.length
+    // Whether each column is parsed, or stays its text
+    const parsed: boolean[] = new Array(columnsLength)
+    for (let i = 0; i < columnsLength; i++) {
+        const column = columns[i]!
+        parsed[i] = !!column.parser && !plainTemporalColumns.includes(column.name)
+    }
+    const raws = result as unknown[][]
+    const rowsLength = raws.length
+    const rows: any = new Array(rowsLength)
+    for (let r = 0; r < rowsLength; r++) {
+        const raw = raws[r]!
         const row: any = {}
-        for (let i = 0, length = columns.length; i < length; i++) {
+        for (let i = 0; i < columnsLength; i++) {
             const column = columns[i]!
             const value = raw[i]
             if (value === null || value === undefined) {
@@ -378,10 +388,20 @@ function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
                 continue
             }
             const text = utf8.decode(value as Uint8Array)
-            row[column.name] = column.parser && !plainTemporalColumns.includes(column.name) ? column.parser(text) : text
+            row[column.name] = parsed[i] ? column.parser!(text) : text
         }
-        rows.push(row)
+        rows[r] = row
     }
     rows.count = result.count
     return rows
+}
+
+/** The result of a query as it is: the rows postgres.js gives */
+function resultItself(result: any): any {
+    return result
+}
+
+/** The number of rows a statement changed */
+function countOf(result: any): number {
+    return result.count
 }

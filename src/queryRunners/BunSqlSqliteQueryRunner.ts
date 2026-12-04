@@ -1,7 +1,7 @@
 /// <reference types="bun-types" />
 
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
-import { AbstractBunSqlQueryRunner } from './AbstractBunSqlQueryRunner.js'
+import { AbstractBunSqlQueryRunner, countOf } from './AbstractBunSqlQueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './connectorErrorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
@@ -31,13 +31,13 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         if (this.givenConnection === 'transaction') {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'BunSqlSqliteQueryRunner was created with a transaction of Bun SQL, and a transaction can\'t begin inside it'))
         }
-        return this.connection.unsafe(query, params).then((result) => result.count)
+        return this.connection.unsafe(query, params).then(countOf)
     }
     protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
-        return this.connection.unsafe(query, params).then((result) => result.count)
+        return this.connection.unsafe(query, params).then(countOf)
     }
     protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
-        return this.connection.unsafe(query, params).then((result) => result.count)
+        return this.connection.unsafe(query, params).then(countOf)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
@@ -45,10 +45,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         }
 
         const sql = this.transaction || this.lowLevelTransaction || this.connection
-        // A suppressed `on conflict do nothing` inserts no row; `lastInsertRowid`
-        // then still holds the previous statement's id, so fall back to null (the
-        // same absence the RETURNING path reports) when nothing was inserted.
-        return sql.unsafe(query, params).then((result) => result.count === 0 ? null : result.lastInsertRowid)
+        return sql.unsafe(query, params).then(insertIdOf)
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner
@@ -71,4 +68,12 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isBunSqlSqliteError(error)
     }
+}
+
+/**
+ * The id the insert generated, or null when it inserted no row: after a suppressed `on conflict do nothing`,
+ * `lastInsertRowid` still holds the id of the statement before (null is the same absence the RETURNING path reports)
+ */
+function insertIdOf(result: any): any {
+    return result.count === 0 ? null : result.lastInsertRowid
 }

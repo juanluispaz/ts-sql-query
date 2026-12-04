@@ -132,3 +132,37 @@ export const valueSourceNode: Omit<NodeStrategy<NodeValueSource>, '__toSql'> = {
         throw new TsSqlProcessingError({ reason: 'EXPRESSION_IS_NOT_CONST' }, 'You are trying to access to the const value when the expression is not const')
     },
 }
+
+/** A value source whose node wraps another value source, its receiver */
+export interface ReceiverValueSource extends NodeValueSource {
+    readonly __valueSource: NodeValueSource
+}
+
+/**
+ * What a node that wraps its receiver (an operation of the receiver alone, `collate`, `isNull`, the no-op, ...) does when
+ * its strategy doesn't say otherwise: it reaches what its receiver reaches
+ */
+export const receiverValueSourceNode: Omit<NodeStrategy<ReceiverValueSource>, '__toSql'> = {
+    ...valueSourceNode,
+    __addWiths(vs, sqlBuilder, withs) {
+        vs.__valueSource.__addWiths(sqlBuilder, withs)
+    },
+    __registerTableOrView(vs, sqlBuilder, requiredTablesOrViews) {
+        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    },
+    __registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews) {
+        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    },
+    __getOldValues(vs, sqlBuilder) {
+        return vs.__valueSource.__getOldValues(sqlBuilder)
+    },
+    __getValuesForInsert(vs, sqlBuilder) {
+        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
+    },
+    __isAllowed(vs, sqlBuilder) {
+        return vs.__valueSource.__isAllowed(sqlBuilder)
+    },
+    __hasAggregation(vs, sqlBuilder) {
+        return vs.__valueSource.__hasAggregation(sqlBuilder)
+    },
+}

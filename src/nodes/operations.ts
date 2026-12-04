@@ -6,7 +6,7 @@ import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
+import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
 import { __typeClassOf, type ValueSourceConstructor } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
@@ -53,30 +53,9 @@ export interface SqlOperation0ValueSource extends NodeValueSource, HasOperation 
 }
 
 export const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
-    ...valueSourceNode,
+    ...receiverValueSourceNode,
     __toSql(vs: SqlOperation0ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__valueSource)
-    },
-    __addWiths(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
-    },
-    __registerTableOrView(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(sqlBuilder)
-    },
-    __getValuesForInsert(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
-    },
-    __isAllowed(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__isAllowed(sqlBuilder)
-    },
-    __hasAggregation(vs: SqlOperation0ValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__hasAggregation(sqlBuilder)
     },
 }
 
@@ -97,30 +76,9 @@ export interface SqlOperationCollateValueSource extends NodeValueSource, HasOper
 }
 
 export const sqlOperationCollateValueSourceNode: NodeStrategy<SqlOperationCollateValueSource> = {
-    ...valueSourceNode,
+    ...receiverValueSourceNode,
     __toSql(vs: SqlOperationCollateValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._collate(context, vs.__valueSource, vs.__collation)
-    },
-    __addWiths(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
-    },
-    __registerTableOrView(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(sqlBuilder)
-    },
-    __getValuesForInsert(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
-    },
-    __isAllowed(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__isAllowed(sqlBuilder)
-    },
-    __hasAggregation(vs: SqlOperationCollateValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__hasAggregation(sqlBuilder)
     },
 }
 
@@ -141,30 +99,9 @@ export interface SqlOperationIsNullValueSource extends NodeValueSource, HasOpera
 }
 
 export const sqlOperationIsNullValueSourceNode: NodeStrategy<SqlOperationIsNullValueSource> = {
-    ...valueSourceNode,
+    ...receiverValueSourceNode,
     __toSql(vs: SqlOperationIsNullValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__valueSource)
-    },
-    __addWiths(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
-    },
-    __registerTableOrView(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(sqlBuilder)
-    },
-    __getValuesForInsert(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
-    },
-    __isAllowed(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__isAllowed(sqlBuilder)
-    },
-    __hasAggregation(vs: SqlOperationIsNullValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__hasAggregation(sqlBuilder)
     },
 }
 
@@ -414,30 +351,9 @@ export interface NoopValueSource extends NodeValueSource {
 }
 
 export const noopValueSourceNode: NodeStrategy<NoopValueSource> = {
-    ...valueSourceNode,
+    ...receiverValueSourceNode,
     __toSql(vs: NoopValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return vs.__valueSource.__toSql(sqlBuilder, context, forceTypeCast)
-    },
-    __addWiths(vs: NoopValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
-    },
-    __registerTableOrView(vs: NoopValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: NoopValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: NoopValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(sqlBuilder)
-    },
-    __getValuesForInsert(vs: NoopValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
-    },
-    __isAllowed(vs: NoopValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__isAllowed(sqlBuilder)
-    },
-    __hasAggregation(vs: NoopValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__hasAggregation(sqlBuilder)
     },
 }
 

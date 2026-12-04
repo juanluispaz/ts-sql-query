@@ -1,12 +1,10 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation1, SqlOperation2, ToSql, HasOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
-import { __addWiths } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
+import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
 import { type ValueSourceConstructor } from './dataTypeClassOf.js'
 import { sqlOperation1ValueSourceNode, sqlOperation2ValueSourceNode, sqlOperationInValueSourceNode } from './operations.js'
 import { type AnyType } from '../typeSystem/base.js'
@@ -91,7 +89,7 @@ export interface BooleanValueWhenNoValueValueSource extends NodeValueSource, Has
 }
 
 export const booleanValueWhenNoValueValueSourceNode: NodeStrategy<BooleanValueWhenNoValueValueSource> = {
-    ...valueSourceNode,
+    ...receiverValueSourceNode,
     __toSql(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = vs.__valueSource.__toSql(sqlBuilder, context, forceTypeCast)
         if (sql) {
@@ -113,27 +111,6 @@ export const booleanValueWhenNoValueValueSourceNode: NodeStrategy<BooleanValueWh
         } else {
             return sqlBuilder._falseForCondition(context)
         }
-    },
-    __addWiths(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
-    },
-    __registerTableOrView(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(sqlBuilder)
-    },
-    __getValuesForInsert(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
-    },
-    __isAllowed(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__isAllowed(sqlBuilder)
-    },
-    __hasAggregation(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__hasAggregation(sqlBuilder)
     },
 }
 

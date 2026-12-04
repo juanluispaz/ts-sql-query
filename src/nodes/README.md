@@ -84,16 +84,20 @@ the text of a uuid gives a text) and `__sameTypeClassOf` (the class itself, for 
 | `isConstValue`, `getConstValue` | whether it is a constant, and which |
 
 `valueSourceNode` is what a node does when it doesn't say otherwise: it reaches nothing, it is written for a condition
-as for a value, it is not a constant. A node spreads it and writes what it changes:
+as for a value, it is not a constant. `receiverValueSourceNode` is the same for a node that wraps another value source,
+its receiver (`__valueSource`): it reaches what its receiver reaches. A node spreads one of them and writes what it
+changes:
 
 ```ts
 export const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
-    ...valueSourceNode,
+    ...receiverValueSourceNode,
     __toSql(vs, sqlBuilder, context) { return sqlBuilder[vs.__operation](context, vs.__valueSource) },
-    __addWiths(vs, sqlBuilder, withs) { vs.__valueSource.__addWiths(sqlBuilder, withs) },
-    ...
 }
 ```
+
+An operation of the receiver alone, `collate`, `isNull`, the no-op, `trueWhenNoValue` / `falseWhenNoValue` and
+`allowWhen` (which changes `__isAllowed` too) spread `receiverValueSourceNode`; a node with operands besides its
+receiver spreads `valueSourceNode` and writes how it reaches both.
 
 A few methods of a value source depend on its node and not only on its data type. The node says it in an optional
 **hook**, which the method asks first:
@@ -207,7 +211,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 
 | File | What it has |
 |---|---|
-| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeStrategy`, `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `isValueSource` and `valueSourceNode` |
+| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeStrategy`, `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `isValueSource`, `valueSourceNode` and `receiverValueSourceNode` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |
 | [`adaptedTypeClass.ts`](./adaptedTypeClass.ts) | the subclass of the class of a data type that carries a type adapter, kept in the adapter; the class of a result that keeps the adapter of its receiver (`__keptClassOf`) or only its conversions (`__computedClassOf`), and of a text computed from a large object or a national text (`__computedTextClassOf`) |
@@ -255,10 +259,10 @@ operation it is and passes its parts, and never writes the SQL of a database.
 
 ## Adding a kind of node
 
-1. Its interface (the fields it needs, on a `NodeValueSource`), its strategy (`...valueSourceNode` and what it
-   changes) and its creation, in the file of its group, or in a new file when it is a group of its own. A creation that
-   a method of a class calls takes the value source it applies to as `AnyType | NodeValueSource`, so the
-   method passes `this`.
+1. Its interface (the fields it needs, on a `NodeValueSource`), its strategy (`...valueSourceNode`, or
+   `...receiverValueSourceNode` when it wraps a receiver, and what it changes) and its creation, in the file of its
+   group, or in a new file when it is a group of its own. A creation that a method of a class calls takes the value
+   source it applies to as `AnyType | NodeValueSource`, so the method passes `this`.
 2. Its creation in `valueSourceFactory.ts` if something outside the classes creates it, and a question there
    (`__isX(value)`, comparing `value.__node`) if something else must recognise it.
 3. Its method in the SQL builder (`SqlBuilder.ts` and `AbstractSqlBuilder.ts`) if it writes an operation of its own.

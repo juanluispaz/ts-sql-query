@@ -161,6 +161,8 @@ describe(ctx.label, () => {
         expect(err.extensionResult).toBe('not-a-value-source')
         expect(err.processedValue).toBe('whatever')
         expect(err.key).toBe('broken')
+        const reason = (thrown as TsSqlError).errorReason
+        expect('returnedValue' in reason ? reason.returnedValue : undefined).toBe('not-a-value-source')
     })
 
     test('extension-callback-returning-non-boolean-value-source-throws-with-type-name', async () => {
@@ -190,6 +192,8 @@ describe(ctx.label, () => {
         expect(String(err.message)).toContain('string')
         expect(err.processedValue).toBe('whatever')
         expect(err.key).toBe('stringified')
+        const reason = (thrown as TsSqlError).errorReason
+        expect('returnedValue' in reason ? reason.returnedValue : undefined).toBe(tIssue.title)
     })
 
     test('column-level-object-valued-extension-rule-dispatches-nested', async () => {

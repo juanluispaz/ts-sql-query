@@ -60,6 +60,8 @@ describe(ctx.label, () => {
         expect(err.rule).toBe('withinRange')
         expect(err.path).toBe('id')
         expect(thrown instanceof TsSqlError ? thrown.errorReason.reason : undefined).toBe('DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE')
+        const reason = (thrown as TsSqlError).errorReason
+        expect('returnedValue' in reason ? reason.returnedValue : undefined).toBe('not-a-value-source')
     })
 
     test('column-rule-extension-returning-non-boolean-value-source-throws-with-type-name', async () => {
@@ -90,6 +92,8 @@ describe(ctx.label, () => {
         expect(err.processedValue).toBe(7)
         expect(err.rule).toBe('stringifyId')
         expect(err.path).toBe('id')
+        const reason = (thrown as TsSqlError).errorReason
+        expect('returnedValue' in reason ? reason.returnedValue : undefined).toBe(tIssue.title)
     })
 
     test('column-rule-extension-nested-column-returning-non-value-source-throws-path-depth-2', async () => {

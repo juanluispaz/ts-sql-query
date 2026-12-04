@@ -153,7 +153,7 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
     protected executeMutation(query: string, params: any[]): Promise<number> {
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, (result) => result.count)
     }
-    override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
         return this.reserveForTransaction().then((reserved) => {
             return reserved.unsafe(query, params).then(
                 (result) => {
@@ -181,7 +181,7 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
         })
 
     }
-    override executeCommitQuery(query: string, params: any[]): Promise<number> {
+    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot commit the transaction'))
@@ -200,7 +200,7 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
             }
         )
     }
-    override executeRollbackQuery(query: string, params: any[]): Promise<number> {
+    protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot rollback the transaction'))

@@ -67,7 +67,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.BunSqlMySqlQueryRunner(params, value, type)
     }
-    override createBeginTransactionOptions(opts: BeginTransactionOpts): string | undefined {
+    protected override createBeginTransactionOptions(opts: BeginTransactionOpts): string | undefined {
         // MySQL/MariaDB only accept the access mode in START TRANSACTION; the isolation
         // level is set beforehand on the same connection (see beginNativeTransaction).
         this.getTransactionLevel(opts)
@@ -88,7 +88,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
             })
         })
     }
-    override createBeginTransactionQuery(opts: BeginTransactionOpts): string {
+    protected override createBeginTransactionQuery(opts: BeginTransactionOpts): string {
         const level = this.getTransactionLevel(opts)
         const accessMode = this.getTransactionAccessMode(opts)
         let sql = ''

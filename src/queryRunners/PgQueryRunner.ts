@@ -72,7 +72,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     protected executeMutation(query: string, params: any[]): Promise<number> {
         return this.rejectWhenRolledBackByTheDatabase() || rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.connection.query({ text: query, values: postgreSqlDriverParams(params), types: this.types }).then((result) => result.rowCount || 0, (error) => this.statementOfTheTransactionFailed(error))
     }
-    override executeCommitQuery(query: string, params: any[]): Promise<number> {
+    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.query(query, params).then((result) => {
             this.transactionOutcome.checkCommit(result.command)
             return 0

@@ -358,7 +358,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * The rows of a returning from the OUT binds oracledb gives, keyed by the index of each param; no rows without OUT
      * binds
      */
-    processOutBinds(params: any[], outBinds: any): any[] {
+    protected processOutBinds(params: any[], outBinds: any): any[] {
         if (!outBinds) {
             return []
         }

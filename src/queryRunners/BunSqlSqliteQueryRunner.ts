@@ -27,16 +27,16 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     override execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return fn(this.transaction || this.connection)
     }
-    override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
         if (this.givenConnection === 'transaction') {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'BunSqlSqliteQueryRunner was created with a transaction of Bun SQL, and a transaction can\'t begin inside it'))
         }
         return this.connection.unsafe(query, params).then((result) => result.count)
     }
-    override executeCommitQuery(query: string, params: any[]): Promise<number> {
+    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         return this.connection.unsafe(query, params).then((result) => result.count)
     }
-    override executeRollbackQuery(query: string, params: any[]): Promise<number> {
+    protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
         return this.connection.unsafe(query, params).then((result) => result.count)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {

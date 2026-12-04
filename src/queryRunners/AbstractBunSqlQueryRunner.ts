@@ -84,7 +84,7 @@ export abstract class AbstractBunSqlQueryRunner extends SqlTransactionQueryRunne
             return result.count
         }, (error) => this.statementOfTheTransactionFailed(error))
     }
-    override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
         return this.reserveForTransaction().then((reserved) => {
             return reserved.unsafe(query, params).then(
                 (result) => {
@@ -112,7 +112,7 @@ export abstract class AbstractBunSqlQueryRunner extends SqlTransactionQueryRunne
         })
 
     }
-    override executeCommitQuery(query: string, params: any[]): Promise<number> {
+    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot commit the transaction'))
@@ -131,7 +131,7 @@ export abstract class AbstractBunSqlQueryRunner extends SqlTransactionQueryRunne
             }
         )
     }
-    override executeRollbackQuery(query: string, params: any[]): Promise<number> {
+    protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot rollback the transaction'))

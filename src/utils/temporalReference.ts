@@ -4,6 +4,7 @@
 // dateOfStoredTimes of the connection, Temporal's by default (the 1st of the month, the year 1972, 1972-01-01)
 
 import { TsSqlProcessingError } from '../TsSqlError.js'
+import { isLeapYear } from './calendar.js'
 
 /** The day of the date of a stored month of a year: from 1 to 28, a day every month has; INVALID_CONFIGURATION otherwise */
 export function dayOfStoredYearMonthsOf(day: number | undefined): number {
@@ -21,7 +22,7 @@ export function yearOfStoredMonthDaysOf(year: number | undefined): number {
     if (year === undefined) {
         return 1972
     }
-    if (!Number.isInteger(year) || !((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)) {
+    if (!Number.isInteger(year) || !isLeapYear(year)) {
         throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'yearOfStoredMonthDays', value: year }, 'yearOfStoredMonthDays must be a leap year: ' + String(year))
     }
     return year

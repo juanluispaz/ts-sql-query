@@ -61,7 +61,8 @@ import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
 import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
-import { __adaptedTypeClassOf, __keptClassOf, __computedClassOf } from '../nodes/adaptedTypeClass.js'
+import { __adaptedTypeClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { NextTypeAdapter } from '../internal/TypeAdapterContextImpl.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
@@ -1516,7 +1517,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     sum<TYPE extends IAnyAdditiveValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sum(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1('_sum', value, __computedClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')
+        return __createAggregateFunction1('_sum', value, __computedTypeClassOf(nodeValue), 'optional')
     }
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
@@ -1544,7 +1545,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     sumDistinct<TYPE extends IAnyAdditiveValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sumDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1('_sumDistinct', value, __computedClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')
+        return __createAggregateFunction1('_sumDistinct', value, __computedTypeClassOf(nodeValue), 'optional')
     }
     // `AVG` is conceptually a fractional operation: averaging any set of
     // numerics may yield a non-integer scalar. Every supported engine

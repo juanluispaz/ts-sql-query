@@ -3,6 +3,7 @@ import {
     SQLITE_ERROR_CODE_NAMES,
     SQLITE_ERROR_CODE_NUMBERS,
 } from './SqliteErrorCodes.js'
+import { numberValue, withDatabaseErrorNumber } from './errorReasonUtils.js'
 
 /** An error raised by SQLite, as the mapper of a driver hands it to `getSqliteEngineErrorReason`. */
 export interface SqliteEngineError {
@@ -170,14 +171,6 @@ export function getSqliteErrorCodeNumber(errorCode: string | undefined): number 
         return undefined
     }
     return SQLITE_ERROR_CODE_NUMBERS.get(errorCode)
-}
-
-/** Gives the reason with the database error number added, or the same reason when there is no number. */
-function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
-    if (databaseErrorNumber === undefined) {
-        return reason
-    }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
 }
 
 /**
@@ -585,15 +578,6 @@ function extractExpectedParameterCount(message: string): number | undefined {
 function extractActualParameterCount(message: string): number | undefined {
     const match = /sqlite query expected\s+(\d+)\s+values,\s+received\s+(\d+)/i.exec(message)
     return numberValue(match?.[2])
-}
-
-/** Gives the number written in the text, or `undefined` when there is no text or it isn't a finite number. */
-function numberValue(value: string | undefined): number | undefined {
-    if (value === undefined) {
-        return undefined
-    }
-    const number = Number(value)
-    return Number.isFinite(number) ? number : undefined
 }
 
 /** Gives the name of the missing collation, the text after the colon of the message. */

@@ -1,6 +1,7 @@
 import type { Sql } from 'postgres'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresSqlStateOfError } from '../databaseErrorMappers/PostgresErrorMapper.js'
+import { withDatabaseErrorNumber } from '../databaseErrorMappers/errorReasonUtils.js'
 
 /**
  * An error postgres.js raises itself, or one of Node it passes on: an `Error` that may carry a `code` and an `errno`.
@@ -255,14 +256,6 @@ function getPostgresJsDatabaseErrorNumber(error: PostgresJsError): TsSqlDatabase
     return errno !== code ? errno : undefined
 }
 
-/** Gives the reason with `databaseErrorNumber` set, or the reason as it is when there is no number. */
-function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
-    if (databaseErrorNumber === undefined) {
-        return reason
-    }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
-}
-
 /** Tells whether the message is the one of a statement cancelled by the user, with or without the SQLSTATE in front. */
 function isPostgresJsQueryCancelledMessage(message: string): boolean {
     return message === '57014: canceling statement due to user request'
@@ -292,4 +285,3 @@ function stringValue(value: unknown): string | undefined {
 function stringOrNumberValue(value: unknown): string | number | undefined {
     return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }
-

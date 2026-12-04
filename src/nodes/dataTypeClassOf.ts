@@ -1,4 +1,4 @@
-import { __unadaptedClassOf } from './adaptedTypeClass.js'
+import { __computedClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import { computedType } from '../utils/symbols.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -16,6 +16,14 @@ export type ValueSourceConstructor = new (optionalType: OptionalType) => NodeVal
 export function __typeClassOf(valueSource: AnyType | NodeValueSource): DataTypeClass {
     const typeClass = __sameTypeClassOf(valueSource) as any
     return typeClass[computedType] ?? typeClass
+}
+
+/**
+ * The class of a value computed from the value source, in the data type of a value computed from it (see __typeClassOf):
+ * the conversions of its type adapter, without its SQL data type (see __computedClassOf)
+ */
+export function __computedTypeClassOf(valueSource: AnyType | NodeValueSource): DataTypeClass {
+    return __computedClassOf(valueSource, __typeClassOf(valueSource))
 }
 
 /**

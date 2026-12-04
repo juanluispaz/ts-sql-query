@@ -1,5 +1,6 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import type { DatabaseType } from '../QueryRunner.js'
+import { withDatabaseErrorNumber } from './errorReasonUtils.js'
 import * as ErrorCodes from './MySqlMariaDbErrorCodes.js'
 
 // MySQL and MariaDB reuse numeric ranges with different meanings. Keep these
@@ -1149,14 +1150,6 @@ function getErrorNumberCodes(database?: DatabaseType): Map<number, string> {
         default:
             return ErrorCodes.MYSQL_MARIADB_ERROR_NUMBER_CODES
     }
-}
-
-/** Gives the reason with the database error number added, or the same reason when there is no number. */
-function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
-    if (databaseErrorNumber === undefined) {
-        return reason
-    }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
 }
 
 /**

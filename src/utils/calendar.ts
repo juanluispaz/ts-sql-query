@@ -1,0 +1,35 @@
+// The ISO calendar (the proleptic Gregorian one) and the text of its dates and times, as the databases write them
+
+/** The number with zeros in front up to that length */
+export function pad(value: number, length: number): string {
+    return String(value).padStart(length, '0')
+}
+
+/** The year with at least 4 digits, and a negative one with its sign (`-0044`) */
+export function yearText(year: number): string {
+    return year < 0 ? '-' + pad(-year, 4) : pad(year, 4)
+}
+
+/** Whether the year has a February 29 */
+export function isLeapYear(year: number): boolean {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+}
+
+/** The days of a month of the year */
+export function daysInMonth(year: number, month: number): number {
+    if (month === 2) {
+        return isLeapYear(year) ? 29 : 28
+    }
+    return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31
+}
+
+// A date, a time or both, with an optional offset: `2024-01-14`, `09:15:30.123`, `2024-01-14 09:15:30.123456`,
+// `2024-01-14T09:15:30.1230000`, `2024-01-14 09:15:30+09`, `...+05:30`, `...+00:14:44`, `...Z`. The groups: year,
+// month, day, hours, minutes, seconds, fraction of a second, offset, and the era the patterns below add
+const dateTimeTextSource = /^(?:([+-]?\d{4,6})-(\d\d)-(\d\d))?(?:(?:^|[T ])(\d\d):(\d\d)(?::(\d\d)(?:[.,](\d+))?)?)?(?:\s*(Z|[+-]\d\d(?::?\d\d(?::?\d\d)?)?))?/.source
+
+/** A date, a time or both (see above), with an optional PostgreSQL era `BC`: `0044-03-15 BC` */
+export const dateTimeTextPattern = new RegExp(dateTimeTextSource + '( BC)?$', 'i')
+
+/** A date, a time or both (see above), with an optional era `BC` or `AD`: `0044-03-15 BC`, `2024-01-14 AD` */
+export const dateTimeTextWithEraPattern = new RegExp(dateTimeTextSource + '( BC| AD)?$', 'i')

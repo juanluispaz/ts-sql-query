@@ -1,4 +1,5 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
+import { numberValue } from './errorReasonUtils.js'
 import { POSTGRES_SQLSTATE_NAMES } from './PostgresSqlStateCodes.js'
 
 /** An error raised by PostgreSQL, as the mapper of a driver hands it to `getPostgresEngineErrorReason`. */
@@ -917,13 +918,4 @@ function extractQuotedName(message: string): string | undefined {
 /** Gives the value when it is a text, or `undefined` otherwise. */
 function stringValue(value: unknown): string | undefined {
     return typeof value === 'string' ? value : undefined
-}
-
-/** Gives the number written in the text, or `undefined` when there is no text or it isn't a finite number. */
-function numberValue(value: string | undefined): number | undefined {
-    if (value === undefined) {
-        return undefined
-    }
-    const number = Number(value)
-    return Number.isFinite(number) ? number : undefined
 }

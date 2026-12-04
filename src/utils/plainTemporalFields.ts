@@ -3,6 +3,8 @@
 // range is taken to the last value it can have (the day, to the last day of its month, which only the database knows
 // for a month it computes), and a field of a time out of its range to the nearest value it can have.
 
+import { daysInMonth } from './calendar.js'
+
 /**
  * A field of the query given to with (an int, like a column): its value is only known by the database, which takes it
  * to its range or rejects it as Temporal does
@@ -138,12 +140,4 @@ export function plainTemporalFieldsOf(value: unknown, fields: 'date' | 'time' | 
 
 function outOf(value: number | PlainTemporalFieldOfQuery | undefined, max: number): boolean {
     return typeof value === 'number' && (value < 0 || value > max)
-}
-
-/** The days of a month of the ISO calendar */
-function daysInMonth(year: number, month: number): number {
-    if (month === 2) {
-        return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28
-    }
-    return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31
 }

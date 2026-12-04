@@ -9,8 +9,7 @@ import { DoubleType, IntType } from './number.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { durationTotalOf } from '../utils/durationTotal.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __computedClassOf } from '../nodes/adaptedTypeClass.js'
+import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { isValueSource } from '../nodes/NodeStrategy.js'
 import { durationFieldNames, __hasFieldOfTheQuery, __newDurationOfFieldsValueSource, type DurationFieldName, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 
@@ -21,12 +20,12 @@ function fieldOf(valueSource: unknown, field: string): any {
 
 /** The duration negated or its absolute value: a duration of the same data type */
 function sameDuration(valueSource: unknown, operation: '_durationNegated' | '_durationAbs'): any {
-    return __operation0(valueSource as any, operation, __computedClassOf(valueSource as object, __typeClassOf(valueSource as any)))
+    return __operation0(valueSource as any, operation, __computedTypeClassOf(valueSource as any))
 }
 
 /** The duration plus or minus another one: a duration of the same data type */
 function sumOf(valueSource: unknown, operation: '_durationAdd' | '_durationSubtract', other: unknown): any {
-    return __operation1(valueSource as any, operation, other, __computedClassOf(valueSource as object, __typeClassOf(valueSource as any)))
+    return __operation1(valueSource as any, operation, other, __computedTypeClassOf(valueSource as any))
 }
 
 /** The fields a duration of the time alone has, the only ones Temporal adds to an instant */

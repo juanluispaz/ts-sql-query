@@ -16,15 +16,14 @@ import { plainTemporalDifferenceOf } from '../utils/plainTemporalDifference.js'
 import { plainTemporalRoundingOf } from '../utils/plainTemporalRounding.js'
 import { instantDifferenceOptionsOf } from '../utils/instantOptions.js'
 
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __computedClassOf } from '../nodes/adaptedTypeClass.js'
+import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { DoubleType, IntType } from './number.js'
 import { DurationType, __durationArgument } from './durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import { BigintType } from './bigint.js'
 import { StringType } from './strings.js'
 import { InstantType } from './instants.js'
-import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
+import { PlainDateTimeType, PlainDateType, PlainTimeType, __isRejectingOverflow } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
 
 /*
@@ -49,17 +48,12 @@ function plainDateTimeOf(valueSource: unknown): any {
     return __operation0(valueSource as any, '_zonedToPlainDateTime', PlainDateTimeType)
 }
 
-/** The data type of the value source, to give it to a value computed from it */
-function sameClassOf(valueSource: unknown): any {
-    return __computedClassOf(valueSource as object, __typeClassOf(valueSource as any))
-}
-
 /**
  * The zoned date and time where a wall clock computed from it, to take it back to its zone with wallClockIn, refers to
  * it: the database computes the value once and names it
  */
 function referenceOf(zoned: unknown): any {
-    return __operation0(zoned as any, '_zonedOperandReference', sameClassOf(zoned))
+    return __operation0(zoned as any, '_zonedOperandReference', __computedTypeClassOf(zoned as any))
 }
 
 /**
@@ -67,17 +61,13 @@ function referenceOf(zoned: unknown): any {
  * in the zone of the zoned date and time, as Temporal interprets it
  */
 function wallClockIn(wallClock: unknown, zoned: unknown, interpretation: unknown): any {
-    return __newSqlOperation2ValueSource('_zonedOfWallClockIn', wallClock as any, zoned, interpretation, sameClassOf(zoned), getOptionalType2(wallClock as any, zoned as any))
+    return __newSqlOperation2ValueSource('_zonedOfWallClockIn', wallClock as any, zoned, interpretation, __computedTypeClassOf(zoned as any), getOptionalType2(wallClock as any, zoned as any))
 }
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
 function withDuration(valueSource: unknown, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): any {
-    const overflow = options === undefined || options === null ? undefined : (options as { overflow?: unknown }).overflow
-    if (overflow !== undefined && overflow !== 'constrain' && overflow !== 'reject') {
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: overflow, typeName: 'overflow' }, 'Invalid overflow option, it must be constrain or reject: ' + String(overflow))
-    }
-    const rejecting = overflow === 'reject' ? (operation === '_zonedAddDuration' ? '_zonedAddDurationRejecting' : '_zonedSubtractDurationRejecting') : operation
-    return __operation1(valueSource as any, rejecting, __durationArgument(duration, durationFieldNames), sameClassOf(valueSource))
+    const rejecting = __isRejectingOverflow(options) ? (operation === '_zonedAddDuration' ? '_zonedAddDurationRejecting' : '_zonedSubtractDurationRejecting') : operation
+    return __operation1(valueSource as any, rejecting, __durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource as any))
 }
 
 /**
@@ -90,7 +80,7 @@ function difference(valueSource: unknown, operation: '_until' | '_since', other:
     if (!settings) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + JSON.stringify(options))
     }
-    const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, sameClassOf(valueSource), 'required')
+    const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, __computedTypeClassOf(valueSource as any), 'required')
     const optionalType = getOptionalType2(valueSource as any, operand)
     const largestUnit = settings.largestUnit
     if (largestUnit === 'year' || largestUnit === 'month' || largestUnit === 'week' || largestUnit === 'day') {
@@ -251,7 +241,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The same instant in the zone of the string given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withTimeZone(timeZone: unknown): any {
-        return __zonedOfInstant(this.toInstant(), timeZone, __computedClassOf(this as object, __typeClassOf(this as any)))
+        return __zonedOfInstant(this.toInstant(), timeZone, __computedTypeClassOf(this as any))
     }
 
     /**
@@ -346,7 +336,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options to round a zoned date and time: ' + JSON.stringify(options))
         }
         if (rounding.step === 86_400_000_000_000n) {
-            return __operation1(this as any, '_zonedRoundToDay', rounding.mode, sameClassOf(this))
+            return __operation1(this as any, '_zonedRoundToDay', rounding.mode, __computedTypeClassOf(this as any))
         }
         return wallClockIn(plainDateTimeOf(referenceOf(this)).round(options), this, preferringOffsetInterpretation)
     }

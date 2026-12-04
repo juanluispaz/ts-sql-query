@@ -165,7 +165,7 @@ and its optionality:
 
 ```ts
 add(value: any): any {
-    return __operation1(this, '_add', value, __computedClassOf(this, __typeClassOf(this)))
+    return __operation1(this, '_add', value, __computedTypeClassOf(this))
 }
 ```
 
@@ -177,7 +177,8 @@ add(value: any): any {
   a fallback of another SQL data type keeps only its conversions;
 - a number computed from the receiver, of its data type (`add`, `subtract`, `multiply`, `modulo`, `abs`, `round`,
   `roundn`, the `divide` of a `RealsType`, `sum`): the conversions of its type adapter, without its SQL data type
-  (`__computedClassOf`): a value computed from a column is not a value of that column;
+  (`__computedClassOf`; `__computedTypeClassOf(this)` of [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) is it in the class
+  `__typeClassOf(this)` gives): a value computed from a column is not a value of that column;
 - anything else, none: a comparison, `length`, `sign`, the mathematical functions, an `as*`, `average`, `count`, and the
   operations of a text that give a new text (`concat`, `substr`, `replaceAll`, `trim`, `stringConcat`, ...): an adapter of a text says
   how the stored value is written, and a piece of it is not that value.

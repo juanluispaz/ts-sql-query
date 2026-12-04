@@ -65,6 +65,7 @@
  */
 
 import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
+import { daysInMonth, pad } from '../calendar.js'
 
 /** A scalar SQL function */
 export interface SqliteScalarFunction {
@@ -624,14 +625,6 @@ function daysFromCivil(year: number, month: number, day: number): number {
     return era * 146097 + dayOfEra - 719468
 }
 
-/** The days of the month of the year */
-function daysInMonth(year: number, month: number): number {
-    if (month === 2) {
-        return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28
-    }
-    return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31
-}
-
 /** The days from 1970-01-01 to the date plus the months, its day kept in the month (Jan 31 plus a month is Feb 29) */
 function daysOfDatePlusMonths(year: number, month: number, day: number, months: number): number {
     const index = year * 12 + month - 1 + months
@@ -991,7 +984,7 @@ function dateWith(value: unknown, year: unknown, month: unknown, day: unknown, r
         }
         d = last.getUTCDate()
     }
-    return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')
+    return pad(y, 4) + '-' + pad(m, 2) + '-' + pad(d, 2)
 }
 
 /**
@@ -1065,7 +1058,6 @@ function plusDuration(value: unknown, duration: unknown, sign: unknown, date: bo
 /** The text YYYY-MM-DD HH:MM:SS.SSS (or YYYY-MM-DD) of the milliseconds since 1970-01-01T00:00 of a wall clock */
 function textOfTime(milliseconds: number, date: boolean): string {
     const value = new Date(milliseconds)
-    const pad = (n: number, width: number) => String(n).padStart(width, '0')
     const day = pad(value.getUTCFullYear(), 4) + '-' + pad(value.getUTCMonth() + 1, 2) + '-' + pad(value.getUTCDate(), 2)
     if (date) {
         return day

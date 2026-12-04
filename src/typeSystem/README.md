@@ -165,7 +165,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   reaches in the tree (a constant, a function of a value source, a fragment, a column, an aggregate, ...). The nodes are
   in [`src/nodes/`](../nodes/README.md), which explains them; a method of a class creates its result with the function of
   a node, passing `this` and the class of the result, which says its type adapter (`__operation1(this, '_add', value,
-  __computedClassOf(this, __typeClassOf(this)))`, `__operation0(this, '_length', IntType)`; see "The type adapter of a
+  __computedTypeClassOf(this))`, `__operation0(this, '_length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
 - Outside the classes, the value sources are created by [`valueSourceFactory.ts`](./valueSourceFactory.ts), which
   creates them (`__create*`) and recognises them (`__is*`); the other doors to the nodes are listed in the README of

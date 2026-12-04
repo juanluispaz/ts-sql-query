@@ -5,7 +5,7 @@
 // (24 hours, 1440 minutes, 86400 seconds...), up to a whole day: the instant is rounded as if it were positive, so its
 // nanoseconds since the midnight in UTC before it are rounded, as for a date and time.
 
-import type { PlainTemporalRounding, PlainTemporalRoundingMode } from './plainTemporalRounding.js'
+import { plainTemporalRoundingModes, type PlainTemporalRounding } from './plainTemporalRounding.js'
 
 const timeUnitOrder: Record<string, number | undefined> = Object.setPrototypeOf({
     hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
@@ -20,11 +20,6 @@ const timeUnits: Record<string, { readonly nanoseconds: bigint, readonly inADay:
     microsecond: { nanoseconds: 1000n, inADay: 86_400_000_000 },
     nanosecond: { nanoseconds: 1n, inADay: 86_400_000_000_000 },
 } satisfies Record<string, { readonly nanoseconds: bigint, readonly inADay: number } | undefined>, null)
-
-const modes: Record<string, PlainTemporalRoundingMode | undefined> = Object.setPrototypeOf({
-    trunc: 'trunc', floor: 'trunc', ceil: 'ceil', expand: 'ceil',
-    halfExpand: 'halfExpand', halfCeil: 'halfExpand', halfTrunc: 'halfTrunc', halfFloor: 'halfTrunc', halfEven: 'halfEven',
-} satisfies Record<string, PlainTemporalRoundingMode | undefined>, null)
 
 /** The unit of the time named, in the singular or the plural; null when it isn't one, undefined when not given */
 function timeUnitOf(name: unknown): string | undefined | null {
@@ -73,7 +68,7 @@ export function instantRoundingOf(value: unknown): PlainTemporalRounding | undef
     if (!unit) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'halfExpand' : modes[String(options.roundingMode)]
+    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode)]
     if (!mode) {
         return undefined
     }

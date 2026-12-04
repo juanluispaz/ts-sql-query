@@ -5,7 +5,7 @@ import { BigintType } from './bigint.js'
 import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass, operandTypeName, typeName, valueOperandClass } from '../utils/symbols.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
@@ -78,7 +78,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     /** The absolute value of the number, `abs(x)`, of the same data type */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     abs(): any {
-        return __operation0(this, '_abs', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_abs', __computedTypeClassOf(this))
     }
     /** The smallest integer greater than or equal to the number, `ceil(x)` (`ceiling` on SQL Server), as an int */
     ceil(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>

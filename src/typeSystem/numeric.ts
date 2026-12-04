@@ -7,9 +7,9 @@ import type { additiveValueSource } from '../utils/symbols.js'
 import type { NSource } from '../utils/sourceName.js'
 import type { TypedValueSource } from './valueSource.js'
 import { __registeredDataType } from './dataTypeRegistry.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { __typeClassOf, __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __operation0, __operation1 } from '../nodes/operations.js'
-import { __keptClassOf, __computedClassOf } from '../nodes/adaptedTypeClass.js'
+import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
 
 /*
@@ -54,7 +54,7 @@ export abstract class AdditiveType<VALUE_TYPE, TYPE_NAME extends string> extends
     /** The absolute value of the number, `abs(x)`, of the same data type */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     abs(): any {
-        return __operation0(this, '_abs', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_abs', __computedTypeClassOf(this))
     }
     /** The sign of the number, `sign(x)`: -1, 0 or 1, as an int */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
@@ -92,14 +92,14 @@ export abstract class AdditiveType<VALUE_TYPE, TYPE_NAME extends string> extends
     /** The sum of the number and the one given, `x + value`, of the same data type; null when either is null */
     add<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     add(value: any): any {
-        return __operation1(this, '_add', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_add', value, __computedTypeClassOf(this))
     }
     /** The number minus the one given, `x - value`, of the same data type; null when either is null */
     subtract(value: VALUE_TYPE): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The number minus the one given, `x - value`, of the same data type; null when either is null */
     subtract<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     subtract(value: any): any {
-        return __operation1(this, '_subtract', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_subtract', value, __computedTypeClassOf(this))
     }
     /**
      * The remainder of dividing the number by the one given, `x % value` (`mod(x, value)` on Oracle), with the sign of
@@ -112,7 +112,7 @@ export abstract class AdditiveType<VALUE_TYPE, TYPE_NAME extends string> extends
      */
     modulo<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     modulo(value: any): any {
-        return __operation1(this, '_modulo', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_modulo', value, __computedTypeClassOf(this))
     }
 }
 
@@ -125,7 +125,7 @@ export abstract class MultipliableType<VALUE_TYPE, TYPE_NAME extends string> ext
     /** The product of the number and the one given, `x * value`, of the same data type; null when either is null */
     multiply<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     multiply(value: any): any {
-        return __operation1(this, '_multiply', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_multiply', value, __computedTypeClassOf(this))
     }
 }
 
@@ -149,7 +149,7 @@ export abstract class DivisibleType<VALUE_TYPE, TYPE_NAME extends string> extend
     /** The number divided by the one given, `x / value`, of the same data type; null when either is null */
     divide<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     divide(value: any): any {
-        return __operation1(this, '_divide', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_divide', value, __computedTypeClassOf(this))
     }
 }
 
@@ -169,12 +169,12 @@ export abstract class RealsType<VALUE_TYPE, TYPE_NAME extends string> extends Di
      */
     ceil(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     ceil(): any {
-        return __operation0(this, '_ceil', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_ceil', __computedTypeClassOf(this))
     }
     /** The greatest integer less than or equal to the number, `floor(x)`, of the same data type */
     floor(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     floor(): any {
-        return __operation0(this, '_floor', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_floor', __computedTypeClassOf(this))
     }
     /**
      * The number rounded to the nearest integer, `round(x)`, of the same data type; ties go away from zero (2.5 gives
@@ -182,7 +182,7 @@ export abstract class RealsType<VALUE_TYPE, TYPE_NAME extends string> extends Di
      */
     round(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     round(): any {
-        return __operation0(this, '_round', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_round', __computedTypeClassOf(this))
     }
     /**
      * The number rounded to the decimals given, `round(x, decimals)`, of the same data type; ties go away from zero
@@ -209,7 +209,7 @@ export abstract class RealsType<VALUE_TYPE, TYPE_NAME extends string> extends Di
      */
     roundn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
-        return __operation1(this, '_roundn', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_roundn', value, __computedTypeClassOf(this))
     }
     /** e raised to the number, `exp(x)`, as the same data type */
     exp(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>

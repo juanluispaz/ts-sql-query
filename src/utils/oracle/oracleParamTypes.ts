@@ -4,6 +4,7 @@ import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from
 import { oracleDateParam, oracleZonedParam } from '../metadataSymbols.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
 import { dateOfStoredTimesOf } from '../temporalReference.js'
+import { pad } from '../calendar.js'
 import { isDurationValue } from '../durationValues.js'
 import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../instantValues.js'
 import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../typeSystem/temporal.js'
@@ -180,10 +181,6 @@ export function oraclePlainTemporalFormOfParam(params: any[], index: number, val
 function oracleDateText(year: number, month: number, day: number): string {
     const bc = year < 1
     return pad(bc ? 1 - year : year, 4) + '-' + pad(month, 2) + '-' + pad(day, 2) + (bc ? ' BC' : ' AD')
-}
-
-function pad(value: number, length: number): string {
-    return String(value).padStart(length, '0')
 }
 
 /** Whether the parameter at that index is a duration of an interval of years to months (its requested SQL data type) */

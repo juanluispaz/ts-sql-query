@@ -3,9 +3,7 @@
 // digits of the fraction of a second, up to the nanosecond.
 
 import { __temporal, type TemporalInstant, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime, type TemporalZonedDateTime } from '../typeSystem/temporal.js'
-
-// A date, a time or both, with an optional offset and an optional PostgreSQL era (see utcDateTimeText.ts)
-const dateTimeTextPattern = /^(?:([+-]?\d{4,6})-(\d\d)-(\d\d))?(?:(?:^|[T ])(\d\d):(\d\d)(?::(\d\d)(?:[.,](\d+))?)?)?(?:\s*(Z|[+-]\d\d(?::?\d\d(?::?\d\d)?)?))?( BC| AD)?$/i
+import { dateTimeTextWithEraPattern, pad, yearText } from './calendar.js'
 
 /** The digits of a text of a date, a time or both, and the seconds of its offset when it has one */
 interface DateTimeTextParts {
@@ -21,7 +19,7 @@ interface DateTimeTextParts {
  * is not one of these forms or its digits are out of the calendar (`2024-02-30`, `24:00:00`).
  */
 function parseDateTimeText(text: string, typeName: string): DateTimeTextParts | undefined {
-    const match = dateTimeTextPattern.exec(text.trim())
+    const match = dateTimeTextWithEraPattern.exec(text.trim())
     if (!match) {
         return undefined
     }
@@ -120,10 +118,6 @@ export function plainDateTimeOfUtcDate(value: Date, typeName: string): TemporalP
     return __temporal(typeName).Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO('UTC').toPlainDateTime()
 }
 
-function pad(value: number, length: number): string {
-    return String(value).padStart(length, '0')
-}
-
 /** The digits of the fraction of a second, without the zeros at its end; empty for a whole second */
 function fractionDigits(value: TemporalPlainTime | TemporalPlainDateTime): string {
     const digits = pad(value.millisecond, 3) + pad(value.microsecond, 3) + pad(value.nanosecond, 3)
@@ -135,8 +129,7 @@ function fractionDigits(value: TemporalPlainTime | TemporalPlainDateTime): strin
  * given, for a database that writes the years before 1 in another way (PostgreSQL: `0044-03-15 BC`).
  */
 export function plainDateText(value: TemporalPlainDate | TemporalPlainDateTime, year: number = value.year): string {
-    const yearText = year < 0 ? '-' + pad(-year, 4) : pad(year, 4)
-    return yearText + '-' + pad(value.month, 2) + '-' + pad(value.day, 2)
+    return yearText(year) + '-' + pad(value.month, 2) + '-' + pad(value.day, 2)
 }
 
 /** `HH:MM:SS[.fffffffff]`, with the digits of the fraction of a second it has, up to the nanosecond */

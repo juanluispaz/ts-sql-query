@@ -9,6 +9,7 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
+import { yearText } from '../utils/calendar.js'
 import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
 import { __anyValue, __stringConcatDistinct } from './connectionMembers.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
@@ -529,8 +530,8 @@ function sqliteDateTimeText(value: Date, kind: SqliteDateTimeFormatType, flags: 
     let text = ''
     if (kind !== 'time') {
         text = inUtc
-            ? fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-            : fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
+            ? yearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
+            : yearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
         if (kind === 'date') {
             return text
         }
@@ -571,14 +572,6 @@ function tripleDigit(value: number): string {
     }
 }
 
-
-/**
- * The year of a date as SQLite keeps it in a text: 4 digits (its date functions read only these), and the sign of a
- * year before 0 (`-0043`)
- */
-function fullYearText(year: number): string {
-    return year < 0 ? '-' + String(-year).padStart(4, '0') : String(year).padStart(4, '0')
-}
 
 /** The milliseconds of 00:00 UTC of a day, also of the years 0 to 99, which Date.UTC takes as 1900 to 1999 */
 function utcDayOf(year: number, month: number, day: number): number {

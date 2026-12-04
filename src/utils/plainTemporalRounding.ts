@@ -23,7 +23,8 @@ const units: Record<string, { readonly nanoseconds: bigint, readonly maximum: nu
     day: { nanoseconds: 86_400_000_000_000n, maximum: 1 },
 } satisfies Record<string, { readonly nanoseconds: bigint, readonly maximum: number } | undefined>, null)
 
-const modes: Record<string, PlainTemporalRoundingMode | undefined> = Object.setPrototypeOf({
+/** The mode of rounding of a value that is never negative, by the name of the mode of Temporal */
+export const plainTemporalRoundingModes: Record<string, PlainTemporalRoundingMode | undefined> = Object.setPrototypeOf({
     trunc: 'trunc', floor: 'trunc', ceil: 'ceil', expand: 'ceil',
     halfExpand: 'halfExpand', halfCeil: 'halfExpand', halfTrunc: 'halfTrunc', halfFloor: 'halfTrunc', halfEven: 'halfEven',
 } satisfies Record<string, PlainTemporalRoundingMode | undefined>, null)
@@ -43,7 +44,7 @@ export function plainTemporalRoundingOf(value: unknown, fields: 'date' | 'time' 
     if (!unit || (name === 'day' && fields !== 'timestamp')) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'halfExpand' : modes[String(options.roundingMode)]
+    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode)]
     const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
     if (!mode || !Number.isFinite(increment) || increment < 1) {
         return undefined

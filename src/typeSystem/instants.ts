@@ -8,8 +8,8 @@ import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../no
 import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/NodeStrategy.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __computedClassOf, __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
+import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { instantDifferenceOptionsOf } from '../utils/instantOptions.js'
 import { DurationType, __durationArgument, timeDurationFieldNames } from './durations.js'
@@ -19,8 +19,10 @@ import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js
 import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, __zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
 
-/** The date and time of the instant in the zone of the database: a plainDateTime */
-function plainDateTimeOf(valueSource: unknown): any {
+/**
+ * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
+ */
+export function __plainDateTimeOfInstant(valueSource: unknown): any {
     return __operation0(valueSource as any, '_instantToPlainDateTime', __wallClockClassOf(valueSource as object, PlainDateTimeType))
 }
 
@@ -39,7 +41,7 @@ function withDuration(valueSource: unknown, operation: '_instantAddDuration' | '
         // As Temporal: an instant has no calendar nor zone to give a day its length
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: duration, typeName: 'duration' }, 'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + String(duration))
     }
-    return __operation1(inUtcOf(valueSource), operation, __durationArgument(duration, timeDurationFieldNames), __computedClassOf(valueSource as object, __typeClassOf(valueSource as any)))
+    return __operation1(inUtcOf(valueSource), operation, __durationArgument(duration, timeDurationFieldNames), __computedTypeClassOf(valueSource as any))
 }
 
 /**
@@ -52,7 +54,7 @@ function difference(valueSource: unknown, operation: '_until' | '_since', other:
     if (!normalized) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'instant' }, 'Invalid options of ' + operation.slice(1) + ' of an instant: ' + JSON.stringify(options))
     }
-    const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, __computedClassOf(valueSource as object, __typeClassOf(valueSource as any)), 'required')
+    const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, __computedTypeClassOf(valueSource as any), 'required')
     return __newSqlOperation2ValueSource(operation, inUtcOf(valueSource), inUtcOf(operand), normalized, DurationType, getOptionalType2(valueSource as any, operand))
 }
 
@@ -116,17 +118,17 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      */
     toPlainDateTime(): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
     toPlainDateTime(): any {
-        return plainDateTimeOf(this)
+        return __plainDateTimeOfInstant(this)
     }
     /** The date of the instant in the zone of the database, a plainDate: `toZonedDateTimeISO(zone).toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(plainDateTimeOf(this), '_toPlainDate', PlainDateType)
+        return __operation0(__plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
     }
     /** The time of the day of the instant in the zone of the database, a plainTime: `toZonedDateTimeISO(zone).toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(plainDateTimeOf(this), '_toPlainTime', PlainTimeType)
+        return __operation0(__plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
     }
 
     /**
@@ -182,7 +184,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      */
     round(options: TemporalTimeUnit | TemporalRoundingOptions<TemporalTimeUnit>): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     round(options: unknown): any {
-        return __operation1(inUtcOf(this), '_roundInstant', options, __computedClassOf(this as object, __typeClassOf(this as any)))
+        return __operation1(inUtcOf(this), '_roundInstant', options, __computedTypeClassOf(this as any))
     }
     /**
      * The duration from this instant to the other one, as Temporal's `until`: in seconds and smaller units by default;

@@ -2,14 +2,13 @@ import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { AdditiveType } from './numeric.js'
 import { decimalSqlDataType } from './numericSqlDataTypes.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __operation0, __operation1 } from '../nodes/operations.js'
 import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass, ofStatics } from '../utils/symbols.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
-import { __computedClassOf } from '../nodes/adaptedTypeClass.js'
 
 /*
  * The exact decimals kept as a bigint with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is
@@ -87,17 +86,17 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
     /** The smallest integer greater than or equal to the number, `ceil(x)` (`ceiling` on SQL Server), of the same data type */
     ceil(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     ceil(): any {
-        return __operation0(this, '_ceil', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_ceil', __computedTypeClassOf(this))
     }
     /** The greatest integer less than or equal to the number, `floor(x)`, of the same data type */
     floor(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     floor(): any {
-        return __operation0(this, '_floor', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_floor', __computedTypeClassOf(this))
     }
     /** The number rounded to the nearest integer, `round(x)`, of the same data type; ties go away from zero */
     round(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     round(): any {
-        return __operation0(this, '_round', __computedClassOf(this, __typeClassOf(this)))
+        return __operation0(this, '_round', __computedTypeClassOf(this))
     }
     /**
      * The number rounded to the decimals given, `round(x, decimals)`, of the same data type; ties go away from zero. A
@@ -110,7 +109,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      */
     roundn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
-        return __operation1(this, '_roundn', value, __computedClassOf(this, __typeClassOf(this)))
+        return __operation1(this, '_roundn', value, __computedTypeClassOf(this))
     }
 
     /** e raised to the number, `exp(x)`, as a double: it can't be exact */

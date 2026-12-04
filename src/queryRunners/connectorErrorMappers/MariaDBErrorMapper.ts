@@ -1,6 +1,7 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import type { DatabaseType } from '../QueryRunner.js'
 import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, getMySqlMariaDbErrorNumberFromCode, isMySqlMariaDbEngineError } from '../databaseErrorMappers/MySqlMariaDbErrorMapper.js'
+import { withDatabaseErrorNumber } from '../databaseErrorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through the mariadb driver: an `Error` that may carry the error number, a code (the name of the error
@@ -153,7 +154,8 @@ function getMariaDbDriverOrEngineErrorReason(error: SqlError, database?: Databas
             message,
         })
 
-    return withDatabaseErrorNumber(reason, getMariaDbDatabaseErrorNumber(error, database))
+    // An UNKNOWN reason carries no number
+    return reason.reason === 'UNKNOWN' ? reason : withDatabaseErrorNumber(reason, getMariaDbDatabaseErrorNumber(error, database))
 }
 
 /**
@@ -360,17 +362,6 @@ function getMariaDbDriverErrorCode(error: SqlError): string | undefined {
     }
 
     return undefined
-}
-
-/**
- * Gives the reason with `databaseErrorNumber` set, or the reason as it is when there is no number or the reason is
- * `UNKNOWN`.
- */
-function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
-    if (databaseErrorNumber === undefined || reason.reason === 'UNKNOWN') {
-        return reason
-    }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
 }
 
 /**

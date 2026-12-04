@@ -1,6 +1,7 @@
 import { DatabaseError } from 'pg'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlStateOfError, POSTGRES_MAX_PARAMETERS } from '../databaseErrorMappers/PostgresErrorMapper.js'
+import { withDatabaseErrorNumber } from '../databaseErrorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through pg: an `Error` that may carry a `code` (a SQLSTATE or a Node error code), an `errno` and a
@@ -309,12 +310,4 @@ function getStringProperty(error: PgDriverError, property: string): string | und
 function getStringOrNumberProperty(error: PgDriverError, property: string): string | number | undefined {
     const value = (error as unknown as Record<string, unknown>)[property]
     return typeof value === 'string' || typeof value === 'number' ? value : undefined
-}
-
-/** Gives the reason with `databaseErrorNumber` set, or the reason as it is when there is no number. */
-function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
-    if (databaseErrorNumber === undefined) {
-        return reason
-    }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
 }

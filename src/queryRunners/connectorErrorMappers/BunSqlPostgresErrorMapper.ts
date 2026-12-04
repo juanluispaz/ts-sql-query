@@ -3,6 +3,7 @@
 import { SQL } from 'bun'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresSqlState } from '../databaseErrorMappers/PostgresErrorMapper.js'
+import { numberValue, withDatabaseErrorNumber } from '../databaseErrorMappers/errorReasonUtils.js'
 
 /** An error Bun SQL raises for PostgreSQL (its `SQL.PostgresError` class), with a SQLSTATE or a code of Bun. */
 type BunSqlPostgresError = InstanceType<typeof SQL.PostgresError>
@@ -200,14 +201,6 @@ function getBunPostgresDatabaseErrorNumber(error: BunSqlError): TsSqlDatabaseErr
     return errno !== code ? errno : undefined
 }
 
-/** Gives the reason with `databaseErrorNumber` set, or the reason as it is when there is no number. */
-function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
-    if (databaseErrorNumber === undefined) {
-        return reason
-    }
-    return { ...reason, databaseErrorNumber } as TsSqlErrorReason
-}
-
 /**
  * Gives the maximum number of parameters read from the message, like "query has too many parameters - the PostgreSQL
  * wire protocol supports a maximum of 65535 parameters", or `undefined` when it has none.
@@ -227,13 +220,4 @@ function getStringProperty(error: BunSqlError, property: string): string | undef
 function getStringOrNumberProperty(error: BunSqlError, property: string): string | number | undefined {
     const value = (error as unknown as Record<string, unknown>)[property]
     return typeof value === 'string' || typeof value === 'number' ? value : undefined
-}
-
-/** Gives the number the text holds, or `undefined` when there is no text or it isn't a finite number. */
-function numberValue(value: string | undefined): number | undefined {
-    if (value === undefined) {
-        return undefined
-    }
-    const number = Number(value)
-    return Number.isFinite(number) ? number : undefined
 }

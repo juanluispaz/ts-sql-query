@@ -9,7 +9,7 @@ import { oracleSqlMacrosInstalled } from '../utils/oracle/oracleSqlMacros.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
 import type { TransactionIsolationLevel } from './AbstractConnection.js'
 import type { source } from '../utils/symbols.js'
-import { __createAggregateFunction1, __createAggregateFunction1or2, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { Default } from '../expressions/Default.js'
 import { DefaultImpl } from '../expressions/Default.js'
@@ -22,8 +22,6 @@ import { oracleZonedParam } from '../utils/metadataSymbols.js'
 import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
-import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
-import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 
 export abstract class OracleConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'oracle', NAME>> {
     /**
@@ -211,8 +209,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
-        const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __typeClassOf(nodeValue), 'optional')
+        return __stringConcatDistinct(value, separator)
     }
 
     /**
@@ -220,8 +217,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      * value. Optional: when some rows of the group have null, the result can be null even if others have a value
      */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'oracle', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'oracle', NAME>>, TYPE, 'optional'> {
-        const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_anyValue', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')) as any
+        return __anyValue(value)
     }
 
     /**
@@ -245,10 +241,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'oracle', NAME>>
     isolationLevel(level: 'read committed' | 'snapshot' | 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'oracle', NAME>> {
-        if (level === 'read write' || level === 'read only') {
-            return [undefined, level] as any
-        }
-        return [level] as any
+        return __isolationLevel(level, undefined)
     }
 
     /**

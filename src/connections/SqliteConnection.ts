@@ -9,7 +9,8 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
-import { __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
+import { __anyValue, __stringConcatDistinct } from './connectionMembers.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { ProjectionOutput, SqlDataType, SqlDataTypeNative, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
@@ -23,8 +24,6 @@ import type { TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
-import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
-import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 
 export abstract class SqliteConnection<NAME extends string> extends AbstractConnection<NConnection<'sqlite', NAME>> {
     /**
@@ -175,8 +174,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: IValueSource<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
-        const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1or2('_stringConcatDistinct', undefined, value, __typeClassOf(nodeValue), 'optional')
+        return __stringConcatDistinct(value, undefined)
     }
 
     /**
@@ -185,8 +183,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * rows of the group have null, the result can be null even if others have a value
      */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'sqlite', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, TYPE, 'optional'> {
-        const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_anyValue', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')) as any
+        return __anyValue(value)
     }
 
     /**
@@ -263,7 +260,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : __isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
             const number = typeof value === 'number' || typeof value === 'bigint' ? Number(value) : typeof value === 'string' && value.trim() !== '' && !isNaN(+value) ? +value : undefined
             if (number !== undefined) {
-                return super.transformValueFromDB(new Date(this.__sqliteMillisecondsOfNumber(number, kind)), context)
+                return super.transformValueFromDB(new Date(this.__sqliteMillisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))), context)
             }
             return super.transformValueFromDB(value, context)
         }
@@ -276,7 +273,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             const number = typeof value === 'number' || typeof value === 'bigint' ? Number(value) : typeof value === 'string' && value.trim() !== '' && !isNaN(+value) ? +value : undefined
             if (number !== undefined) {
-                const milliseconds = this.__sqliteMillisecondsOfNumber(number, 'dateTime')
+                const milliseconds = this.__sqliteMillisecondsOfNumber(number, 'dateTime', this.getDateTimeFormat('dateTime'))
                 if (!isNaN(milliseconds)) {
                     return temporal.Instant.fromEpochMilliseconds(milliseconds)
                 }
@@ -291,269 +288,82 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, 'Invalid instant value received from the db: ' + String(value))
         }
         if (__isLocalDateClass(context.requestedType)) {
-            if (typeof value === 'string') {
-                const valueAsNumber = +value
-                if (!isNaN(valueAsNumber)) {
-                    value = valueAsNumber
-                }
-            }
-            const dateTimeFormat = this.getDateTimeFormat('date')
-            let result: Date
-            if (value instanceof Date) {
-                result = new Date(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()))
-            } else if (typeof value === 'string') {
-                if (isDateTimeTextOutOfCalendar(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value received from the db: ${value} (out of the calendar)`)
-                }
-                if (containsTimezone(value)) {
-                    result = utcDateOnly(sqliteDateOfText(value, false))
-                } else switch (dateTimeFormat) {
-                    case 'localdate seconds as text':
-                    case 'localdate milliseconds as text':
-                    case 'localdate seconds as text using T separator':
-                    case 'localdate milliseconds as text using T separator':
-                        if (value.length <= 10) {
-                            result = sqliteDateOfText(value + ' 00:00', false) // If time is omitted, UTC timezone will be used instead the local one
-                        } else {
-                            result = sqliteDateOfText(value, false)
-                        }
-                        result = new Date(utcDayOf(result.getFullYear(), result.getMonth(), result.getDate()))
-                        break
-                    case 'Julian day as real number':
-                    case 'Unix time seconds as integer':
-                    case 'Unix time milliseconds as integer':
-                        if (!this.treatUnexpectedStringDateTimeAsUTC) {
-                            if (value.length <= 10) {
-                                result = sqliteDateOfText(value + ' 00:00', false) // If time is omitted, UTC timezone will be used instead the local one
-                            } else {
-                                result = sqliteDateOfText(value, false)
-                            }
-                            result = new Date(utcDayOf(result.getFullYear(), result.getMonth(), result.getDate()))
-                        } else {
-                            result = utcDateOnly(sqliteDateOfText(value, true))
-                        }
-                        break
-                    case 'UTC seconds as text':
-                    case 'UTC milliseconds as text':
-                    case 'UTC seconds as text using T separator':
-                    case 'UTC milliseconds as text using T separator':
-                    case 'UTC seconds as text using Z timezone':
-                    case 'UTC milliseconds as text using Z timezone':
-                    case 'UTC seconds as text using T separator and Z timezone':
-                    case 'UTC milliseconds as text using T separator and Z timezone':
-                        result = utcDateOnly(sqliteDateOfText(value, true))
-                        break
-                    default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
-                }
-            } else if (typeof value === 'number' || typeof value === 'bigint') {
-                let number: number = (typeof value === 'bigint') ? Number(value) : value;
-
-                if (dateTimeFormat === 'Julian day as real number') {
-                    result = new Date(julianToMilliseconds(number)) // Timezone is not compensated because the time is cleared below
-                } else if (dateTimeFormat === 'Unix time seconds as integer') {
-                    result = new Date(number * 1000)
-                } else if (dateTimeFormat === 'Unix time milliseconds as integer') {
-                    result = new Date(number)
-                } else {
-                    // Try to automatically detect if it is a julian or a unix time
-                    // If it has decimals, it will be considered julian, otherwise unix time
-                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
-                        result = new Date(julianToMilliseconds(number))
-                    } else if (this.unexpectedUnixDateTimeAreMilliseconds) {
-                        result = new Date(number)
-                    } else {
-                        result = new Date(number * 1000)
-                    }
-                }
-                result.setUTCHours(0, 0, 0, 0)
-            } else {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value received from the db: ${value} (type ${typeof value})`)
-            }
-            if (isNaN(result.getTime())) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value received from the db: ${value} (.getTime() returns NaN)`)
-            }
-            (result as any).___type___ = 'localDate'
+            const result = this.__sqliteDateOfReceived(value, 'date', context.requestedType.type)
             // date-stability offset (see the note on AbstractConnection's 'localDate' decode)
             result.setUTCMinutes(600)
             return result
         }
         if (__isLocalTimeClass(context.requestedType)) {
-            if (typeof value === 'string') {
-                const valueAsNumber = +value
-                if (!isNaN(valueAsNumber)) {
-                    value = valueAsNumber
-                }
-            }
-            const dateTimeFormat = this.getDateTimeFormat('time')
-            let result: Date
-            if (value instanceof Date) {
-                result = new Date(value.getTime())
-            } else if (typeof value === 'string') {
-                if (isDateTimeTextOutOfCalendar(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value received from the db: ${value} (out of the calendar)`)
-                }
-                if (containsTimezone(value)) {
-                    if (containsDate(value)) {
-                        result = sqliteDateOfText(value, false)
-                    } else {
-                        result = sqliteDateOfText('1970-01-01 ' + value, false)
-                    }
-                } else switch (dateTimeFormat) {
-                    case 'localdate seconds as text':
-                    case 'localdate milliseconds as text':
-                    case 'localdate seconds as text using T separator':
-                    case 'localdate milliseconds as text using T separator':
-                        if (containsDate(value)) {
-                            result = sqliteDateOfText(value, false)
-                        } else {
-                            result = sqliteDateOfText('1970-01-01 ' + value, false)
-                        }
-                        break
-                    case 'Julian day as real number':
-                    case 'Unix time seconds as integer':
-                    case 'Unix time milliseconds as integer':
-                        if (containsDate(value)) {
-                            if (this.treatUnexpectedStringDateTimeAsUTC) {
-                                result = sqliteDateOfText(value, true)
-                            } else {
-                                result = sqliteDateOfText(value, false)
-                            }
-                        } else {
-                            if (this.treatUnexpectedStringDateTimeAsUTC) {
-                                result = sqliteDateOfText('1970-01-01 ' + value, true)
-                            } else {
-                                result = sqliteDateOfText('1970-01-01 ' + value, false)
-                            }
-                        }
-                        break
-                    case 'UTC seconds as text':
-                    case 'UTC milliseconds as text':
-                    case 'UTC seconds as text using T separator':
-                    case 'UTC milliseconds as text using T separator':
-                    case 'UTC seconds as text using Z timezone':
-                    case 'UTC milliseconds as text using Z timezone':
-                    case 'UTC seconds as text using T separator and Z timezone':
-                    case 'UTC milliseconds as text using T separator and Z timezone':
-                        if (containsDate(value)) {
-                            result = sqliteDateOfText(value, true)
-                        } else {
-                            result = sqliteDateOfText('1970-01-01 ' + value, true)
-                        }
-                        break
-                    default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
-                }
-            } else if (typeof value === 'number' || typeof value === 'bigint') {
-                let number: number = (typeof value === 'bigint') ? Number(value) : value;
-
-                if (dateTimeFormat === 'Julian day as real number') {
-                    result = new Date(julianToMilliseconds(number + 2440587.5 /* 1970-01-01 */))
-                } else if (dateTimeFormat === 'Unix time seconds as integer') {
-                    result = new Date(number * 1000)
-                } else if (dateTimeFormat === 'Unix time milliseconds as integer') {
-                    result = new Date(number)
-                } else {
-                    // Try to automatically detect if it is a julian or a unix time
-                    // If it has decimals, it will be considered julian, otherwise unix time
-                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
-                        if (number >= -1 && number <= 1) {
-                            result = new Date(julianToMilliseconds(number + 2440587.5 /* 1970-01-01 */))
-                        } else {
-                            result = new Date(julianToMilliseconds(number))
-                        }
-                    } else if (this.unexpectedUnixDateTimeAreMilliseconds) {
-                        result = new Date(number)
-                    } else {
-                        result = new Date(number * 1000)
-                    }
-                }
-            } else {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value received from the db: ${value} (type ${typeof value})`)
-            }
-            if (isNaN(result.getTime())) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value received from the db: ${value} (.getTime() returns NaN)`)
-            }
-            (result as any).___type___ = 'localTime'
+            const result = this.__sqliteDateOfReceived(value, 'time', context.requestedType.type)
             result.setFullYear(1970, 0, 1)
             return result
         }
         if (__isLocalDateTimeClass(context.requestedType)) {
-            if (typeof value === 'string') {
-                const valueAsNumber = +value
-                if (!isNaN(valueAsNumber)) {
-                    value = valueAsNumber
-                }
-            }
-            const dateTimeFormat = this.getDateTimeFormat('dateTime')
-            let result: Date
-            if (value instanceof Date) {
-                result = value
-            } else if (typeof value === 'string') {
-                if (isDateTimeTextOutOfCalendar(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value received from the db: ${value} (out of the calendar)`)
-                }
-                if (containsTimezone(value)) {
-                    result = sqliteDateOfText(value, false)
-                } else switch (dateTimeFormat) {
-                    case 'localdate seconds as text':
-                    case 'localdate milliseconds as text':
-                    case 'localdate seconds as text using T separator':
-                    case 'localdate milliseconds as text using T separator':
-                        result = sqliteDateOfText(value, false)
-                        break
-                    case 'Julian day as real number':
-                    case 'Unix time seconds as integer':
-                    case 'Unix time milliseconds as integer':
-                        if (this.treatUnexpectedStringDateTimeAsUTC) {
-                            result = sqliteDateOfText(value, true)
-                        } else {
-                            result = sqliteDateOfText(value, false)
-                        }
-                        break
-                    case 'UTC seconds as text':
-                    case 'UTC milliseconds as text':
-                    case 'UTC seconds as text using T separator':
-                    case 'UTC milliseconds as text using T separator':
-                    case 'UTC seconds as text using Z timezone':
-                    case 'UTC milliseconds as text using Z timezone':
-                    case 'UTC seconds as text using T separator and Z timezone':
-                    case 'UTC milliseconds as text using T separator and Z timezone':
-                        result = sqliteDateOfText(value, true)
-                        break
-                    default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
-                }
-            } else if (typeof value === 'number' || typeof value === 'bigint') {
-                let number: number = (typeof value === 'bigint') ? Number(value) : value;
-
-                if (dateTimeFormat === 'Julian day as real number') {
-                    result = new Date(julianToMilliseconds(number)) // Timezone is not compensated
-                } else if (dateTimeFormat === 'Unix time seconds as integer') {
-                    result = new Date(number * 1000)
-                } else if (dateTimeFormat === 'Unix time milliseconds as integer') {
-                    result = new Date(number)
-                } else {
-                    // Try to automatically detect if it is a julian or a unix time
-                    // If it has decimals, it will be considered julian, otherwise unix time
-                    if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
-                        result = new Date(julianToMilliseconds(number))
-                    } else if (this.unexpectedUnixDateTimeAreMilliseconds) {
-                        result = new Date(number)
-                    } else {
-                        result = new Date(number * 1000)
-                    }
-                }
-            } else {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value received from the db: ${value} (type ${typeof value})`)
-            }
-            if (isNaN(result.getTime())) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value received from the db: ${value} (.getTime() returns NaN)`)
-            }
-            (result as any).___type___ = 'localDateTime'
-            return result
+            return this.__sqliteDateOfReceived(value, 'dateTime', context.requestedType.type)
         }
         return super.transformValueFromDB(value, context)
+    }
+    /**
+     * The Date of a localDate, a localTime or a localDateTime (kind) received from the database, marked with its type,
+     * before the caller sets what the Date of its type keeps: a Date; a text, in the zone of its offset, or else the one the format of its type
+     * says (treatUnexpectedStringDateTimeAsUTC for a number format); or a number (see __sqliteMillisecondsOfNumber). A
+     * text of a number is that number
+     */
+    private __sqliteDateOfReceived(value: unknown, kind: SqliteDateTimeFormatType, typeName: string): Date {
+        if (typeof value === 'string') {
+            const valueAsNumber = +value
+            if (!isNaN(valueAsNumber)) {
+                value = valueAsNumber
+            }
+        }
+        const dateTimeFormat = this.getDateTimeFormat(kind)
+        let result: Date
+        if (value instanceof Date) {
+            if (kind === 'date') {
+                result = new Date(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()))
+            } else if (kind === 'time') {
+                result = new Date(value.getTime())
+            } else {
+                result = value
+            }
+        } else if (typeof value === 'string') {
+            if (isDateTimeTextOutOfCalendar(value)) {
+                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`)
+            }
+            // A time without date is the one of 1970-01-01
+            const text = kind === 'time' && !containsDate(value) ? '1970-01-01 ' + value : value
+            if (containsTimezone(value)) {
+                result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, false)) : sqliteDateOfText(text, false)
+            } else if (this.__sqliteTextWithoutZoneIsUtc(dateTimeFormat)) {
+                result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, true)) : sqliteDateOfText(text, true)
+            } else if (kind === 'date') {
+                // If time is omitted, UTC timezone will be used instead the local one
+                const local = sqliteDateOfText(value.length <= 10 ? value + ' 00:00' : value, false)
+                result = new Date(utcDayOf(local.getFullYear(), local.getMonth(), local.getDate()))
+            } else {
+                result = sqliteDateOfText(text, false)
+            }
+        } else if (typeof value === 'number' || typeof value === 'bigint') {
+            result = new Date(this.__sqliteMillisecondsOfNumber(Number(value), kind, dateTimeFormat))
+            if (kind === 'date') {
+                result.setUTCHours(0, 0, 0, 0)
+            }
+        } else {
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (type ${typeof value})`)
+        }
+        if (isNaN(result.getTime())) {
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (.getTime() returns NaN)`)
+        }
+        (result as any).___type___ = localTypeNameOf(kind)
+        return result
+    }
+    /**
+     * Whether a text without zone of a date or a time is in UTC: as the format says, or, with a format that is a number,
+     * as treatUnexpectedStringDateTimeAsUTC says
+     */
+    private __sqliteTextWithoutZoneIsUtc(dateTimeFormat: SqliteDateTimeFormat): boolean {
+        const flags = sqliteFormatFlagsOf(dateTimeFormat)
+        return (flags & numberFormat) !== 0 ? this.treatUnexpectedStringDateTimeAsUTC : (flags & textInUtc) !== 0
     }
     /**
      * The milliseconds since 1970-01-01 UTC of a date or a time kept as a number, as a localDate, a localTime or a
@@ -562,8 +372,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * number, a number with a fraction is a Julian day, and an integer a Unix time (treatUnexpectedIntegerDateTimeAsJulian,
      * unexpectedUnixDateTimeAreMilliseconds)
      */
-    private __sqliteMillisecondsOfNumber(number: number, kind: SqliteDateTimeFormatType): number {
-        const dateTimeFormat = this.getDateTimeFormat(kind)
+    private __sqliteMillisecondsOfNumber(number: number, kind: SqliteDateTimeFormatType, dateTimeFormat: SqliteDateTimeFormat): number {
         if (dateTimeFormat === 'Julian day as real number') {
             return julianToMilliseconds(kind === 'time' ? number + 2440587.5 /* 1970-01-01 */ : number)
         }
@@ -613,19 +422,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('date')
                 switch (dateTimeFormat) {
-                    case 'localdate seconds as text':
-                    case 'localdate milliseconds as text':
-                    case 'localdate seconds as text using T separator':
-                    case 'localdate milliseconds as text using T separator':
-                    case 'UTC seconds as text':
-                    case 'UTC milliseconds as text':
-                    case 'UTC seconds as text using T separator':
-                    case 'UTC milliseconds as text using T separator':
-                    case 'UTC seconds as text using Z timezone':
-                    case 'UTC milliseconds as text using Z timezone':
-                    case 'UTC seconds as text using T separator and Z timezone':
-                    case 'UTC milliseconds as text using T separator and Z timezone':
-                        return fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
                     case 'Julian day as real number':
                         return millisecondsToJulian(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()))
                     case 'Unix time seconds as integer':
@@ -633,7 +429,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         return utcDayOf(value.getFullYear(), value.getMonth(), value.getDate())
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        return sqliteDateTimeText(value, 'date', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${value} (type ${typeof value})`)
@@ -642,24 +438,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('time')
                 switch (dateTimeFormat) {
-                    case 'localdate seconds as text':
-                    case 'localdate seconds as text using T separator':
-                        return doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds())
-                    case 'localdate milliseconds as text':
-                    case 'localdate milliseconds as text using T separator':
-                        return doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds()) + '.' + tripleDigit(value.getMilliseconds())
-                    case 'UTC seconds as text':
-                    case 'UTC seconds as text using T separator':
-                        return doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds())
-                    case 'UTC milliseconds as text':
-                    case 'UTC milliseconds as text using T separator':
-                        return doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + '.' + tripleDigit(value.getUTCMilliseconds())
-                    case 'UTC seconds as text using Z timezone':
-                    case 'UTC seconds as text using T separator and Z timezone':
-                        return doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + 'Z'
-                    case 'UTC milliseconds as text using Z timezone':
-                    case 'UTC milliseconds as text using T separator and Z timezone':
-                        return doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + '.' + tripleDigit(value.getUTCMilliseconds()) + 'Z'
                     case 'Julian day as real number':
                         return millisecondsToJulian(Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())) - 2440587.5 /* 1970-01-01 */
                     case 'Unix time seconds as integer':
@@ -667,7 +445,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         return Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        return sqliteDateTimeText(value, 'time', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${value} (type ${typeof value})`)
@@ -676,42 +454,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('dateTime')
                 switch (dateTimeFormat) {
-                    case 'localdate seconds as text':
-                        return fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
-                            + ' ' + doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds())
-                    case 'localdate milliseconds as text':
-                        return fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
-                            + ' ' + doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds()) + '.' + tripleDigit(value.getMilliseconds())
-                    case 'localdate seconds as text using T separator':
-                        return fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
-                            + 'T' + doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds())
-                    case 'localdate milliseconds as text using T separator':
-                        return fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
-                            + 'T' + doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds()) + '.' + tripleDigit(value.getMilliseconds())
-                    case 'UTC seconds as text':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + ' ' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds())
-                    case 'UTC milliseconds as text':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + ' ' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + '.' + tripleDigit(value.getUTCMilliseconds())
-                    case 'UTC seconds as text using Z timezone':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + ' ' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + 'Z'
-                    case 'UTC milliseconds as text using Z timezone':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + ' ' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + '.' + tripleDigit(value.getUTCMilliseconds()) + 'Z'
-                    case 'UTC seconds as text using T separator':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + 'T' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds())
-                    case 'UTC milliseconds as text using T separator':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + 'T' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + '.' + tripleDigit(value.getUTCMilliseconds())
-                    case 'UTC seconds as text using T separator and Z timezone':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + 'T' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + 'Z'
-                    case 'UTC milliseconds as text using T separator and Z timezone':
-                        return fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-                            + 'T' + doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds()) + '.' + tripleDigit(value.getUTCMilliseconds()) + 'Z'
                     case 'Julian day as real number':
                         return millisecondsToJulian(value.getTime())
                     case 'Unix time seconds as integer':
@@ -719,13 +461,96 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     case 'Unix time milliseconds as integer':
                         return value.getTime()
                     default:
-                        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+                        return sqliteDateTimeText(value, 'dateTime', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${value} (type ${typeof value})`)
         }
         return super.transformValueToDB(value, context)
     }
+}
+
+/** The name of the data type that reads a date, a time or a date and time of SQLite as a Date */
+function localTypeNameOf(kind: SqliteDateTimeFormatType): 'localDate' | 'localTime' | 'localDateTime' {
+    return kind === 'date' ? 'localDate' : kind === 'time' ? 'localTime' : 'localDateTime'
+}
+
+// What a format of a date or a time of SQLite (SqliteDateTimeFormat) says, as the bits of a number
+const textInUtc = 1
+const textWithMilliseconds = 2
+const textWithTSeparator = 4
+const textWithZ = 8
+const numberFormat = 16
+
+/** What the format says (see the bits above); a format that isn't one of SQLite is an invalid configuration */
+function sqliteFormatFlagsOf(dateTimeFormat: SqliteDateTimeFormat): number {
+    switch (dateTimeFormat) {
+        case 'localdate seconds as text':
+            return 0
+        case 'localdate milliseconds as text':
+            return textWithMilliseconds
+        case 'localdate seconds as text using T separator':
+            return textWithTSeparator
+        case 'localdate milliseconds as text using T separator':
+            return textWithMilliseconds | textWithTSeparator
+        case 'UTC seconds as text':
+            return textInUtc
+        case 'UTC milliseconds as text':
+            return textInUtc | textWithMilliseconds
+        case 'UTC seconds as text using T separator':
+            return textInUtc | textWithTSeparator
+        case 'UTC milliseconds as text using T separator':
+            return textInUtc | textWithMilliseconds | textWithTSeparator
+        case 'UTC seconds as text using Z timezone':
+            return textInUtc | textWithZ
+        case 'UTC milliseconds as text using Z timezone':
+            return textInUtc | textWithMilliseconds | textWithZ
+        case 'UTC seconds as text using T separator and Z timezone':
+            return textInUtc | textWithTSeparator | textWithZ
+        case 'UTC milliseconds as text using T separator and Z timezone':
+            return textInUtc | textWithMilliseconds | textWithTSeparator | textWithZ
+        case 'Julian day as real number':
+        case 'Unix time seconds as integer':
+        case 'Unix time milliseconds as integer':
+            return numberFormat
+        default:
+            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'dateTimeFormat', value: dateTimeFormat }, 'Invalid sqlite date time format: ' + dateTimeFormat)
+    }
+}
+
+/**
+ * The text of a localDate, a localTime or a localDateTime (kind) in a text format (its bits, see sqliteFormatFlagsOf):
+ * the digits of the zone of the application, or of UTC for a time or a date and time of a UTC format (a localDate is
+ * always its day in the zone of the application), with the seconds or the milliseconds, the separator and the `Z` the
+ * format says
+ */
+function sqliteDateTimeText(value: Date, kind: SqliteDateTimeFormatType, flags: number): string {
+    const inUtc = kind !== 'date' && (flags & textInUtc) !== 0
+    let text = ''
+    if (kind !== 'time') {
+        text = inUtc
+            ? fullYearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
+            : fullYearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
+        if (kind === 'date') {
+            return text
+        }
+        text += (flags & textWithTSeparator) !== 0 ? 'T' : ' '
+    }
+    if (inUtc) {
+        text += doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds())
+        if ((flags & textWithMilliseconds) !== 0) {
+            text += '.' + tripleDigit(value.getUTCMilliseconds())
+        }
+    } else {
+        text += doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds())
+        if ((flags & textWithMilliseconds) !== 0) {
+            text += '.' + tripleDigit(value.getMilliseconds())
+        }
+    }
+    if ((flags & textWithZ) !== 0) {
+        text += 'Z'
+    }
+    return text
 }
 
 function doubleDigit(value: number): string {

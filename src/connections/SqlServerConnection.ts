@@ -3,6 +3,7 @@ import { argumentNumber, nativeNameFor, nativeTypeParts } from '../utils/sqlData
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../sqlBuilders/SqlServerSqlBuilder.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
+import { __isolationLevel } from './connectionMembers.js'
 import type { TransactionIsolationLevel } from './AbstractConnection.js'
 import type { Default } from '../expressions/Default.js'
 import type { SqlDataType, SqlDataTypeNative, TypeAdapterProjectionContext } from '../TypeAdapter.js'
@@ -186,7 +187,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      * Server has no access mode
      */
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable'): TransactionIsolationLevel<NConnection<'sqlServer', NAME>> {
-        return [level] as any
+        return __isolationLevel(level, undefined)
     }
 
     /**

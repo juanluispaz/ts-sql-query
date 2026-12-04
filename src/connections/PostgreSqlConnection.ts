@@ -9,7 +9,8 @@ import type { AggregatedArrayColumns, SourceOfAggregatedArray, TransactionIsolat
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
-import { __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
+import { __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { Default } from '../expressions/Default.js'
@@ -19,8 +20,6 @@ import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
-import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
-import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __sqlDataTypeDescribes } from '../typeSystem/dataTypes.js'
 
 export abstract class PostgreSqlConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'postgreSql', NAME>> {
@@ -213,8 +212,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
-        const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __typeClassOf(nodeValue), 'optional')
+        return __stringConcatDistinct(value, separator)
     }
 
     /**
@@ -222,8 +220,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * value. Optional: when some rows of the group have null, the result can be null even if others have a value
      */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'postgreSql', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, TYPE, 'optional'> {
-        const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_anyValue', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')) as any
+        return __anyValue(value)
     }
 
     /**
@@ -247,13 +244,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>>
     isolationLevel(level: 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'postgreSql', NAME>> {
-        if (level === 'read write' || level === 'read only') {
-            return [undefined, level] as any
-        }
-        if (accessMode) {
-            return [level, accessMode] as any
-        }
-        return [level] as any
+        return __isolationLevel(level, accessMode)
     }
 
 }

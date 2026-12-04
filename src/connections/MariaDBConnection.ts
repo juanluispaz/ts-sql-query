@@ -8,7 +8,8 @@ import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
-import { __createAggregateFunction1or2, __createAggregateValueAsArray, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
+import { __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { Default } from '../expressions/Default.js'
@@ -17,7 +18,6 @@ import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
-import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 
 export abstract class MariaDBConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'mariaDB', NAME>> {
     /**
@@ -155,8 +155,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractAdv
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
-        const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __typeClassOf(nodeValue), 'optional')
+        return __stringConcatDistinct(value, separator)
     }
 
     /**
@@ -182,12 +181,6 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractAdv
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
-        if (level === 'read write' || level === 'read only') {
-            return [undefined, level] as any
-        }
-        if (accessMode) {
-            return [level, accessMode] as any
-        }
-        return [level] as any
+        return __isolationLevel(level, accessMode)
     }
 }

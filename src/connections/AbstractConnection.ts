@@ -200,72 +200,38 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     private onCommit?: Array<() => void | Promise<void>> | null | undefined
     private onRollback?: Array<() => void | Promise<void>> | null | undefined
     private transactionMetadata?: Map<unknown, unknown> | undefined
-    private beforeCommitStack?: Array<Array<() => void | Promise<void>> | null | undefined> | undefined
-    private onCommitStack?: Array<Array<() => void | Promise<void>> | null | undefined> | undefined
-    private onRollbackStack?: Array<Array<() => void | Promise<void>> | null | undefined> | undefined
-    private transactionMetadataStack?: Array<Map<unknown, unknown> | undefined> | undefined
+    private transactionStack?: Array<TransactionLists> | undefined
 
     private pushTransactionStack() {
         // A null list is the one being executed (its functions are running): a transaction begun from one of them
         // saves it too, so it gets its own lists and the null is restored when it ends
-        if (this.onCommit !== undefined || this.onCommitStack || this.onRollback !== undefined || this.onRollbackStack || this.beforeCommit !== undefined || this.beforeCommitStack || this.transactionMetadata || this.transactionMetadataStack) {
-            if (!this.beforeCommitStack) {
-                this.beforeCommitStack = []
+        if (this.onCommit !== undefined || this.onRollback !== undefined || this.beforeCommit !== undefined || this.transactionMetadata || this.transactionStack) {
+            if (!this.transactionStack) {
+                this.transactionStack = []
             }
-            this.beforeCommitStack.push(this.beforeCommit)
+            this.transactionStack.push({ beforeCommit: this.beforeCommit, onCommit: this.onCommit, onRollback: this.onRollback, transactionMetadata: this.transactionMetadata || undefined })
             this.beforeCommit = undefined
-
-            if (!this.onCommitStack) {
-                this.onCommitStack = []
-            }
-            this.onCommitStack.push(this.onCommit)
             this.onCommit = undefined
-
-            if (!this.onRollbackStack) {
-                this.onRollbackStack = []
-            }
-            this.onRollbackStack.push(this.onRollback)
             this.onRollback = undefined
-
-            if (!this.transactionMetadataStack) {
-                this.transactionMetadataStack = []
-            }
-            this.transactionMetadataStack.push(this.transactionMetadata || undefined)
             this.transactionMetadata = undefined
         }
     }
 
     private popTransactionStack() {
-        if (this.beforeCommitStack) {
-            this.beforeCommit = this.beforeCommitStack.pop()
-            if (this.beforeCommitStack.length <= 0) {
-                this.beforeCommitStack = undefined
-            }
+        const stack = this.transactionStack
+        const lists = stack ? stack.pop() : undefined
+        if (stack && stack.length <= 0) {
+            this.transactionStack = undefined
+        }
+        if (lists) {
+            this.beforeCommit = lists.beforeCommit
+            this.onCommit = lists.onCommit
+            this.onRollback = lists.onRollback
+            this.transactionMetadata = lists.transactionMetadata
         } else {
             this.beforeCommit = undefined
-        }
-        if (this.onCommitStack) {
-            this.onCommit = this.onCommitStack.pop()
-            if (this.onCommitStack.length <= 0) {
-                this.onCommitStack = undefined
-            }
-        } else {
             this.onCommit = undefined
-        }
-        if (this.onRollbackStack) {
-            this.onRollback = this.onRollbackStack.pop()
-            if (this.onRollbackStack.length <= 0) {
-                this.onRollbackStack = undefined
-            }
-        } else {
             this.onRollback = undefined
-        }
-        if (this.transactionMetadataStack) {
-            this.transactionMetadata = this.transactionMetadataStack.pop()
-            if (this.transactionMetadataStack.length <= 0) {
-                this.transactionMetadataStack = undefined
-            }
-        } else {
             this.transactionMetadata = undefined
         }
     }
@@ -405,13 +371,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                         this.beforeCommit = null
                         return callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, fnResult, source)
                     }).catch( (e) => {
-                        if (e instanceof TsSqlQueryExecutionError) {
-                            throw e.attachTransactionSource(source)
-                        } else if (this.queryRunner.isSqlError(e)) {
-                            throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e).attachTransactionSource(source)
-                        } else {
-                            throw e
-                        }
+                        throw this.__executionErrorOf(source, e, true)
                     })
                 } catch (e) {
                     // A body that throws SYNCHRONOUSLY (a non-async callback) must still
@@ -424,29 +384,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                     // Rejecting instead routes this body through the very same path an
                     // async body's rejection takes, including `popTransactionStack()` at
                     // the tail of the chain below.
-                    let error
-                    if (e instanceof TsSqlQueryExecutionError) {
-                        error = e.attachTransactionSource(source)
-                    } else if (this.queryRunner.isSqlError(e)) {
-                        error = new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e).attachTransactionSource(source)
-                    } else {
-                        error = e
-                    }
-                    return this.queryRunner.createRejectedPromise<T>(error)
+                    return this.queryRunner.createRejectedPromise<T>(this.__executionErrorOf(source, e, true))
                 }
             }, this.queryRunner, executionParams).then((result) => {
                 const onCommit = this.onCommit
                 this.onCommit = null
                 return callDeferredFunctions<T>('after next commit', onCommit, result, source)
             }, (e) => {
-                let throwError
-                if (e instanceof TsSqlQueryExecutionError) {
-                    throwError = e.attachTransactionSource(source)
-                } else if (this.queryRunner.isSqlError(e)) {
-                    throwError = new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e).attachTransactionSource(source)
-                } else {
-                    throwError = e
-                }
+                const throwError = this.__executionErrorOf(source, e, true)
                 const onRollback = this.onRollback
                 this.onRollback = null
                 return callDeferredFunctions<any>('after next rollback', onRollback, undefined, source, e, throwError)
@@ -459,13 +404,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 throw e
             })
         } catch (e) {
-            if (e instanceof TsSqlQueryExecutionError) {
-                return this.queryRunner.createRejectedPromise(e.attachTransactionSource(source))
-            } else if (this.queryRunner.isSqlError(e)) {
-                return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e).attachTransactionSource(source))
-            } else {
-                return this.queryRunner.createRejectedPromise(e)
-            }
+            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, true))
         }
     }
 
@@ -490,22 +429,10 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 this.pushTransactionStack()
                 return result
             }, (e) => {
-                if (e instanceof TsSqlQueryExecutionError) {
-                    throw e.attachTransactionSource(source)
-                } else if (this.queryRunner.isSqlError(e)) {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e).attachTransactionSource(source)
-                } else {
-                    throw e
-                }
+                throw this.__executionErrorOf(source, e, true)
             })
         } catch (e) {
-            if (e instanceof TsSqlQueryExecutionError) {
-                return this.queryRunner.createRejectedPromise(e.attachTransactionSource(source))
-            } else if (this.queryRunner.isSqlError(e)) {
-                return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e).attachTransactionSource(source))
-            } else {
-                return this.queryRunner.createRejectedPromise(e)
-            }
+            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, true))
         }
     }
     /**
@@ -550,22 +477,10 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                             }, (e) => {
                                 // Transaction only closed when commit successful, in case of error there is still an open transaction
                                 // No rollback yet, then no executeAfterNextRollback will be executed
-                                if (e instanceof TsSqlQueryExecutionError) {
-                                    throw e
-                                } else if (this.queryRunner.isSqlError(e)) {
-                                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                                } else {
-                                    throw e
-                                }
+                                throw this.__executionErrorOf(source, e, false)
                             })
                         } catch (e) {
-                            if (e instanceof TsSqlQueryExecutionError) {
-                                throw e
-                            } else if (this.queryRunner.isSqlError(e)) {
-                                throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                            } else {
-                                throw e
-                            }
+                            throw this.__executionErrorOf(source, e, false)
                         }
                     }).then(() => {
                         this.popTransactionStack()
@@ -580,25 +495,27 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }, (e) => {
                 // Transaction only closed when commit successful, in case of error there is still an open transaction
                 // No rollback yet, then no executeAfterNextRollback will be executed
-                if (e instanceof TsSqlQueryExecutionError) {
-                    throw e
-                } else if (this.queryRunner.isSqlError(e)) {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                } else {
-                    throw e
-                }
+                throw this.__executionErrorOf(source, e, false)
             }).then(() => {
                 this.popTransactionStack()
             }, popWhenCommitted)
         } catch (e) {
-            if (e instanceof TsSqlQueryExecutionError) {
-                return this.queryRunner.createRejectedPromise(e)
-            } else if (this.queryRunner.isSqlError(e)) {
-                return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e))
-            } else {
-                return this.queryRunner.createRejectedPromise(e)
-            }
+            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
         }
+    }
+    /**
+     * The error a statement of a transaction rejects with: an error of the database becomes a query execution error
+     * with the source given; `ofTransaction` marks it as one that leaves the transaction begun at that source
+     */
+    private __executionErrorOf(source: QueryExecutionSource, e: unknown, ofTransaction: boolean): unknown {
+        if (e instanceof TsSqlQueryExecutionError) {
+            return ofTransaction ? e.attachTransactionSource(source) : e
+        }
+        if (this.queryRunner.isSqlError(e)) {
+            const error = new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+            return ofTransaction ? error.attachTransactionSource(source) : error
+        }
+        return e
     }
     /**
      * A function of before next commit is part of the transaction, so when it fails the
@@ -636,14 +553,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 this.onRollback = null
                 return callDeferredFunctions('after next rollback', onRollback, undefined, source)
             }, (e) => {
-                let throwError
-                if (e instanceof TsSqlQueryExecutionError) {
-                    throwError = e
-                } else if (this.queryRunner.isSqlError(e)) {
-                    throwError = new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                } else {
-                    throwError = e
-                }
+                const throwError = this.__executionErrorOf(source, e, false)
                 const onRollback = this.onRollback
                 this.onRollback = null
                 return callDeferredFunctions('after next rollback', onRollback, undefined, source, e, throwError)
@@ -656,13 +566,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 throw e
             })
         } catch (e) {
-            if (e instanceof TsSqlQueryExecutionError) {
-                return this.queryRunner.createRejectedPromise(e)
-            } else if (this.queryRunner.isSqlError(e)) {
-                return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e))
-            } else {
-                return this.queryRunner.createRejectedPromise(e)
-            }
+            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
         }
     }
     /** Whether a transaction is open in this connection, as its query runner says */
@@ -1690,7 +1594,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     // dialect accepts DISTINCT inside its string-aggregation function (PG,
     // MariaDB, MySQL, SQLite, Oracle, NoopDB) so the property is absent on
     // SqlServerConnection, whose STRING_AGG rejects DISTINCT entirely. See
-    // each `<DB>Connection.ts` for the per-dialect declaration.
+    // each `<DB>Connection.ts` for the per-dialect declaration; the body they
+    // share is in `connectionMembers.ts`.
 
     /**
      * An array of objects for each group, one for each row, with the properties given: the database builds it as JSON
@@ -2428,3 +2333,11 @@ export interface TransactionIsolationLevel<DB extends NDB = NDB> {
 export type AggregatedArrayColumns<DB extends NDB> = DataToProject<NWithDB<DB>>
 /** The tables and views the properties of `aggregateAsArray` use */
 export type SourceOfAggregatedArray<TYPE> = GetDataToProjectSource<TYPE>
+
+/** The lists of a transaction kept while a transaction begun inside it runs */
+interface TransactionLists {
+    beforeCommit: Array<() => void | Promise<void>> | null | undefined
+    onCommit: Array<() => void | Promise<void>> | null | undefined
+    onRollback: Array<() => void | Promise<void>> | null | undefined
+    transactionMetadata: Map<unknown, unknown> | undefined
+}

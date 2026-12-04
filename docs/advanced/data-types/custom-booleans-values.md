@@ -80,7 +80,7 @@ The result type is:
 const insertCustomCompany: Promise<number>
 ```
 
-A select compares the column with the true value, so any other value in the column is read as `false`:
+A select compares the column with the true value, so any other value in the column is read as `false`. It is what a `where` sees: the column is true only when it stores the true value. In an optional column, a `null` is read as `null`, and any other value that isn't the true one as `false`; the same holds when the column is copied to another one with other values in an insert or an update:
 
 ```ts
 const selectAllBigCompanies = connection.selectFrom(tCustomCompany)

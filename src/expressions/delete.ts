@@ -9,10 +9,21 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
 
 export interface DeleteCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+    /** Raw SQL right after the `delete` keyword, for a hint or a modifier of your database */
     afterDeleteKeyword?: IRawFragment<USING[typeof source]>
+    /** Raw SQL at the beginning of the query */
     beforeQuery?: IRawFragment<USING[typeof source]>
+    /** Raw SQL at the end of the query */
     afterQuery?: IRawFragment<USING[typeof source]>
+    /**
+     * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
+     * It doesn't change the SQL
+     */
     queryExecutionName?: string
+    /**
+     * Any data for the execution of the query: a query runner reads it as
+     * `getQueryContext(query, params).executionMetadata`. It doesn't change the SQL
+     */
     queryExecutionMetadata?: any
 }
 
@@ -22,8 +33,15 @@ export interface DeleteExpressionBase</*in|out*/ TABLE extends HasSource<any>, /
 }
 
 export interface ExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+    /**
+     * Executes the delete and gives the number of deleted rows. With `min` or `max`, the promise is rejected when the
+     * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
+     * deleted the rows: inside a transaction, a rollback undoes it
+     */
     executeDelete(min?: number, max?: number): Promise<number>
+    /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
+    /** The values of the parameters of the query, in the order of their placeholders in `query()` */
     params(): any[]
 }
 
@@ -51,19 +69,69 @@ export interface DeleteExpression</*in|out*/ TABLE extends HasSource<any>, /*in|
     [type]: WHERE extends 'where required' ? 'DeleteQueryWithoutWhere' : 'ExecutableDeleteQuery'
     [resultType]: number
 
+    /**
+     * Adds a table or view to read in the delete, `using <table>`, like the `from` of a select: the condition that
+     * relates it goes in the `where`. Only the rows of the table of `deleteFrom` are deleted. Called again, it adds
+     * another table; the tables of `using` go before the joins
+     */
     using: UsingFn<TABLE, USING, WHERE, FROM>
+    /**
+     * Adds a table or view joined to the delete, `join <table>`, with its condition in the `on` that follows. Only the
+     * rows of the table of `deleteFrom` are deleted
+     */
     join: JoinFn<TABLE, USING, WHERE, FROM>
+    /**
+     * Adds a table or view joined to the delete, `inner join <table>`, with its condition in the `on` that follows.
+     * Only the rows of the table of `deleteFrom` are deleted
+     */
     innerJoin: JoinFn<TABLE, USING, WHERE, FROM>
+    /**
+     * Adds a table or view joined to the delete, `left join <table>`, with its condition in the `on` that follows; it
+     * receives the table after `forUseInLeftJoin()`, whose columns can be null. Only the rows of the table of
+     * `deleteFrom` are deleted
+     */
     leftJoin: LeftJoinFn<TABLE, USING, WHERE, FROM>
+    /**
+     * Adds a table or view joined to the delete, `left outer join <table>`, with its condition in the `on` that
+     * follows; it receives the table after `forUseInLeftJoin()`, whose columns can be null. Only the rows of the table
+     * of `deleteFrom` are deleted
+     */
     leftOuterJoin: LeftJoinFn<TABLE, USING, WHERE, FROM>
+    /**
+     * The condition of the join written right before. Called several times, the conditions are joined with `and`. A
+     * condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+     */
     on: OnFn<TABLE, USING, WHERE, FROM>
+    /**
+     * Adds a condition to the `where` of the delete. Called several times, the conditions are joined with `and`. A
+     * condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
+     */
     where(condition: ILogicalValueSource<USING[typeof source], any>): DeleteExpression<TABLE, USING, 'where given', CloseJoin<FROM>>
 
+    /**
+     * Executes the delete and gives the number of deleted rows. With `min` or `max`, the promise is rejected when the
+     * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
+     * deleted the rows: inside a transaction, a rollback undoes it
+     */
     executeDelete: WhereFirst<TABLE, WHERE, 'executeDelete', (min?: number, max?: number) => Promise<number>>
+    /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query: WhereFirst<TABLE, WHERE, 'query', () => string>
+    /** The values of the parameters of the query, in the order of their placeholders in `query()` */
     params: WhereFirst<TABLE, WHERE, 'params', () => any[]>
+    /**
+     * Raw SQL in fixed positions of the delete (hooks), and a name and data for its execution: for what has no method,
+     * like a hint. Called once, with all the hooks in the same object
+     */
     customizeQuery: WhereFirst<TABLE, WHERE, 'customizeQuery', (customization: DeleteCustomization<TABLE, USING>) => ExecutableDelete<TABLE, USING>>
+    /**
+     * The values of the deleted rows to return, `returning ...`: an object whose properties are the values, as in a
+     * select. The delete is executed then with `executeDeleteNoneOrOne`, `executeDeleteOne` or `executeDeleteMany`
+     */
     returning: WhereFirst<TABLE, WHERE, 'returning', ReturningFnType<TABLE, USING>>
+    /**
+     * The value of the deleted rows to return, `returning ...`, as a single value instead of an object. The delete is
+     * executed then with `executeDeleteNoneOrOne`, `executeDeleteOne` or `executeDeleteMany`
+     */
     returningOneColumn: WhereFirst<TABLE, WHERE, 'returningOneColumn', ReturningOneColumnFnType<TABLE, USING>>
 }
 
@@ -120,19 +188,43 @@ type DeleteJoinNotAvailable<TABLE extends HasSource<any>> =
     : NotOnThisDatabase<TABLE, 'join right after the table of a delete', 'MariaDB and MySQL', 'Add the other table with using(...), and join after it if needed'>
 
 export interface ExecutableDeleteReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+    /**
+     * Executes the delete and gives the returned row, or `null` when no row was deleted. More than one row rejects the
+     * promise (`MORE_THAN_ONE_ROW`), after the database has deleted them
+     */
     executeDeleteNoneOrOne(): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] }) | null>
+    /**
+     * Executes the delete and gives the returned row. No row rejects the promise (`NO_RESULT`), and more than one too
+     * (`MORE_THAN_ONE_ROW`), after the database has deleted them
+     */
     executeDeleteOne(): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })>
+    /**
+     * Executes the delete and gives the returned rows, an empty array when none was deleted. With `min` or `max`, the
+     * promise is rejected when the number of rows is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater
+     * (`MAXIMUM_ROWS_EXCEEDED`); the database has already deleted the rows: inside a transaction, a rollback brings
+     * them back
+     */
     executeDeleteMany(min?: number, max?: number): Promise<( COLUMNS extends AnyValueSource ? RESULT : { [P in keyof RESULT]: RESULT[P] })[]>
 
+    /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
+    /** The values of the parameters of the query, in the order of their placeholders in `query()` */
     params(): any[]
 }
 
 export interface ComposableCustomizableExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT> {
+    /**
+     * Raw SQL in fixed positions of the delete (hooks), and a name and data for its execution: for what has no method,
+     * like a hint. Called once, with all the hooks in the same object
+     */
     customizeQuery(customization: DeleteCustomization<TABLE, USING>): ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
 export interface CustomizableExecutableDeleteProjectableAsNullable</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS> extends ComposableCustomizableExecutableDelete<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
+    /**
+     * The optional values of the returned rows as properties that are always present, with `null` when there is no
+     * value, instead of properties that are missing
+     */
     projectingOptionalValuesAsNullable(): ComposableCustomizableExecutableDelete<TABLE, USING, COLUMNS, ResultObjectValuesProjectedAsNullable<COLUMNS>>
 }
 

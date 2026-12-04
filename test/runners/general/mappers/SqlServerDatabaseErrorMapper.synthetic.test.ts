@@ -22,6 +22,8 @@ function caseFor(name: string, number: number, message: string, expected: { reas
 describeSyntheticErrors('sqlserver engine', () => ({ getErrorReason: error => getSqlServerEngineErrorReason(error as SqlServerEngineError), isError: () => true }), [
     caseFor('identity-range-check', 548, 'The insert failed. It conflicted with an identity range check constraint in database \'shop\', replicated table \'dbo.orders\', column \'id\'. If the identity column is automatically managed by replication, update the range as follows: for the Publisher, execute sp_adjustpublisheridentityrange; for the Subscriber, run the Distribution Agent or the Merge Agent.', { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'check', tableName: 'dbo.orders' }),
     caseFor('constraint-of-unnamed-type', 547, 'The statement conflicted with a constraint.', { reason: 'SQL_CONSTRAINT_VIOLATED' }),
+    // An error without a message has no databaseErrorMessage, as on the other databases
+    caseFor('error-without-message', 547, '', { reason: 'SQL_CONSTRAINT_VIOLATED', databaseErrorMessage: undefined }),
     caseFor('function-not-recognized', 261, '\'TRIM\' is not a recognized function.', { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'routine', objectName: 'TRIM' }),
     caseFor('index-disabled', 315, 'Index "ix_orders_date" on table "dbo.orders" (specified in the FROM clause) is disabled or resides in a filegroup which is not online.', { reason: 'SQL_OBJECT_STATE_ERROR', objectStateErrorType: 'invalid state', objectType: 'index', objectName: 'ix_orders_date' }),
     caseFor('database-in-use', 3101, 'Exclusive access could not be obtained because the database is in use.', { reason: 'SQL_OBJECT_STATE_ERROR', objectStateErrorType: 'object in use', objectType: 'database' }),

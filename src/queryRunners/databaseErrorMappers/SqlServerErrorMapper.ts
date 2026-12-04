@@ -304,7 +304,7 @@ export function getSqlServerEngineErrorReason(error: SqlServerEngineError): TsSq
 
 /**
  * Resolves the fields of the error: the database error code falls back to `code`, the database error number to
- * `number`, and the message to an empty text.
+ * `number`; the message read is an empty text when there is none, and then there is no `databaseErrorMessage`.
  */
 function getSqlServerErrorContext(error: SqlServerEngineError): SqlServerErrorContext {
     const number = error.number
@@ -316,7 +316,7 @@ function getSqlServerErrorContext(error: SqlServerEngineError): SqlServerErrorCo
         number,
         databaseErrorCode,
         databaseErrorNumber,
-        databaseErrorMessage: message,
+        databaseErrorMessage: message || undefined,
         message,
     }
 }

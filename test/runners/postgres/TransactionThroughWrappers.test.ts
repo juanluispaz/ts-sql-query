@@ -1,10 +1,9 @@
 // postgres.js and Bun SQL begin and commit a transaction(fn) by themselves: a wrapper has to show those statements.
 
 import postgres from 'postgres'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { LoggingQueryRunner } from '../../../src/queryRunners/LoggingQueryRunner.js'
-import { PostgresQueryRunner } from '../../../src/queryRunners/PostgresQueryRunner.js'
-import type { QueryType } from '../../../src/queryRunners/QueryRunner.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { LoggingQueryRunner, type QueryType } from '../../../src/exports/v2/index.js'
+import { PostgresQueryRunner } from '../../../src/exports/v2/postgresql/postgres.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { describe, expect, test } from '../../lib/testRunner.js'

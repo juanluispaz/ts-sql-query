@@ -7,14 +7,19 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact, type Extends } from '../../../../lib/assertType.js'
-import type {
-    InsertableRow, UpdatableRow, UpdatableOnInsertConflictRow, SelectedRow,
-    SelectedRowProjectedAsNullable, SelectedValuesProjectedAsNullable, TableOrViewLeftJoinOf,
-} from '../../../../../src/extras/types.js'
-import { fromRef } from '../../../../../src/extras/types.js'
-import type { PickValuesPath } from '../../../../../src/dynamic/pick.js'
-import type { DynamicDefinitionForModel } from '../../../../../src/dynamic/condition.js'
-import { extractColumnsFrom } from '../../../../../src/extras/utils.js'
+import {
+    type InsertableRow,
+    type UpdatableRow,
+    type UpdatableOnInsertConflictRow,
+    type SelectedRow,
+    type SelectedRowProjectedAsNullable,
+    type SelectedValuesProjectedAsNullable,
+    type TableOrViewLeftJoinOf,
+    fromRef,
+    type PickValuesPath,
+    type DynamicDefinitionForModel,
+    extractColumnsFrom,
+} from '../../../../../src/exports/v2/index.js'
 import { tCountry, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

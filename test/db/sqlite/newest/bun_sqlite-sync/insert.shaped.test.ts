@@ -6,10 +6,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
+import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tOrganization, tProject, tWebhookEvent } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The disallow rules throw a `TsSqlProcessingError` (an `Error`) onto which
 // the InsertQueryBuilder attaches the runtime-only `disallowedProperty` /

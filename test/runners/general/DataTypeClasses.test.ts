@@ -2,23 +2,33 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { NoopQueryRunner } from '../../../src/queryRunners/NoopQueryRunner.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
 import {
-    BigintType, BooleanType, DoubleType, EnumType, IntType,
-    LocalDateType, StringDecimalType, StringType, Table, UuidType, CustomBooleanTypeAdapter,
+    BigintType,
+    BooleanType,
+    DoubleType,
+    EnumType,
+    IntType,
+    LocalDateType,
+    StringDecimalType,
+    StringType,
+    Table,
+    UuidType,
+    CustomBooleanTypeAdapter,
+    NoopQueryRunner,
+    AdditiveType,
+    ArithmeticType,
+    IntegersType,
+    RealsType,
+    DecimalsType,
+    ComparableType,
+    EqualableType,
+    UuidsType,
+    LocalDatesType,
+    type SourceOf,
+    type ValueSource,
 } from '../../../src/exports/v2/index.js'
-import { NumberType } from '../../../src/typeSystem/number.js'
-import { AdditiveType, ArithmeticType, IntegersType, RealsType } from '../../../src/typeSystem/numeric.js'
-import { DecimalsType } from '../../../src/typeSystem/decimals.js'
-import { ComparableType } from '../../../src/typeSystem/comparable.js'
-import { EqualableType } from '../../../src/typeSystem/equalable.js'
-import { NullableType } from '../../../src/typeSystem/nullable.js'
-import { UuidsType } from '../../../src/typeSystem/uuids.js'
-import { StringsType } from '../../../src/typeSystem/strings.js'
-import { LocalDatesType } from '../../../src/typeSystem/localDates.js'
-import { AggregatedArraysType, AggregatedArrayType } from '../../../src/typeSystem/aggregatedArrays.js'
-import type { SourceOf, ValueSource } from '../../../src/typeSystem/base.js'
+import { NumberType, NullableType, StringsType, AggregatedArraysType, AggregatedArrayType } from '../../../src/undistributed/testing/index.js'
 
 type Money = number & { readonly __brand: 'Money' }
 type Status = 'open' | 'closed'

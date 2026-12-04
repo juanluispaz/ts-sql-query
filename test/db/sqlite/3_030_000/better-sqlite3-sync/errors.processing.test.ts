@@ -10,10 +10,9 @@
 // through `any` to bypass the static guard and reach the dynamic one.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
+import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 function reasonOf(e: unknown): string | undefined {
     if (e instanceof TsSqlError) return e.errorReason.reason

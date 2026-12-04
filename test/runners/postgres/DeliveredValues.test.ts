@@ -3,7 +3,7 @@
 
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { PgQueryRunner } from '../../../src/queryRunners/PgQueryRunner.js'
+import { PgQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 

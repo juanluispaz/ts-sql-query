@@ -2,9 +2,9 @@
 
 import Database from 'better-sqlite3'
 import { createRequire } from 'node:module'
-import { BetterSqlite3QueryRunner } from '../../../src/queryRunners/BetterSqlite3QueryRunner.js'
-import { NodeSqliteQueryRunner } from '../../../src/queryRunners/NodeSqliteQueryRunner.js'
-import { Sqlite3WasmOO1QueryRunner } from '../../../src/queryRunners/Sqlite3WasmOO1QueryRunner.js'
+import { BetterSqlite3QueryRunner } from '../../../src/exports/v2/sqlite/better-sqlite3.js'
+import { NodeSqliteQueryRunner } from '../../../src/exports/v2/sqlite/node-sqlite.js'
+import { Sqlite3WasmOO1QueryRunner } from '../../../src/exports/v2/sqlite/sqlite-wasm.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { describeOverADriverTransaction, inManualTransaction } from '../lib/overADriverTransaction.js'
 
@@ -60,7 +60,7 @@ describeOverADriverTransaction({
         return { ...driver, begin: fn => inManualTransaction(db, driver.run, fn) }
     },
     async createRunner(transaction) {
-        const { BunSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqliteQueryRunner.js')
+        const { BunSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
         return new BunSqliteQueryRunner(transaction, { forUseInTransaction: true })
     },
 })
@@ -91,7 +91,7 @@ describeOverADriverTransaction({
         }
     },
     async createRunner(transaction) {
-        const { BunSqlSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqlSqliteQueryRunner.js')
+        const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
         return new BunSqlSqliteQueryRunner(transaction)
     },
 })

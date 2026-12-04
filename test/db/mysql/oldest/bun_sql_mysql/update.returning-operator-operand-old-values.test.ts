@@ -32,7 +32,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe } from '../../../../lib/testRunner.js'
 import { ctx } from './setup.js'
-import { Values } from '../../../../../src/Values.js'
+import { Values } from '../../../../../src/exports/v2/index.js'
 import { DBConnection } from '../../domain/connection.js'
 
 // A rename list joined in through a VALUES source.

@@ -3,8 +3,8 @@
 
 import mariadb from 'mariadb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import { MariaDBQueryRunner } from '../../../src/queryRunners/MariaDBQueryRunner.js'
+import type { QueryRunner } from '../../../src/exports/v2/index.js'
+import { MariaDBQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 
@@ -45,7 +45,7 @@ describeBoolean('MariaDBQueryRunner', isRealDbEnabled('mariadb', 'docker', 'newe
 
 describeBoolean('BunSqlMySqlQueryRunner (MariaDB)', isBun && isRealDbEnabled('mariadb', 'docker', 'newest', 'bun_sql_mysql'), 'rt_bool_bun', { t: 1, f: 0, p: 1 }, async (db) => {
     const { SQL } = await import('bun')
-    const { BunSqlMySqlQueryRunner } = await import('../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+    const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mariadb/bun-sql.js')
     const sql = new SQL({ adapter: 'mariadb', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, max: 2 })
     return { runner: new BunSqlMySqlQueryRunner(sql), close: () => sql.close() }
 })

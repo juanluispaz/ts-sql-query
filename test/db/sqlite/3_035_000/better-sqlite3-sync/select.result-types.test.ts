@@ -6,11 +6,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type QueryResultColumn } from '../../../../../src/queryRunners/QueryRunner.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
+import { type QueryResultColumn, getQueryContext, sync } from '../../../../../src/exports/v2/index.js'
 import { tColMatrixOptional, tIssue, tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // A type shown by its name, and a custom one with its type of the user: `int`, `Money (IntegersType)`
 function typeLabel(type: QueryResultColumn['originalType']): string {

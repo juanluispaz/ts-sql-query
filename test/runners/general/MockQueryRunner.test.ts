@@ -2,15 +2,11 @@
 // gate it applies to the executor's answer, and its transaction bookkeeping.
 
 import { SynchronousPromise } from 'synchronous-promise'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MockQueryRunner, noopQueryExecutor, type MockQueryExecutor } from '../../../src/queryRunners/MockQueryRunner.js'
-import type { DatabaseType, QueryType } from '../../../src/queryRunners/QueryRunner.js'
-import { TsSqlProcessingError } from '../../../src/TsSqlError.js'
 import { QUERY_CALLS, sampleResult, type ResultShape } from '../lib/queryRunnerCalls.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType } from '../../../src/exports/v2/index.js'
+import { ComparableType, EnumType, EqualableType, type DataTypeClass, MockQueryRunner, noopQueryExecutor, type MockQueryExecutor, type DatabaseType, type QueryType, TsSqlProcessingError } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }

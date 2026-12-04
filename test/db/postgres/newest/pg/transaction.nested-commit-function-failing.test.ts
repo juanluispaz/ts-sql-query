@@ -2,7 +2,7 @@
 // inner transaction has ended, so the outer one goes on with its functions and its metadata.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
+import { TsSqlQueryExecutionError } from '../../../../../src/exports/v2/index.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {

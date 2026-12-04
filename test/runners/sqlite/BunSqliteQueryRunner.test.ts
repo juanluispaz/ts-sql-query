@@ -17,7 +17,7 @@ for (const sync of [false, true]) {
         nativeExecute: async (connection, sql) => connection.run(sql),
         realEnabled: isBun && isRealDbEnabled('sqlite', 'native', 'newest', sync ? 'bun_sqlite-sync' : 'bun_sqlite'),
         async create() {
-            const { BunSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqliteQueryRunner.js')
+            const { BunSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
             const { Database } = await import('bun:sqlite')
             const db = new Database(':memory:')
             const runner = sync ? new BunSqliteQueryRunner(db, { promise: SynchronousPromise }) : new BunSqliteQueryRunner(db)

@@ -3,8 +3,8 @@
 
 import mariadb from 'mariadb'
 import { afterAll, beforeAll, describe, test } from '../../lib/testRunner.js'
-import { MariaDBConnection } from '../../../src/connections/MariaDBConnection.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
+import { MariaDBConnection } from '../../../src/exports/v2/mariadb.js'
+import { NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'

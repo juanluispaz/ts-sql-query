@@ -31,12 +31,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Values } from '../../../../../src/Values.js'
-import { TsSqlProcessingError } from '../../../../../src/TsSqlError.js'
 import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
-import { EnumType } from '../../../../../src/exports/v2/index.js'
+import { EnumType, Values, TsSqlProcessingError, sync } from '../../../../../src/exports/v2/index.js'
 import { IntegersType, RealsType, UuidsType } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values

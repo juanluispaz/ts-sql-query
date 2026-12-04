@@ -18,10 +18,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { DynamicCondition } from '../../../../../src/dynamic/condition.js'
+import { type DynamicCondition, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The filter shape is shared by every test so each individual case
 // only spells out the property it cares about. The keys match the

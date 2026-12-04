@@ -5,14 +5,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
-import { Table } from '../../../../../src/Table.js'
-import { TsSqlError, type TsSqlErrorReason } from '../../../../../src/TsSqlError.js'
-import type { DynamicCondition } from '../../../../../src/dynamic/condition.js'
 import type { ComparableType, FilterOf } from '../../../../../src/exports/v2/index.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType } from '../../../../../src/exports/v2/index.js'
+import { DecimalsType, getQueryContext, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<Amount, 'Amount'> { static override readonly type = 'Amount' }

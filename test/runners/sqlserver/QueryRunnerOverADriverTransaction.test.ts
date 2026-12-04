@@ -1,6 +1,6 @@
 // MssqlPoolQueryRunner created with a transaction the caller began with mssql.
 
-import { MssqlPoolQueryRunner } from '../../../src/queryRunners/MssqlPoolQueryRunner.js'
+import { MssqlPoolQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { describeOverADriverTransaction } from '../lib/overADriverTransaction.js'

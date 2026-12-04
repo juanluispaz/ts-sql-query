@@ -5,7 +5,7 @@
 // enables extended result codes); one the API raises by itself carries
 // SQLITE_ERROR (1) and just its message.
 
-import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from '../../../../src/queryRunners/connectorErrorMappers/Sqlite3WasmOO1ErrorMapper.js'
+import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from '../../../../src/undistributed/testing/errorMappers/sqlite-wasm.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const wasm = '@sqlite.org/sqlite-wasm dist/index.mjs'

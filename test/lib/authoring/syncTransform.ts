@@ -7,7 +7,7 @@
 //   await expect(<p>).rejects.toThrow(<e>)       → expect(() => sync(<p>)).toThrow(<e>)
 //   await expect(<p>).resolves.<matcher>(<v>)    → expect(sync(<p>)).<matcher>(<v>)
 //
-// and add `import { sync } from '…/src/extras/sync.js'`. The code is read with the
+// and add `import { sync } from '…/src/exports/v2/index.js'`. The code is read with the
 // compiler (`typescript6`); the body of a commented-out test is transformed too.
 // `propagate.ts` uses it on what it writes to a `-sync` cell.
 
@@ -90,7 +90,7 @@ export function toSyncCode(text: string): SyncResult {
 
 /** The import of `sync` for a file at `rel` (repository-relative). */
 export function syncImportLine(rel: string): string {
-    let p = relative(dirname(abs(rel)), abs('src/extras/sync.js')).split(sep).join('/')
+    let p = relative(dirname(abs(rel)), abs('src/exports/v2/index.js')).split(sep).join('/')
     if (!p.startsWith('.')) p = './' + p
     return `import { sync } from '${p}'`
 }
@@ -130,7 +130,7 @@ asynchronous form to the synchronous one:
   await expect(p).rejects.toThrow(e)        → expect(() => sync(p)).toThrow(e)
   await expect(p).resolves.toEqual(v)       → expect(sync(p)).toEqual(v)
 
-and add \`import { sync } from '…/src/extras/sync.js'\` when it is used. The
+and add \`import { sync } from '…/src/exports/v2/index.js'\` when it is used. The
 bodies of commented-out tests are rewritten too. Running it twice changes
 nothing the second time. \`tests:propagate\` already does this for what it writes
 into a -sync cell.

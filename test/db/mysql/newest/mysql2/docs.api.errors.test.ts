@@ -1,7 +1,7 @@
 // Documentation snippets for docs/api/error-management/overview.md.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
+import { TsSqlQueryExecutionError } from '../../../../../src/exports/v2/index.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

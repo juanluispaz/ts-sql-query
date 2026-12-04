@@ -13,7 +13,7 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Table } from '../../../../src/Table.js'
+import { Table } from '../../../../src/exports/v2/index.js'
 import { DBConnection, tIssue, tOrganization, tProject } from '../domain/connection.js'
 import { assertType, type Exact } from '../../../lib/assertType.js'
 

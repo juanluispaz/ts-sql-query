@@ -2,14 +2,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type DynamicCondition, type DynamicConditionForModel } from '../../../../../src/dynamic/condition.js'
-import { dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath } from '../../../../../src/dynamic/pick.js'
+import { type DynamicCondition, type DynamicConditionForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type OrderByForModel, type DeepPick, type DeepPickPaths, fromRef, type TableOrViewLeftJoinOf, sync } from '../../../../../src/exports/v2/index.js'
 import { tAppUser, tIssue, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { OrderByForModel } from '../../../../../src/dynamic/orderBy.js'
-import { type DeepPick, type DeepPickPaths } from '../../../../../src/extras/deepUtilities.js'
-import { fromRef, type TableOrViewLeftJoinOf } from '../../../../../src/extras/types.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 function insertChildIssue(assigneeId: number) {
     return sync(ctx.conn.insertInto(tIssue)

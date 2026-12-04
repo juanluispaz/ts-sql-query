@@ -11,7 +11,7 @@
 //   rt_answer()  -> 42          (not on SQLite: no SQL-defined functions)
 //   rt_touch()   does nothing   (not on SQLite: no procedures)
 
-import type { DatabaseType, QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
+import type { DatabaseType, QueryRunner } from '../../../src/exports/v2/index.js'
 import { addOutParam, addParam } from './params.js'
 
 export interface RunnerDialect {

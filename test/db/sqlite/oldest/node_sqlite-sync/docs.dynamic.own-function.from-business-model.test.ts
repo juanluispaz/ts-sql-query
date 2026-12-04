@@ -5,16 +5,11 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { DynamicConditionForModel, DynamicCondition, DynamicDefinitionForModel } from '../../../../../src/dynamic/condition.js'
-import type { OrderByForModel } from '../../../../../src/dynamic/orderBy.js'
-import { dynamicPickPaths, expandTypeFromDynamicPickPaths } from '../../../../../src/dynamic/pick.js'
-import type { DeepPick, DeepPickPaths } from '../../../../../src/extras/deepUtilities.js'
 import { tOrganization, tProject, tProjectRelease } from '../../domain/connection.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 import type { ComparableType, EnumType, FilterOf } from '../../../../../src/exports/v2/index.js'
-import { RealsType } from '../../../../../src/exports/v2/index.js'
+import { RealsType, type DynamicConditionForModel, type DynamicCondition, type DynamicDefinitionForModel, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DeepPick, type DeepPickPaths, sync } from '../../../../../src/exports/v2/index.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

@@ -6,10 +6,8 @@
 import Database from 'better-sqlite3'
 import { SynchronousPromise } from 'synchronous-promise'
 import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
-import { BetterSqlite3QueryRunner } from '../../../src/queryRunners/BetterSqlite3QueryRunner.js'
-import { ConsoleLogQueryRunner } from '../../../src/queryRunners/ConsoleLogQueryRunner.js'
-import { LoggingQueryRunner } from '../../../src/queryRunners/LoggingQueryRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
+import { BetterSqlite3QueryRunner } from '../../../src/exports/v2/sqlite/better-sqlite3.js'
+import { ConsoleLogQueryRunner, LoggingQueryRunner, type QueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 
 type Settled = { done: false } | { done: true, value?: unknown, error?: unknown }

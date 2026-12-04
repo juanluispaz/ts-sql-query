@@ -6,14 +6,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import type { DynamicCondition, DynamicConditionForModel } from '../../../../../src/dynamic/condition.js'
-import { withSqlDataType, type Dnum, type DnumDecimalType, type FilterOf, type OrderByForModel } from '../../../../../src/exports/v2/index.js'
+import { withSqlDataType, type Dnum, type DnumDecimalType, type FilterOf, type OrderByForModel, Table, TsSqlError, type DynamicCondition, type DynamicConditionForModel, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import * as dn from 'dnum'
-import { sync } from '../../../../../src/extras/sync.js'
 
 
 const tExactAmount = new class TExactAmount extends Table<DBConnection, 'TExactAmount'> {

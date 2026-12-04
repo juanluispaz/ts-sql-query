@@ -5,11 +5,10 @@
 
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { TsSqlError } from '../../../src/TsSqlError.js'
-import { MySql2QueryRunner } from '../../../src/queryRunners/MySql2QueryRunner.js'
+import { MySql2QueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
-import { DecimalsType } from '../../../src/exports/v2/index.js'
+import { DecimalsType, TsSqlError } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }

@@ -6,17 +6,9 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import * as root from '../../../../src/exports/v2/index.js'
 import * as compat from '../../../../src/exports/v1/dynamicCondition.js'
-import { deepOmit, deepPick, type DeepPick, type DeepOmit } from '../../../../src/extras/deepUtilities.js'
-import { sync } from '../../../../src/extras/sync.js'
-import { extractColumnNamesFrom, extractColumnsFrom } from '../../../../src/extras/utils.js'
-import { CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter } from '../../../../src/TypeAdapter.js'
-import { type ConnectionConfiguration, type QueryResultColumn } from '../../../../src/queryRunners/QueryRunner.js'
-import { getQueryContext } from '../../../../src/QueryContext.js'
-import { MockQueryRunner } from '../../../../src/queryRunners/MockQueryRunner.js'
-import { Values } from '../../../../src/Values.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tCountry, tProject, vProjectOverview } from '../domain/connection.js'
-import { LocalDatesType } from '../../../../src/exports/v2/index.js'
+import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, getQueryContext, MockQueryRunner, Values } from '../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }

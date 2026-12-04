@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import ts from 'typescript6'
 
 import { runSymmetryCheck } from './symmetry.js'
-import { cellTestFiles, typesNegativeTestFiles } from './walk.js'
+import { cellTestFiles, outsideMatrixTestFiles, typesNegativeTestFiles } from './walk.js'
 import { scanIgnores, applyIgnores } from './ignores.js'
 import { checkMirrorImage } from './checks/mirrorImage.js'
 import { checkMockOnlyConnection } from './checks/mockOnlyConnection.js'
@@ -64,8 +64,20 @@ function scopeByCoords(allFiles: string[], coords: string[]): { files: string[],
     for (const { f, cell } of cells) {
         if (cell && coordMatchAny(cell, coords)) { files.push(f); dbs.add(cell.db) }
     }
-    const unmatched = coords.filter(c => !cells.some(({ cell }) => cell !== null && coordMatch(cell, c)))
+    const unmatched = coords.filter(c => !isOutsideMatrixCoord(c) && !cells.some(({ cell }) => cell !== null && coordMatch(cell, c)))
     return { files, dbs, unmatched }
+}
+
+// A coord of the tests outside the matrix (`runners[/…]`, `environments[/…]`, as
+// the `tests` CLI spells them) selects the files under `test/<coord>`, with `*`
+// and `{a,b}` as in the cell coords.
+function isOutsideMatrixCoord(coord: string): boolean {
+    return /^(runners|environments)(\/|$)/.test(coord)
+}
+function outsideMatrixCoordMatch(file: string, coord: string): boolean {
+    const pattern = coord.replace(/\/+$/, '').replace(/[.+^$()|[\]\\]/g, '\\$&')
+        .replace(/\{([^}]*)\}/g, (_, alts: string) => `(${alts.split(',').join('|')})`).replace(/\*/g, '[^/]*')
+    return new RegExp(`^test/${pattern}(/|$)`).test(file)
 }
 
 // Run a file through a raw-finding producer, then apply the `--only` filter and
@@ -94,7 +106,7 @@ function auditFile(file: string, only: string | null, produce: (sf: ts.SourceFil
     return [...kept, ...meta]
 }
 
-function runContentChecks(only: string | null, files: string[], tsIgnoreOnlyFiles: string[]): Finding[] {
+function runContentChecks(only: string | null, files: string[], negativeFiles: string[], outsideMatrixFiles: string[]): Finding[] {
     const findings: Finding[] = []
 
     // checkMirrorImage emits `mock-only` / `mirror-image` / `one-sided-guard`;
@@ -132,10 +144,19 @@ function runContentChecks(only: string | null, files: string[], tsIgnoreOnlyFile
     }
 
     // The negative-type cells run ONLY the `ts-ignore` rule (a `@ts-ignore` is
-    // forbidden there too); every other rule would false-positive on tests that
-    // deliberately fail to compile. See walk.ts § typesNegativeTestFiles.
-    for (const file of tsIgnoreOnlyFiles) {
-        findings.push(...auditFile(file, only, (sf) => checkSuppressions(sf, file, /*tsIgnoreOnly*/ true)))
+    // forbidden there too) and the `src/` arm of `non-public-api` (their imports
+    // compile like any other); every other rule would false-positive on tests
+    // that deliberately fail to compile. See walk.ts § typesNegativeTestFiles.
+    for (const file of negativeFiles) {
+        findings.push(...auditFile(file, only, (sf) => [
+            ...checkSuppressions(sf, file, /*tsIgnoreOnly*/ true), ...checkNonPublicApi(sf, file, { srcOnly: true }),
+        ]))
+    }
+
+    // The tests outside the matrix (`test/runners/`, `test/environments/`) run
+    // ONLY the `src/` arm of `non-public-api`. See walk.ts § outsideMatrixTestFiles.
+    for (const file of outsideMatrixFiles) {
+        findings.push(...auditFile(file, only, (sf) => checkNonPublicApi(sf, file, { srcOnly: true })))
     }
 
     return findings
@@ -164,6 +185,14 @@ function main(): number {
     let negFiles = typesNegativeTestFiles()
     if (dbFilter) negFiles = negFiles.filter(f => dbFilter.has(f.split('/')[2] ?? ''))
 
+    // The tests outside the matrix: all of them without coords, else those their
+    // own coords (`runners/…`, `environments/…`) select.
+    let outsideFiles = outsideMatrixTestFiles()
+    if (args.coords.length > 0) {
+        const outsideCoords = args.coords.filter(isOutsideMatrixCoord)
+        outsideFiles = outsideFiles.filter(f => outsideCoords.some(c => outsideMatrixCoordMatch(f, c)))
+    }
+
     // Symmetry is a whole-matrix invariant; it always runs over every cell and
     // returns `symmetry` Findings that flow through the SAME report + severity
     // pipeline as the content rules (its severity is RULE_SEVERITY['symmetry']).
@@ -178,7 +207,7 @@ function main(): number {
 
     console.log('')
     console.log('Audit findings (symmetry + anti-cheat)')
-    const findings = [...symFindings, ...runContentChecks(args.only, files, negFiles)]
+    const findings = [...symFindings, ...runContentChecks(args.only, files, negFiles, outsideFiles)]
     const { errors } = reportFindings(findings, args)
 
     const ok = errors === 0

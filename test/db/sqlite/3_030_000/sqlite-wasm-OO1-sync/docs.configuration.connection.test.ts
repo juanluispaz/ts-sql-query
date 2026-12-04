@@ -2,10 +2,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
+import { Table, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tAppUser } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 class QuoteEveryIdentifierConnection extends DBConnection {
     protected override escape(identifier: string, _strict: boolean): string {

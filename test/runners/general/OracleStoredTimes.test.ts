@@ -3,9 +3,8 @@
 // '1970-01-01'), so a column compares and orders them as times of the day only on that date.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { Table, TsSqlError } from '../../../src/exports/v2/index.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { Table, TsSqlError, MockQueryRunner } from '../../../src/exports/v2/index.js'
 
 class OracleTimes extends OracleConnection<'OracleTimes'> {}
 class OracleTimesOfVersion1 extends OracleConnection<'OracleTimesOfVersion1'> {

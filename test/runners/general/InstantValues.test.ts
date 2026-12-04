@@ -4,16 +4,11 @@
 // wall clock in UTC (with `+00` and the era on PostgreSQL), and on SQLite the format of a localDateTime.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { MySqlConnection } from '../../../src/connections/MySqlConnection.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import type { SqliteDateTimeFormat, SqliteDateTimeFormatType } from '../../../src/connections/SqliteConfiguration.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { Table, TsSqlError } from '../../../src/exports/v2/index.js'
-import { postgreSqlDriverParams } from '../../../src/utils/postgreSql/postgreSqlParamTypes.js'
-import { mySqlMariaDBDriverParams } from '../../../src/utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
-import { sqlServerTemporalDate } from '../../../src/utils/sqlServer/sqlServerParamTypes.js'
-import { oraclePlainTemporalForm } from '../../../src/utils/oracle/oracleParamTypes.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
+import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '../../../src/exports/v2/sqlite.js'
+import { Table, TsSqlError, MockQueryRunner } from '../../../src/exports/v2/index.js'
+import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm } from '../../../src/undistributed/testing/index.js'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> {

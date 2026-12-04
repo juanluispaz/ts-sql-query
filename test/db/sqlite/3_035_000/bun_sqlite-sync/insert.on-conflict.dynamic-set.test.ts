@@ -21,7 +21,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tAppUser, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { sync } from '../../../../../src/exports/v2/index.js'
 
 // tAppUser is referenced only by the commented-out on-constraint tests below;
 // the postgres cells where those tests are uncommented use it for real.

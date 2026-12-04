@@ -3,10 +3,8 @@
 // Europe/Madrid declared in the connection, through the runner it is told, and prints what was stored and read; mode `firstQuery` builds the runner it
 // is told and prints the outcome of its first query.
 
-import { OracleConnection } from '../../../../src/connections/OracleConnection.js'
-import { Table } from '../../../../src/Table.js'
-import { OracleDateAsTimestampTypeAdapter, withSqlDataType } from '../../../../src/TypeAdapter.js'
-import type { QueryRunner } from '../../../../src/queryRunners/QueryRunner.js'
+import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '../../../../src/exports/v2/oracle.js'
+import { Table, withSqlDataType, type QueryRunner } from '../../../../src/exports/v2/index.js'
 import { printResult, probeConfig } from '../../lib/localTemporalValuesProbe.js'
 import { reasonOf } from '../../../runners/lib/runnerContract.js'
 
@@ -264,17 +262,17 @@ async function scenario(): Promise<ScenarioResult> {
 async function createRunner(): Promise<{ runner: QueryRunner, close: () => Promise<unknown> }> {
     switch (config.runner) {
         case 'OracleDBQueryRunner': {
-            const { OracleDBQueryRunner } = await import('../../../../src/queryRunners/OracleDBQueryRunner.js')
+            const { OracleDBQueryRunner } = await import('../../../../src/exports/v2/oracle/oracledb.js')
             const connection = await oracledb.getConnection(db)
             return { runner: new OracleDBQueryRunner(connection), close: () => connection.close() }
         }
         case 'OracleDBPoolQueryRunner': {
-            const { OracleDBPoolQueryRunner } = await import('../../../../src/queryRunners/OracleDBPoolQueryRunner.js')
+            const { OracleDBPoolQueryRunner } = await import('../../../../src/exports/v2/oracle/oracledb.js')
             const pool = await oracledb.createPool({ ...db, poolMin: 0, poolMax: 2 })
             return { runner: new OracleDBPoolQueryRunner(pool), close: () => pool.close(0) }
         }
         case 'OracleDBPoolPromiseQueryRunner': {
-            const { OracleDBPoolPromiseQueryRunner } = await import('../../../../src/queryRunners/OracleDBPoolPromiseQueryRunner.js')
+            const { OracleDBPoolPromiseQueryRunner } = await import('../../../../src/exports/v2/oracle/oracledb.js')
             const pool = oracledb.createPool({ ...db, poolMin: 0, poolMax: 2 })
             return { runner: new OracleDBPoolPromiseQueryRunner(pool), close: async () => (await pool).close(0) }
         }

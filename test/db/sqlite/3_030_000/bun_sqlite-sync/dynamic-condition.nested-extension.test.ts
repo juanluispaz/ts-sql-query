@@ -13,11 +13,9 @@
 //     naming the returned type.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import type { DynamicCondition } from '../../../../../src/dynamic/condition.js'
+import { TsSqlError, type DynamicCondition, sync } from '../../../../../src/exports/v2/index.js'
 import { tAppUser, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // A publicly-typed boolean value source — the type an extension rule
 // callback is contractually required to return.

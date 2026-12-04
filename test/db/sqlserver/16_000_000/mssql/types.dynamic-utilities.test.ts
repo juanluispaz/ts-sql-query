@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, expandTypeProjectedAsNullableFromDynamicPickPaths, type DynamicPick, type DynamicPickPaths, type PickValuesPath, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllProperties } from '../../../../../src/dynamic/pick.js'
+import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, expandTypeProjectedAsNullableFromDynamicPickPaths, type DynamicPick, type DynamicPickPaths, type PickValuesPath, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllProperties } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tProject, vReleaseOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -1,8 +1,7 @@
 // MariaDB rolls back the whole transaction of a deadlock victim.
 
 import mariadb, { type Connection, type Pool } from 'mariadb'
-import { MariaDBQueryRunner } from '../../../src/queryRunners/MariaDBQueryRunner.js'
-import { MariaDBPoolQueryRunner } from '../../../src/queryRunners/MariaDBPoolQueryRunner.js'
+import { MariaDBQueryRunner, MariaDBPoolQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { describeDeadlockRollback } from '../lib/deadlockRollback.js'
@@ -22,7 +21,7 @@ for (const pool of [false, true]) {
 }
 
 describeDeadlockRollback('BunSqlMySqlQueryRunner (MariaDB)', typeof globalThis.Bun !== 'undefined' && isRealDbEnabled('mariadb', 'docker', 'newest', 'bun_sql_mysql'), async () => {
-    const { BunSqlMySqlQueryRunner } = await import('../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+    const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mariadb/bun-sql.js')
     const { SQL } = await import('bun')
     const db = await acquireRunnerTestDatabase()
     const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, max: 2 })

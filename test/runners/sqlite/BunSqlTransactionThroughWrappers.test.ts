@@ -1,15 +1,14 @@
 // postgres.js and Bun SQL begin and commit a transaction(fn) by themselves: a wrapper has to show those statements.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { LoggingQueryRunner } from '../../../src/queryRunners/LoggingQueryRunner.js'
-import type { QueryType } from '../../../src/queryRunners/QueryRunner.js'
+import { LoggingQueryRunner, type QueryType } from '../../../src/exports/v2/index.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
 describe('A wrapper over Bun SQL', () => {
     test.skipIf(!isBun)('sees-the-begin-and-the-commit-of-a-transaction', async () => {
-        const { BunSqlSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqlSqliteQueryRunner.js')
-        const { SqliteConnection } = await import('../../../src/connections/SqliteConnection.js')
+        const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
+        const { SqliteConnection } = await import('../../../src/exports/v2/sqlite.js')
         const { SQL } = await import('bun')
 
         class DBConnection extends SqliteConnection<'DBConnection'> {}

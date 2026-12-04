@@ -3,11 +3,7 @@
 // NoopQueryRunner.
 
 import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
-import { NoopQueryRunner } from '../../../src/queryRunners/NoopQueryRunner.js'
-import { ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts } from '../../../src/queryRunners/ConsoleLogQueryRunner.js'
-import { LoggingQueryRunner, type QueryLogger } from '../../../src/queryRunners/LoggingQueryRunner.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import type { QueryRunner, QueryType } from '../../../src/queryRunners/QueryRunner.js'
+import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '../../../src/exports/v2/index.js'
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 

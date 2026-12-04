@@ -7,21 +7,13 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import type { QueryParamContext } from '../../../src/QueryContext.js'
-import { queryParamContextOf } from '../../../src/internal/QueryContextImpl.js'
-import { TsSqlError } from '../../../src/TsSqlError.js'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
-import { OracleDBPoolQueryRunner } from '../../../src/queryRunners/OracleDBPoolQueryRunner.js'
-import { OracleDBPoolPromiseQueryRunner } from '../../../src/queryRunners/OracleDBPoolPromiseQueryRunner.js'
+import { queryParamContextOf } from '../../../src/undistributed/testing/index.js'
+import { OracleDBQueryRunner, OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { Table } from '../../../src/Table.js'
-import { OracleDateAsTimestampTypeAdapter } from '../../../src/TypeAdapter.js'
+import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '../../../src/exports/v2/oracle.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { addOutParam, addParam } from '../lib/params.js'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
-import { DecimalsType, EqualableType, IntegersType, LocalDateTimesType } from '../../../src/exports/v2/index.js'
+import { DecimalsType, EqualableType, IntegersType, LocalDateTimesType, type QueryRunner, type QueryParamContext, TsSqlError, Table, type DataTypeClass } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class DayType extends LocalDateTimesType<Date, 'Day'> { static override readonly type = 'Day' }

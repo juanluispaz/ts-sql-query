@@ -14,10 +14,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Values } from '../../../../../src/Values.js'
+import { Values, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 class VProjectPatch extends Values<DBConnection, 'projectPatch'> {
     id   = this.column('int')

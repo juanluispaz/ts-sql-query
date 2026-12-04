@@ -4,8 +4,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '../../../src/dynamic/condition.js'
-import type { EnumType } from '../../../src/typeSystem/enum.js'
+import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel, EnumType } from '../../../src/exports/v2/index.js'
 
 type Status = 'open' | 'closed'
 interface Issue {

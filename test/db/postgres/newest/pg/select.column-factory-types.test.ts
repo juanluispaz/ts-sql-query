@@ -20,10 +20,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tIssueWorklog, tProjectRelease } from '../../domain/connection.js'
-import { Table } from '../../../../../src/Table.js'
 import type { ReleaseChannel, WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { BigintType, BooleanType, IntType } from '../../../../../src/exports/v2/index.js'
+import { BigintType, BooleanType, IntType, Table } from '../../../../../src/exports/v2/index.js'
 import { ComparableType } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values

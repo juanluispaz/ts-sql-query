@@ -3,16 +3,11 @@
 // compared with it) and with each column of the result.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { SqlServerConnection } from '../../../src/connections/SqlServerConnection.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { Table } from '../../../src/Table.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import { CustomBooleanTypeAdapter, withSqlDataType, type DefaultTypeAdapter, type SqlDataType, type TypeAdapter, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../src/TypeAdapter.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
 import { reasonOf } from '../lib/runnerContract.js'
-import { DecimalsType } from '../../../src/exports/v2/index.js'
+import { DecimalsType, Table, MockQueryRunner, NoExecutionQueryRunner, getQueryContext, CustomBooleanTypeAdapter, withSqlDataType, type DefaultTypeAdapter, type SqlDataType, type TypeAdapter, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }

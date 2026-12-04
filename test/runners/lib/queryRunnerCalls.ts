@@ -3,7 +3,7 @@
 // each one through the wrapper, and the MockQueryRunner test checks its shape
 // gate for each.
 
-import type { QueryRunner, QueryType } from '../../../src/queryRunners/QueryRunner.js'
+import type { QueryRunner, QueryType } from '../../../src/exports/v2/index.js'
 
 /**
  * - row: a plain object, or nothing

@@ -5,7 +5,7 @@
 // sign, and fails where Temporal throws (a duration with years, months or weeks).
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { sqliteScalarFunctions } from '../../../src/utils/sqlite/sqliteFunctions.js'
+import { sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
 const durationAdd = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_add')!.fn

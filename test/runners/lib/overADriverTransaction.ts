@@ -3,7 +3,7 @@
 // end it.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
+import type { QueryRunner } from '../../../src/exports/v2/index.js'
 import { reasonOf, rejectionOf } from './runnerContract.js'
 
 export interface OverADriverTransactionDriver {

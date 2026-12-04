@@ -1,7 +1,7 @@
 // mysql2 (MySql2QueryRunner, MySql2PoolQueryRunner): the errors mysql2 raises
 // itself, without a server error number.
 
-import { getMySql2ErrorReason, isMySql2Error } from '../../../../src/queryRunners/connectorErrorMappers/MySql2ErrorMapper.js'
+import { getMySql2ErrorReason, isMySql2Error } from '../../../../src/undistributed/testing/errorMappers/mysql2.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const connection = 'mysql2/lib/base/connection.js'

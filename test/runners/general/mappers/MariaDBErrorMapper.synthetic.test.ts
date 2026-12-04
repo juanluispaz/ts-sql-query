@@ -2,7 +2,7 @@
 // errors (numbers 45001-45063) and the Node errors it passes through.
 
 import { SqlError } from 'mariadb'
-import { getMariaDbErrorReason, isMariaDbError } from '../../../../src/queryRunners/connectorErrorMappers/MariaDBErrorMapper.js'
+import { getMariaDbErrorReason, isMariaDbError } from '../../../../src/undistributed/testing/errorMappers/mariadb.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const connection = 'mariadb/lib/connection.js'

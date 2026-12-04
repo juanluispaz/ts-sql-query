@@ -4,11 +4,8 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { Table } from '../../../src/Table.js'
-import { Values } from '../../../src/Values.js'
-import { deepOmit, deepPick, dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, extractColumnNamesFrom, extractColumnsFrom } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { deepOmit, deepPick, dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, extractColumnNamesFrom, extractColumnsFrom, MockQueryRunner, Table, Values } from '../../../src/exports/v2/index.js'
 import type { DynamicCondition } from '../../../src/exports/v2/index.js'
 
 let lastQuery = ''

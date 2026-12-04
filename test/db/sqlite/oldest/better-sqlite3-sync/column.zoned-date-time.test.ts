@@ -5,10 +5,9 @@
 // is the one Temporal gives, of the value rounded to the millisecond where the database computes it (atDatabase).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 import { tInstantValue, tZonedValue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 
 const zoned = [

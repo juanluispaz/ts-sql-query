@@ -11,19 +11,14 @@
 import pg from 'pg'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import type { SqlDataType } from '../../../src/TypeAdapter.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
-import { PgQueryRunner } from '../../../src/queryRunners/PgQueryRunner.js'
-import { PgPoolQueryRunner } from '../../../src/queryRunners/PgPoolQueryRunner.js'
-import { PostgresQueryRunner } from '../../../src/queryRunners/PostgresQueryRunner.js'
-import { PgLiteQueryRunner } from '../../../src/queryRunners/PgLiteQueryRunner.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { PgQueryRunner, PgPoolQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
+import { PostgresQueryRunner } from '../../../src/exports/v2/postgresql/postgres.js'
+import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType, IntegersType, LocalDateType } from '../../../src/exports/v2/index.js'
+import { ComparableType, EnumType, EqualableType, IntegersType, LocalDateType, type QueryRunner, getQueryContext, type SqlDataType, type DataTypeClass } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }
@@ -191,7 +186,7 @@ describeParamTypes('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm', 'new
 })
 
 describeParamTypes('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'), false, async () => {
-    const { BunSqlPostgresQueryRunner } = await import('../../../src/queryRunners/BunSqlPostgresQueryRunner.js')
+    const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
     const db = await acquireRunnerTestDatabase()
     const { SQL } = await import('bun')
     const sql = new SQL(db.uri, { max: 2 })

@@ -1,7 +1,7 @@
 // MariaDBPoolQueryRunner over a mariadb pool.
 
 import mariadb from 'mariadb'
-import { MariaDBPoolQueryRunner } from '../../../src/queryRunners/MariaDBPoolQueryRunner.js'
+import { MariaDBPoolQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { mariadbDialect } from '../lib/dialects.js'

@@ -5,8 +5,8 @@
 // cache of oracledb left at its default.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { OracleDBQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 

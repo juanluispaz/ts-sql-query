@@ -33,11 +33,10 @@
 // the `{ id }` projection lives in the operators / deep-and-or files.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import type { DynamicCondition } from '../../../../../src/dynamic/condition.js'
 import { tIssue, tIssueWorklog, tProject, tProjectRelease } from '../../domain/connection.js'
 import type { ReleaseChannel } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, RealsType } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, RealsType, type DynamicCondition } from '../../../../../src/exports/v2/index.js'
 import type { ComparableType, EnumType, EqualableType, LocalDateTimesType, LocalDatesType, LocalTimesType, UuidsType } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values

@@ -3,10 +3,9 @@
 
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { MySqlConnection } from '../../../src/connections/MySqlConnection.js'
-import { MySql2QueryRunner } from '../../../src/queryRunners/MySql2QueryRunner.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
-import { IntType, Table, UuidType, withSqlDataType } from '../../../src/exports/v2/index.js'
+import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
+import { MySql2QueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
+import { IntType, Table, UuidType, withSqlDataType, NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { shown, type FlowResult } from '../lib/emulatedSqlDataType.js'

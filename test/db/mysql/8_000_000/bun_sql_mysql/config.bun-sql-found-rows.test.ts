@@ -14,7 +14,7 @@ const onlyUnderBun = test.skipIf(TEST_RUNTIME !== 'bun')
 
 async function constructionError(url: string, options: { foundRows?: boolean }): Promise<unknown> {
     const { SQL } = await import('bun')
-    const { BunSqlMySqlQueryRunner } = await import('../../../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+    const { BunSqlMySqlQueryRunner } = await import('../../../../../src/exports/v2/mysql/bun-sql.js')
     const sql = new SQL(url, options)
     try {
         new BunSqlMySqlQueryRunner(sql)

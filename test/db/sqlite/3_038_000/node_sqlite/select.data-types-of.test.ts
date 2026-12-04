@@ -6,9 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import { EnumType, IntegersType, IntType, ScaledBigIntsType, type ScaledBigInt } from '../../../../../src/exports/v2/index.js'
+import { EnumType, IntegersType, IntType, ScaledBigIntsType, type ScaledBigInt, Table, TsSqlError } from '../../../../../src/exports/v2/index.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

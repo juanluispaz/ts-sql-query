@@ -1,7 +1,7 @@
 // @electric-sql/pglite (PgLiteQueryRunner): the errors PGlite raises itself,
 // without a SQLSTATE. Some of them are thrown as plain strings.
 
-import { getPgLiteErrorReason, isPgLiteError } from '../../../../src/queryRunners/connectorErrorMappers/PgLiteErrorMapper.js'
+import { getPgLiteErrorReason, isPgLiteError } from '../../../../src/undistributed/testing/errorMappers/pglite.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const pglite = '@electric-sql/pglite src/pglite.ts'

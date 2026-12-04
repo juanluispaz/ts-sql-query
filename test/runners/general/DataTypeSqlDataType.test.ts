@@ -3,12 +3,9 @@
 // its type adapter, is more precise and is the one used where it says the type requested.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { SqlServerConnection } from '../../../src/connections/SqlServerConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import { IntegersType, IntType, Table, withSqlDataType } from '../../../src/exports/v2/index.js'
-import type { SqlDataType } from '../../../src/TypeAdapter.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
+import { IntegersType, IntType, Table, withSqlDataType, MockQueryRunner, getQueryContext, type SqlDataType } from '../../../src/exports/v2/index.js'
 
 // An integer of 30 digits, read and sent as a bigint of JavaScript
 const thirtyDigits: SqlDataType = { family: 'exact numeric', precision: 30, scale: 0 }

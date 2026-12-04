@@ -13,10 +13,9 @@
 // connector (no per-cell divergence, no real-DB branch).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EqualableType, IntegersType } from '../../../../../src/exports/v2/index.js'
+import { EqualableType, IntegersType, TsSqlError } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ScoreCountType extends IntegersType<number, 'ScoreCount'> { static override readonly type = 'ScoreCount' }

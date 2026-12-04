@@ -6,26 +6,39 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { NoopQueryRunner } from '../../../src/queryRunners/NoopQueryRunner.js'
-import { Table } from '../../../src/Table.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
 import {
-    AdditiveType, BigintType, BooleanType, ComparableType, DecimalsType, DivisibleType, DoubleType, EnumType, EqualableType,
-    IntType, IntegersType, LocalDateTimeType, LocalDateType, MultipliableType, RealsType, StringType,
-    UuidType, UuidsType,
+    AdditiveType,
+    BigintType,
+    BooleanType,
+    ComparableType,
+    DecimalsType,
+    DivisibleType,
+    DoubleType,
+    EnumType,
+    EqualableType,
+    IntType,
+    IntegersType,
+    LocalDateTimeType,
+    LocalDateType,
+    MultipliableType,
+    RealsType,
+    StringType,
+    UuidType,
+    UuidsType,
+    NoopQueryRunner,
+    Table,
+    type IfValueSource,
+    type CombinedOptionality,
+    type OptionalityOf,
+    type SourceOf,
+    type DataTypeOf,
+    type ValueSource,
+    type DynamicConditionForModel,
 } from '../../../src/exports/v2/index.js'
 import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
-import { NumberType } from '../../../src/typeSystem/number.js'
-import { IfType } from '../../../src/typeSystem/logical.js'
-import type { AlwaysIfValueSource, IfValueSource } from '../../../src/typeSystem/logical.js'
-import type { CombinedOptionality, MergeRequired, OptionalTypeRequiredOrAny, TypedValueSource } from '../../../src/typeSystem/valueSource.js'
-import type { OptionalityOf, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType, SourceOf, DataTypeOf, ValueSource } from '../../../src/typeSystem/base.js'
-import type { Argument, ArgForFn, MapArgumentToValueSource, TypeOfArgument } from '../../../src/typeSystem/arguments.js'
-import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../../src/typeSystem/aggregatedArrays.js'
-import type { Column } from '../../../src/utils/Column.js'
-import type { typeName } from '../../../src/utils/symbols.js'
+import { NumberType, IfType, type AlwaysIfValueSource, type MergeRequired, type OptionalTypeRequiredOrAny, type TypedValueSource, type RemapIValueSourceType, type RemapValueSourceType, type RemapValueSourceTypeWithOptionalType, type Argument, type ArgForFn, type MapArgumentToValueSource, type TypeOfArgument, type AggregatedArrayProjectableAsNullableType, type AggregatedArrayType, type Column, type typeName } from '../../../src/undistributed/testing/index.js'
 import type { DynamicCondition, FilterOf } from '../../../src/exports/v2/index.js'
-import type { DynamicConditionForModel } from '../../../src/dynamic/condition.js'
 import type { DynamicCondition as DynamicConditionOfVersion1 } from '../../../src/exports/v1/expressions/dynamicConditionUsingFilters.js'
 
 type Money = number & { readonly __money: unique symbol }

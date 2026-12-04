@@ -3,10 +3,8 @@
 // version 1, kept on its paths, which read the same context.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import { queryContextOf, queryParamContextOf } from '../../../src/internal/QueryContextImpl.js'
-import { IntType, StringType } from '../../../src/exports/v2/index.js'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
+import { queryContextOf, queryParamContextOf } from '../../../src/undistributed/testing/index.js'
+import { IntType, StringType, getQueryContext, type DataTypeClass } from '../../../src/exports/v2/index.js'
 import {
     getFunctionExecutingQuery, getQueryExecutionMetadata, getQueryExecutionName, getQueryExecutionStack, isSelectPageCountQuery,
 } from '../../../src/exports/v1/queryRunners/QueryRunner.js'

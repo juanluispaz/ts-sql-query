@@ -1,7 +1,7 @@
 // PgPoolQueryRunner over a pg Pool, with and without nested transactions.
 
 import pg from 'pg'
-import { PgPoolQueryRunner } from '../../../src/queryRunners/PgPoolQueryRunner.js'
+import { PgPoolQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { postgresDialect } from '../lib/dialects.js'

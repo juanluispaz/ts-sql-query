@@ -3,8 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
-import { EqualableType, IntegersType } from '../../../../../src/exports/v2/index.js'
+import { EqualableType, IntegersType, sync } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class UnitsType extends IntegersType<Units, 'Units'> { static override readonly type = 'Units' }

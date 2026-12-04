@@ -5,13 +5,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { DefaultTypeAdapter, TypeAdapter, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext, TypeAdapterProjectionContext } from '../../../../../src/TypeAdapter.js'
-import { Table } from '../../../../../src/Table.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
-import { ComparableType, DecimalsType, EqualableType, LocalDatesType, LocalTimesType } from '../../../../../src/exports/v2/index.js'
+import { ComparableType, DecimalsType, EqualableType, LocalDatesType, LocalTimesType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterProjectionContext, Table, getQueryContext, sync } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }

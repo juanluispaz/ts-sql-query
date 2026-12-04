@@ -14,8 +14,8 @@
 // rule it enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { OracleConnection } from '../../../../src/connections/OracleConnection.js'
-import { Table } from '../../../../src/Table.js'
+import { OracleConnection } from '../../../../src/exports/v2/oracle.js'
+import { Table } from '../../../../src/exports/v2/index.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tOrganization, tProject } from '../domain/connection.js'
 

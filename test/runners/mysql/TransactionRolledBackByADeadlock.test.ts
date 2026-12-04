@@ -2,8 +2,7 @@
 
 import mysql2 from 'mysql2'
 import mysql2Promise from 'mysql2/promise'
-import { MySql2QueryRunner } from '../../../src/queryRunners/MySql2QueryRunner.js'
-import { MySql2PoolQueryRunner } from '../../../src/queryRunners/MySql2PoolQueryRunner.js'
+import { MySql2QueryRunner, MySql2PoolQueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { describeDeadlockRollback } from '../lib/deadlockRollback.js'
@@ -23,7 +22,7 @@ for (const pool of [false, true]) {
 }
 
 describeDeadlockRollback('BunSqlMySqlQueryRunner (MySQL)', typeof globalThis.Bun !== 'undefined' && isRealDbEnabled('mysql', 'docker', 'newest', 'bun_sql_mysql'), async () => {
-    const { BunSqlMySqlQueryRunner } = await import('../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+    const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
     const { SQL } = await import('bun')
     const db = await acquireRunnerTestDatabase()
     const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, allowPublicKeyRetrieval: true, max: 2 })

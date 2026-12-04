@@ -1,7 +1,7 @@
 // The query runners of MySQL created inside a transaction the caller began with the driver.
 
 import mysql2 from 'mysql2'
-import { MySql2QueryRunner } from '../../../src/queryRunners/MySql2QueryRunner.js'
+import { MySql2QueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { describeOverADriverTransaction, inManualTransaction } from '../lib/overADriverTransaction.js'
@@ -41,7 +41,7 @@ describeOverADriverTransaction({
         }
     },
     async createRunner(transaction) {
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
         return new BunSqlMySqlQueryRunner(transaction)
     },
 })

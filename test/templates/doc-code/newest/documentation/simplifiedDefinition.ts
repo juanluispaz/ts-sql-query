@@ -1,7 +1,7 @@
 import { describe, test } from '../../../../lib/testRunner.js'
-import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from "../../../../../src/dynamic/condition.js"
-import type { OrderByForModel, OrderByMode } from "../../../../../src/dynamic/orderBy.js"
-import type { ConnectionConfiguration } from '../../../../../src/queryRunners/QueryRunner.js'
+import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from "../../../../../src/exports/v2/index.js"
+import type { OrderByForModel, OrderByMode } from "../../../../../src/exports/v2/index.js"
+import type { ConnectionConfiguration } from '../../../../../src/exports/v2/index.js'
 // The data types the API of `of` names
 import type { DataTypeOfClass, EnumType, IntegersType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntTypeClass } from '../../../../../src/exports/v2/index.js'
 void function(_dtoc: DataTypeOfClass<any>, _et: EnumType<any, any>, _it: IntegersType<any, any>, _sb: ScaledBigInt<2>, _sbt: ScaledBigIntsType<any, any>, _sbtc: ScaledBigIntTypeClass<2>) {}

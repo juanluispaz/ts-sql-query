@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tColMatrixOptional } from '../../domain/connection.js'
-import type { SqliteDateTimeFormat } from '../../../../../src/connections/SqliteConfiguration.js'
+import type { SqliteDateTimeFormat } from '../../../../../src/exports/v2/sqlite.js'
 import { ctx } from './setup.js'
 
 const NO_MILLISECONDS = new Date(Date.UTC(2024, 0, 14, 10, 0, 0, 0))

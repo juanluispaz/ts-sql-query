@@ -11,7 +11,7 @@ import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 const bunSqlite = 'bun:sqlite (Bun 1.4)'
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
-    const { getBunSqliteErrorReason, isBunSqliteError } = await import('../../../../src/queryRunners/connectorErrorMappers/BunSqliteErrorMapper.js')
+    const { getBunSqliteErrorReason, isBunSqliteError } = await import('../../../../src/undistributed/testing/errorMappers/bun-sqlite.js')
     return { getErrorReason: getBunSqliteErrorReason, isError: isBunSqliteError }
 }
 

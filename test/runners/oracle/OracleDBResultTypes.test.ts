@@ -6,11 +6,10 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryResultColumn, QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
-import { queryContextOf } from '../../../src/internal/QueryContextImpl.js'
+import { OracleDBQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
+import { queryContextOf } from '../../../src/undistributed/testing/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { BigintType, DoubleType } from '../../../src/exports/v2/index.js'
+import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner } from '../../../src/exports/v2/index.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { DecimalsType } from '../../../src/exports/v2/index.js'
 

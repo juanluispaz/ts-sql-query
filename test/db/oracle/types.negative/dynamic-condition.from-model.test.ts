@@ -8,8 +8,7 @@
 // Every `@ts-expect-error` MUST name the rule it enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import type { OrderByForModel } from '../../../../src/dynamic/orderBy.js'
-import type { DynamicConditionForModel } from '../../../../src/dynamic/condition.js'
+import type { OrderByForModel, DynamicConditionForModel } from '../../../../src/exports/v2/index.js'
 
 interface IssueOrderModel {
     id:        number

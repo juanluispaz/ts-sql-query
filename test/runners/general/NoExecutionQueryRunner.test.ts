@@ -2,9 +2,8 @@
 // every statement of a transaction is rejected with QUERY_NOT_ALLOWED, without reaching a database.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { Table } from '../../../src/Table.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { Table, NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { reasonOf } from '../lib/runnerContract.js'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> { }

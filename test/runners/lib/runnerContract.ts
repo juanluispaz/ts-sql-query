@@ -6,10 +6,8 @@
 // its dialect, so the same contract fits every runner.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import { QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../src/TsSqlError.js'
-import { ChainedQueryRunner } from '../../../src/queryRunners/ChainedQueryRunner.js'
-import { queryContextOf } from '../../../src/internal/QueryContextImpl.js'
+import { type QueryRunner, QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../src/exports/v2/index.js'
+import { ChainedQueryRunner, queryContextOf } from '../../../src/undistributed/testing/index.js'
 import type { RunnerDialect } from './dialects.js'
 import { CONNECTION_FAILURES, ERROR_SCENARIOS } from './errorScenarios.js'
 import { DRIVER_NAMED_ERROR_NUMBERS, raisedErrors } from './raisedErrors.js'

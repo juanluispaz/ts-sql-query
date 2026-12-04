@@ -6,14 +6,11 @@
 // built and nothing is sent.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { MySqlConnection } from '../../../src/connections/MySqlConnection.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { Table } from '../../../src/exports/v2/index.js'
-import { parseZonedDateTimeText } from '../../../src/utils/plainDateTimeText.js'
-import { oraclePlainTemporalForm } from '../../../src/utils/oracle/oracleParamTypes.js'
-import { offsetNanosecondsOf } from '../../../src/utils/zonedOptions.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { Table, MockQueryRunner } from '../../../src/exports/v2/index.js'
+import { parseZonedDateTimeText, oraclePlainTemporalForm, offsetNanosecondsOf } from '../../../src/undistributed/testing/index.js'
 
 let queries = 0
 const runner = () => new MockQueryRunner(() => {

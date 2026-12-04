@@ -6,8 +6,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type QueryResultColumn } from '../../../../../src/queryRunners/QueryRunner.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
+import { type QueryResultColumn, getQueryContext } from '../../../../../src/exports/v2/index.js'
 import { tColMatrixOptional, tIssue, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -8,8 +8,8 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Values } from '../../../../src/Values.js'
-import { SqliteConnection } from '../../../../src/connections/SqliteConnection.js'
+import { Values } from '../../../../src/exports/v2/index.js'
+import { SqliteConnection } from '../../../../src/exports/v2/sqlite.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tProject } from '../domain/connection.js'
 

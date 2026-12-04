@@ -1,17 +1,12 @@
 // NoopQueryRunner: every query answers "nothing", transactions are counted.
 
 import { SynchronousPromise } from 'synchronous-promise'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import { NoopQueryRunner } from '../../../src/queryRunners/NoopQueryRunner.js'
-import { Table } from '../../../src/Table.js'
-import type { DatabaseType } from '../../../src/queryRunners/QueryRunner.js'
-import { TsSqlProcessingError } from '../../../src/TsSqlError.js'
+import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
 import { QUERY_CALLS } from '../lib/queryRunnerCalls.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType } from '../../../src/exports/v2/index.js'
+import { ComparableType, EnumType, EqualableType, type DataTypeClass, NoopQueryRunner, Table, type DatabaseType, TsSqlProcessingError } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }

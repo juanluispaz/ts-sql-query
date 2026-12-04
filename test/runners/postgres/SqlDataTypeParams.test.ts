@@ -6,15 +6,13 @@
 import pg from 'pg'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { withSqlDataType } from '../../../src/TypeAdapter.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import { PgQueryRunner } from '../../../src/queryRunners/PgQueryRunner.js'
-import { PostgresQueryRunner } from '../../../src/queryRunners/PostgresQueryRunner.js'
-import { PgLiteQueryRunner } from '../../../src/queryRunners/PgLiteQueryRunner.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { PgQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
+import { PostgresQueryRunner } from '../../../src/exports/v2/postgresql/postgres.js'
+import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
-import { EnumType, IntType, StringType, UuidType } from '../../../src/exports/v2/index.js'
+import { EnumType, IntType, StringType, UuidType, withSqlDataType, type QueryRunner } from '../../../src/exports/v2/index.js'
 import { DecimalsType, EqualableType } from '../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -113,7 +111,7 @@ describeSqlDataTypeParams('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm
 })
 
 describeSqlDataTypeParams('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'), false, true, async () => {
-    const { BunSqlPostgresQueryRunner } = await import('../../../src/queryRunners/BunSqlPostgresQueryRunner.js')
+    const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
     const db = await acquireRunnerTestDatabase()
     const { SQL } = await import('bun')
     const sql = new SQL(db.uri, { max: 1 })

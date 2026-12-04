@@ -4,10 +4,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 import { tColMatrixPlain, tRelease } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 async function rejectionOf(query: Promise<unknown>): Promise<boolean> {
     try {

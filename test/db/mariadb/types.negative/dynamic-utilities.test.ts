@@ -4,9 +4,7 @@
 // positive control that must compile. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { dynamicPick, dynamicPickPaths, type DynamicPick, type DynamicPickPaths, type PickValuesPath, type PickValuesPathWithAllProperties } from '../../../../src/dynamic/pick.js'
-import type { DynamicConditionForModel } from '../../../../src/dynamic/condition.js'
-import type { OrderByMode } from '../../../../src/dynamic/orderBy.js'
+import { dynamicPick, dynamicPickPaths, type DynamicPick, type DynamicPickPaths, type PickValuesPath, type PickValuesPathWithAllProperties, type DynamicConditionForModel, type OrderByMode } from '../../../../src/exports/v2/index.js'
 import { tIssue } from '../domain/connection.js'
 
 const fields = { id: tIssue.id, title: tIssue.title, info: { priority: tIssue.priority, status: tIssue.status } }

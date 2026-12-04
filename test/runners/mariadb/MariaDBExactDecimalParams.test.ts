@@ -5,11 +5,10 @@
 
 import mariadb from 'mariadb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { TsSqlError } from '../../../src/TsSqlError.js'
-import { MariaDBQueryRunner } from '../../../src/queryRunners/MariaDBQueryRunner.js'
+import { MariaDBQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
-import { DecimalsType } from '../../../src/exports/v2/index.js'
+import { DecimalsType, TsSqlError } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }

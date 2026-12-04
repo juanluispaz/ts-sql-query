@@ -7,12 +7,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import { IntegersType, Table, exposeFilterOperations, filterOperation } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, Table, exposeFilterOperations, filterOperation, TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 import type { DynamicCondition, FilterOf } from '../../../../../src/exports/v2/index.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The priority of an issue: urgent from 3
 abstract class PriorityType extends IntegersType<number, 'Priority'> {

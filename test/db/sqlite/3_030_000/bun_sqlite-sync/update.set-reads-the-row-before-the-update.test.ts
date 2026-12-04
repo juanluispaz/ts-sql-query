@@ -8,10 +8,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
+import { Table, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The project table declared without its primary key
 const tProjectWithoutKey = new class TProjectWithoutKey extends Table<DBConnection, 'TProjectWithoutKey'> {

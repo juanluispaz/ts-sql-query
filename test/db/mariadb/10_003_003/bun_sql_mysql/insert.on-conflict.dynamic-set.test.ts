@@ -19,7 +19,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
+import { TsSqlError } from '../../../../../src/exports/v2/index.js'
 import { tAppUser, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

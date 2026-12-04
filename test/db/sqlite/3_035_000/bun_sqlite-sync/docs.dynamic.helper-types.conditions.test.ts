@@ -4,11 +4,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '../../../../../src/dynamic/condition.js'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
-import type { ComparableType, EnumType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType, BigintType, BooleanType, FilterOf, IntType, LocalDateTimeType, LocalDateType, LocalTimeType, StringType, DoubleType, UuidType } from '../../../../../src/exports/v2/index.js'
+import { type ComparableType, type EnumType, type EqualableType, type IntegersType, type LocalDateTimesType, type LocalDatesType, type LocalTimesType, type RealsType, type UuidsType, type BigintType, type BooleanType, type FilterOf, type IntType, type LocalDateTimeType, type LocalDateType, type LocalTimeType, type StringType, type DoubleType, type UuidType, type DynamicCondition, type DynamicConditionForModel, type DynamicDefinitionForModel, sync } from '../../../../../src/exports/v2/index.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

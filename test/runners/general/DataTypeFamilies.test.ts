@@ -4,18 +4,8 @@
 // converts nothing. A class that doesn't say its static type is named by its class.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import { TsSqlError } from '../../../src/TsSqlError.js'
-import { DoubleType, IntType, LocalDateType, StringDecimalType, UuidType } from '../../../src/exports/v2/index.js'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
-import { AdditiveType, IntegersType, RealsType } from '../../../src/typeSystem/numeric.js'
-import { DecimalsType } from '../../../src/typeSystem/decimals.js'
-import { UuidsType } from '../../../src/typeSystem/uuids.js'
-import { LocalDatesType } from '../../../src/typeSystem/localDates.js'
-import { EqualableType } from '../../../src/typeSystem/equalable.js'
-import { ComparableType } from '../../../src/typeSystem/comparable.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { DoubleType, IntType, LocalDateType, StringDecimalType, UuidType, MockQueryRunner, getQueryContext, TsSqlError, type DataTypeClass, AdditiveType, IntegersType, RealsType, DecimalsType, UuidsType, LocalDatesType, EqualableType, ComparableType } from '../../../src/exports/v2/index.js'
 
 abstract class QuantityType extends IntegersType<number, 'Quantity'> { static override readonly type = 'Quantity' }
 abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }

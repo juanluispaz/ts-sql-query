@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { deepOmit, deepPick, type DeepOmit, type DeepPick, type DeepPickPaths } from '../../../src/extras/deepUtilities.js'
+import { deepOmit, deepPick, type DeepOmit, type DeepPick, type DeepPickPaths } from '../../../src/exports/v2/index.js'
 
 interface Model {
     id: number

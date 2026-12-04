@@ -2,12 +2,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
-import { ComparableType } from '../../../../../src/exports/v2/index.js'
+import { ComparableType, Table, sync, getQueryContext } from '../../../../../src/exports/v2/index.js'
 import type { DefaultTypeAdapter, SqlDataType, TypeAdapter, TypeAdapterContext, TypeAdapterPlaceholderContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../../../../src/exports/v2/index.js'
 
 // What each step of the conversion of a value sees: its original and its requested type

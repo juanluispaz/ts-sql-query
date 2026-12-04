@@ -38,10 +38,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
-import { dynamicPick } from '../../../../../src/dynamic/pick.js'
+import { dynamicPick, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tProject, tAppUser, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

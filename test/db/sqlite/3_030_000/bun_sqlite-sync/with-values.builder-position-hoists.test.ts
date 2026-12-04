@@ -16,10 +16,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Values } from '../../../../../src/Values.js'
+import { Values, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tCalendarYear, tCountry } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // A values row set with a required `id` and an OPTIONAL `note`, so a null
 // `note` cell exercises the nullable-projector null flip.

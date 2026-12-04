@@ -30,7 +30,7 @@
 // instead of skipping the test on a real cell.
 
 import { afterAll, ApplicationError, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { QueryExecutionSource, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
+import { QueryExecutionSource, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../../../src/exports/v2/index.js'
 import { ctx } from './setup.js'
 
 // The three error classes that steer the classification ladder. `kind` is the

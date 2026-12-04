@@ -2,10 +2,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { ComparableType, IntegersType, IntType, scaledBigInt } from '../../../../../src/exports/v2/index.js'
+import { ComparableType, IntegersType, IntType, scaledBigInt, Table } from '../../../../../src/exports/v2/index.js'
 import type { CombinedOptionality, DataTypeOf, DefaultTypeAdapter, OperandOf, OptionalityOf, ScaledBigInt, SourceOf, SqlDataType, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext, ValueSource } from '../../../../../src/exports/v2/index.js'
 
 // A number of units in stock, branded with a symbol of its own, also multiplied by a plain number or an int

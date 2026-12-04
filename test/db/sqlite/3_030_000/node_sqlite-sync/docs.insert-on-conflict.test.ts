@@ -4,8 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tAppUser, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

@@ -7,8 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tAppUser, tProject, tWebhookEvent } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../../../../../src/TsSqlError.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError, sync } from '../../../../../src/exports/v2/index.js'
 
 // The statements the test ran; a transaction managed by the driver doesn't record its begin and commit.
 function statementsSql() {

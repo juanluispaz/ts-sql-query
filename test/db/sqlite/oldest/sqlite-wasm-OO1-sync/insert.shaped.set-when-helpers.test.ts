@@ -16,7 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { sync } from '../../../../../src/exports/v2/index.js'
 
 const shape = { proj: 'projectId', num: 'number', ttl: 'title', st: 'status', prio: 'priority', desc: 'body' } as const
 

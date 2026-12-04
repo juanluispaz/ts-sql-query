@@ -4,7 +4,7 @@
 // and `offset`; an ORA- error the driver treats as a dropped connection keeps
 // its `errorNum` but gets the NJS-500 code and message in front of its own.
 
-import { getOracleDBErrorReason, isOracleDBError } from '../../../../src/queryRunners/connectorErrorMappers/OracleDBErrorMapper.js'
+import { getOracleDBErrorReason, isOracleDBError } from '../../../../src/undistributed/testing/errorMappers/oracledb.js'
 import { describeSyntheticErrors, driverError, type SyntheticErrorCase } from './syntheticErrors.js'
 
 const errors = 'oracledb/lib/errors.js'

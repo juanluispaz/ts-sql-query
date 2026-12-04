@@ -12,7 +12,7 @@
 //   - The date functions of a query (getFullYear … getMilliseconds, getTime), computed by the database: of a column, the
 //     UTC parts of the Date the library must read, and its getTime(); of a const, the UTC parts of the Date sent.
 
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
+import type { QueryRunner } from '../../../src/exports/v2/index.js'
 
 export const TEMPORAL_TABLE = 'rt_tz_values'
 export const PROBE_ENV = 'RT_TZ_PROBE'

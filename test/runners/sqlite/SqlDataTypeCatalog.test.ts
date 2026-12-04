@@ -4,8 +4,8 @@
 
 import Database from 'better-sqlite3'
 import { describe, test } from '../../lib/testRunner.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
+import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { checkCatalog, type CatalogCase, type CatalogEngine } from '../lib/sqlDataTypeCatalog.js'
 

@@ -11,11 +11,8 @@
 // receives in `onQuery(...)`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type FunctionExecutingQueryInformation } from '../../../../../src/queryRunners/QueryRunner.js'
-import { getQueryContext, type QueryContext } from '../../../../../src/QueryContext.js'
+import { type FunctionExecutingQueryInformation, getQueryContext, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tProject, DBConnection } from '../../domain/connection.js'
-import { InterceptorQueryRunner } from '../../../../../src/queryRunners/InterceptorQueryRunner.js'
-import type { QueryRunner, QueryType } from '../../../../../src/queryRunners/QueryRunner.js'
 import { ctx } from './setup.js'
 
 interface ObservedMetadata {

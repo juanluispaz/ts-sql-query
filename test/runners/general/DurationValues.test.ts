@@ -4,16 +4,11 @@
 // durations an interval of Oracle can't keep.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { MySqlConnection } from '../../../src/connections/MySqlConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { DurationsType, Table, TsSqlError, withSqlDataType } from '../../../src/exports/v2/index.js'
-import { postgreSqlDriverParams } from '../../../src/utils/postgreSql/postgreSqlParamTypes.js'
-import { durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor } from '../../../src/utils/durationValues.js'
-import { sqliteScalarFunctions } from '../../../src/utils/sqlite/sqliteFunctions.js'
-import { plainTemporalFieldsOf } from '../../../src/utils/plainTemporalFields.js'
-import { plainTemporalRoundingOf } from '../../../src/utils/plainTemporalRounding.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
+import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner } from '../../../src/exports/v2/index.js'
+import { postgreSqlDriverParams, durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor, sqliteScalarFunctions, plainTemporalFieldsOf, plainTemporalRoundingOf } from '../../../src/undistributed/testing/index.js'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class OraConnection extends OracleConnection<'OraConnection'> {}

@@ -5,9 +5,8 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
-import { OracleDBPoolQueryRunner } from '../../../src/queryRunners/OracleDBPoolQueryRunner.js'
+import type { QueryRunner } from '../../../src/exports/v2/index.js'
+import { OracleDBQueryRunner, OracleDBPoolQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'

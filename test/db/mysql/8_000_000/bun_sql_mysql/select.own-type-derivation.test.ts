@@ -29,10 +29,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { TypeAdapter } from '../../../../../src/TypeAdapter.js'
 import { tIssueWorklog, tProjectRelease } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, LocalDateTimesType, RealsType } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, LocalDateTimesType, RealsType, type TypeAdapter } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }

@@ -5,8 +5,7 @@
 // Nothing reaches the database: the value is refused while the query is built.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
-import { Values } from '../../../../../src/Values.js'
+import { TsSqlQueryExecutionError, Values } from '../../../../../src/exports/v2/index.js'
 import { type DBConnection, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

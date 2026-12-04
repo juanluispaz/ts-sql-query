@@ -8,7 +8,7 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Table } from '../../../../src/Table.js'
+import { Table } from '../../../../src/exports/v2/index.js'
 import { DBConnection, tIssue, tProject } from '../domain/connection.js'
 
 // A connection subclass exposing a fragment whose `valueArg` is REQUIRED

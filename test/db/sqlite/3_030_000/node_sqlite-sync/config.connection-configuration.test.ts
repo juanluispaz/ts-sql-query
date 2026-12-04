@@ -3,11 +3,9 @@
 // them in its field initialisers, which run after the constructor of the base connection, is seen with its values.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type ConnectionConfiguration } from '../../../../../src/queryRunners/QueryRunner.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
+import { type ConnectionConfiguration, getQueryContext, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // One patch above the version of the cell: the same SQL, but a value only the field initialiser gives
 const fieldVersion = (ctx.compatibilityVersion ?? 999_000_000) + 1

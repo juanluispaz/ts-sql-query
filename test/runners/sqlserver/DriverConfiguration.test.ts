@@ -4,8 +4,7 @@
 // undone per request, is rejected when the runner is created.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { MssqlPoolQueryRunner } from '../../../src/queryRunners/MssqlPoolQueryRunner.js'
-import { MssqlPoolPromiseQueryRunner } from '../../../src/queryRunners/MssqlPoolPromiseQueryRunner.js'
+import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'

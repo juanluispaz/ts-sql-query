@@ -3,8 +3,8 @@
 
 import mysql2 from 'mysql2/promise'
 import { afterAll, beforeAll, describe, test } from '../../lib/testRunner.js'
-import { MySqlConnection } from '../../../src/connections/MySqlConnection.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
+import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
+import { NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'

@@ -22,8 +22,7 @@
 //                              skipping the test on a real cell, so the body
 //                              still runs — and still asserts — in every mode.
 
-import type { BeginTransactionOpts, DatabaseType, PromiseProvider, QueryRunner } from '../../src/queryRunners/QueryRunner.js'
-import { MockQueryRunner, type QueryRunnerName } from '../../src/queryRunners/MockQueryRunner.js'
+import { type BeginTransactionOpts, type DatabaseType, type PromiseProvider, type QueryRunner, MockQueryRunner, type QueryRunnerName } from '../../src/exports/v2/index.js'
 import { CaptureInterceptor } from './captureInterceptor.js'
 import { closestVersionEnabled } from './dockerImages.js'
 import { FaultInjectingQueryRunner, type FaultInjectingQueryRunnerOptions } from './FaultInjectingQueryRunner.js'

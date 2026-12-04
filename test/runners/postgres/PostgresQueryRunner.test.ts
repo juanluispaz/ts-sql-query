@@ -1,7 +1,7 @@
 // PostgresQueryRunner over postgres.js.
 
 import postgres from 'postgres'
-import { PostgresQueryRunner } from '../../../src/queryRunners/PostgresQueryRunner.js'
+import { PostgresQueryRunner } from '../../../src/exports/v2/postgresql/postgres.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { postgresDialect } from '../lib/dialects.js'

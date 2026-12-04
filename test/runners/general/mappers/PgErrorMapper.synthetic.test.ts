@@ -1,7 +1,7 @@
 // pg (PgQueryRunner, PgPoolQueryRunner): the errors pg, pg-pool and Node's
 // sockets raise without a SQLSTATE.
 
-import { getPgErrorReason, isPgError } from '../../../../src/queryRunners/connectorErrorMappers/PgErrorMapper.js'
+import { getPgErrorReason, isPgError } from '../../../../src/undistributed/testing/errorMappers/pg.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const pgClient = 'pg/lib/client.js'

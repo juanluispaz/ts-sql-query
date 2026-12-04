@@ -6,10 +6,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/Table.js'
+import { Table, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The same table, with the custom boolean columns as the values they store
 const tIssueWorklogRaw = new class TIssueWorklogRaw extends Table<DBConnection, 'TIssueWorklogRaw'> {

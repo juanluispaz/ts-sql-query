@@ -3,10 +3,8 @@
 // format and as a number (a JavaScript Date reads the text of the years 0 to 99 as 1900 to 1999 or 2000 to 2049).
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import type { SqliteDateTimeFormat, SqliteDateTimeFormatType } from '../../../src/connections/SqliteConfiguration.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { Table } from '../../../src/exports/v2/index.js'
+import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '../../../src/exports/v2/sqlite.js'
+import { Table, MockQueryRunner } from '../../../src/exports/v2/index.js'
 
 let rowsToReturn: any[] = []
 let lastParams: any[] = []

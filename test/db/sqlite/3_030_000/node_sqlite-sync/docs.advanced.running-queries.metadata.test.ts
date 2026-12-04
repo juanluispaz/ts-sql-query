@@ -4,12 +4,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext } from '../../../../../src/QueryContext.js'
-import { Table } from '../../../../../src/Table.js'
-import type { TypeAdapter } from '../../../../../src/TypeAdapter.js'
+import { getQueryContext, Table, type TypeAdapter, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The key of this adapter: a symbol of its own
 const personalData = Symbol('personalData')

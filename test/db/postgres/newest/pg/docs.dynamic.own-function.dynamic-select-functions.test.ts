@@ -2,11 +2,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type DynamicCondition, type DynamicConditionForModel } from '../../../../../src/dynamic/condition.js'
-import type { OrderByForModel } from '../../../../../src/dynamic/orderBy.js'
-import { dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath } from '../../../../../src/dynamic/pick.js'
-import { type DeepPick, type DeepPickPaths } from '../../../../../src/extras/deepUtilities.js'
-import { fromRef, type TableOrViewLeftJoinOf } from '../../../../../src/extras/types.js'
+import { type DynamicCondition, type DynamicConditionForModel, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type DeepPick, type DeepPickPaths, fromRef, type TableOrViewLeftJoinOf } from '../../../../../src/exports/v2/index.js'
 import { type DBConnection, tAppUser, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

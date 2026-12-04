@@ -2,10 +2,9 @@
 // the catalogue gives it: the same SQL, params and rows as without it.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
-import { BooleanType, IntType, Table, withSqlDataType } from '../../../src/exports/v2/index.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { OracleDBQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
+import { BooleanType, IntType, Table, withSqlDataType, NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { shown, type FlowResult } from '../lib/emulatedSqlDataType.js'

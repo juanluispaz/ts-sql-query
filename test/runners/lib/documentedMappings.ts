@@ -10,7 +10,7 @@
 // SQLSTATE classes, which have no single code to raise.
 
 import { readFileSync } from 'node:fs'
-import type { DatabaseType } from '../../../src/queryRunners/QueryRunner.js'
+import type { DatabaseType } from '../../../src/exports/v2/index.js'
 
 export interface DocumentedMapping {
     /** The symbolic code the row names: `ER_DUP_ENTRY`, `unique_violation`, `ORA-00001`, `EREQUEST`. */

@@ -7,7 +7,7 @@
 import postgres from 'postgres'
 
 import { createPgTestContext } from '../../runners.js'
-import { PostgresQueryRunner } from '../../../../../src/queryRunners/PostgresQueryRunner.js'
+import { PostgresQueryRunner } from '../../../../../src/exports/v2/postgresql/postgres.js'
 
 export const ctx = createPgTestContext({
     label: 'newest / postgres',

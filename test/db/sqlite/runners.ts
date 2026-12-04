@@ -18,7 +18,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { SqliteDateTimeFormat, SqliteDecimalStrategy } from '../../../src/connections/SqliteConfiguration.js'
+import type { SqliteDateTimeFormat, SqliteDecimalStrategy } from '../../../src/exports/v2/sqlite.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
 import { SynchronousPromise } from 'synchronous-promise'
@@ -235,7 +235,7 @@ async function getOrCreateBunSqliteDb(): Promise<import('bun:sqlite').Database> 
     if (sharedBunSqliteDb === null) {
         const { Database } = await import('bun:sqlite')
         sharedBunSqliteDb = new Database(':memory:')
-        const { registerSqliteFunctions } = await import('../../../src/queryRunners/BunSqliteQueryRunner.js')
+        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
         registerSqliteFunctions(sharedBunSqliteDb)
     }
     return sharedBunSqliteDb
@@ -262,7 +262,7 @@ async function getOrCreateBunSqliteExactDb(): Promise<import('bun:sqlite').Datab
     return sharedBunSqliteExactDb
 }
 async function createBunSqliteExactIntegerConnection(sync = false): Promise<DBConnection> {
-    const { BunSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqliteQueryRunner.js')
+    const { BunSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
     const db = await getOrCreateBunSqliteExactDb()
     return new DBConnection(sync
         ? new BunSqliteQueryRunner(db, { promise: SynchronousPromise })
@@ -288,7 +288,7 @@ export function createBunSqliteTestContext(spec: BunSqliteTestSpec, sync = false
         mockQueryRunner: 'BunSqliteQueryRunner',
         ...(sync ? { promiseProvider: SynchronousPromise } : {}),
         async createRealRunner() {
-            const { BunSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqliteQueryRunner.js')
+            const { BunSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
             const conn = await getOrCreateBunSqliteDb()
             const { schema, seed } = await readSchemaAndSeed()
             for (const stmt of splitStatements(schema)) conn.exec(stmt)
@@ -347,7 +347,7 @@ async function getOrCreateBunSqlSqliteDb(): Promise<import('bun').SQL> {
 // getOrCreateBunSqliteExactDb for why it is a dedicated, separately seeded db.
 let sharedBunSqlSqliteExactDb: import('bun').SQL | null = null
 async function createBunSqlSqliteExactIntegerConnection(): Promise<DBConnection> {
-    const { BunSqlSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqlSqliteQueryRunner.js')
+    const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
     if (sharedBunSqlSqliteExactDb === null) {
         const { SQL } = await import('bun')
         const sql = new SQL({ adapter: 'sqlite', filename: ':memory:', safeIntegers: true })
@@ -372,7 +372,7 @@ export function createBunSqlSqliteTestContext(spec: BunSqliteTestSpec): SqliteTe
         realDbEnabled,
         mockQueryRunner: 'BunSqlSqliteQueryRunner',
         async createRealRunner() {
-            const { BunSqlSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqlSqliteQueryRunner.js')
+            const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
             const sql = await getOrCreateBunSqlSqliteDb()
             await applySchemaAndSeedOnBunSql(sql)
             return {
@@ -403,7 +403,7 @@ async function getOrCreateBetterSqlite3Db(): Promise<import('better-sqlite3').Da
     if (sharedBetterSqlite3Db === null) {
         const Database = (await import('better-sqlite3')).default
         sharedBetterSqlite3Db = new Database(':memory:')
-        const { registerSqliteFunctions } = await import('../../../src/queryRunners/BetterSqlite3QueryRunner.js')
+        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/better-sqlite3.js')
         registerSqliteFunctions(sharedBetterSqlite3Db)
     }
     return sharedBetterSqlite3Db
@@ -414,7 +414,7 @@ async function getOrCreateBetterSqlite3Db(): Promise<import('better-sqlite3').Da
 // by SQL text, so we restore the flag in a `finally` to leave the shared cache
 // as `ctx.conn`'s default `number` reads expect it.
 async function createBetterSqlite3ExactIntegerConnection(sync = false): Promise<DBConnection> {
-    const { BetterSqlite3QueryRunner } = await import('../../../src/queryRunners/BetterSqlite3QueryRunner.js')
+    const { BetterSqlite3QueryRunner } = await import('../../../src/exports/v2/sqlite/better-sqlite3.js')
     const db = await getOrCreateBetterSqlite3Db()
     class ExactIntegerRunner extends BetterSqlite3QueryRunner {
         protected override executeQueryReturning(query: string, params: any[]): Promise<any[]> {
@@ -459,7 +459,7 @@ export function createBetterSqlite3TestContext(spec: SqliteTestSpec, sync = fals
         mockQueryRunner: 'BetterSqlite3QueryRunner',
         ...(sync ? { promiseProvider: SynchronousPromise } : {}),
         async createRealRunner() {
-            const { BetterSqlite3QueryRunner } = await import('../../../src/queryRunners/BetterSqlite3QueryRunner.js')
+            const { BetterSqlite3QueryRunner } = await import('../../../src/exports/v2/sqlite/better-sqlite3.js')
             const conn = await getOrCreateBetterSqlite3Db()
             const { schema, seed } = await readSchemaAndSeed()
             conn.exec(schema)
@@ -532,7 +532,7 @@ export function createNodeSqliteTestContext(spec: SqliteTestSpec, sync = false):
         mockQueryRunner: 'NodeSqliteQueryRunner',
         ...(sync ? { promiseProvider: SynchronousPromise } : {}),
         async createRealRunner() {
-            const { NodeSqliteQueryRunner } = await import('../../../src/queryRunners/NodeSqliteQueryRunner.js')
+            const { NodeSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/node-sqlite.js')
             const conn = await getOrCreateNodeSqliteDb()
             const { schema, seed } = await readSchemaAndSeed()
             conn.exec(schema)
@@ -583,7 +583,7 @@ async function getOrCreateNodeSqliteDb(): Promise<import('node:sqlite').Database
     if (sharedNodeSqliteDb === null) {
         const { DatabaseSync } = await import('node:sqlite')
         sharedNodeSqliteDb = new DatabaseSync(':memory:')
-        const { registerSqliteFunctions } = await import('../../../src/queryRunners/NodeSqliteQueryRunner.js')
+        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/node-sqlite.js')
         registerSqliteFunctions(sharedNodeSqliteDb)
     }
     return sharedNodeSqliteDb
@@ -596,7 +596,7 @@ async function getOrCreateNodeSqliteDb(): Promise<import('node:sqlite').Database
 // value at all. `prepare()` returns a fresh statement each call, so no restore
 // is needed.
 async function createNodeSqliteExactIntegerConnection(sync = false): Promise<DBConnection> {
-    const { NodeSqliteQueryRunner } = await import('../../../src/queryRunners/NodeSqliteQueryRunner.js')
+    const { NodeSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/node-sqlite.js')
     const db = await getOrCreateNodeSqliteDb()
     class ExactIntegerRunner extends NodeSqliteQueryRunner {
         protected override executeQueryReturning(query: string, params: any[]): Promise<any[]> {
@@ -631,7 +631,7 @@ async function getOrCreateSqliteWasm(): Promise<import('@sqlite.org/sqlite-wasm'
         const sqlite3InitModule = (await import('@sqlite.org/sqlite-wasm')).default
         const sqlite3 = await sqlite3InitModule()
         sqliteWasmSharedDb = new sqlite3.oo1.DB(':memory:', 'c')
-        const { registerSqliteFunctions } = await import('../../../src/queryRunners/Sqlite3WasmOO1QueryRunner.js')
+        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/sqlite-wasm.js')
         registerSqliteFunctions(sqliteWasmSharedDb, sqlite3)
     }
     return sqliteWasmSharedDb
@@ -656,7 +656,7 @@ export function createSqliteWasmOO1TestContext(spec: SqliteTestSpec, sync = fals
         timeoutMs: 30_000,
         ...(sync ? { promiseProvider: SynchronousPromise } : {}),
         async createRealRunner() {
-            const { Sqlite3WasmOO1QueryRunner } = await import('../../../src/queryRunners/Sqlite3WasmOO1QueryRunner.js')
+            const { Sqlite3WasmOO1QueryRunner } = await import('../../../src/exports/v2/sqlite/sqlite-wasm.js')
             const conn = await getOrCreateSqliteWasm()
             const { schema, seed } = await readSchemaAndSeed()
             conn.exec({ sql: schema })

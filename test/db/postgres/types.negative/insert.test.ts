@@ -2,7 +2,7 @@
 // See `select.test.ts` for the rationale and conventions.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Table } from '../../../../src/Table.js'
+import { Table } from '../../../../src/exports/v2/index.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tOrganization, tProject, tCountry, vProjectOverview } from '../domain/connection.js'
 import { assertType, type Exact } from '../../../lib/assertType.js'

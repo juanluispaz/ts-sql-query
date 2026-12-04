@@ -15,8 +15,7 @@
 // filter shape that hands the rule to the per-column path.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import type { DynamicCondition } from '../../../../../src/dynamic/condition.js'
+import { TsSqlError, type DynamicCondition } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -2,10 +2,8 @@
 // SQLite reads it from the C library, and the suite pins UTC. It prints as JSON what doesn't match what JavaScript
 // says for the same value, for every date and time format. An empty list means they agree.
 
-import { Table } from '../../../../src/Table.js'
-import type { QueryRunner } from '../../../../src/queryRunners/QueryRunner.js'
-import { SqliteConnection } from '../../../../src/connections/SqliteConnection.js'
-import type { SqliteDateTimeFormat } from '../../../../src/connections/SqliteConfiguration.js'
+import { Table, type QueryRunner } from '../../../../src/exports/v2/index.js'
+import { SqliteConnection, type SqliteDateTimeFormat } from '../../../../src/exports/v2/sqlite.js'
 
 const formats: SqliteDateTimeFormat[] = [
     'localdate seconds as text',
@@ -37,19 +35,19 @@ interface Driver {
 async function createDriver(): Promise<Driver> {
     if (useWasm) {
         const { default: sqlite3InitModule } = await import('@sqlite.org/sqlite-wasm')
-        const { Sqlite3WasmOO1QueryRunner } = await import('../../../../src/queryRunners/Sqlite3WasmOO1QueryRunner.js')
+        const { Sqlite3WasmOO1QueryRunner } = await import('../../../../src/exports/v2/sqlite/sqlite-wasm.js')
         const sqlite3 = await sqlite3InitModule()
         const db = new sqlite3.oo1.DB(':memory:', 'c')
         return { exec: (sql) => { db.exec(sql) }, runner: new Sqlite3WasmOO1QueryRunner(db) }
     }
     if (typeof globalThis.Bun !== 'undefined') {
         const { Database } = await import('bun:sqlite')
-        const { BunSqliteQueryRunner } = await import('../../../../src/queryRunners/BunSqliteQueryRunner.js')
+        const { BunSqliteQueryRunner } = await import('../../../../src/exports/v2/sqlite/bun-sqlite.js')
         const db = new Database(':memory:')
         return { exec: (sql) => { db.run(sql) }, runner: new BunSqliteQueryRunner(db) }
     }
     const { default: BetterSqlite3 } = await import('better-sqlite3')
-    const { BetterSqlite3QueryRunner } = await import('../../../../src/queryRunners/BetterSqlite3QueryRunner.js')
+    const { BetterSqlite3QueryRunner } = await import('../../../../src/exports/v2/sqlite/better-sqlite3.js')
     const db = new BetterSqlite3(':memory:')
     return { exec: (sql) => { db.exec(sql) }, runner: new BetterSqlite3QueryRunner(db) }
 }

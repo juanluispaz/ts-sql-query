@@ -4,8 +4,7 @@
 
 import mariadb, { type ConnectionConfig, type PoolConfig } from 'mariadb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { MariaDBQueryRunner } from '../../../src/queryRunners/MariaDBQueryRunner.js'
-import { MariaDBPoolQueryRunner } from '../../../src/queryRunners/MariaDBPoolQueryRunner.js'
+import { MariaDBQueryRunner, MariaDBPoolQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 

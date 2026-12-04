@@ -69,3 +69,20 @@ export function typesNegativeTestFiles(): string[] {
     }
     return out.sort()
 }
+
+// The `*.test.ts` files of the tests outside the matrix: the query-runner tests
+// of `test/runners/` and the environment tests of `test/environments/`. Only the
+// `src/` arm of `non-public-api` runs over them; the other content rules are
+// written for the cells of the matrix.
+export function outsideMatrixTestFiles(): string[] {
+    const out: string[] = []
+    const walk = (d: string): void => {
+        for (const fn of readdirSync(d)) {
+            const p = join(d, fn)
+            if (isDir(p)) { walk(p); continue }
+            if (fn.endsWith('.test.ts') && isFile(p)) out.push(p)
+        }
+    }
+    for (const dir of ['test/runners', 'test/environments']) if (isDir(dir)) walk(dir)
+    return out.sort()
+}

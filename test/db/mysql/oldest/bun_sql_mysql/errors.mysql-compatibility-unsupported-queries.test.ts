@@ -6,8 +6,7 @@
 // `mysql`, which excludes it from the cross-dialect symmetry audit.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import { Values } from '../../../../../src/Values.js'
+import { TsSqlError, Values } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

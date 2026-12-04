@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProject, type DBConnection } from '../../domain/connection.js'
-import { Values } from '../../../../../src/Values.js'
+import { Values } from '../../../../../src/exports/v2/index.js'
 import { ctx } from './setup.js'
 
 // tProject is referenced by the commented-out `docs:delete/delete-using`

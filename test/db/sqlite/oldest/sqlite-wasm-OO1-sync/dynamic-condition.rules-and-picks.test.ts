@@ -1,9 +1,8 @@
 // A rule of a filter that ends with no conditions, and a group of properties picked as a whole.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { dynamicPick } from '../../../../../src/dynamic/pick.js'
+import { dynamicPick, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue } from '../../domain/connection.js'
-import { sync } from '../../../../../src/extras/sync.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {

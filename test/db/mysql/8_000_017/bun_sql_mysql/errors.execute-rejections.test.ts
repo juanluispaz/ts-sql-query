@@ -10,9 +10,7 @@
 // one given to `allowWhen`, arrives as it is.
 
 import { afterAll, ApplicationError, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
-import { MockQueryRunner } from '../../../../../src/queryRunners/MockQueryRunner.js'
-import type { TypeAdapter } from '../../../../../src/TypeAdapter.js'
+import { TsSqlProcessingError, TsSqlQueryExecutionError, MockQueryRunner, type TypeAdapter } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -2,38 +2,40 @@ import { describe, test } from '../../../../lib/testRunner.js'
 // The data types of your own of the docs (advanced/data-types)
 import { ComparableType, IntType, type CombinedOptionality, type DataTypeOf, type OperandOf, type OptionalityOf, type SourceOf, type ValueSource, type DefaultTypeAdapter, type SqlDataType, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapter } from '../../../../../src/exports/v2/index.js'
 void (null as unknown as [typeof ComparableType, typeof IntType, CombinedOptionality<any, any>, DataTypeOf<any>, OperandOf<any>, OptionalityOf<any>, SourceOf<any>, ValueSource<any, any, any>, DefaultTypeAdapter, SqlDataType, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext, TypeAdapter])
-import { MockQueryRunner } from '../../../../../src/queryRunners/MockQueryRunner.js'
-import { SqliteConnection } from '../../../../../src/connections/SqliteConnection.js'
+import { MockQueryRunner } from '../../../../../src/exports/v2/index.js'
+import { SqliteConnection } from '../../../../../src/exports/v2/sqlite.js'
 import { DocCodeMockRunner } from '../../../../lib/mockRunners/DocCodeMockRunner.js'
-import { Table } from '../../../../../src/Table.js'
-import { CustomBooleanTypeAdapter, withSqlDataType } from '../../../../../src/TypeAdapter.js'
-import { View } from '../../../../../src/View.js'
-import { Values } from '../../../../../src/Values.js'
+import { Table } from '../../../../../src/exports/v2/index.js'
+import { CustomBooleanTypeAdapter, withSqlDataType } from '../../../../../src/exports/v2/index.js'
+import { View } from '../../../../../src/exports/v2/index.js'
+import { Values } from '../../../../../src/exports/v2/index.js'
 
 
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
-import { Sqlite3WasmOO1QueryRunner } from '../../../../../src/queryRunners/Sqlite3WasmOO1QueryRunner.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { Sqlite3WasmOO1QueryRunner } from '../../../../../src/exports/v2/sqlite/sqlite-wasm.js'
+import { sync } from '../../../../../src/exports/v2/index.js'
 import { SynchronousPromise } from "synchronous-promise";
 import { parse as uuidParse, stringify as uuidStringify, v7 as uuidv7 } from "uuid";
-import { type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from "../../../../../src/connections/SqliteConfiguration.js";
+import { type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from "../../../../../src/exports/v2/sqlite.js";
 
-import { 
+import {
     extractColumnsFrom,
     extractWritableColumnsFrom,
-    extractWritableShapeFrom } from '../../../../../src/extras/utils.js'
-import { type DynamicCondition, type DynamicConditionForModel, type DynamicDefinitionForModel } from '../../../../../src/dynamic/condition.js'
+    extractWritableShapeFrom
+} from '../../../../../src/exports/v2/index.js'
+import { type DynamicCondition, type DynamicConditionForModel, type DynamicDefinitionForModel } from '../../../../../src/exports/v2/index.js'
 import type { FilterOf, StringType } from '../../../../../src/exports/v2/index.js'
 import { IntegersType, LocalDatesType, exposeFilterOperations, filterOperation } from '../../../../../src/exports/v2/index.js'
 // Used by the examples of the operations a data type exposes to a dynamic filter
 void (null as unknown as [typeof IntegersType, typeof LocalDatesType, typeof exposeFilterOperations, typeof filterOperation])
-import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type Pickable, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllPropertiesProjectedAsNullable, expandTypeProjectedAsNullableFromDynamicPickPaths, type PickValuesPathWithAllProperties } from '../../../../../src/dynamic/pick.js'
+import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type Pickable, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllPropertiesProjectedAsNullable, expandTypeProjectedAsNullableFromDynamicPickPaths, type PickValuesPathWithAllProperties } from '../../../../../src/exports/v2/index.js'
 import {
     type OrderByForModel,
-    type OrderByMode } from '../../../../../src/dynamic/orderBy.js'
-import { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } from '../../../../../src/extras/deepUtilities.js'
-import { getQueryContext, type QueryContext, type QueryParamContext } from '../../../../../src/QueryContext.js'
-import { fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableValuesShapedAs } from '../../../../../src/extras/types.js'
+    type OrderByMode
+} from '../../../../../src/exports/v2/index.js'
+import { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } from '../../../../../src/exports/v2/index.js'
+import { getQueryContext, type QueryContext, type QueryParamContext } from '../../../../../src/exports/v2/index.js'
+import { fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableValuesShapedAs } from '../../../../../src/exports/v2/index.js'
 import { EnumType } from '../../../../../src/exports/v2/index.js'
 import { DecimalsType, scaledBigInt, type ScaledBigInt } from '../../../../../src/exports/v2/index.js'
 

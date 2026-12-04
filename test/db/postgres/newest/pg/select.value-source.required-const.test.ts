@@ -16,10 +16,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { TypeAdapter } from '../../../../../src/TypeAdapter.js'
 import { tProject, type ReleaseChannel, type WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EnumType } from '../../../../../src/exports/v2/index.js'
+import { EnumType, type TypeAdapter } from '../../../../../src/exports/v2/index.js'
 import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalTimesType, RealsType, UuidsType } from '../../../../../src/exports/v2/index.js'
 import type { SqlDataType } from '../../../../../src/exports/v2/index.js'
 

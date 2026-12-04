@@ -5,10 +5,7 @@
 
 import { beforeAll, afterAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact, type Extends } from '../../../../lib/assertType.js'
-import { fromRef, type ColumnKeys, type TableOrViewOf, type TableOrViewLeftJoinOf } from '../../../../../src/extras/types.js'
-import { extractColumnNamesFrom } from '../../../../../src/extras/utils.js'
-import { Table } from '../../../../../src/Table.js'
-import { Values } from '../../../../../src/Values.js'
+import { fromRef, type ColumnKeys, type TableOrViewOf, type TableOrViewLeftJoinOf, extractColumnNamesFrom, Table, Values } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tOrganization, tProject, vProjectOverview } from '../../domain/connection.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'

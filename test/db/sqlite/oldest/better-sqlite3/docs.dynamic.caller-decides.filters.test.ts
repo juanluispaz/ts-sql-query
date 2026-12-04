@@ -2,9 +2,8 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type DynamicCondition } from '../../../../../src/dynamic/condition.js'
+import { type DynamicCondition, TsSqlError } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tOrganization, tProject } from '../../domain/connection.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {

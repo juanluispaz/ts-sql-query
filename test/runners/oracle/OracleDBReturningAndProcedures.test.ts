@@ -4,7 +4,7 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from '../../../src/queryRunners/OracleDBQueryRunner.js'
+import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from '../../../src/exports/v2/oracle/oracledb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { rejectionOf } from '../lib/runnerContract.js'

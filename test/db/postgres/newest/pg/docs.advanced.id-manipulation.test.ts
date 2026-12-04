@@ -5,12 +5,10 @@
 
 import { beforeAll, afterAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { IDEncrypter, isValidEncryptedID } from '../../../../../src/extras/IDEncrypter.js'
-import { Table } from '../../../../../src/Table.js'
+import { IDEncrypter, isValidEncryptedID } from '../../../../../src/exports/v2/IDEncrypter.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../../../../src/TypeAdapter.js'
-import { ComparableType, type SqlDataType } from '../../../../../src/exports/v2/index.js'
+import { ComparableType, type SqlDataType, Table, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class EncryptedIDType extends ComparableType<string, 'encryptedID'> {

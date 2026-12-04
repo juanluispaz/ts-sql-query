@@ -5,7 +5,7 @@
 
 import mssqlModule from 'mssql'
 import { TimeoutError } from 'tarn'
-import { getMssqlErrorReason, isMssqlError } from '../../../../src/queryRunners/connectorErrorMappers/MssqlErrorMapper.js'
+import { getMssqlErrorReason, isMssqlError } from '../../../../src/undistributed/testing/errorMappers/mssql.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 // mssql is CommonJS: its classes take an Error to wrap (copying its code,

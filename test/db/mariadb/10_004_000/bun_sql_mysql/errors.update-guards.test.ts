@@ -14,7 +14,7 @@
 // query is emitted.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
+import { TsSqlError } from '../../../../../src/exports/v2/index.js'
 import { tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -16,8 +16,7 @@
 // turns into `docCodeMock.next(<expr>)` before the snippet body.
 
 import { expect } from '../testRunner.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import type { DatabaseType, QueryType } from '../../../src/queryRunners/QueryRunner.js'
+import { MockQueryRunner, type DatabaseType, type QueryType } from '../../../src/exports/v2/index.js'
 import { SynchronousPromise } from 'synchronous-promise';
 import { appendFileSync } from 'node:fs'
 import { inspect } from 'node:util'

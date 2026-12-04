@@ -2,10 +2,8 @@
 // InterceptorQueryRunner also reports each one, with its result or its error.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { ChainedQueryRunner } from '../../../src/queryRunners/ChainedQueryRunner.js'
-import { InterceptorQueryRunner } from '../../../src/queryRunners/InterceptorQueryRunner.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import type { QueryRunner, QueryType } from '../../../src/queryRunners/QueryRunner.js'
+import { ChainedQueryRunner } from '../../../src/undistributed/testing/index.js'
+import { InterceptorQueryRunner, MockQueryRunner, type QueryRunner, type QueryType } from '../../../src/exports/v2/index.js'
 import { QUERY_CALLS, sampleResult } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, addParam } from '../lib/params.js'

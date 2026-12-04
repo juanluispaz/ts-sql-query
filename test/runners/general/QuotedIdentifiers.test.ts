@@ -4,15 +4,14 @@
 // case, read and written through the library.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MariaDBConnection } from '../../../src/connections/MariaDBConnection.js'
-import { MySqlConnection } from '../../../src/connections/MySqlConnection.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { SqlServerConnection } from '../../../src/connections/SqlServerConnection.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { PgLiteQueryRunner } from '../../../src/queryRunners/PgLiteQueryRunner.js'
-import { Table } from '../../../src/Table.js'
+import { MariaDBConnection } from '../../../src/exports/v2/mariadb.js'
+import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
+import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { MockQueryRunner, Table } from '../../../src/exports/v2/index.js'
+import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> { }

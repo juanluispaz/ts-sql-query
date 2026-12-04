@@ -3,8 +3,8 @@
 // a generator writes them.
 
 import { afterAll, beforeAll, describe, test } from '../../lib/testRunner.js'
-import { SqlServerConnection } from '../../../src/connections/SqlServerConnection.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
+import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
+import { NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'

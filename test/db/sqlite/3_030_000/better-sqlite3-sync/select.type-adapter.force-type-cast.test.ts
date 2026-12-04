@@ -16,13 +16,10 @@
 // placeholder syntax.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { ForceTypeCast } from '../../../../../src/TypeAdapter.js'
-import { Table } from '../../../../../src/Table.js'
 import { DBConnection, tProject, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { IntegersType, RealsType } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, RealsType, ForceTypeCast, Table, sync } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ViewCountType extends IntegersType<number, 'ViewCount'> { static override readonly type = 'ViewCount' }

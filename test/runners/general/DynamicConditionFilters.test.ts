@@ -4,24 +4,8 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { IntegersType, exposeFilterOperations, filterOperation } from '../../../src/exports/v2/index.js'
-import type { AnyValueSource, TypedValueSource } from '../../../src/typeSystem/valueSource.js'
-import type { AnyType, IValueSource, ValueSource } from '../../../src/typeSystem/base.js'
-import type { AggregatedArrayType } from '../../../src/typeSystem/aggregatedArrays.js'
-import type { AlwaysIfType, BooleanConditionType, BooleanType, ConditionType, IfType } from '../../../src/typeSystem/logical.js'
-import type { LocalDateTimeType, LocalDateType, LocalTimeType, LocalDatesType, LocalDateTimesType, LocalTimesType } from '../../../src/typeSystem/localDates.js'
-import type { DoubleType, IntType, NumberType } from '../../../src/typeSystem/number.js'
-import type { BigintType } from '../../../src/typeSystem/bigint.js'
-import type { DecimalsType, StringDecimalType } from '../../../src/typeSystem/decimals.js'
-import type { RealsType } from '../../../src/typeSystem/numeric.js'
-import type { StringsType, StringType } from '../../../src/typeSystem/strings.js'
-import type { UuidType, UuidsType } from '../../../src/typeSystem/uuids.js'
-import type { ComparableType } from '../../../src/typeSystem/comparable.js'
-import type { EqualableType } from '../../../src/typeSystem/equalable.js'
-import type { EnumType } from '../../../src/typeSystem/enum.js'
-import type { valueSourceType } from '../../../src/utils/symbols.js'
-import type { DataTypeName, DataTypeOfName } from '../../../src/typeSystem/dataTypeNames.js'
-import type { FilterOf, FilterTypeOf, MapValueSourceToFilter } from '../../../src/expressions/dynamicConditionUsingFilters.js'
+import { IntegersType, exposeFilterOperations, filterOperation, type ValueSource, type BooleanType, type LocalDateTimeType, type LocalDateType, type LocalTimeType, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type DoubleType, type IntType, type BigintType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type DataTypeName, type FilterOf } from '../../../src/exports/v2/index.js'
+import type { AnyValueSource, TypedValueSource, AnyType, IValueSource, AggregatedArrayType, AlwaysIfType, BooleanConditionType, ConditionType, IfType, NumberType, StringsType, valueSourceType, DataTypeOfName, FilterTypeOf, MapValueSourceToFilter } from '../../../src/undistributed/testing/index.js'
 import type {
     BigintFilter, BooleanFilter, ComparableFilter, DateFilter, DateTimeFilter, EqualableFilter, Filter, NullableFilter,
     NumberFilter, StringFilter, TimeFilter,

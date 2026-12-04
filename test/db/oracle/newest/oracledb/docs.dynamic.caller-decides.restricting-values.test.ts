@@ -2,9 +2,8 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { dynamicPick } from '../../../../../src/dynamic/pick.js'
+import { dynamicPick, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../../../src/exports/v2/index.js'
 import { tIssue } from '../../domain/connection.js'
-import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {

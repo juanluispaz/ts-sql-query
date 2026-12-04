@@ -6,7 +6,7 @@
 import { Pool } from 'pg'
 
 import { createPgTestContext } from '../../runners.js'
-import { PgPoolQueryRunner } from '../../../../../src/queryRunners/PgPoolQueryRunner.js'
+import { PgPoolQueryRunner } from '../../../../../src/exports/v2/postgresql/pg.js'
 
 export const ctx = createPgTestContext({
     label: 'oldest / pg',

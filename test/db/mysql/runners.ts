@@ -407,7 +407,7 @@ export function createMySql2PoolTestContext(spec: MySqlTestSpec): MySqlTestConte
         // MySql2PoolQueryRunner wraps the callback-style Pool, not the
         // promise-style one — import accordingly.
         const mysql2 = await import('mysql2')
-        const { MySql2PoolQueryRunner } = await import('../../../src/queryRunners/MySql2PoolQueryRunner.js')
+        const { MySql2PoolQueryRunner } = await import('../../../src/exports/v2/mysql/mysql2.js')
         const pool = mysql2.createPool({
             host: params.host, port: params.port,
             user: 'root', password: ROOT_PASSWORD,
@@ -495,7 +495,7 @@ export function createBunSqlMySqlTestContext(spec: MySqlTestSpec): MySqlTestCont
     const isMysql5 = image.startsWith('mysql:5')
     const buildRunner = memoizeSharedRunner(async (params: { host: string; port: number; workerDb: string }) => {
         const { SQL } = await import('bun')
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
         const sql = new SQL({
             adapter: 'mysql',
             hostname: params.host, port: params.port,

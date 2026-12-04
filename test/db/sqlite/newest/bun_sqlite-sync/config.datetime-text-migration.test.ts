@@ -6,9 +6,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tColMatrixOptional } from '../../domain/connection.js'
-import type { SqliteDateTimeFormat } from '../../../../../src/connections/SqliteConfiguration.js'
+import type { SqliteDateTimeFormat } from '../../../../../src/exports/v2/sqlite.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { sync } from '../../../../../src/exports/v2/index.js'
 
 const NO_MILLISECONDS = new Date(Date.UTC(2024, 0, 14, 10, 0, 0, 0))
 const HALF_SECOND = new Date(Date.UTC(2024, 0, 14, 10, 0, 0, 500))

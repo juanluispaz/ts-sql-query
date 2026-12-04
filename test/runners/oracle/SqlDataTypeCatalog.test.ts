@@ -3,8 +3,8 @@
 // writes them.
 
 import { afterAll, beforeAll, describe, test } from '../../lib/testRunner.js'
-import { OracleConnection } from '../../../src/connections/OracleConnection.js'
-import { NoExecutionQueryRunner } from '../../../src/queryRunners/NoExecutionQueryRunner.js'
+import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { checkCatalog, type CatalogCase } from '../lib/sqlDataTypeCatalog.js'

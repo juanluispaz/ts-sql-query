@@ -5,11 +5,8 @@
 // `@ts-expect-error` line.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Table } from '../../../../src/Table.js'
-import { View } from '../../../../src/View.js'
-import { Values } from '../../../../src/Values.js'
 import { DBConnection } from '../domain/connection.js'
-import { IntegersType, registerDataType } from '../../../../src/exports/v2/index.js'
+import { IntegersType, registerDataType, Table, View, Values } from '../../../../src/exports/v2/index.js'
 
 type Money = number & { readonly __money: unique symbol }
 

@@ -1,7 +1,7 @@
 // A name of one letter is a plain name, so it isn't written between quotes.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { Table } from '../../../../../src/Table.js'
+import { Table } from '../../../../../src/exports/v2/index.js'
 import { type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

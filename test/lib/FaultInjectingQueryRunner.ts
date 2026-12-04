@@ -62,8 +62,8 @@
  * infrastructure, not a public API.
  */
 
-import { ChainedQueryRunner } from '../../src/queryRunners/ChainedQueryRunner.js'
-import type { BeginTransactionOpts, CommitOpts, QueryRunner, RollbackOpts } from '../../src/queryRunners/QueryRunner.js'
+import { ChainedQueryRunner } from '../../src/undistributed/testing/index.js'
+import type { BeginTransactionOpts, CommitOpts, QueryRunner, RollbackOpts } from '../../src/exports/v2/index.js'
 
 /** The transaction-lifecycle runner calls this wrapper can fault. */
 export type TransactionPhase = 'beginTransaction' | 'commit' | 'rollback'

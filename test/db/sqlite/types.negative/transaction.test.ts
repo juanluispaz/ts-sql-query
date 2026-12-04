@@ -13,7 +13,7 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import type { DBConnection } from '../domain/connection.js'
-import { PostgreSqlConnection } from '../../../../src/connections/PostgreSqlConnection.js'
+import { PostgreSqlConnection } from '../../../../src/exports/v2/postgresql.js'
 
 // The body of `_typeNegatives` is checked by tsc but never executed at
 // runtime.

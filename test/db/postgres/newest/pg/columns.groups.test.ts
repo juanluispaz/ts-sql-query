@@ -3,16 +3,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { fromRef, type ColumnKeys, type InsertableRow, type InsertableValues, type SelectedRow, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableRow, type UpdatableValues, type WritableColumnKeys } from '../../../../../src/extras/types.js'
-import { extractColumnNamesFrom, extractColumnsFrom, extractIdColumnNamesFrom, extractWritableColumnNamesFrom, extractWritableColumnsFrom, extractWritableShapeFrom } from '../../../../../src/extras/utils.js'
-import { dynamicPickPaths, type DynamicPickPaths } from '../../../../../src/dynamic/pick.js'
-import { Table } from '../../../../../src/Table.js'
-import type { TypeAdapter } from '../../../../../src/TypeAdapter.js'
-import { Values } from '../../../../../src/Values.js'
-import { View } from '../../../../../src/View.js'
 import { type DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EqualableType } from '../../../../../src/exports/v2/index.js'
+import { EqualableType, fromRef, type ColumnKeys, type InsertableRow, type InsertableValues, type SelectedRow, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableRow, type UpdatableValues, type WritableColumnKeys, extractColumnNamesFrom, extractColumnsFrom, extractIdColumnNamesFrom, extractWritableColumnNamesFrom, extractWritableColumnsFrom, extractWritableShapeFrom, dynamicPickPaths, type DynamicPickPaths, Table, type TypeAdapter, Values, View } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class JsonTextType extends EqualableType<{ a: number }, 'jsonText'> { static override readonly type = 'jsonText' }

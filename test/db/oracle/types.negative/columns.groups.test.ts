@@ -1,10 +1,7 @@
 // What a table with groups of columns doesn't accept when it's written.
 
 import { expect, test } from '../../../lib/testRunner.js'
-import type { InsertableRow, UpdatableRow } from '../../../../src/extras/types.js'
-import { extractColumnNamesFrom, extractColumnsFrom } from '../../../../src/extras/utils.js'
-import { Table } from '../../../../src/Table.js'
-import { Values } from '../../../../src/Values.js'
+import { type InsertableRow, type UpdatableRow, extractColumnNamesFrom, extractColumnsFrom, Table, Values } from '../../../../src/exports/v2/index.js'
 import { type DBConnection } from '../domain/connection.js'
 
 class TIssueGrouped extends Table<DBConnection, 'TIssueGrouped'> {

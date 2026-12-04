@@ -3,11 +3,10 @@
 // query is executed between their definitions. On PGlite and SQLite, the union of two recursive selects runs.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { PgLiteQueryRunner } from '../../../src/queryRunners/PgLiteQueryRunner.js'
-import { Table } from '../../../src/Table.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { MockQueryRunner, Table } from '../../../src/exports/v2/index.js'
+import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> { }
@@ -76,7 +75,7 @@ describe('The name of a recursive select', () => {
     test.skipIf(typeof globalThis.Bun === 'undefined' || !isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite'))('sqlite-runs-the-union-of-two-recursive-selects', async () => {
         // bun:sqlite exists only on Bun: it and its query runner are imported where the test runs
         const { Database } = await import('bun:sqlite')
-        const { BunSqliteQueryRunner } = await import('../../../src/queryRunners/BunSqliteQueryRunner.js')
+        const { BunSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
         const db = new Database(':memory:')
         try {
             db.run('create table item (id int primary key, parent_id int)')

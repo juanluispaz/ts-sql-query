@@ -3,12 +3,8 @@
 // that changes between connectors is the QueryRunner injected into the
 // constructor and the `compatibilityVersion` the test variant targets.
 
-import { SqlServerConnection } from '../../../../src/connections/SqlServerConnection.js'
-import type { QueryRunner } from '../../../../src/queryRunners/QueryRunner.js'
-import { Table } from '../../../../src/Table.js'
-import { View } from '../../../../src/View.js'
-import { CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext } from '../../../../src/TypeAdapter.js'
-import { EnumType, withSqlDataType } from '../../../../src/exports/v2/index.js'
+import { SqlServerConnection } from '../../../../src/exports/v2/sqlserver.js'
+import { EnumType, withSqlDataType, type QueryRunner, Table, View, CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext } from '../../../../src/exports/v2/index.js'
 import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values

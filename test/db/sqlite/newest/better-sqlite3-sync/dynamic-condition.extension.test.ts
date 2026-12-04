@@ -20,10 +20,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { DynamicCondition } from '../../../../../src/dynamic/condition.js'
+import { type DynamicCondition, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // `withProjectName` is the extension rule: a top-level key whose value
 // is an optional string and whose callback emits an `EXISTS (...)`

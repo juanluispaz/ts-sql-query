@@ -14,8 +14,8 @@
 // rule it enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { MySqlConnection } from '../../../../src/connections/MySqlConnection.js'
-import { Table } from '../../../../src/Table.js'
+import { MySqlConnection } from '../../../../src/exports/v2/mysql.js'
+import { Table } from '../../../../src/exports/v2/index.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tOrganization, tProject } from '../domain/connection.js'
 

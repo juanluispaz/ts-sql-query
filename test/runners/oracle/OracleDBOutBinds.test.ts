@@ -6,14 +6,12 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
-import type { DataTypeClass } from '../../../src/TypeAdapter.js'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
-import { queryContextOf } from '../../../src/internal/QueryContextImpl.js'
+import { OracleDBQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
+import { queryContextOf } from '../../../src/undistributed/testing/index.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { addOutParam, addParam } from '../lib/params.js'
-import { LocalDateTimesType, LocalDatesType, LocalTimesType } from '../../../src/exports/v2/index.js'
+import { LocalDateTimesType, LocalDatesType, LocalTimesType, type QueryRunner, type DataTypeClass } from '../../../src/exports/v2/index.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> { static override readonly type = 'CutoffClock' }

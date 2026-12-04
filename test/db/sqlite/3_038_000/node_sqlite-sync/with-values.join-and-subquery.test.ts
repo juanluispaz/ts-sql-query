@@ -22,10 +22,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Values } from '../../../../../src/Values.js'
+import { Values, sync } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tProject, vReleaseOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // An inline Values that maps a project id to an external code, used as the
 // required (inner-join) side and as a nested inline-query-value source.

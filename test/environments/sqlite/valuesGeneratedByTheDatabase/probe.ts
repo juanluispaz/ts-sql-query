@@ -2,10 +2,8 @@
 // starts: SQLite reads it from the C library, and the suite pins UTC. It receives the rows of the table of the page as
 // JSON and prints as JSON what doesn't match. An empty list means every expression stores what the library writes.
 
-import { Table } from '../../../../src/Table.js'
-import { SqliteConnection } from '../../../../src/connections/SqliteConnection.js'
-import type { SqliteDateTimeFormat } from '../../../../src/connections/SqliteConfiguration.js'
-import type { QueryRunner } from '../../../../src/queryRunners/QueryRunner.js'
+import { Table, type QueryRunner } from '../../../../src/exports/v2/index.js'
+import { SqliteConnection, type SqliteDateTimeFormat } from '../../../../src/exports/v2/sqlite.js'
 
 const rows: { format: SqliteDateTimeFormat, dateTime: string[], time: string }[] = JSON.parse(process.argv[2]!)
 
@@ -18,12 +16,12 @@ interface Engine {
 async function createEngine(): Promise<Engine> {
     if (typeof globalThis.Bun !== 'undefined') {
         const { Database } = await import('bun:sqlite')
-        const { BunSqliteQueryRunner } = await import('../../../../src/queryRunners/BunSqliteQueryRunner.js')
+        const { BunSqliteQueryRunner } = await import('../../../../src/exports/v2/sqlite/bun-sqlite.js')
         const db = new Database(':memory:')
         return { exec: (sql) => { db.run(sql) }, get: (sql) => db.prepare(sql).get() as Record<string, unknown>, runner: new BunSqliteQueryRunner(db) }
     }
     const { default: BetterSqlite3 } = await import('better-sqlite3')
-    const { BetterSqlite3QueryRunner } = await import('../../../../src/queryRunners/BetterSqlite3QueryRunner.js')
+    const { BetterSqlite3QueryRunner } = await import('../../../../src/exports/v2/sqlite/better-sqlite3.js')
     const db = new BetterSqlite3(':memory:')
     return { exec: (sql) => { db.exec(sql) }, get: (sql) => db.prepare(sql).get() as Record<string, unknown>, runner: new BetterSqlite3QueryRunner(db) }
 }

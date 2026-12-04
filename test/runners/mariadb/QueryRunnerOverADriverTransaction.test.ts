@@ -1,7 +1,7 @@
 // The query runners of MariaDB created inside a transaction the caller began with the driver.
 
 import mariadb from 'mariadb'
-import { MariaDBQueryRunner } from '../../../src/queryRunners/MariaDBQueryRunner.js'
+import { MariaDBQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { describeOverADriverTransaction, inManualTransaction } from '../lib/overADriverTransaction.js'
@@ -41,7 +41,7 @@ describeOverADriverTransaction({
         }
     },
     async createRunner(transaction) {
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/queryRunners/BunSqlMySqlQueryRunner.js')
+        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mariadb/bun-sql.js')
         return new BunSqlMySqlQueryRunner(transaction, { database: 'mariaDB' })
     },
 })

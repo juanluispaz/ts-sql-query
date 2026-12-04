@@ -3,9 +3,9 @@
 
 import Database from 'better-sqlite3'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { SqliteConnection } from '../../../src/connections/SqliteConnection.js'
-import { Table } from '../../../src/Table.js'
-import { BetterSqlite3QueryRunner } from '../../../src/queryRunners/BetterSqlite3QueryRunner.js'
+import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { Table } from '../../../src/exports/v2/index.js'
+import { BetterSqlite3QueryRunner } from '../../../src/exports/v2/sqlite/better-sqlite3.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { reasonOf } from '../lib/runnerContract.js'
 

@@ -130,10 +130,12 @@ programmatic API yet), same choice the [indexer](../codeIndexer/CODE_INDEXER.md)
 `types.negative/` dirs, the `documentation` connector, the `general` db, and
 `*.generated.test.ts` (emitted, not authored — exempt from EVERY check, even
 symmetry). If an AST parse fails on a file, **skip it with a warning — do not
-abort the whole audit**. The **one exception** is `ts-ignore`: a `@ts-ignore` is
-forbidden *everywhere* in the tests, so that single rule additionally scans the
-`types.negative/` cells (see [`walk.ts`](walk.ts) § `typesNegativeTestFiles`) —
-no other rule runs there.
+abort the whole audit**. Two **exceptions** reach past the cells: `ts-ignore`
+(a `@ts-ignore` is forbidden *everywhere* in the tests) and the `src/` arm of
+`non-public-api` also scan the `types.negative/` cells (see [`walk.ts`](walk.ts)
+§ `typesNegativeTestFiles`), and the `src/` arm of `non-public-api` alone scans
+the tests outside the matrix, `test/runners/` and `test/environments/` (§
+`outsideMatrixTestFiles`) — no other rule runs there.
 
 ### Severity model
 
@@ -152,7 +154,7 @@ export const RULE_SEVERITY = {
   'meaningless-cast':       'error',  // a cast to `unknown` / `null` / `never` / `void` — a pointless type-checker bypass
   'meaningless-type':       'error',  // the `unknown` / `null` / `never` / `void` type annotation (mirror of any-type)
   'type-cast':              'error',  // any other `x as T` / `<T>x` assertion — may force the type or want `satisfies` (as const + cast carve-outs exempt)
-  'non-public-api':         'error',  // a relative import into non-public src or non-admitted test/lib
+  'non-public-api':         'error',  // a relative import into src past an exports entry / the testing module, or into non-admitted test/lib
   'commented-test-reason':  'error',  // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
   'grouped-commented-tests': 'error', // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
   'focused-test':           'error',  // a committed `.only` — silently skips the rest of the suite
@@ -683,25 +685,50 @@ library API reaches into internals with a relative import
 (`../../../../../src/sqlBuilders/…`), or pulls test infrastructure out of
 `test/lib/`. Either way the test stops exercising the surface real users have.
 Two arms, one rule (built in [`checks/nonPublicApi.ts`](./checks/nonPublicApi.ts),
-AST-only so comment links to internal files don't count):
+AST-only so comment links to internal files don't count; static imports,
+`export … from` and dynamic `import()` alike):
 
-- **non-public `src/`** — what may be imported is **exactly what the
-  [`package.json`](../../../package.json) `exports` ship** (per project decision):
-  the re-export files of `src/exports/` the map points at, minus `./package.json`
-  and the `./__UNSUPPORTED__/*` escape-hatch wildcard, and every module those
-  files re-export from. The public set is *derived from `package.json` and those
-  files* so it never drifts from what ships; a reach into anything else
-  (`internal`, `queryBuilders`, `sqlBuilders`, `expressions`, …) is flagged.
-- **non-admitted `test/lib/`** — a `*.test.ts` may import only the admitted
-  helpers (`testRunner`, `assertType`, `queryIntrospection`); the rest of `test/lib/` is
-  infra (the audit, searcher/indexer, backends, container lifecycle) and is
-  flagged. `./setup.js` and `../../domain/…` are neither src nor test/lib, so
-  they are fine.
+- **`src/`** — a relative import into `src/` names one of these, and nothing else:
+    - **an entry file of the [`package.json`](../../../package.json) `exports`
+      map** (minus `./package.json` and the `./__UNSUPPORTED__/*` wildcard): the
+      paths of version 2, `src/exports/v2/…`, and the paths of version 1,
+      `src/exports/v1/…`, which some tests import on purpose. Never the module an
+      entry re-exports from: a test imports a public name from the path a user
+      imports it from.
+    - **the testing module `src/undistributed/testing/…`** (`index.ts` and
+      `errorMappers/<driver>.ts`), which re-exports the internal names the tests
+      need, **only for names no entry of the `exports` map exports**. The check
+      is per imported name (the name in the module, not the local alias): a
+      name an entry exports is a finding and must come from that entry. An
+      import whose names can't be read — a namespace import, `export *`, a
+      dynamic `import()` not destructured into a `const { … }` — is a finding
+      too.
 
-**Status**: **built** (`error`). Whole matrix: 0 findings today (every src import
-is a public export, every test/lib
-import is admitted) — a clean preventive gate. (`documentation` / `*.generated` cells, which import a mock-runner, are
-outside the walked set, so they don't count.)
+  Anything else in `src/` (`internal`, `queryBuilders`, `sqlBuilders`,
+  `typeSystem`, `undistributed/` outside `testing/`, …) is flagged. The entries
+  and the names they export are read from `package.json` and the entry files,
+  so they never drift from what ships. One kind of file is exempt from this arm,
+  listed with its reason in `SRC_STRUCTURE_FILES`: the
+  `types.public-surface.test.ts` of each cell, which compares each name of the
+  public paths with the binding of the module that declares it (`root.Table`
+  with the internal `Table`) to prove the path re-exports that very binding.
+- **non-admitted `test/lib/`** — a `*.test.ts` of the matrix may import only the
+  admitted helpers (`testRunner`, `assertType`, `queryIntrospection`); the rest
+  of `test/lib/` is infra (the audit, searcher/indexer, backends, container
+  lifecycle) and is flagged. `./setup.js` and `../../domain/…` are neither src
+  nor test/lib, so they are fine.
+
+**Scope**: both arms run over the cells of the matrix. The `src/` arm alone also
+runs over the `types.negative/` cells (with `ts-ignore`, the only other rule
+there) and over the tests outside the matrix, `test/runners/**/*.test.ts` and
+`test/environments/**/*.test.ts`, which are built on shared helpers of
+`test/lib/` and run no other content rule. With coords, those outside the matrix
+are selected by their own coords (`runners/…`, `environments/…`, as in the
+`tests` CLI). Helper files that aren't tests (`test/lib/`, `test/runners/lib/`,
+`test/environments/lib/`, `test/db/*/domain/`, `test/templates/`) and the
+generated cells are not walked.
+
+**Status**: **built** (`error`). 0 findings today — a clean preventive gate.
 
 ### `commented-test-reason` — a commented-out test with no stated reason
 
@@ -940,8 +967,8 @@ promoted independently; all four are `error` today.
   the next line — the bluntest bypass. Forbidden **everywhere** in the tests,
   including the negative-type cells: the legitimate negative-type tool is the
   line-scoped, error-asserting `@ts-expect-error` *inside* a `types.negative/`
-  cell, never the blanket ignore. This is the **one rule that also scans
-  `types.negative/`** (every other rule skips it). **Anchor: 0 anywhere in
+  cell, never the blanket ignore. It also scans
+  `types.negative/`, where only it and the `src/` arm of `non-public-api` run. **Anchor: 0 anywhere in
   `test/`** — a clean preventive gate, and (with `focused-test`) one of the early
   promotions.
 - **`ts-expect-error`** — `@ts-expect-error` **outside** a `types.negative/`
@@ -1223,7 +1250,7 @@ test/lib/audit/
 ├── types.ts          ← Severity, Finding
 ├── ast.ts            ← lineOf + isInRealBranch + allComments / markerLines / isNodeInMarkedTest (the marker→enclosing-test span check shared by the carve-outs). `allComments` reads comments off the PARSED tree: a raw `ts.createScanner` loop goes blind past the first template literal in a file, which silently hid every marker after it
 ├── reasons.ts        ← the four disabled-test marker regexes + MOCK-ONLY + the derived sets (TODO_BUG, NOT_SUPPORTED, NOT_APPLICABLE_OR_BUG, DISABLED_TEST_REASON, MOCK_ONLY_LICENSE, ANY_MARKER) shared across checks
-├── walk.ts           ← enumerate cell .test.ts files (the audit's exclusions) + typesNegativeTestFiles (ts-ignore only)
+├── walk.ts           ← enumerate cell .test.ts files (the audit's exclusions) + typesNegativeTestFiles (ts-ignore + non-public-api src arm) + outsideMatrixTestFiles (non-public-api src arm)
 ├── ignores.ts        ← `tests-audit-disable-*` parsing + matching + meta-findings
 ├── report.ts         ← compiler-style output + exit-code tally
 ├── symmetry.ts       ← the whole-matrix symmetry check (runSymmetryCheck → `symmetry` Findings; config.* exempt)
@@ -1233,7 +1260,7 @@ test/lib/audit/
     ├── uuidLiteral.ts ← `uuid-literal` (malformed-UUID-looking string literals)
     ├── asAny.ts       ← `as-any` + `any-type` + `as-unknown-as` + `meaningless-cast` + `meaningless-type` + `type-cast` (all the type-bypass / cast rules; TODO[BUG]-exempt)
     ├── markerPlacement.ts ← `misplaced-marker` (a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test)
-    ├── nonPublicApi.ts ← `non-public-api` (relative imports past the public surface)
+    ├── nonPublicApi.ts ← `non-public-api` (relative imports past the exports entries / testing module)
     ├── commentedTest.ts ← `commented-test-reason` (commented tests need a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason marker — see reasons.ts)
     ├── groupedCommentedTests.ts ← `grouped-commented-tests` (one `/* … */` block holding 2+ commented-out tests — split so each gets its own reason marker)
     ├── focusedTest.ts ← `focused-test` (committed `.only` — skips the rest of the file)
@@ -1333,8 +1360,9 @@ EXTERNAL_CAVEATS subsection), update the link here in the same change.
     exception/allow-when/marshalling tolerated, the rest a rewrite backlog),
     and `any-type` (~272; pg cell 16 — `any` type annotations, no carve-outs,
     a rewrite backlog: `unknown` / precise type), and `non-public-api` (0 — a
-    preventive gate: src imports must be public `exports`, test/lib imports must
-    be admitted helpers), and `commented-test-reason` (555 — commented-out tests
+    preventive gate: src imports must be entries of the `exports` map, or the
+    testing module for the names no entry exports; test/lib imports must be
+    admitted helpers), and `commented-test-reason` (555 — commented-out tests
     that lack one of the four reason markers TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE),
     and `grouped-commented-tests` (88 — 2+ commented-out tests crammed into one
     `/* … */` block under a single shared marker; split so each gets its own),

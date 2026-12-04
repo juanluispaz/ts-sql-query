@@ -7,11 +7,9 @@
 // identical on every dialect (no per-cell SQL).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
-import { Table } from '../../../../../src/Table.js'
+import { TsSqlError, Table, sync } from '../../../../../src/exports/v2/index.js'
 import { tCountry, tProject, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 function reasonOf(e: unknown): string | undefined {
     if (e instanceof TsSqlError) return e.errorReason.reason

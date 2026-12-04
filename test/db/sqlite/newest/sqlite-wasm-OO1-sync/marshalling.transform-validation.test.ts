@@ -30,10 +30,9 @@
 // dialect, so this file is byte-identical across every cell.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/TsSqlError.js'
+import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
 import { tIssue, tAppUser } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 function reasonOf(e: unknown): string | undefined {
     if (e instanceof TsSqlError) return e.errorReason.reason

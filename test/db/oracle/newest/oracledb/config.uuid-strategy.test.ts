@@ -23,7 +23,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { ctx } from './setup.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
-import { Table } from '../../../../../src/Table.js'
+import { Table } from '../../../../../src/exports/v2/index.js'
 
 // A v4 uuid: Oracle 23ai's native `uuid_to_raw` (used by the `'built-in'`
 // and `'custom-functions'` strategies) accepts only RFC 4122 version-4

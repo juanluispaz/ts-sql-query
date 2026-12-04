@@ -3,11 +3,8 @@
 // The query runner receives the requested type.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import { IntType, StringType, Table } from '../../../src/exports/v2/index.js'
-import type { DefaultTypeAdapter, TypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../../src/TypeAdapter.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
 import { IntegersType } from '../../../src/exports/v2/index.js'
 
 // Writes what each step does, in the order it happens

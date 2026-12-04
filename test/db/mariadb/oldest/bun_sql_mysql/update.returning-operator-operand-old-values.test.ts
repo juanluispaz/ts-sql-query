@@ -32,7 +32,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { ctx } from './setup.js'
-import { Values } from '../../../../../src/Values.js'
+import { Values } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tOrganization, vProjectOverview, tIssue, tProject } from '../../domain/connection.js'
 import { assertType } from '../../../../lib/assertType.js'
 

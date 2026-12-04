@@ -11,12 +11,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '../../../../../src/dynamic/condition.js'
-import type { OrderByForModel } from '../../../../../src/dynamic/orderBy.js'
 import { tIssue, tIssueWorklog, tProject, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { ComparableType, EnumType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntType } from '../../../../../src/exports/v2/index.js'
-import type { DeepPickPaths } from '../../../../../src/extras/deepUtilities.js'
+import type { ComparableType, EnumType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntType, DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel, OrderByForModel, DeepPickPaths } from '../../../../../src/exports/v2/index.js'
 
 // Business model (upper layer) — no ts-sql-query types.
 interface IssueModel {

@@ -11,9 +11,7 @@
 // the adapter passes values sent TO the database through unchanged.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError, TsSqlQueryExecutionError, type TsSqlErrorReason } from '../../../../../src/TsSqlError.js'
-import { Table } from '../../../../../src/Table.js'
-import type { TypeAdapter } from '../../../../../src/TypeAdapter.js'
+import { TsSqlError, TsSqlQueryExecutionError, type TsSqlErrorReason, Table, type TypeAdapter } from '../../../../../src/exports/v2/index.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -3,9 +3,8 @@
 // `@ts-expect-error` line.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Table } from '../../../../src/Table.js'
 import { DBConnection } from '../domain/connection.js'
-import { scaledBigInt, ScaledBigIntType } from '../../../../src/exports/v2/index.js'
+import { scaledBigInt, ScaledBigIntType, Table } from '../../../../src/exports/v2/index.js'
 
 const tScaledAmount = new class TScaledAmount extends Table<DBConnection, 'TScaledAmount'> {
     id    = this.primaryKey('id', 'int')

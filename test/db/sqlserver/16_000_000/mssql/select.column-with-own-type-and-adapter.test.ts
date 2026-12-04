@@ -13,11 +13,9 @@
 // for the own-typed column.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { Table } from '../../../../../src/Table.js'
-import type { TypeAdapter, DefaultTypeAdapter, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../../../../src/TypeAdapter.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, Table, type TypeAdapter, type DefaultTypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ProjectIdType extends IntegersType<number, 'ProjectId'> { static override readonly type = 'ProjectId' }

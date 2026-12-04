@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tColMatrixPlain, tInstantValue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
+import { sync } from '../../../../../src/exports/v2/index.js'
 
 const deployed = Temporal.Instant.from('2024-01-14T09:15:30.123Z')
 const landed = Temporal.Instant.from('1969-07-20T20:17:40Z')

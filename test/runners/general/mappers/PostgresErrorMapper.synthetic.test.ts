@@ -2,7 +2,7 @@
 // raise without a SQLSTATE, and the server-error shapes a server never sends.
 
 import postgres from 'postgres'
-import { getPostgresJsErrorReason, isPostgresJsError } from '../../../../src/queryRunners/connectorErrorMappers/PostgresErrorMapper.js'
+import { getPostgresJsErrorReason, isPostgresJsError } from '../../../../src/undistributed/testing/errorMappers/postgres.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const errors = 'postgres/src/errors.js'

@@ -31,9 +31,8 @@ import {
 } from '../../lib/containerLifecycle.js'
 import { closestImage, imageForCell, newestImage } from '../../lib/dockerImages.js'
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
-import type { QueryRunnerName } from '../../../src/queryRunners/MockQueryRunner.js'
+import type { QueryRunnerName, QueryRunner } from '../../../src/exports/v2/index.js'
 import { CaptureInterceptor } from '../../lib/captureInterceptor.js'
-import type { QueryRunner } from '../../../src/queryRunners/QueryRunner.js'
 import { DBConnection } from './domain/connection.js'
 
 
@@ -563,7 +562,7 @@ export function createPgLiteTestContext(spec: PgLiteTestSpec): PostgresTestConte
         timeoutMs: 30_000,
         mockQueryRunner: 'PgLiteQueryRunner',
         async createRealRunner() {
-            const { PgLiteQueryRunner } = await import('../../../src/queryRunners/PgLiteQueryRunner.js')
+            const { PgLiteQueryRunner } = await import('../../../src/exports/v2/postgresql/pglite.js')
             const db = await getOrCreatePglite()
             await applyPgliteSchemaAndSeed(db)
             return {
@@ -575,7 +574,7 @@ export function createPgLiteTestContext(spec: PgLiteTestSpec): PostgresTestConte
             }
         },
         async onUp() {
-            const { PgLiteQueryRunner } = await import('../../../src/queryRunners/PgLiteQueryRunner.js')
+            const { PgLiteQueryRunner } = await import('../../../src/exports/v2/postgresql/pglite.js')
             const db = await getOrCreatePglite()
             nestedTxConn = new DBConnection(
                 new CaptureInterceptor(new PgLiteQueryRunner(db, { allowNestedTransactions: true })),

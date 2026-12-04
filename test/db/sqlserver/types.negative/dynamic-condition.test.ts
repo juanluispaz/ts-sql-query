@@ -9,9 +9,8 @@
 // Every `@ts-expect-error` MUST name the rule it enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import type { DynamicCondition } from '../../../../src/dynamic/condition.js'
 import type { DBConnection } from '../domain/connection.js'
-import { EnumType } from '../../../../src/exports/v2/index.js'
+import { EnumType, type DynamicCondition } from '../../../../src/exports/v2/index.js'
 import { tIssue, tIssueWorklog, tProject, tProjectRelease } from '../domain/connection.js'
 
 // A data type of the user, given to a definition as its class

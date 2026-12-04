@@ -10,14 +10,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { SynchronousPromise } from 'synchronous-promise'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { sync } from '../../../../../src/extras/sync.js'
-import { ConsoleLogQueryRunner } from '../../../../../src/queryRunners/ConsoleLogQueryRunner.js'
-import { InterceptorQueryRunner } from '../../../../../src/queryRunners/InterceptorQueryRunner.js'
-import { LoggingQueryRunner } from '../../../../../src/queryRunners/LoggingQueryRunner.js'
-import { MockQueryRunner } from '../../../../../src/queryRunners/MockQueryRunner.js'
-import { NoopQueryRunner } from '../../../../../src/queryRunners/NoopQueryRunner.js'
+import { sync, ConsoleLogQueryRunner, InterceptorQueryRunner, LoggingQueryRunner, MockQueryRunner, NoopQueryRunner, TsSqlProcessingError } from '../../../../../src/exports/v2/index.js'
 import { DBConnection, tOrganization } from '../../domain/connection.js'
-import { TsSqlProcessingError } from '../../../../../src/TsSqlError.js'
 import { ctx } from './setup.js'
 
 class NothingInterceptor extends InterceptorQueryRunner<boolean> {

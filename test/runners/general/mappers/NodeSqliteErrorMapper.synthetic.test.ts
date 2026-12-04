@@ -3,7 +3,7 @@
 // errors the module throws on its own, each with its Node.js error code. The
 // messages are the ones Node.js 26 and Bun 1.4 throw.
 
-import { getNodeSqliteErrorReason, isNodeSqliteError } from '../../../../src/queryRunners/connectorErrorMappers/NodeSqliteErrorMapper.js'
+import { getNodeSqliteErrorReason, isNodeSqliteError } from '../../../../src/undistributed/testing/errorMappers/node-sqlite.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const nodeSqlite = 'node:sqlite (Node.js src/node_sqlite.cc)'

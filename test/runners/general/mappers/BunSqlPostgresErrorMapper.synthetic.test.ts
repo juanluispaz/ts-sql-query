@@ -13,7 +13,7 @@ let SQL: typeof import('bun').SQL
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
     SQL = (await import('bun')).SQL
-    const { getBunSqlPostgresErrorReason, isBunSqlPostgresError } = await import('../../../../src/queryRunners/connectorErrorMappers/BunSqlPostgresErrorMapper.js')
+    const { getBunSqlPostgresErrorReason, isBunSqlPostgresError } = await import('../../../../src/undistributed/testing/errorMappers/bun-sql-postgres.js')
     return { getErrorReason: getBunSqlPostgresErrorReason, isError: isBunSqlPostgresError }
 }
 

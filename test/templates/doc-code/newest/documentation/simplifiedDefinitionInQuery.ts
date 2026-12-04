@@ -1,5 +1,5 @@
 import { describe, test } from '../../../../lib/testRunner.js'
-import type { DynamicCondition } from "../../../../../src/dynamic/condition.js"
+import type { DynamicCondition } from "../../../../../src/exports/v2/index.js"
 
 /******************** 
  * Generated code

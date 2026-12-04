@@ -1,7 +1,7 @@
 // OracleDBQueryRunner over a single oracledb connection.
 
 import oracledb from 'oracledb'
-import { OracleDBQueryRunner } from '../../../src/queryRunners/OracleDBQueryRunner.js'
+import { OracleDBQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { oracleDialect } from '../lib/dialects.js'

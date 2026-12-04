@@ -5,8 +5,7 @@
 // groups the catalog lists. Where the message text is not reproduced, the
 // message only says what the error is about: the mapper decides by number.
 
-import { getSqlServerEngineErrorReason } from '../../../../src/queryRunners/databaseErrorMappers/SqlServerErrorMapper.js'
-import type { SqlServerEngineError } from '../../../../src/queryRunners/databaseErrorMappers/SqlServerErrorMapper.js'
+import { getSqlServerEngineErrorReason, type SqlServerEngineError } from '../../../../src/undistributed/testing/index.js'
 import { describeSyntheticErrors } from './syntheticErrors.js'
 
 const engine = 'SQL Server Database Engine events and errors'

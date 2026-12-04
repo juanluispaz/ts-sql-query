@@ -5,11 +5,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext } from '../../../../../src/exports/v2/index.js'
-import type { TypeAdapter, TypeAdapterValueToDBContext } from '../../../../../src/TypeAdapter.js'
+import { getQueryContext, type TypeAdapter, type TypeAdapterValueToDBContext, sync } from '../../../../../src/exports/v2/index.js'
 import { tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/extras/sync.js'
 
 // The key under which the adapters of this file keep what they know of a parameter
 const sentAt = Symbol('sentAt')

@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import type { DBConnection } from '../../domain/connection.js'
-import type { SqliteDateTimeFormat } from '../../../../../src/connections/SqliteConfiguration.js'
+import type { SqliteDateTimeFormat } from '../../../../../src/exports/v2/sqlite.js'
 import { ctx } from './setup.js'
 
 // 2024-01-15T10:30:45.123Z

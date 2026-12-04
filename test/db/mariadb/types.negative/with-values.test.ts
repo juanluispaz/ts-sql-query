@@ -8,8 +8,8 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Values } from '../../../../src/Values.js'
-import { MariaDBConnection } from '../../../../src/connections/MariaDBConnection.js'
+import { Values } from '../../../../src/exports/v2/index.js'
+import { MariaDBConnection } from '../../../../src/exports/v2/mariadb.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tProject } from '../domain/connection.js'
 

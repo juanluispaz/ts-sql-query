@@ -2,9 +2,8 @@
 // what else failed, and what the low level commit does when a function of before commit fails.
 
 import { afterAll, ApplicationError, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlQueryExecutionError } from '../../../../../src/TsSqlError.js'
+import { TsSqlQueryExecutionError, sync } from '../../../../../src/exports/v2/index.js'
 import { tOrganization } from '../../domain/connection.js'
-import { sync } from '../../../../../src/extras/sync.js'
 import { ctx } from './setup.js'
 
 function rejectionOf(run: () => Promise<unknown>) {

@@ -2,21 +2,7 @@
 // See `select.test.ts` for the rationale and conventions.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { deepOmit, deepPick, type DeepOmit, type DeepPick, type DeepPickPaths } from '../../../../src/extras/deepUtilities.js'
-import {
-    fromRef,
-    type TableOrViewLeftJoinOf,
-    type TableOrViewOf,
-    type InsertableValues,
-    type InsertableValuesShapedAs,
-    type UpdatableOnInsertConflictRow,
-    type UpdatableOnInsertConflictValues,
-    type UpdatableOnInsertConflictValuesShapedAs,
-    type UpdatableRow,
-    type UpdatableValues,
-    type UpdatableValuesShapedAs,
-} from '../../../../src/extras/types.js'
-import { extractColumnsFrom, extractWritableColumnsFrom } from '../../../../src/extras/utils.js'
+import { deepOmit, deepPick, type DeepOmit, type DeepPick, type DeepPickPaths, fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf, type InsertableValues, type InsertableValuesShapedAs, type UpdatableOnInsertConflictRow, type UpdatableOnInsertConflictValues, type UpdatableOnInsertConflictValuesShapedAs, type UpdatableRow, type UpdatableValues, type UpdatableValuesShapedAs, extractColumnsFrom, extractWritableColumnsFrom } from '../../../../src/exports/v2/index.js'
 import { tIssue, tOrganization, tProject, vProjectOverview } from '../domain/connection.js'
 import type { DBConnection } from '../domain/connection.js'
 

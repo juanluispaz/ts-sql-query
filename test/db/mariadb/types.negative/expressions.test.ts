@@ -15,12 +15,10 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../lib/assertType.js'
-import type { OptionalityOf } from '../../../../src/typeSystem/base.js'
-import { MariaDBConnection } from '../../../../src/connections/MariaDBConnection.js'
-import { Table } from '../../../../src/Table.js'
+import { MariaDBConnection } from '../../../../src/exports/v2/mariadb.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tColMatrixColumn as t, tColMatrixPlain, tCalendarValue, tDurationValue, tInstantValue, tZonedValue } from '../domain/connection.js'
-import { EnumType } from '../../../../src/exports/v2/index.js'
+import { EnumType, type OptionalityOf, Table } from '../../../../src/exports/v2/index.js'
 import { DecimalsType, IntegersType, RealsType } from '../../../../src/exports/v2/index.js'
 
 // The data types of the values of the user, each one a class of the family of its values

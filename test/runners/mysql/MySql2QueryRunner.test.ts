@@ -1,7 +1,7 @@
 // MySql2QueryRunner over a single mysql2 connection.
 
 import mysql2 from 'mysql2'
-import { MySql2QueryRunner } from '../../../src/queryRunners/MySql2QueryRunner.js'
+import { MySql2QueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { mysqlDialect } from '../lib/dialects.js'

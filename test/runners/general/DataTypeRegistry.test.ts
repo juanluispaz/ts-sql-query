@@ -6,12 +6,8 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/connections/PostgreSqlConnection.js'
-import { MockQueryRunner } from '../../../src/queryRunners/MockQueryRunner.js'
-import { getQueryContext } from '../../../src/QueryContext.js'
-import { TsSqlError } from '../../../src/TsSqlError.js'
-import { Table } from '../../../src/Table.js'
-import { IntegersType, RealsType, registerDataType, ScaledBigIntType } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { IntegersType, RealsType, registerDataType, ScaledBigIntType, MockQueryRunner, getQueryContext, TsSqlError, Table } from '../../../src/exports/v2/index.js'
 import type { DynamicCondition, TypeAdapter } from '../../../src/exports/v2/index.js'
 
 type Points = number & { readonly __brand: 'Points' }

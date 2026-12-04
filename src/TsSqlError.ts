@@ -1,7 +1,6 @@
-/**
- * Reason of the errors thrown by ts-sql-query
- */
+/** The symbolic code of an error of the driver or the database, like `ER_DUP_ENTRY`, `unique_violation`, `ORA-00001` */
 export type TsSqlDatabaseErrorCode = string
+/** The number or the SQLSTATE of an error of the database, when the driver gives one, like `1062` or `23505` */
 export type TsSqlDatabaseErrorNumber = string | number
 
 /**
@@ -34,6 +33,10 @@ export type TsSqlInternalErrorReason =
     | /** A value was found where it is not expected */
       { reason: 'INTERNAL', internalErrorType: 'unexpected value' }
 
+/**
+ * The reason of an error thrown by ts-sql-query, in the `errorReason` of a `TsSqlError`: an object whose `reason` says
+ * what happened, with the details of each reason
+ */
 export type TsSqlErrorReason = 
 
     /* ********************************************************************************************
@@ -475,6 +478,9 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         this.name = "TsSqlQueryExecutionError"
     }
 
+    /**
+     * Adds where the transaction of the query began, in `transactionSource` and in the stack; the first one given stays
+     */
     attachTransactionSource(source: QueryExecutionSource): this {
         if (this.transactionSource) {
             // The error is on its way out of the transaction where it was first seen
@@ -491,6 +497,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         return this
     }
 
+    /** Adds the error of a rollback that failed after this error, in `rollbackError` and in the stack */
     attachRollbackError(error: unknown): this {
         Object.defineProperty(this, 'rollbackError', {
             value: error,
@@ -507,6 +514,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         return this
     }
 
+    /** Adds the error that ended the transaction, in `transactionError` and in the stack */
     attachTransactionError(error: unknown): this {
         Object.defineProperty(this, 'transactionError', {
             value: error,
@@ -523,6 +531,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         return this
     }
 
+    /** Adds another error that happened while this one was handled, to `additionalErrors` and to the stack */
     attachAdditionalError(additional: unknown, name: string): this {
         let additionalErrors: Array<unknown> | undefined = this.additionalErrors
         if (!additionalErrors) {

@@ -1,3 +1,18 @@
+ import * as crypto from 'crypto'
+
+ const algorithm = 'aes-128-ctr'
+ 
+ const ENC: any = {
+     '+': '-',
+     '/': '_',
+     '=': '.'
+ }
+ const DEC: any = {
+     '-': '+',
+     _: '/',
+     '.': '='
+ }
+ 
 /**
  * IDEncrypter allows to encrypt and decrypt a bigint using the aes-128-ctr 
  * and complemented with some checksum validations:
@@ -60,24 +75,10 @@
  * than the maximum of int64 (9_223_372_036_854_775_807) you will get encrypted 
  * string even longer.
  */
-
- import * as crypto from 'crypto'
-
- const algorithm = 'aes-128-ctr'
- 
- const ENC: any = {
-     '+': '-',
-     '/': '_',
-     '=': '.'
- }
- const DEC: any = {
-     '-': '+',
-     _: '/',
-     '.': '='
- }
- 
  export class IDEncrypter {
+     /** The template of the password of the encryption: the 16 chars of [A-Za-z0-9] given to the constructor */
      readonly password: string
+     /** The template of the initialization vector: the string of 16 chars of [A-Za-z0-9] given to the constructor */
      readonly initializationVector: string
  
      /**
@@ -235,6 +236,11 @@
      return hex
  }
  
+/**
+ * Whether the string can be an id encrypted by an IDEncrypter, with the prefix given: it checks its length, the prefix
+ * and the public checksum of its last two chars, without decrypting it, so it also works on the side of the user
+ * interface
+ */
  export function isValidEncryptedID(encryptedID: string, prefix: string = ''): boolean {
      let encrypted = encryptedID
      if (encrypted.length < (16 + prefix.length)) {

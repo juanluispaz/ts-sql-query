@@ -68,7 +68,7 @@ import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
 import { decimalsOfSqlDataType, dnumOfText, exactDecimalTextWithDecimals, isDnumValue, scaledDigitsOfText, textOfDnum, textOfScaledDigits } from '../utils/exactDecimalValues.js'
 
-export abstract class AbstractConnection</*in|out*/ DB extends NDB> implements IConnection<DB> {
+export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
     [connection]!: DB
 
     protected __sqlBuilder: SqlBuilder

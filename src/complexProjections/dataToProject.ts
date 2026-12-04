@@ -10,33 +10,33 @@ import type { AnyValueSource, ValueSourceOf } from '../typeSystem/valueSource.js
  */
 
 // [source]?: SOURCE is here to improve TS error messages
-export type DataToProject</*in|out*/ SOURCE extends NSource> = DataToProject1<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
+export type DataToProject<SOURCE extends NSource> = DataToProject1<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
 
-type DataToProject1</*in|out*/ SOURCE extends NSource> = {
+type DataToProject1<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject2<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
     // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
-type DataToProject2</*in|out*/ SOURCE extends NSource> = {
+type DataToProject2<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject3<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
     // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
-type DataToProject3</*in|out*/ SOURCE extends NSource> = {
+type DataToProject3<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject4<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
     // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
-type DataToProject4</*in|out*/ SOURCE extends NSource> = {
+type DataToProject4<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject5<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
     // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
-type DataToProject5</*in|out*/ SOURCE extends NSource> = {
+type DataToProject5<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE>
     // Source si here to improve TS error messages
     [source]?: SOURCE

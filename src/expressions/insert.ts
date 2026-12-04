@@ -13,7 +13,7 @@ import type { AnyValueSource, IExecutableInsertQuery, IExecutableSelectQuery, Va
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { CompileError, NeedsRequiredColumns, NotOnThisDatabase } from '../utils/compileErrors.js'
 
-export interface InsertCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+export interface InsertCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `insert` keyword, for a hint or a modifier of your database */
     afterInsertKeyword?: IRawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
@@ -32,12 +32,12 @@ export interface InsertCustomization</*in|out*/ _TABLE extends HasSource<any>, /
     queryExecutionMetadata?: any
 }
 
-export interface InsertExpressionBase</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+export interface InsertExpressionBase<TABLE extends HasSource<any>, USING extends HasSource<any>> {
     [from]: TABLE
     [using]: USING
 }
 
-export interface ExecutableInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableInsert<TABLE extends HasSource<any>, USING extends HasSource<any>> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the insert and gives the number of inserted rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -50,7 +50,7 @@ export interface ExecutableInsert</*in|out*/ TABLE extends HasSource<any>, /*in|
     params(): any[]
 }
 
-export interface ExecutableInsertReturningLastInsertedId</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableInsertReturningLastInsertedId<TABLE extends HasSource<any>, USING extends HasSource<any>, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the insert and gives the id the database generated for the row, or an array with the ids when it inserts
      * several rows. With `min` or `max`, the promise is rejected when the number of rows is lower
@@ -64,7 +64,7 @@ export interface ExecutableInsertReturningLastInsertedId</*in|out*/ TABLE extend
     params(): any[]
 }
 
-export interface CustomizableExecutableInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableInsert<TABLE extends HasSource<any>, USING extends HasSource<any>> extends ExecutableInsert<TABLE, USING> {
     /**
      * Raw SQL in fixed positions of the insert (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -72,7 +72,7 @@ export interface CustomizableExecutableInsert</*in|out*/ TABLE extends HasSource
     customizeQuery(customization: InsertCustomization<TABLE, USING>): ExecutableInsert<TABLE, USING>
 }
 
-export interface CustomizableExecutableInsertReturningLastInsertedId</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ RESULT> extends ExecutableInsertReturningLastInsertedId<TABLE, USING, RESULT> {
+export interface CustomizableExecutableInsertReturningLastInsertedId<TABLE extends HasSource<any>, USING extends HasSource<any>, RESULT> extends ExecutableInsertReturningLastInsertedId<TABLE, USING, RESULT> {
     /**
      * Raw SQL in fixed positions of the insert (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -80,7 +80,7 @@ export interface CustomizableExecutableInsertReturningLastInsertedId</*in|out*/ 
     customizeQuery(customization: InsertCustomization<TABLE, USING>): ExecutableInsertReturningLastInsertedId<TABLE, USING, RESULT>
 }
 
-export interface CustomizableExecutableInsertFromSelectOnConflict</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableInsertFromSelectOnConflict<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -99,7 +99,7 @@ export interface CustomizableExecutableInsertFromSelectOnConflict</*in|out*/ TAB
     returningOneColumn: ReturningOneColumnFromSelectFnType<TABLE, USING>
 }
 
-export interface CustomizableExecutableInsertFromSelectOnConflictOptional</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -118,7 +118,7 @@ export interface CustomizableExecutableInsertFromSelectOnConflictOptional</*in|o
     returningOneColumn: ReturningOneColumnFromSelectOptionalFnType<TABLE, USING>
 }
 
-export interface CustomizableExecutableInsertFromSelect</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableInsertFromSelect<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -171,7 +171,7 @@ export interface CustomizableExecutableInsertFromSelect</*in|out*/ TABLE extends
     onConflictOnConstraint: OnConflictOnConstraintFnType<TABLE, USING, OnConflictDoInsertFromSelect<TABLE, USING, SHAPE>>
 }
 
-export interface OnConflictDoInsertFromSelect</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> {
+export interface OnConflictDoInsertFromSelect<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> {
     /** On the conflict chosen, inserts nothing for that row, without an error: `do nothing` */
     doNothing: OnConflictDoNothingFnType<TABLE, USING, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE, USING>>
     /**
@@ -193,7 +193,7 @@ export interface OnConflictDoInsertFromSelect</*in|out*/ TABLE extends HasSource
     doUpdateSetIfValue: OnConflictDoUpdateSetIfValueFnType<TABLE, USING, SHAPE, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE, USING>, CustomizableExecutableInsertFromSelectOnConflictOptional<TABLE, USING>>
 }
 
-export interface CustomizableExecutableSimpleInsertOnConflict</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableSimpleInsertOnConflict<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -214,7 +214,7 @@ export interface CustomizableExecutableSimpleInsertOnConflict</*in|out*/ TABLE e
 
 // The insert of a row with every column defaulted: no on conflict clause can follow it, and its returning methods are
 // the ones of a plain insert
-export interface CustomizableExecutableInsertDefaultValues</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableInsertDefaultValues<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -233,7 +233,7 @@ export interface CustomizableExecutableInsertDefaultValues</*in|out*/ TABLE exte
     returningOneColumn: ReturningOneColumnFnType<TABLE, USING>
 }
 
-export interface CustomizableExecutableSimpleInsertOnConflictOptional</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableSimpleInsertOnConflictOptional<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -252,7 +252,7 @@ export interface CustomizableExecutableSimpleInsertOnConflictOptional</*in|out*/
     returningOneColumn: ReturningOneColumnOptionalFnType<TABLE, USING>
 }
 
-export interface CustomizableExecutableSimpleInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableSimpleInsert<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -305,7 +305,7 @@ export interface CustomizableExecutableSimpleInsert</*in|out*/ TABLE extends Has
     onConflictOnConstraint: OnConflictOnConstraintFnType<TABLE, USING, OnConflictDoSimpleInsert<TABLE, USING, SHAPE>>
 }
 
-export interface OnConflictDoSimpleInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> {
+export interface OnConflictDoSimpleInsert<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> {
     /** On the conflict chosen, inserts nothing for that row, without an error: `do nothing` */
     doNothing: OnConflictDoNothingFnType<TABLE, USING, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE, USING>>
     /**
@@ -327,7 +327,7 @@ export interface OnConflictDoSimpleInsert</*in|out*/ TABLE extends HasSource<any
     doUpdateSetIfValue: OnConflictDoUpdateSetIfValueFnType<TABLE, USING, SHAPE, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE, USING>, CustomizableExecutableSimpleInsertOnConflictOptional<TABLE, USING>>
 }
 
-export interface CustomizableExecutableMultipleInsertOnConflict</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableMultipleInsertOnConflict<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -346,7 +346,7 @@ export interface CustomizableExecutableMultipleInsertOnConflict</*in|out*/ TABLE
     returningOneColumn: ReturningOneColumnFnType<TABLE, USING>
 }
 
-export interface CustomizableExecutableMultipleInsertOnConflictOptional</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableMultipleInsertOnConflictOptional<TABLE extends HasSource<any>, USING extends HasSource<any>> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -365,7 +365,7 @@ export interface CustomizableExecutableMultipleInsertOnConflictOptional</*in|out
     returningOneColumn: ReturningOneColumnOptionalFnType<TABLE, USING>
 }
 
-export interface CustomizableExecutableMultipleInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> extends CustomizableExecutableInsert<TABLE, USING> {
+export interface CustomizableExecutableMultipleInsert<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> extends CustomizableExecutableInsert<TABLE, USING> {
     /**
      * Makes `executeInsert` give the id the database generated for the inserted row, or an array with the ids when it
      * inserts several rows; a row not inserted because of a conflict gives `null`, or is missing from the array. Only
@@ -418,7 +418,7 @@ export interface CustomizableExecutableMultipleInsert</*in|out*/ TABLE extends H
     onConflictOnConstraint: OnConflictOnConstraintFnType<TABLE, USING, OnConflictDoMultipleInsert<TABLE, USING, SHAPE>>
 }
 
-export interface OnConflictDoMultipleInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE> {
+export interface OnConflictDoMultipleInsert<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE> {
     /** On the conflict chosen, inserts nothing for that row, without an error: `do nothing` */
     doNothing: OnConflictDoNothingFnType<TABLE, USING, CustomizableExecutableMultipleInsertOnConflictOptional<TABLE, USING>>
     /**
@@ -444,7 +444,7 @@ export interface OnConflictDoMultipleInsert</*in|out*/ TABLE extends HasSource<a
  * An insert before its values. Each method returns a new query and leaves the one it is called on as it was. SHAPE is the
  * shape given with shapedAs, or undefined, and MISSING_KEYS_IN_SHAPE the required columns the shape doesn't have.
  */
-export interface InsertExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE = undefined, /*in|out*/ MISSING_KEYS_IN_SHAPE = never> extends InsertExpressionBase<TABLE, USING> {
+export interface InsertExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE = undefined, MISSING_KEYS_IN_SHAPE = never> extends InsertExpressionBase<TABLE, USING> {
     /**
      * The shape of the values to insert: an object with, for each property of the values, the column where it is
      * written (its name, or the path of a column in a group). After it, the values and the methods that manipulate them
@@ -557,7 +557,7 @@ type Complete<MISSING_KEYS, MISSING_KEYS_IN_SHAPE, MEMBER, MISSING_MESSAGE> = [M
  * shapedAs, or undefined; MISSING_KEYS are the required columns (or keys of the shape) without a value yet, and
  * MISSING_KEYS_IN_SHAPE the required columns the shape doesn't have: it can be executed when both are never.
  */
-export interface InsertValuesExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ MISSING_KEYS, /*in|out*/ MISSING_KEYS_IN_SHAPE> extends InsertExpressionBase<TABLE, USING> {
+export interface InsertValuesExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE> extends InsertExpressionBase<TABLE, USING> {
     // What makes it an insert ready to execute, which a fragment can contain, once it has every required column
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
     [type]: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? 'ExecutableInsertQuery' : 'InsertQueryNotReady'
@@ -828,7 +828,7 @@ export interface InsertValuesExpression</*in|out*/ TABLE extends HasSource<any>,
  * shapedAs, or undefined; MISSING_KEYS are the required columns (or keys of the shape) without a value yet, and
  * MISSING_KEYS_IN_SHAPE the required columns the shape doesn't have: it can be executed when both are never.
  */
-export interface InsertRowsExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ MISSING_KEYS, /*in|out*/ MISSING_KEYS_IN_SHAPE> extends InsertExpressionBase<TABLE, USING> {
+export interface InsertRowsExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, MISSING_KEYS, MISSING_KEYS_IN_SHAPE> extends InsertExpressionBase<TABLE, USING> {
     // What makes it an insert ready to execute, which a fragment can contain, once it has every required column
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
     [type]: [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? 'ExecutableInsertQuery' : 'InsertQueryNotReady'
@@ -1100,7 +1100,7 @@ export interface InsertRowsExpression</*in|out*/ TABLE extends HasSource<any>, /
 }
 
 
-export interface ExecutableInsertReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableInsertReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the insert and gives the returned row, or `null` when no row was inserted. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has inserted them
@@ -1124,7 +1124,7 @@ export interface ExecutableInsertReturning</*in|out*/ TABLE extends HasSource<an
     params(): any[]
 }
 
-export interface ComposableCustomizableExecutableInsert</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends ExecutableInsertReturning<TABLE, USING, COLUMNS, RESULT> {
+export interface ComposableCustomizableExecutableInsert<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends ExecutableInsertReturning<TABLE, USING, COLUMNS, RESULT> {
     /**
      * Raw SQL in fixed positions of the insert (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -1132,7 +1132,7 @@ export interface ComposableCustomizableExecutableInsert</*in|out*/ TABLE extends
     customizeQuery(customization: InsertCustomization<TABLE, USING>): ExecutableInsertReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
-export interface ComposableCustomizableExecutableInsertProjectableAsNullable</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS> extends ComposableCustomizableExecutableInsert<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
+export interface ComposableCustomizableExecutableInsertProjectableAsNullable<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS> extends ComposableCustomizableExecutableInsert<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
     /**
      * The optional values of the returned rows as properties that are always present, with `null` when there is no
      * value, instead of properties that are missing
@@ -1141,7 +1141,7 @@ export interface ComposableCustomizableExecutableInsertProjectableAsNullable</*i
 }
 
 
-export interface ExecutableInsertReturningOptional</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableInsertReturningOptional<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the insert and gives the returned row, or `null` when no row was inserted. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has inserted them
@@ -1160,7 +1160,7 @@ export interface ExecutableInsertReturningOptional</*in|out*/ TABLE extends HasS
     params(): any[]
 }
 
-export interface ComposableCustomizableExecutableInsertOptional</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, COLUMNS, RESULT> extends ExecutableInsertReturningOptional<TABLE, USING, COLUMNS, RESULT> {
+export interface ComposableCustomizableExecutableInsertOptional<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends ExecutableInsertReturningOptional<TABLE, USING, COLUMNS, RESULT> {
     /**
      * Raw SQL in fixed positions of the insert (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -1168,7 +1168,7 @@ export interface ComposableCustomizableExecutableInsertOptional</*in|out*/ TABLE
     customizeQuery(customization: InsertCustomization<TABLE, USING>): ExecutableInsertReturningOptional<TABLE, USING, COLUMNS, RESULT>
 }
 
-export interface ComposableCustomizableExecutableInsertOptionalProjectableAsNullable</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, COLUMNS> extends ComposableCustomizableExecutableInsertOptional<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
+export interface ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS> extends ComposableCustomizableExecutableInsertOptional<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
     /**
      * The optional values of the returned rows as properties that are always present, with `null` when there is no
      * value, instead of properties that are missing
@@ -1269,7 +1269,7 @@ type ReturningLastInsertedIdFromSelectOptionalType<TABLE extends HasSource<any>,
     : NotOnThisDatabase<TABLE, 'returningLastInsertedId in an insert from a select', 'MariaDB, PostgreSQL, SQLite and SQL Server'>
 
 
-export interface InsertOnConflictSetsExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ NEXT, /*in|out*/ NEXT_WHERE> {
+export interface InsertOnConflictSetsExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT, NEXT_WHERE> {
     /**
      * Sets the values to update the existing row with: an object with the value of each column. A column of the table
      * is the value in the existing row, and a column of `valuesForInsert()` of the table the value of the new row.
@@ -1467,7 +1467,7 @@ export interface InsertOnConflictSetsExpression</*in|out*/ TABLE extends HasSour
     where: OnConflictDoUpdateWhereFnType<TABLE, USING, NEXT_WHERE>
 }
 
-export interface ShapedInsertOnConflictSetsExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, NEXT, /*in|out*/ NEXT_WHERE> {
+export interface ShapedInsertOnConflictSetsExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> {
     /**
      * Adds properties to the shape given with `shapedAs`. A property of the shape can't change: trying it throws an
      * error with the reason `INVALID_SHAPE_OVERRIDE`. A `set` called before it left out the properties the shape didn't
@@ -1673,7 +1673,7 @@ export interface ShapedInsertOnConflictSetsExpression</*in|out*/ TABLE extends H
 
 // The condition of the target of the conflict (the where of onConflictOn), which can be called several times: the
 // conditions are joined with and
-export interface OnConflictOnColumnWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, NEXT> {
+export interface OnConflictOnColumnWhere<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT> {
     /**
      * The condition of the partial unique index of the conflict, `on conflict (<columns>) where <condition>`, so the
      * database can choose the index; it doesn't decide which rows are updated. Called several times, the conditions are
@@ -1684,7 +1684,7 @@ export interface OnConflictOnColumnWhere</*in|out*/ TABLE extends HasSource<any>
 
 // The condition of the update of the conflict, which can read the values to insert and can be called several times: the
 // conditions are joined with and
-export interface OnConflictDoUpdateWhere</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, NEXT> {
+export interface OnConflictDoUpdateWhere<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT> {
     /**
      * Adds a condition the existing row must meet to be updated; it can use the table (the existing row) and
      * `valuesForInsert()` of the table (the new row). When the row doesn't meet it, nothing is inserted or updated.
@@ -1698,7 +1698,7 @@ type OnConflictDoNothingFnType<TABLE extends HasSource<any>, _USING extends HasS
     ? () => NEXT
     : NotOnThisDatabase<TABLE, 'onConflictDoNothing', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
-type OnConflictDoUpdateDynamicSetFn</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ NEXT, /*in|out*/ NEXT_WHERE> = {
+type OnConflictDoUpdateDynamicSetFn<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT, NEXT_WHERE> = {
     /**
      * On the conflict, updates the existing row instead of inserting it, with values that can start empty and be given
      * by the methods that follow (`set`, `setIfValue`, ...). In the values, a column of the table is the value in the
@@ -1715,7 +1715,7 @@ type OnConflictDoUpdateDynamicSetFn</*in|out*/ TABLE extends HasSource<any>, /*i
     (columns: OnConflictUpdateSets<TABLE, USING, undefined>): InsertOnConflictSetsExpression<TABLE, USING, NEXT, NEXT_WHERE> & NEXT
 }
 
-type ShapedOnConflictDoUpdateDynamicSetFn</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ NEXT, /*in|out*/ NEXT_WHERE> = {
+type ShapedOnConflictDoUpdateDynamicSetFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> = {
     /**
      * On the conflict, updates the existing row instead of inserting it, with values that can start empty and be given
      * by the methods that follow (`set`, `setIfValue`, ...). In the values, a column of the table is the value in the
@@ -1802,7 +1802,7 @@ type OnConflictDoUpdateWhereFnType<TABLE extends HasSource<any>, USING extends H
     ? OnConflictDoUpdateWhereFnTypeInterface<TABLE, USING, NEXT>
     : NotOnThisDatabase<TABLE, 'where in the update of an on conflict', 'PostgreSQL and SQLite'>
 
-interface OnConflictDoUpdateWhereFnTypeInterface</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ NEXT> {
+interface OnConflictDoUpdateWhereFnTypeInterface<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT> {
     (condition: ILogicalValueSource<USING[typeof source] | NValuesForInsertFrom<TABLE[typeof source]>, any>): OnConflictDoUpdateWhere<TABLE, USING, NEXT> & NEXT
 }
 
@@ -1816,12 +1816,12 @@ type OnConflictOnConstraintFnType<TABLE extends HasSource<any>, USING extends Ha
     ? OnConflictOnConstraintFnTypeInterface<TABLE, USING, NEXT>
     : OnConflictTargetNotAvailable<TABLE, 'onConflictOnConstraint', 'PostgreSQL'>
 
-interface OnConflictOnConstraintFnTypeInterface</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ _USING extends HasSource<any>, NEXT> {
+interface OnConflictOnConstraintFnTypeInterface<TABLE extends HasSource<any>, _USING extends HasSource<any>, NEXT> {
     (constraint: RawFragment<NNoTableOrViewRequiredFrom<TABLE[typeof source]>>): NEXT
 }
 
 
-export type InsertReturningColumns</*in|out*/ SOURCE extends NSource> = DataToProject<SOURCE>
+export type InsertReturningColumns<SOURCE extends NSource> = DataToProject<SOURCE>
 
 
 type DefaultValueType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
@@ -1844,8 +1844,8 @@ type OnlyColumnsOfTheTable<SELECT, TABLE extends HasSource<any>> =
 
 type SelectForInsertColumns<TABLE extends HasSource<any>, _USING extends HasSource<any>> = SelectForInsertOfGroup<TABLE>
 
-export type InsertShape</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ _USING extends HasSource<any>> = ShapeOfColumns<ColumnPathsOf<TABLE>>
-export type InsertShapeContent</*in|out*/ TABLE extends HasSource<any>> = ShapeOfColumns<ColumnPathsOf<TABLE>>
+export type InsertShape<TABLE extends HasSource<any>, _USING extends HasSource<any>> = ShapeOfColumns<ColumnPathsOf<TABLE>>
+export type InsertShapeContent<TABLE extends HasSource<any>> = ShapeOfColumns<ColumnPathsOf<TABLE>>
 
 type NonOptionalKeys<T> = MandatoryPropertiesOf<T>
 

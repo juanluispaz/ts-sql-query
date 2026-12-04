@@ -92,17 +92,17 @@ export type DataTypeValueOfName<NAME extends DataTypeName> = ValueTypeOf<DataTyp
  */
 
 /** The value source of each type name */
-export type DataTypeValueSources</*in|out*/ SOURCE extends NSource, /*in|out*/ OPTIONAL_TYPE extends OptionalType> = {
+export type DataTypeValueSources<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
     [TYPE in DataTypeName]: ValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
 }
 
 /** What a position that takes a value of each type name accepts */
-export type DataTypeInputs</*in|out*/ SOURCE extends NSource, /*in|out*/ OPTIONAL_TYPE extends OptionalType> = {
+export type DataTypeInputs<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
     [TYPE in DataTypeName]: IValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
 }
 
 /** The fragment expression of each type name */
-export type DataTypeFragments</*in|out*/ NO_SOURCE extends NSource, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> = {
+export type DataTypeFragments<NO_SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> = {
     [TYPE in DataTypeName]: FragmentExpression<NO_SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE, EXTRA_SOURCE>
 }
 

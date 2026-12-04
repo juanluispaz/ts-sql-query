@@ -33,7 +33,7 @@ export type CoalesceTypeOf<X, OPERAND> =
     ) : DataTypeOf<X>
 
 /** A data type whose value can be null */
-export abstract class NullableType</*in|out*/ VALUE_TYPE> extends ValueSourceBaseType<VALUE_TYPE> {
+export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE_TYPE> {
     static override readonly [filterOperation] = exposeFilterOperations(this, ValueSourceBaseType, ['isNull', 'isNotNull'])
     declare [filterOperation]: (typeof NullableType)[typeof filterOperation]
 

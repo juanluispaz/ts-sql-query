@@ -2,19 +2,19 @@ import type { NDB, NDBWithType, NDbType, NGetDBFrom, NNoTableOrViewRequired, NSo
 import type { isTableOrViewObject, source, type } from './symbols.js'
 import type { DBColumn } from './Column.js'
 
-export interface HasSource</*in|out*/ SOURCE extends NSource> {
+export interface HasSource<SOURCE extends NSource> {
     [source]: SOURCE
 }
 
-export interface OfDB</*in|out*/ DB_TYPE extends NDbType> {
+export interface OfDB<DB_TYPE extends NDbType> {
     [source]: NDBWithType<DB_TYPE>
 }
 
-export interface OfSameDB</*in|out*/ SOURCE extends HasSource<any>> {
+export interface OfSameDB<SOURCE extends HasSource<any>> {
     [source]: NWithSameDB<SOURCE[typeof source]>
 }
 
-export interface SameDB</*in|out*/ DB extends NDB> {
+export interface SameDB<DB extends NDB> {
     [source]: NWithSameDB<DB>
 }
 
@@ -22,7 +22,7 @@ export interface AnyTableOrView {
     [isTableOrViewObject]: true
 }
 
-export interface ITableOrView</*in|out*/ SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
+export interface ITableOrView<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
 }
 
 export interface HasIsValue {
@@ -151,36 +151,36 @@ export function __hasAggregation(value: any, sqlBuilder: HasIsValue): boolean {
     return false
 }
 
-export interface ITable</*in|out*/ SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface ITable<SOURCE extends NSource> extends ITableOrView<SOURCE> {
     [type]: 'table'
 }
 
-export interface IView</*in|out*/ SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface IView<SOURCE extends NSource> extends ITableOrView<SOURCE> {
     [type]: 'view'
 }
 
-export interface IValues</*in|out*/ SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface IValues<SOURCE extends NSource> extends ITableOrView<SOURCE> {
     [type]: 'values'
 }
 
-export interface IWithView</*in|out*/ SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface IWithView<SOURCE extends NSource> extends ITableOrView<SOURCE> {
     [type]: 'with'
 }
 
-export interface ITableOrViewAlias</*in|out*/ SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface ITableOrViewAlias<SOURCE extends NSource> extends ITableOrView<SOURCE> {
     [type]: 'tableOrViewAlias'
 }
 
-export interface NoTableOrViewRequired</*in|out*/ DB extends NDB> extends IView<NNoTableOrViewRequired<DB>> {
+export interface NoTableOrViewRequired<DB extends NDB> extends IView<NNoTableOrViewRequired<DB>> {
 }
 
 export type NoTableOrViewRequiredOfSameDB<SOURCE extends HasSource<any>> = NoTableOrViewRequired<NGetDBFrom<SOURCE[typeof source]>>
 
-export interface OldValues</*in|out*/ SOURCE extends NSource> extends HasSource<SOURCE> {
+export interface OldValues<SOURCE extends NSource> extends HasSource<SOURCE> {
     [type]: 'oldValues'
 }
 
-export interface ValuesForInsert</*in|out*/ SOURCE extends NSource> extends HasSource<SOURCE> {
+export interface ValuesForInsert<SOURCE extends NSource> extends HasSource<SOURCE> {
     [type]: 'valuesForInsert'
 }
 
@@ -188,13 +188,13 @@ export interface AnyForUseInLeftJoin {
     [type]: 'forUseInLeftJoin'
 }
 
-export interface ForUseInLeftJoin</*in|out*/ SOURCE extends NSource> extends AnyForUseInLeftJoin, HasSource<SOURCE> {
+export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLeftJoin, HasSource<SOURCE> {
 }
 
-export interface ResolvedShape</*in|out*/ SOURCE extends NSource> extends HasSource<SOURCE> {
+export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE> {
     [type]: 'resolvedShape'
 }
 
-export interface IRawFragment</*in|out*/ SOURCE extends NSource> extends HasSource<SOURCE> {
+export interface IRawFragment<SOURCE extends NSource> extends HasSource<SOURCE> {
     [type]: 'rawFragment'
 }

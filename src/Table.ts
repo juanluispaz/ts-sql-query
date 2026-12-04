@@ -22,7 +22,7 @@ import './typeSystem/registerDataTypes.js'
 import { __adaptedTypeClassOf } from './nodes/adaptedTypeClass.js'
 
 /** A table: at run time a TableOrViewRoot, which TypeScript doesn't see */
-class TableOf</*in|out*/ SOURCE extends NTable<any, any>> extends TableOrViewRuntime implements ITable<SOURCE> {
+class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implements ITable<SOURCE> {
     /** For TypeScript only: what the table is, its source and its kind */
     declare readonly [isTableOrViewObject]: true
     declare [source]: SOURCE
@@ -316,7 +316,7 @@ class TableOf</*in|out*/ SOURCE extends NTable<any, any>> extends TableOrViewRun
  * property with `column`, `optionalColumn`, `primaryKey`, ..., and call `super` with the name of the table in the
  * database
  */
-export class Table</*in|out*/ CONNECTION extends IConnection<any>, NAME extends string> extends TableOf<NTable<CONNECTION[typeof connection], NAME>> {
+export class Table<CONNECTION extends IConnection<any>, NAME extends string> extends TableOf<NTable<CONNECTION[typeof connection], NAME>> {
     constructor(name: string) {
         super(name)
     }

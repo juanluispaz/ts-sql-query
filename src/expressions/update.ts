@@ -11,7 +11,7 @@ import type { AnyValueSource, IExecutableUpdateQuery, ValueSourceOf, ValueSource
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../utils/compileErrors.js'
 
-export interface UpdateCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+export interface UpdateCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `update` keyword, for a hint or a modifier of your database */
     afterUpdateKeyword?: IRawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
@@ -30,12 +30,12 @@ export interface UpdateCustomization</*in|out*/ _TABLE extends HasSource<any>, /
     queryExecutionMetadata?: any
 }
 
-export interface UpdateExpressionBase</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+export interface UpdateExpressionBase<TABLE extends HasSource<any>, USING extends HasSource<any>> {
     [from]: TABLE
     [using]: USING
 }
 
-export interface ExecutableUpdate</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the update and gives the number of updated rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -48,7 +48,7 @@ export interface ExecutableUpdate</*in|out*/ TABLE extends HasSource<any>, /*in|
     params(): any[]
 }
 
-export interface CustomizableExecutableUpdate</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends ExecutableUpdate<TABLE, USING> {
+export interface CustomizableExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>> extends ExecutableUpdate<TABLE, USING> {
     /**
      * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -77,7 +77,7 @@ export type UpdateFromState = 'no from or join' | 'one from' | 'several from' | 
  * An update as it is built. Each method returns a new query and leaves the one it is called on as it was, so a query
  * can be refined in several ways from the same starting point. SHAPE is the shape given with shapedAs, or undefined.
  */
-export interface UpdateExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ SHAPE, /*in|out*/ WHERE extends UpdateWhereState, /*in|out*/ SETS extends UpdateSetsState, /*in|out*/ FROM extends UpdateFromState> extends UpdateExpressionBase<TABLE, USING> {
+export interface UpdateExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> extends UpdateExpressionBase<TABLE, USING> {
     // What makes it an update ready to execute, which a fragment can contain, once it has its values and its where
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
     [type]: [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? 'ExecutableUpdateQuery' : 'UpdateQueryNotReady'
@@ -483,7 +483,7 @@ type InputTypeOfOptionalColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAIN
     : PartialInputOfGroup<CONTAINER[K], ALLOWING, MODE extends 'ifValue' ? null | undefined : never> | null | undefined
 
 
-export interface ExecutableUpdateReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the update and gives the returned row, or `null` when no row was updated. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has updated them
@@ -507,7 +507,7 @@ export interface ExecutableUpdateReturning</*in|out*/ TABLE extends HasSource<an
     params(): any[]
 }
 
-export interface CustomizableExecutableUpdateReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT> {
+export interface CustomizableExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT> {
     /**
      * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -515,7 +515,7 @@ export interface CustomizableExecutableUpdateReturning</*in|out*/ TABLE extends 
     customizeQuery(customization: UpdateCustomization<TABLE, USING>): ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
-export interface CustomizableExecutableUpdateProjectableAsNullable</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS> extends CustomizableExecutableUpdateReturning<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
+export interface CustomizableExecutableUpdateProjectableAsNullable<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS> extends CustomizableExecutableUpdateReturning<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
     /**
      * The optional values of the returned rows as properties that are always present, with `null` when there is no
      * value, instead of properties that are missing
@@ -537,4 +537,4 @@ type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSou
     ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>> | NOldValuesFrom<TABLE[typeof source]>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
     : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
-export type UpdateReturningColumns</*in|out*/ SOURCE extends NSource> = DataToProject<SOURCE>
+export type UpdateReturningColumns<SOURCE extends NSource> = DataToProject<SOURCE>

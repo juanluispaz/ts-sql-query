@@ -148,11 +148,11 @@ export interface AnyValueSource {
 }
 
 /** A value source of the given source, whatever its data type and optionality */
-export interface ValueSourceOf</*in|out*/ SOURCE extends NSource> extends AnyValueSource, HasSource<SOURCE> {
+export interface ValueSourceOf<SOURCE extends NSource> extends AnyValueSource, HasSource<SOURCE> {
 }
 
 /** A value source with the type of its value and its optionality, whatever its data type: what the positions that take a value source compare */
-export interface TypedValueSource</*in|out*/ SOURCE extends NSource, /*in|out*/ TYPE, /*in|out*/ OPTIONAL_TYPE extends OptionalType> extends ValueSourceOf<SOURCE> {
+export interface TypedValueSource<SOURCE extends NSource, TYPE, OPTIONAL_TYPE extends OptionalType> extends ValueSourceOf<SOURCE> {
     [valueType]: TYPE
     [optionalType]: OPTIONAL_TYPE
 }
@@ -219,26 +219,26 @@ export function __getValueSourceOfObject(obj: AnyTableOrView, prop: string): Any
 }
 
 /** A select query ready to execute, with its source, its columns and the type of its result: what a position that takes a subquery accepts */
-export interface IExecutableSelectQuery</*in|out*/ SOURCE extends NSource, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends HasSource<SOURCE> {
+export interface IExecutableSelectQuery<SOURCE extends NSource, COLUMNS, RESULT> extends HasSource<SOURCE> {
     [type]: 'ExecutableSelectQuery'
     [resultType]: RESULT
     [columnsType]: COLUMNS
 }
 
 /** An insert query ready to execute, with its source and the type of its result */
-export interface IExecutableInsertQuery</*in|out*/ SOURCE extends NSource, /*in|out*/ RESULT> extends HasSource<SOURCE> {
+export interface IExecutableInsertQuery<SOURCE extends NSource, RESULT> extends HasSource<SOURCE> {
     [type]: 'ExecutableInsertQuery'
     [resultType]: RESULT
 }
 
 /** An update query ready to execute, with its source and the type of its result */
-export interface IExecutableUpdateQuery</*in|out*/ SOURCE extends NSource, /*in|out*/ RESULT> extends HasSource<SOURCE> {
+export interface IExecutableUpdateQuery<SOURCE extends NSource, RESULT> extends HasSource<SOURCE> {
     [type]: 'ExecutableUpdateQuery'
     [resultType]: RESULT
 }
 
 /** A delete query ready to execute, with its source and the type of its result */
-export interface IExecutableDeleteQuery</*in|out*/ SOURCE extends NSource, /*in|out*/ RESULT> extends HasSource<SOURCE> {
+export interface IExecutableDeleteQuery<SOURCE extends NSource, RESULT> extends HasSource<SOURCE> {
     [type]: 'ExecutableDeleteQuery'
     [resultType]: RESULT
 }

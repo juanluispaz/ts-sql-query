@@ -141,7 +141,7 @@ export function __zonedOfWallClock(wallClock: unknown, timeZone: unknown, option
  * extends it with its type name, sent and read as one:
  * `class MeetingStartType extends ZonedDateTimesType<MeetingStart, 'MeetingStart'> { static override readonly type = 'MeetingStart' }`
  */
-export abstract class ZonedDateTimesType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = zonedDateTimeSqlDataType

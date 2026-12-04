@@ -8,7 +8,7 @@ import type { AnyValueSource, IExecutableDeleteQuery, ValueSourceOf, ValueSource
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
 
-export interface DeleteCustomization</*in|out*/ _TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+export interface DeleteCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `delete` keyword, for a hint or a modifier of your database */
     afterDeleteKeyword?: IRawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
@@ -27,12 +27,12 @@ export interface DeleteCustomization</*in|out*/ _TABLE extends HasSource<any>, /
     queryExecutionMetadata?: any
 }
 
-export interface DeleteExpressionBase</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> {
+export interface DeleteExpressionBase<TABLE extends HasSource<any>, USING extends HasSource<any>> {
     [from]: TABLE
     [using]: USING
 }
 
-export interface ExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableDelete<TABLE extends HasSource<any>, USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the delete and gives the number of deleted rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -63,7 +63,7 @@ export type DeleteFromState = 'no using or join' | 'one using' | 'several using'
  * A delete as it is built. Each method returns a new query and leaves the one it is called on as it was, so a query can
  * be refined in several ways from the same starting point.
  */
-export interface DeleteExpression</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ WHERE extends DeleteWhereState, /*in|out*/ FROM extends DeleteFromState> extends DeleteExpressionBase<TABLE, USING> {
+export interface DeleteExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> extends DeleteExpressionBase<TABLE, USING> {
     // What makes it a delete ready to execute, which a fragment can contain, once it has its where
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
     [type]: WHERE extends 'where required' ? 'DeleteQueryWithoutWhere' : 'ExecutableDeleteQuery'
@@ -187,7 +187,7 @@ type DeleteJoinNotAvailable<TABLE extends HasSource<any>> =
     ? NotOnThisDatabase<TABLE, 'join in a delete', 'MariaDB and MySQL', 'Refer to the other table with a subquery in the where'>
     : NotOnThisDatabase<TABLE, 'join right after the table of a delete', 'MariaDB and MySQL', 'Add the other table with using(...), and join after it if needed'>
 
-export interface ExecutableDeleteReturning</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableDeleteReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the delete and gives the returned row, or `null` when no row was deleted. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has deleted them
@@ -212,7 +212,7 @@ export interface ExecutableDeleteReturning</*in|out*/ TABLE extends HasSource<an
     params(): any[]
 }
 
-export interface ComposableCustomizableExecutableDelete</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT> {
+export interface ComposableCustomizableExecutableDelete<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT> {
     /**
      * Raw SQL in fixed positions of the delete (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -220,7 +220,7 @@ export interface ComposableCustomizableExecutableDelete</*in|out*/ TABLE extends
     customizeQuery(customization: DeleteCustomization<TABLE, USING>): ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
-export interface CustomizableExecutableDeleteProjectableAsNullable</*in|out*/ TABLE extends HasSource<any>, /*in|out*/ USING extends HasSource<any>, /*in|out*/ COLUMNS> extends ComposableCustomizableExecutableDelete<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
+export interface CustomizableExecutableDeleteProjectableAsNullable<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS> extends ComposableCustomizableExecutableDelete<TABLE, USING, COLUMNS, ResultObjectValues<COLUMNS>> {
     /**
      * The optional values of the returned rows as properties that are always present, with `null` when there is no
      * value, instead of properties that are missing
@@ -242,4 +242,4 @@ type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSou
     ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(column: COLUMN) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
     : NotOnThisDatabase<TABLE, 'returningOneColumn in a delete', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
-export type DeleteReturningColumns</*in|out*/ SOURCE extends NSource> = DataToProject<SOURCE>
+export type DeleteReturningColumns<SOURCE extends NSource> = DataToProject<SOURCE>

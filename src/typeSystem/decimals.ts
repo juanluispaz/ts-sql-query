@@ -20,7 +20,7 @@ import { __computedClassOf } from '../nodes/adaptedTypeClass.js'
  * the user extends it with its type name, sent and read as its text:
  * `class PriceType extends DecimalsType<Price, 'Price'> { static override readonly type = 'Price' }`
  */
-export abstract class DecimalsType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<DecimalsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = decimalSqlDataType
@@ -194,7 +194,7 @@ export type Dnum = readonly [value: bigint, decimals: number]
  * types are dnumDecimal and the ones of the user, with its type name:
  * `class PriceType extends DnumDecimalsType<Price, 'Price'> { static override readonly type = 'Price' }`
  */
-export abstract class DnumDecimalsType</*in|out*/ VALUE_TYPE extends Dnum, /*in|out*/ TYPE_NAME extends string> extends DecimalsType<VALUE_TYPE, TYPE_NAME> {
+export abstract class DnumDecimalsType<VALUE_TYPE extends Dnum, TYPE_NAME extends string> extends DecimalsType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: {
         <VALUE_TYPE extends Dnum, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]): DataTypeOfClass<DnumDecimalsType<VALUE_TYPE, TYPE_NAME>>

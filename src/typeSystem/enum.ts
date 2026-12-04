@@ -13,7 +13,7 @@ export type EnumTypeClass<VALUE_TYPE, TYPE_NAME extends string> = DataTypeOfClas
  * `class StatusType extends EnumType<Status, 'Status'> { static override readonly type = 'Status'; static override
  * readonly values = ['open', 'closed'] as const }`; or, for a specific use, `EnumType.of('Status', ['open', 'closed'])`
  */
-export abstract class EnumType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class EnumType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
     /**
      * The values of the enumeration: a value sent or read that isn't one of them is rejected (`INVALID_VALUE_TO_SEND_TO_DATABASE`,
      * `INVALID_VALUE_RECEIVED_FROM_DATABASE`). `null` says, explicitly, that any value goes. A class of yours must say

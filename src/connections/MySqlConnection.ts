@@ -16,7 +16,7 @@ import type { StringType } from '../typeSystem/strings.js'
 import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 
-export abstract class MySqlConnection</*in|out*/ NAME extends string> extends AbstractConnection<NConnection<'mySql', NAME>> {
+export abstract class MySqlConnection<NAME extends string> extends AbstractConnection<NConnection<'mySql', NAME>> {
     /**
      * The SQL data type of a type of MySQL, written as the `COLUMN_TYPE` of `information_schema.columns` (`decimal(18,4) unsigned`, `varchar(20)`, `enum('a','b')`), aliases
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue

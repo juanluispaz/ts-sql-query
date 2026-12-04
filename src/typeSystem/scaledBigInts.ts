@@ -46,7 +46,7 @@ export function scaledBigInt<SCALE extends number>(value: bigint, scale: SCALE):
  * scale: 2 } }`, or, for a specific use, `ScaledBigIntsType.of<Price, 'Price'>('Price', 2)`; the one of the library
  * of a scale is `ScaledBigIntType.of(2)`, of the type name 'ScaledBigInt<2>'
  */
-export abstract class ScaledBigIntsType</*in|out*/ VALUE_TYPE extends ScaledBigInt<number>, /*in|out*/ TYPE_NAME extends string> extends AdditiveType<VALUE_TYPE, TYPE_NAME> {
+export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string> extends AdditiveType<VALUE_TYPE, TYPE_NAME> {
     /**
      * The type of the values in the database, which says their scale, the number of their decimals:
      * `{ family: 'exact numeric', scale: 2 }`. The family says none: a class of yours says the scale of its values
@@ -232,7 +232,7 @@ const typesOfScale: Array<ScaledBigIntTypeClass<number> | undefined> = []
  * The data type of the values `ScaledBigInt<SCALE>`, of the type name `ScaledBigInt<SCALE>`, `'ScaledBigInt<2>'`: the
  * class of a scale is `ScaledBigIntType.of(2)`, and its name can be given wherever a type name goes
  */
-export abstract class ScaledBigIntType</*in|out*/ SCALE extends number> extends ScaledBigIntsType<ScaledBigInt<SCALE>, `ScaledBigInt<${SCALE}>`> {
+export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIntsType<ScaledBigInt<SCALE>, `ScaledBigInt<${SCALE}>`> {
     /**
      * The class of the data type of the values `ScaledBigInt<SCALE>`, made once for each scale: a scale is an integer of
      * 0 or more (another one is rejected with INVALID_CONFIGURATION)

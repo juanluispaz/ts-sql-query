@@ -12,7 +12,7 @@ import { getOptionalType2, getOptionalType3 } from '../nodes/operands.js'
 import { __newSqlOperation1ValueSource, __newSqlOperation2ValueSource } from '../nodes/operations.js'
 
 /** What a position that takes a value source of any data type with an order accepts (max, min) */
-export interface IAnyComparableValueSource</*in|out*/ SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
+export interface IAnyComparableValueSource<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
     [comparableValueSource]: 'ComparableValueSource'
 }
 
@@ -21,7 +21,7 @@ export interface IAnyComparableValueSource</*in|out*/ SOURCE extends NSource> ex
  * the user knows (the library converts nothing and gives it no SQL data type):
  * `class VersionType extends ComparableType<Version, 'Version'> { static override readonly type = 'Version' }`
  */
-export abstract class ComparableType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<ComparableType<VALUE_TYPE, TYPE_NAME>>
     declare [comparableValueSource]: 'ComparableValueSource'

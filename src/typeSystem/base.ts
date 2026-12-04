@@ -27,7 +27,7 @@ import { ValueSourceRoot } from '../nodes/valueSourceRoot.js'
 const ValueSourceRuntime = ValueSourceRoot as unknown as abstract new () => object
 
 /** The root of every data type */
-export abstract class BaseType</*in|out*/ VALUE_TYPE> extends ValueSourceRuntime {
+export abstract class BaseType<VALUE_TYPE> extends ValueSourceRuntime {
     /**
      * The type name of the data type (`'int'`, `'Money'`): a class of the user says it by convention, the one of its
      * NType (`static override readonly type = 'Money'`); without it, the name of the class (`MoneyType`)
@@ -94,7 +94,7 @@ export abstract class BaseType</*in|out*/ VALUE_TYPE> extends ValueSourceRuntime
 export type AnyType = BaseType<any>
 
 /** A class of a data type, as the methods that take a data type receive it */
-export interface TypeClass</*in|out*/ TYPE extends AnyType> {
+export interface TypeClass<TYPE extends AnyType> {
     /** The data type the class describes */
     readonly prototype: TYPE
     /**
@@ -120,7 +120,7 @@ export type AnyTypeClass = TypeClass<AnyType>
 export type DataTypeOfClass<TYPE extends AnyType> = TypeClass<TYPE> & DataTypeClass
 
 /** What a value source adds to its data type: its source and its optionality */
-export interface ValueSourceOfType</*in|out*/ SOURCE extends NSource, /*in|out*/ TYPE extends AnyType, /*in|out*/ OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, TYPE[typeof valueType], OPTIONAL_TYPE> {
+export interface ValueSourceOfType<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, TYPE[typeof valueType], OPTIONAL_TYPE> {
     /** The data type of the value source, for TypeScript only */
     [valueSourceType]: TYPE
 }
@@ -133,7 +133,7 @@ export type ValueSource<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_T
  * methods. Generic in the NType and not in the data type, so two data types of the same operand NType (int and double)
  * are the same input for TypeScript
  */
-export interface IValueSourceOfOperand</*in|out*/ SOURCE extends NSource, /*in|out*/ OPERAND_TYPE_NAME extends string, /*in|out*/ OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, any, OPTIONAL_TYPE> {
+export interface IValueSourceOfOperand<SOURCE extends NSource, OPERAND_TYPE_NAME extends string, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, any, OPTIONAL_TYPE> {
     [typeName]: OPERAND_TYPE_NAME
 }
 
@@ -163,12 +163,12 @@ export type RemapIValueSourceTypeWithOptionalType<SOURCE extends NSource, VALUE_
 export type OperandOf<DATA_TYPE extends { [operandTypeName]: string }> = IValueWithType<DATA_TYPE[typeof operandTypeName]>
 
 /** What a position that takes a value source with the given operand NType accepts */
-export interface IValueWithType</*in|out*/ OPERAND_TYPE_NAME extends string> extends TypedValueSource<any, any, any> {
+export interface IValueWithType<OPERAND_TYPE_NAME extends string> extends TypedValueSource<any, any, any> {
     [typeName]: OPERAND_TYPE_NAME
 }
 
 /** What a position that takes a condition or a boolean value, of the source and optionality given, accepts */
-export interface ILogicalValueSource</*in|out*/ SOURCE extends NSource, /*in|out*/ OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {
+export interface ILogicalValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {
     [typeName]: `type:${string}:logical:`
     [optionalType]: OPTIONAL_TYPE
 }
@@ -178,7 +178,7 @@ export interface ILogicalValue extends ILogicalValueSource<any, any> {
 }
 
 /** What a position that takes a condition, of the source and optionality given, accepts */
-export interface IConditionValueSource</*in|out*/ SOURCE extends NSource, /*in|out*/ OPTIONAL_TYPE extends OptionalType> extends ILogicalValueSource<SOURCE, OPTIONAL_TYPE> {
+export interface IConditionValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> extends ILogicalValueSource<SOURCE, OPTIONAL_TYPE> {
     [typeName]: 'type:if:logical:' | 'type:alwaysIf:logical:'
 }
 
@@ -186,7 +186,7 @@ export interface IConditionValueSource</*in|out*/ SOURCE extends NSource, /*in|o
 export type INumberValue = IValueWithType<`type:${string}:number:`>
 
 /** What a condition adds to its data type: its source and its optionality */
-export interface ConditionOfType</*in|out*/ SOURCE extends NSource, /*in|out*/ TYPE extends AnyType, /*in|out*/ OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {
+export interface ConditionOfType<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {
     [valueType]: boolean
     [optionalType]: OPTIONAL_TYPE
     [valueSourceType]: TYPE

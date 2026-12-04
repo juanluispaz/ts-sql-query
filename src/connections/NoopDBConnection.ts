@@ -20,7 +20,7 @@ import type { StringType } from '../typeSystem/strings.js'
 import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 
-export abstract class NoopDBConnection</*in|out*/ NAME extends string> extends AbstractAdvancedConnection<NConnection<'noopDB', NAME>> {
+export abstract class NoopDBConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'noopDB', NAME>> {
 
     /**
      * A connection to no database, that sends its queries through the query runner given (a `NoopQueryRunner` by

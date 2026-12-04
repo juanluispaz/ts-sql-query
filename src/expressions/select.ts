@@ -20,7 +20,7 @@ export type OrderByMode = 'asc' | 'desc' | 'asc nulls first' | 'asc nulls last' 
                           'desc nulls first insensitive' | 'desc nulls last insensitive'
 
 /** The customization of a select; SCOPE is what its fragments can refer to */
-export interface SelectCustomization</*in|out*/ SCOPE extends HasSource<any>> {
+export interface SelectCustomization<SCOPE extends HasSource<any>> {
     /** Raw SQL right after the `select` keyword, before the `distinct`: for a hint or a modifier, never a column */
     afterSelectKeyword?: IRawFragment<SCOPE[typeof source]>
     /** Raw SQL before the columns, after the `distinct`: for a hint or a modifier, never a column */
@@ -52,7 +52,7 @@ export interface SelectCustomization</*in|out*/ SCOPE extends HasSource<any>> {
 }
 
 /** The customization of a compound select; SCOPE is what its fragments can refer to */
-export interface CompoundSelectCustomization</*in|out*/ SCOPE extends HasSource<any>> {
+export interface CompoundSelectCustomization<SCOPE extends HasSource<any>> {
     /** Raw SQL at the beginning of the compound select */
     beforeQuery?: IRawFragment<SCOPE[typeof source]>
     /** Raw SQL at the end of the compound select */
@@ -166,7 +166,7 @@ type ExecutableSelectColumns<COLUMNS> =
 
 
 /** A select that can be another arm of a union, intersect, except or minus of a select of SOURCE */
-export interface ICompoundableSelect</*in|out*/ SOURCE extends NSource, /*in|out*/ COLUMNS, /*in|out*/ RESULT> extends IExecutableSelectQuery<SOURCE, ExecutableSelectColumns<COLUMNS>, RESULT> {
+export interface ICompoundableSelect<SOURCE extends NSource, COLUMNS, RESULT> extends IExecutableSelectQuery<SOURCE, ExecutableSelectColumns<COLUMNS>, RESULT> {
     // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
     // instantiations of an alias, an arm with an extra column was taken as compatible
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
@@ -180,7 +180,7 @@ export interface ICompoundableSelect</*in|out*/ SOURCE extends NSource, /*in|out
  * and on joined with `and` when they are given several times. A union, intersect, except or minus gives a
  * CompoundSelectExpression, and what follows recursiveUnion applies to the recursive query.
  */
-export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause, /*in|out*/ RESULT, /*in|out*/ COLUMNS> {
+export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     [source]: REQUIRED[typeof source]
     [type]: SelectQueryMark<CLAUSES>
     // Whether the select needs a group by it doesn't have: read where the select is used inside another query
@@ -486,7 +486,7 @@ export interface SelectExpression</*in|out*/ FROM extends HasSource<any>, /*in|o
 /**
  * A select of subSelectUsing before its from: it refers to the tables of the outer query given to subSelectUsing
  */
-export interface SubSelectExpression</*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause> {
+export interface SubSelectExpression<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause> {
     /**
      * The table or view of the `from` of this select, which can also refer to the tables of the outer query given to
      * `subSelectUsing`
@@ -501,7 +501,7 @@ export interface SubSelectExpression</*in|out*/ REQUIRED extends HasSource<any>,
  * DB carries the database (the values that need no table), REQUIRED the tables of the outer query the arms of a
  * select of subSelectUsing refer to.
  */
-export interface CompoundSelectExpression</*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause, /*in|out*/ RESULT, /*in|out*/ COLUMNS> {
+export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     [source]: REQUIRED[typeof source]
     [type]: 'ExecutableSelectQuery'
     [missingGroupBy]: false
@@ -884,7 +884,7 @@ type StartWithFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, C
     >
 
 /** A select with its start with, waiting for its connect by */
-export interface ConnectByExpression</*in|out*/ FROM extends HasSource<any>, /*in|out*/ REQUIRED extends HasSource<any>, /*in|out*/ CLAUSES extends SelectClause, /*in|out*/ RESULT, /*in|out*/ COLUMNS> {
+export interface ConnectByExpression<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     /**
      * Oracle's hierarchical query: the condition that links a row with the previous level, `connect by ...`. The
      * function receives `prior`, which gives the column of the row of the previous level

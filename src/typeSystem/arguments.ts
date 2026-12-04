@@ -19,7 +19,7 @@ export type ArgumentOptionalType = 'required' | 'optional'
 export type ArgumentMode = 'value' | 'combined'
 
 /** An argument of a fragment built with arguments, of its data type: what `arg` and `valueArg` of the connection give */
-export class Argument</*in|out*/ TYPE extends AnyType, /*in|out*/ OPTIONAL_TYPE extends ArgumentOptionalType, /*in|out*/ MODE extends ArgumentMode> {
+export class Argument<TYPE extends AnyType, OPTIONAL_TYPE extends ArgumentOptionalType, MODE extends ArgumentMode> {
     /** The class of its data type */
     readonly typeClass: DataTypeClass
     /** Whether the argument can be null: `'required'` or `'optional'` */

@@ -14,7 +14,7 @@ export type NarrowedToType<VALUE, TYPE extends AnyType> =
         : VALUE & TYPE
 
 /** The root of the data types of the value sources (a condition is not one) */
-export abstract class ValueSourceBaseType</*in|out*/ VALUE_TYPE> extends BaseType<VALUE_TYPE> {
+export abstract class ValueSourceBaseType<VALUE_TYPE> extends BaseType<VALUE_TYPE> {
     /**
      * Whether the value is a value source of this data type or of one that extends it (`NumberType.is` answers yes to
      * an int and to a double): an instance of the class. A condition is a boolean at run time, and the two data types

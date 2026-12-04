@@ -19,7 +19,7 @@ import { __internalDataType } from './dataTypeRegistry.js'
  * value that only the user knows (the library converts nothing and gives it no SQL data type):
  * `class StatusType extends EqualableType<Status, 'Status'> { static override readonly type = 'Status' }`
  */
-export abstract class EqualableType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends NullableType<VALUE_TYPE> {
+export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extends NullableType<VALUE_TYPE> {
     declare [typeName]: `type:${TYPE_NAME}:`
     declare [operandTypeName]: `type:${TYPE_NAME}:`
     static override readonly [filterOperation] = exposeFilterOperations(this, NullableType, [

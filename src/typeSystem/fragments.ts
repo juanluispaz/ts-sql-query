@@ -6,7 +6,7 @@ import type { NSource } from '../utils/sourceName.js'
  * The SQL of a fragment of a data type: the text and the value sources it embeds give a value source of the data type,
  * whose source is the sources of the value sources embedded (and the extra one, an aggregate in an aggregate fragment)
  */
-export interface FragmentExpression</*in|out*/ NO_SOURCE extends NSource, /*in|out*/ TYPE extends AnyType, /*in|out*/ OPTIONAL_TYPE extends OptionalType, /*in|out*/ EXTRA_SOURCE extends NSource = never> {
+export interface FragmentExpression<NO_SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
     sql(sql: TemplateStringsArray): ValueSource<NO_SOURCE | EXTRA_SOURCE, TYPE, OPTIONAL_TYPE>
     sql<T1 extends NSource>(sql: TemplateStringsArray, p1: ValueSourceOf<T1>): ValueSource<T1 | EXTRA_SOURCE, TYPE, OPTIONAL_TYPE>
     sql<T1 extends NSource, T2 extends NSource>(sql: TemplateStringsArray, p1: ValueSourceOf<T1>, p2: ValueSourceOf<T2>): ValueSource<T1 | T2 | EXTRA_SOURCE, TYPE, OPTIONAL_TYPE>
@@ -28,7 +28,7 @@ export interface FragmentExpression</*in|out*/ NO_SOURCE extends NSource, /*in|o
  * T1 of FragmentExpression) would fix it to what the class declares, and makes TypeScript read the members of the
  * class while they are being computed (`[filterOperation]`), a circularity
  */
-export interface DataTypeFragmentExpression</*in|out*/ ALSO_ACCEPTED, /*in|out*/ TYPE extends AnyType, /*in|out*/ OPTIONAL_TYPE extends OptionalType> {
+export interface DataTypeFragmentExpression<ALSO_ACCEPTED, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> {
     sql(sql: TemplateStringsArray): ValueSource<never, TYPE, OPTIONAL_TYPE>
     sql<V1 extends ALSO_ACCEPTED | IValueWithType<string>>(sql: TemplateStringsArray, v1: V1): ValueSource<SourceOf<V1>, TYPE, OPTIONAL_TYPE>
     sql<V1 extends ALSO_ACCEPTED | IValueWithType<string>, V2 extends ALSO_ACCEPTED | IValueWithType<string>>(sql: TemplateStringsArray, v1: V1, v2: V2): ValueSource<SourceOf<V1> | SourceOf<V2>, TYPE, OPTIONAL_TYPE>

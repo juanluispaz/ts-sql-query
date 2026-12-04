@@ -10,7 +10,7 @@ import type { AnyTypeClass, TypeClass, ValueSource } from '../typeSystem/base.js
 import type { NullableType } from '../typeSystem/nullable.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 
-export abstract class AbstractAdvancedConnection</*in|out*/ DB extends NDB> extends AbstractConnection<DB> {
+export abstract class AbstractAdvancedConnection<DB extends NDB> extends AbstractConnection<DB> {
 
     /** A connection that sends its queries through the query runner given, written by the SQL builder given */
     constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder) {

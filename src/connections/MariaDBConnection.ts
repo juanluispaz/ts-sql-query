@@ -19,7 +19,7 @@ import type { IValueSource, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
 import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 
-export abstract class MariaDBConnection</*in|out*/ NAME extends string> extends AbstractAdvancedConnection<NConnection<'mariaDB', NAME>> {
+export abstract class MariaDBConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'mariaDB', NAME>> {
     /**
      * The SQL data type of a type of MariaDB, written as the `COLUMN_TYPE` of `information_schema.columns` (`decimal(18,4) unsigned`, `varchar(20)`, `uuid`, `inet6`), aliases
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue

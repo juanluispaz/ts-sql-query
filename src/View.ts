@@ -20,7 +20,7 @@ import './typeSystem/registerDataTypes.js'
 import { __adaptedTypeClassOf } from './nodes/adaptedTypeClass.js'
 
 /** A view: at run time a TableOrViewRoot, which TypeScript doesn't see */
-class ViewOf</*in|out*/ SOURCE extends NView<any, any>> extends TableOrViewRuntime implements IView<SOURCE> {
+class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implements IView<SOURCE> {
     /** For TypeScript only: what the view is, its source and its kind */
     declare readonly [isTableOrViewObject]: true
     declare [source]: SOURCE
@@ -128,7 +128,7 @@ class ViewOf</*in|out*/ SOURCE extends NView<any, any>> extends TableOrViewRunti
  * with `column` or `optionalColumn`, and call `super` with the name of the view in the database. It can only be read:
  * `insertInto`, `update` and `deleteFrom` take tables
  */
-export class View</*in|out*/ CONNECTION extends IConnection<any>, NAME extends string> extends ViewOf<NView<CONNECTION[typeof connection], NAME>> {
+export class View<CONNECTION extends IConnection<any>, NAME extends string> extends ViewOf<NView<CONNECTION[typeof connection], NAME>> {
     constructor(name: string) {
         super(name)
     }

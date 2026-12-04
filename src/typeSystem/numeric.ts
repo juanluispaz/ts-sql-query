@@ -31,12 +31,12 @@ import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
  */
 
 /** What a position that takes a value source of any number that works only with itself accepts (sum, average) */
-export interface IAnyAdditiveValueSource</*in|out*/ SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
+export interface IAnyAdditiveValueSource<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
     [additiveValueSource]: 'AdditiveValueSource'
 }
 
 /** A number: the root of the numbers */
-export abstract class ArithmeticType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class ArithmeticType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<ArithmeticType<VALUE_TYPE, TYPE_NAME>>
 }
@@ -46,7 +46,7 @@ export abstract class ArithmeticType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME
  * name, as a value only the user knows (the library converts nothing and gives it no SQL data type):
  * `class MoneyType extends AdditiveType<Money, 'Money'> { static override readonly type = 'Money' }`
  */
-export abstract class AdditiveType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends ArithmeticType<VALUE_TYPE, TYPE_NAME> {
+export abstract class AdditiveType<VALUE_TYPE, TYPE_NAME extends string> extends ArithmeticType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<AdditiveType<VALUE_TYPE, TYPE_NAME>>
     declare [additiveValueSource]: 'AdditiveValueSource'
@@ -117,7 +117,7 @@ export abstract class AdditiveType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME e
 }
 
 /** A number that is also multiplied by itself; a data type of the user extends it as AdditiveType */
-export abstract class MultipliableType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends AdditiveType<VALUE_TYPE, TYPE_NAME> {
+export abstract class MultipliableType<VALUE_TYPE, TYPE_NAME extends string> extends AdditiveType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<MultipliableType<VALUE_TYPE, TYPE_NAME>>
     /** The product of the number and the one given, `x * value`, of the same data type; null when either is null */
@@ -134,14 +134,14 @@ export abstract class MultipliableType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NA
  * it with its type name, sent and read as an int, a JavaScript number, unless its class says another SQL data type or
  * another conversion: `class QuantityType extends IntegersType<number, 'Quantity'> { static override readonly type = 'Quantity' }`
  */
-export abstract class IntegersType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class IntegersType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<IntegersType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = intSqlDataType
 }
 
 /** A number that is also divided by itself; a data type of the user extends it as AdditiveType */
-export abstract class DivisibleType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class DivisibleType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<DivisibleType<VALUE_TYPE, TYPE_NAME>>
     /** The number divided by the one given, `x / value`, of the same data type; null when either is null */
@@ -158,7 +158,7 @@ export abstract class DivisibleType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME 
  * the user extends it with its type name, sent and read as a double:
  * `class RatioType extends RealsType<number, 'Ratio'> { static override readonly type = 'Ratio' }`
  */
-export abstract class RealsType</*in|out*/ VALUE_TYPE, /*in|out*/ TYPE_NAME extends string> extends DivisibleType<VALUE_TYPE, TYPE_NAME> {
+export abstract class RealsType<VALUE_TYPE, TYPE_NAME extends string> extends DivisibleType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<RealsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = doubleSqlDataType

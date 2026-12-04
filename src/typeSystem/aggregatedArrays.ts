@@ -13,7 +13,7 @@ import { __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/NodeSt
 const aggregatedArraySqlDataType: SqlDataType = { family: 'document', format: 'json' }
 
 /** The family of the arrays an aggregate as array gives: what every one offers */
-export abstract class AggregatedArraysType</*in|out*/ VALUE_TYPE> extends ValueSourceBaseType<VALUE_TYPE> {
+export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseType<VALUE_TYPE> {
     static override readonly sqlDataType: SqlDataType = aggregatedArraySqlDataType
 
     /**
@@ -74,14 +74,14 @@ export abstract class AggregatedArraysType</*in|out*/ VALUE_TYPE> extends ValueS
 }
 
 /** The array an aggregate as array gives: the rows it aggregates, as objects or as the values of one column */
-export abstract class AggregatedArrayType</*in|out*/ VALUE_TYPE> extends AggregatedArraysType<VALUE_TYPE> {
+export abstract class AggregatedArrayType<VALUE_TYPE> extends AggregatedArraysType<VALUE_TYPE> {
     static override readonly type = 'aggregatedArray'
     declare [typeName]: 'type:aggregatedArray:'
     declare [operandTypeName]: 'type:aggregatedArray:'
 }
 
 /** An aggregated array whose optional values can be projected as null, with the type it has then */
-export abstract class AggregatedArrayProjectableAsNullableType</*in|out*/ VALUE_TYPE, /*in|out*/ STRICT_VALUE_TYPE> extends AggregatedArrayType<VALUE_TYPE> {
+export abstract class AggregatedArrayProjectableAsNullableType<VALUE_TYPE, STRICT_VALUE_TYPE> extends AggregatedArrayType<VALUE_TYPE> {
     /**
      * In an array of objects, an optional property with no value is `null` in the element instead of being left out:
      * `birthday: Date | null` instead of `birthday?: Date`. It goes immediately after `aggregateAsArray(...)`, and it

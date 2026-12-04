@@ -84,7 +84,7 @@ class ValuesRoot extends TableOrViewRoot implements WithValuesData {
 const ValuesRuntime = ValuesRoot as unknown as abstract new (name: string, values: object[]) => object
 
 /** Values: at run time a ValuesRoot, which TypeScript doesn't see */
-class ValuesOf</*in|out*/ SOURCE extends NValues<any, any>> extends ValuesRuntime implements IValues<SOURCE> {
+class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implements IValues<SOURCE> {
     /** For TypeScript only: what the values are, their source and their kind */
     declare readonly [isTableOrViewObject]: true
     declare [source]: SOURCE
@@ -196,7 +196,7 @@ class ValuesOf</*in|out*/ SOURCE extends NValues<any, any>> extends ValuesRuntim
  * each with its own values. Extend it, with your connection and a unique name of yours, declare each column with
  * `column` or `optionalColumn`, and create it with `Values.create`
  */
-export class Values</*in|out*/ CONNECTION extends IConnection<NDBWithType<'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle' | 'mariaDB' | 'mySql' | 'noopDB'>>, /*in|out*/ NAME extends string> extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
+export class Values<CONNECTION extends IConnection<NDBWithType<'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle' | 'mariaDB' | 'mySql' | 'noopDB'>>, NAME extends string> extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
     constructor(name: NAME, values: OpaqueValues) {
         super(name, values as any)
     }

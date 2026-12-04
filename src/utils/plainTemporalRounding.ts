@@ -13,7 +13,7 @@ export interface PlainTemporalRounding {
 }
 
 /** The nanoseconds of each unit, and how many of it the next larger unit has */
-const units: Record<string, { readonly nanoseconds: bigint, readonly maximum: number } | undefined> = {
+const units: Record<string, { readonly nanoseconds: bigint, readonly maximum: number } | undefined> = Object.setPrototypeOf({
     nanosecond: { nanoseconds: 1n, maximum: 1000 },
     microsecond: { nanoseconds: 1000n, maximum: 1000 },
     millisecond: { nanoseconds: 1_000_000n, maximum: 1000 },
@@ -21,12 +21,12 @@ const units: Record<string, { readonly nanoseconds: bigint, readonly maximum: nu
     minute: { nanoseconds: 60_000_000_000n, maximum: 60 },
     hour: { nanoseconds: 3_600_000_000_000n, maximum: 24 },
     day: { nanoseconds: 86_400_000_000_000n, maximum: 1 },
-}
+} satisfies Record<string, { readonly nanoseconds: bigint, readonly maximum: number } | undefined>, null)
 
-const modes: Record<string, PlainTemporalRoundingMode | undefined> = {
+const modes: Record<string, PlainTemporalRoundingMode | undefined> = Object.setPrototypeOf({
     trunc: 'trunc', floor: 'trunc', ceil: 'ceil', expand: 'ceil',
     halfExpand: 'halfExpand', halfCeil: 'halfExpand', halfTrunc: 'halfTrunc', halfFloor: 'halfTrunc', halfEven: 'halfEven',
-}
+} satisfies Record<string, PlainTemporalRoundingMode | undefined>, null)
 
 /**
  * The rounding the options of `round` of a time ('time') or a date and time ('timestamp') ask for, as Temporal reads

@@ -672,9 +672,9 @@ function roundsAway(num: bigint, den: bigint, mode: string, negative: boolean, r
     return unsigned === 'halfInfinity' || (unsigned === 'halfEven' && !r1IsEven)
 }
 
-const nanosecondsOfUnit: Record<string, bigint | undefined> = {
+const nanosecondsOfUnit: Record<string, bigint | undefined> = Object.setPrototypeOf({
     day: 86_400_000_000_000n, hour: 3_600_000_000_000n, minute: 60_000_000_000n, second: 1_000_000_000n, millisecond: 1_000_000n, microsecond: 1000n, nanosecond: 1n,
-}
+} satisfies Record<string, bigint | undefined>, null)
 
 /**
  * tsq_duration_round: the duration from one date and time (its year, month, day and nanoseconds of the day) to another,

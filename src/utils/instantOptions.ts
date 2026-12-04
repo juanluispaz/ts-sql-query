@@ -7,24 +7,24 @@
 
 import type { PlainTemporalRounding, PlainTemporalRoundingMode } from './plainTemporalRounding.js'
 
-const timeUnitOrder: Record<string, number | undefined> = {
+const timeUnitOrder: Record<string, number | undefined> = Object.setPrototypeOf({
     hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
-}
+} satisfies Record<string, number | undefined>, null)
 
 /** The nanoseconds of each unit of the time, and how many of it a day has */
-const timeUnits: Record<string, { readonly nanoseconds: bigint, readonly inADay: number } | undefined> = {
+const timeUnits: Record<string, { readonly nanoseconds: bigint, readonly inADay: number } | undefined> = Object.setPrototypeOf({
     hour: { nanoseconds: 3_600_000_000_000n, inADay: 24 },
     minute: { nanoseconds: 60_000_000_000n, inADay: 1440 },
     second: { nanoseconds: 1_000_000_000n, inADay: 86_400 },
     millisecond: { nanoseconds: 1_000_000n, inADay: 86_400_000 },
     microsecond: { nanoseconds: 1000n, inADay: 86_400_000_000 },
     nanosecond: { nanoseconds: 1n, inADay: 86_400_000_000_000 },
-}
+} satisfies Record<string, { readonly nanoseconds: bigint, readonly inADay: number } | undefined>, null)
 
-const modes: Record<string, PlainTemporalRoundingMode | undefined> = {
+const modes: Record<string, PlainTemporalRoundingMode | undefined> = Object.setPrototypeOf({
     trunc: 'trunc', floor: 'trunc', ceil: 'ceil', expand: 'ceil',
     halfExpand: 'halfExpand', halfCeil: 'halfExpand', halfTrunc: 'halfTrunc', halfFloor: 'halfTrunc', halfEven: 'halfEven',
-}
+} satisfies Record<string, PlainTemporalRoundingMode | undefined>, null)
 
 /** The unit of the time named, in the singular or the plural; null when it isn't one, undefined when not given */
 function timeUnitOf(name: unknown): string | undefined | null {

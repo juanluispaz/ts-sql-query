@@ -21,18 +21,18 @@ export interface PlainTemporalDifference {
     readonly negated: boolean
 }
 
-const unitOrder: Record<string, number | undefined> = {
+const unitOrder: Record<string, number | undefined> = Object.setPrototypeOf({
     year: 0, month: 1, week: 2, day: 3, hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
-}
+} satisfies Record<string, number | undefined>, null)
 
 /** How many of each unit of the time the next larger unit has */
-const maximumIncrement: Record<string, number | undefined> = {
+const maximumIncrement: Record<string, number | undefined> = Object.setPrototypeOf({
     hour: 24, minute: 60, second: 60, millisecond: 1000, microsecond: 1000, nanosecond: 1000,
-}
+} satisfies Record<string, number | undefined>, null)
 
-const negatedModes: Record<string, PlainTemporalDifferenceMode | undefined> = {
+const negatedModes: Record<string, PlainTemporalDifferenceMode | undefined> = Object.setPrototypeOf({
     ceil: 'floor', floor: 'ceil', expand: 'expand', trunc: 'trunc', halfCeil: 'halfFloor', halfFloor: 'halfCeil', halfExpand: 'halfExpand', halfTrunc: 'halfTrunc', halfEven: 'halfEven',
-}
+} satisfies Record<string, PlainTemporalDifferenceMode | undefined>, null)
 
 /** The unit named, in the singular or the plural, if the value has it */
 function unitOf(name: unknown, fields: PlainTemporalDifferenceFields): PlainTemporalDifferenceUnit | undefined | null {

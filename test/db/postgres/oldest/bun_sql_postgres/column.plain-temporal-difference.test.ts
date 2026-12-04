@@ -338,4 +338,39 @@ describe(ctx.label, () => {
             'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options of since: {"smallestUnit":"second","roundingIncrement":45}',
         ])
     })
+
+    test('options-from-json-with-a-name-of-an-object-are-rejected', async () => {
+        // Options read from JSON can carry any text: a name every object has, like toString or constructor, is not a
+        // unit nor a mode, and is rejected as any other unknown name; the query isn't sent
+        const date = ctx.conn.const(Temporal.PlainDate.from('2024-01-01'), 'plainDate')
+        const time = ctx.conn.const(Temporal.PlainTime.from('10:00'), 'plainTime')
+        const instant = ctx.conn.const(Temporal.Instant.from('2024-01-01T10:00:00Z'), 'instant')
+        const duration = ctx.conn.const(Temporal.Duration.from('PT1H'), 'duration')
+        const messages: string[] = []
+        for (const valueOf of [
+            () => date.until(Temporal.PlainDate.from('2024-02-01'), JSON.parse('{ "largestUnit": "constructor" }')),
+            () => date.until(Temporal.PlainDate.from('2024-02-01'), JSON.parse('{ "roundingMode": "toString" }')),
+            () => time.round(JSON.parse('{ "smallestUnit": "toString" }')),
+            () => time.round(JSON.parse('{ "smallestUnit": "second", "roundingMode": "toString" }')),
+            () => instant.round(JSON.parse('{ "smallestUnit": "second", "roundingMode": "valueOf" }')),
+            () => instant.until(Temporal.Instant.from('2024-01-02T10:00:00Z'), JSON.parse('{ "largestUnit": "constructor" }')),
+            () => duration.total(JSON.parse('"constructor"')),
+        ]) {
+            try {
+                await ctx.conn.selectFromNoTable().select({ value: valueOf() }).executeSelectOne()
+                messages.push('sent')
+            } catch (error) {
+                messages.push((error as Error).message)
+            }
+        }
+        expect(messages).toEqual([
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options of until: {"largestUnit":"constructor"}',
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options of until: {"roundingMode":"toString"}',
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options to round a plainTime: {"smallestUnit":"toString"}',
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options to round a plainTime: {"smallestUnit":"second","roundingMode":"toString"}',
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options to round an instant: {"smallestUnit":"second","roundingMode":"valueOf"}',
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options of until of an instant: {"largestUnit":"constructor"}',
+            'INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid options of total: constructor',
+        ])
+    })
 })

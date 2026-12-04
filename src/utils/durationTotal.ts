@@ -25,10 +25,10 @@ export interface DurationTotal {
     readonly relativeTo: DurationTotalDate | object | undefined
 }
 
-const units: Record<string, DurationTotalUnit | undefined> = {
+const units: Record<string, DurationTotalUnit | undefined> = Object.setPrototypeOf({
     year: 'year', month: 'month', week: 'week', day: 'day', hour: 'hour', minute: 'minute', second: 'second', millisecond: 'millisecond', microsecond: 'microsecond', nanosecond: 'nanosecond',
     years: 'year', months: 'month', weeks: 'week', days: 'day', hours: 'hour', minutes: 'minute', seconds: 'second', milliseconds: 'millisecond', microseconds: 'microsecond', nanoseconds: 'nanosecond',
-}
+} satisfies Record<string, DurationTotalUnit | undefined>, null)
 
 /** Whether the unit is one of the calendar (years, months, weeks), which needs a date of reference */
 export function isCalendarTotalUnit(unit: DurationTotalUnit): boolean {

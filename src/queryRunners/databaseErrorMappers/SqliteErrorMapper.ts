@@ -172,25 +172,6 @@ export function getSqliteErrorCodeNumber(errorCode: string | undefined): number 
     return SQLITE_ERROR_CODE_NUMBERS.get(errorCode)
 }
 
-/**
- * Gives the database error code, the name of the result code, for a numeric SQLite result code; `undefined` when there
- * is no number or it isn't known.
- */
-export function getSqliteDatabaseErrorCodeFromNumeric(errorCode: number | undefined): TsSqlDatabaseErrorCode | undefined {
-    if (typeof errorCode !== 'number') {
-        return undefined
-    }
-    return getSqliteErrorCodeName(errorCode)
-}
-
-/**
- * Gives the database error number for a numeric SQLite result code: the number itself, or `undefined` when there is
- * none.
- */
-export function getSqliteDatabaseErrorNumberFromNumeric(errorCode: number | undefined): TsSqlDatabaseErrorNumber | undefined {
-    return typeof errorCode === 'number' ? errorCode : undefined
-}
-
 /** Gives the reason with the database error number added, or the same reason when there is no number. */
 function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {
     if (databaseErrorNumber === undefined) {

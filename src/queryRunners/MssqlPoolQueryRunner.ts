@@ -98,7 +98,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             return rejected
         }
         const req = this.request()
-        for (var i = 0, length = params.length; i < length; i++) {
+        for (let i = 0, length = params.length; i < length; i++) {
             const type = this.getInputType(params, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
@@ -125,7 +125,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             return rejected
         }
         const req = this.request()
-        for (var i = 0, length = params.length; i < length; i++) {
+        for (let i = 0, length = params.length; i < length; i++) {
             const type = this.getInputType(params, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
@@ -218,7 +218,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     }
     private restoreIsolationLevel = false
     /** The tedious connection of the current transaction, when its isolation level has to be put back. */
-    private transactionConnection: any
+    private transactionConnection: { hasError?: boolean | undefined } | undefined
     /**
      * The isolation level a connection of the pool runs at outside a transaction: tedious' connectionIsolationLevel
      * option, READ COMMITTED by default.
@@ -402,7 +402,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
      * otherwise inferred from the value
      */
     protected inferCustomType(value: any): ISqlTypeFactory {
-        if (typeof value === 'string' || (value instanceof Array && typeof value[0] === 'string')) {
+        if (typeof value === 'string' || (Array.isArray(value) && typeof value[0] === 'string')) {
             return TYPES.NVarChar
         }
         return this.inferType(value)
@@ -427,7 +427,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             return TYPES.BigInt
         } else if (typeof value === 'boolean') {
             return TYPES.Bit
-        } else if (value instanceof Array) {
+        } else if (Array.isArray(value)) {
             return (value.length > 0 ? this.inferType(value[0]) : TYPES.NVarChar)
         } else if (value instanceof Date) {
             switch ((value as any).___type___) {

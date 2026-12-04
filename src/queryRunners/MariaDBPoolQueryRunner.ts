@@ -1,6 +1,6 @@
 import type { DatabaseType, QueryRunner } from './QueryRunner.js'
 import type { Pool, PoolConnection } from 'mariadb'
-import { MariaDBQueryRunner } from './MariaDBQueryRunner.js'
+import { MariaDBQueryRunner, type MariaDBQueryRunnerConfig } from './MariaDBQueryRunner.js'
 import { AbstractPoolQueryRunner, ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
 import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
@@ -18,7 +18,9 @@ export interface MariaDBPoolQueryRunnerConfig {
  * the pool, and a transaction keeps one until it ends.
  */
 export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
-    private currentDatabase: DatabaseType
+    private currentDatabase: 'mariaDB' | 'mySql'
+    /** The options of the MariaDBQueryRunner of each connection taken from the pool: the database of this query runner */
+    private queryRunnerConfig: MariaDBQueryRunnerConfig
     /** The `Pool` of mariadb the query runner was created with */
     readonly pool: Pool
 
@@ -26,6 +28,7 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
         super()
         this.pool = pool
         this.currentDatabase = config.database || 'mariaDB'
+        this.queryRunnerConfig = { database: this.currentDatabase }
     }
 
     /** The database the SQL is written for: MySQL or MariaDB, the one of the connection */
@@ -38,6 +41,7 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
             throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. MariaDBPoolQueryRunner only supports mariaDB or mySql databases')
         } else {
             this.currentDatabase = database
+            this.queryRunnerConfig = { database }
         }
     }
     getNativeRunner(): unknown {
@@ -51,7 +55,7 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
         return queryRunnerParamBindings.MariaDBPoolQueryRunner(params, value, type)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
-        return this.pool.getConnection().then(mariaDBConnection => new MariaDBQueryRunner(mariaDBConnection, this.database as any))
+        return this.pool.getConnection().then(mariaDBConnection => new MariaDBQueryRunner(mariaDBConnection, this.queryRunnerConfig))
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
         (queryRunner.getNativeRunner() as PoolConnection).release().catch(ignoreReleaseFailure)

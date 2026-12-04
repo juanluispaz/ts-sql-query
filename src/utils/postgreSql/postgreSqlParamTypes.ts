@@ -206,7 +206,7 @@ export function postgreSqlZonedTimeCast(requestedType: DataTypeClass | undefined
  * it) and a `timestamptz`. A year before 1 is written as PostgreSQL does, `0044-03-15 BC` for the year -43. Any other
  * value is sent as it is.
  */
-export function postgreSqlParamValue(value: unknown, requestedType: DataTypeClass | undefined, zoned: boolean = false): unknown {
+function postgreSqlParamValue(value: unknown, requestedType: DataTypeClass | undefined, zoned: boolean = false): unknown {
     if (!(value instanceof Date) || isNaN(value.getTime())) {
         return value
     }

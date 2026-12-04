@@ -135,19 +135,8 @@ export type QueryResultOf<TYPE extends ExecutableQueryType> =
 export type PromiseProvider = PromiseConstructorLike & {
     resolve: typeof Promise.resolve,
     reject: typeof Promise.reject,
-    /* Not all providers have compatible interface, by example:
-        * synchronous-promise doesn't provide an definition so detailed like the ones included in the standar library
-        */
-    // all: typeof Promise.all, 
-    // all(values: any[]): Promise<any[]>, 
-    /* Not all providers support it, by example: 
-        * synchronous-promise doesn't provide an implementation of it
-        */
-    // race: typeof Promise.race, 
-    /* So new, introduced in ES2020. Not all providers have compatible interface, by example:
-        * synchronous-promise doesn't provide an definition compatible with the ones included in the standar library
-        */
-    // allSettled: typeof Promise.allSettled
+    // Only resolve and reject: SynchronousPromise has no race, and the typing of its all and allSettled isn't the one
+    // of the standard library
 }
 
 // `[undefined, accessMode]` when only an access mode was requested

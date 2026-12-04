@@ -331,9 +331,6 @@ function requirePostgresJsOptions(connection: unknown): void {
             throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'transform', value: transform }, 'PostgresQueryRunner requires a postgres.js client without a transform of the results (transform.' + name + '.from): the library reads each column by its name, with its value as the database gives it')
         }
     }
-    // The session in the zone of the database: postgres.js sends the entries of `connection` (with the parameters of
-    // the URL that aren't its own options) as settings of the session when it connects; the names of the settings
-    // in any case, and `options` as the command-line options of the server (-c TimeZone=…)
     if (options?.infer === true && !isProcessInUtc()) {
         throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'infer', value: true }, 'PostgresQueryRunner requires a postgres.js client without infer: true when the process does not run in UTC: with it postgres.js reads a timestamp with the zone of the process, and the date and time values are in UTC')
     }

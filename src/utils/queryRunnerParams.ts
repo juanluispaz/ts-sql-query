@@ -27,7 +27,7 @@ export type ParamBinding = (params: any[], value: any, type: DataTypeName | Data
  * requested type, so the query runner treats it as a value of that type; none without a type (the query runner works
  * the type out from the value)
  */
-export function paramContextWithType(params: any[], index: number, type: DataTypeName | DataTypeClass | undefined): QueryParamContextImpl | undefined {
+function paramContextWithType(params: any[], index: number, type: DataTypeName | DataTypeClass | undefined): QueryParamContextImpl | undefined {
     const existing = existingParamContextOf(params, index)
     if (existing || type === undefined) {
         return existing

@@ -15,7 +15,7 @@ export interface QueryLogger {
 }
 
 /** The current instant in nanoseconds, from an arbitrary origin */
-export function now(): bigint {
+function now(): bigint {
     if (typeof process !== 'undefined') {
         return process.hrtime.bigint()
     } else {

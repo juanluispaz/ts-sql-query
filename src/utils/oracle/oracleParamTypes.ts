@@ -187,7 +187,7 @@ function pad(value: number, length: number): string {
 }
 
 /** Whether the parameter at that index is a duration of an interval of years to months (its requested SQL data type) */
-export function isYearToMonthParam(params: any[], index: number): boolean {
+function isYearToMonthParam(params: any[], index: number): boolean {
     const param = existingParamContextOf(params, index)
     const sqlDataType = __durationSqlDataTypeOf(param?.requestedSqlDataType, param?.requestedType)
     return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'

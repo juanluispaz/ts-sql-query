@@ -330,8 +330,9 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.connection.execute(sql, [], {autoCommit: false}).then(() => undefined)
     }
     protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
-        // Oracle automatically begins the transaction, but the level must set in a query
-        return  Promise.resolve()
+        // Oracle begins the transaction by itself with the first statement; the level and the access mode, when given,
+        // are set by the query doSetTransaction executes
+        return Promise.resolve()
     }
     protected doCommit(_opts: CommitOpts): Promise<void> {
         return this.connection.commit()
@@ -340,8 +341,9 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.connection.rollback()
     }
     protected override validateInTransaction(): boolean {
-        // Do not validate if in transaction due automatic in transaction oracle's hehaviour, but with forUseInTransaction
-        // the transaction of the connection is not this query runner's to commit or roll back
+        // Oracle is always in a transaction (it begins one by itself with the first statement), so whether one is open
+        // isn't validated; with forUseInTransaction the transaction of the connection is not this query runner's to
+        // commit or roll back
         return !!this.config?.forUseInTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {

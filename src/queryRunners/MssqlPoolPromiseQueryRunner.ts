@@ -39,7 +39,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         return this.promisePool
     }
     override getCurrentNativeConnection(): Transaction | undefined {
-        return super.getCurrentNativeConnection() as any
+        return super.getCurrentNativeConnection() as Transaction | undefined
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

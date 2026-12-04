@@ -39,7 +39,7 @@ export function mySqlMariaDBPlaceholder(placeholder: string, params: any[], inde
  * 5.7 and MariaDB reject an offset, and all of them a `Z`). A date sent as a date also compares equal to a `date`
  * column, which the text of a whole date and time doesn't. Any other value is sent as it is.
  */
-export function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | undefined): unknown {
+function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | undefined): unknown {
     if (!(value instanceof Date) || isNaN(value.getTime())) {
         return value
     }

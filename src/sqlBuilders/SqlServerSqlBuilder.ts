@@ -13,7 +13,7 @@ import { __getColumnOfObject } from '../utils/Column.js'
 import type { ITable } from '../utils/ITableOrView.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { isSqlServerReservedWord } from '../utils/sqlServer/sqlServerReservedWords.js'
-import { __isJsonDocumentSql, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
+import { __isJsonDocumentSql, __sqlDataTypeDescribes, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import type { AnyValueSource, IExecutableSelectQuery, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import { __isBooleanValueSource, __isLocalDateTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
@@ -1802,6 +1802,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const typeClass = __classOf(nodeValueSource)
         const sqlDataType = typeClass.sqlDataType
         const family = sqlDataType?.family
+        // The one declared (the column's), which says a money
+        const declaredSqlDataType = __sqlDataTypeOf(typeClass)
 
         let result: string
 
@@ -1813,6 +1815,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             result = 'convert(nvarchar(max), ' + this._appendAggregatedArrayValueProjection(valueSource, sql, context) + ')'
             result = 'string_escape(' + result + ", 'json')"
             result = `'"' + ` + result + ` + '"'`
+        } else if (declaredSqlDataType?.family === 'money' && (family === 'exact numeric' || family === 'approximate numeric') && __sqlDataTypeDescribes(declaredSqlDataType, typeClass)) {
+            // A money with its 4 decimals (style 2; without a style, SQL Server writes 2): as a text for an exact
+            // number, as a JSON number for a double
+            result = family === 'exact numeric' ? `'"' + convert(nvarchar(41), ` + sql + `, 2) + '"'` : 'convert(nvarchar(41), ' + sql + ', 2)'
         } else if (family === 'boolean' || (family === 'exact numeric' && sqlDataType!.scale === 0 && sqlDataType!.bytes !== undefined && sqlDataType!.bytes <= 4)) {
             result = 'convert(nvarchar(41), ' + sql + ')'
         } else if (family === 'approximate numeric') {

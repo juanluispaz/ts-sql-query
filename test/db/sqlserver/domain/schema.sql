@@ -140,13 +140,14 @@ CREATE TABLE calendar_year (
 );
 
 -- Exact numbers: a decimal (DecimalsType) of 30 significant digits, one with the scale 2, and an integer of 30 digits
--- (an IntegersType wider than 64 bits).
+-- (an IntegersType wider than 64 bits), and a money with 4 decimals: the money of SQL Server, the largest one in row 1.
 CREATE TABLE exact_amount (
     id INT PRIMARY KEY,
     amount DECIMAL(38,10),
     price DECIMAL(10,2),
     units DECIMAL(30,0),
-    hundreds DECIMAL(9,0)
+    hundreds DECIMAL(9,0),
+    cash MONEY
 );
 
 -- Int caller-provided PK carrying a scaling TypeAdapter (invoice_no stored x10).

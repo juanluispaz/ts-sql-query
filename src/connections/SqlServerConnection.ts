@@ -33,7 +33,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      * in a column of the result leaves the database as its text, which keeps every digit of a decimal(38), and compares
      * as `'columnEquality'`: the driver gives a decimal as a JavaScript number, which loses digits and the scale. A
      * decimal is an exact number of its SQL data type that isn't an integer of a fixed size (the driver gives a bigint
-     * as its text)
+     * as its text); a money read as an exact number, its text with its 4 decimals
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
@@ -43,6 +43,12 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
             // text, but of two columns of different scales (in the arms of a compound query) not, 1.5 and 1.50
             context.comparison = 'columnEquality'
             return 'convert(nvarchar(41), ' + sql + ')'
+        }
+        if (context.output === 'resultColumn' && sqlDataType?.family === 'money' && __typeSqlDataTypeOf(context.requestedType)?.family === 'exact numeric') {
+            // A money read as an exact number leaves the database as its text with its 4 decimals (style 2); without a
+            // style, SQL Server writes it with 2
+            context.comparison = 'columnEquality'
+            return 'convert(nvarchar(41), ' + sql + ', 2)'
         }
         return super.transformProjection(sql, context)
     }

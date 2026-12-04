@@ -21,6 +21,7 @@ import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } 
 import type { StringType } from '../typeSystem/strings.js'
 import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { __sqlDataTypeDescribes } from '../typeSystem/dataTypes.js'
 
 export abstract class PostgreSqlConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'postgreSql', NAME>> {
     /**
@@ -79,9 +80,15 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * The SQL of a value as it leaves the database, as the type requested for it in the context. On PostgreSQL, with a
      * databaseTimeZone other than UTC, a localDateTime or a localTime leaves the database as the instant the database
      * completes with its session, `(<sql>)::timestamptz` (a localTime on the date of `dateToConvertTimesBetweenZones`),
-     * and as its text inside the JSON of an aggregated array; a zoned date and time compares as `'equality'`
+     * and as its text inside the JSON of an aggregated array; a zoned date and time compares as `'equality'`. A number
+     * whose SQL data type is a money leaves it as `(<sql>)::numeric`: PostgreSQL writes a money as a currency of its
+     * locale (`$1,234.56`)
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
+        const declared = context.requestedSqlDataType
+        if (declared?.family === 'money' && __sqlDataTypeDescribes(declared, context.requestedType)) {
+            return '(' + sql + ')::numeric'
+        }
         if (__isZonedDateTimeClass(context.requestedType)) {
             // A zoned date and time leaves the database as a text of its instant and its zone, also inside the JSON of an
             // aggregated array, which the SQL builder writes with the zone the query knows (it compares as equal for the

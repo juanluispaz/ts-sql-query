@@ -427,8 +427,8 @@ themselves is in the `DeliveredValues` tests of `test/runners/<db>/` and in the 
 | boolean | boolean; text `t`/`f` from a driver or a mock that gives the text | number 0/1 (a TINYINT(1)); text `'1'`/`'0'` of an expression like `true` on mysql2, a BIGINT for MySQL | boolean | number; text `"1"` from an OUT bind of a `NUMBER(1)`; `TRUE`/`FALSE` from an OUT bind of a native BOOLEAN column (23) | number 0/1, bigint |
 | int | number; text (int8, count) | number; text (mysql2 BIGINT); bigint (mariadb BIGINT) | number; text (BIGINT) | number; text from an OUT bind | number, bigint |
 | bigint | text (int8) | text (mysql2); bigint (mariadb) | text | text (fetched as VARCHAR) | number, bigint |
-| double | number; text (numeric) | number; text (DECIMAL) | number | number | number |
-| stringDecimal, dnumDecimal, DecimalsType, ScaledBigIntsType | text | text | text (`convert(nvarchar(41))`) | text, possibly `.5` / `-.5`; a column with the scale of its `NUMBER(p, s)`; a computed value and an OUT bind (`returning`) with the scale of the SQL data type of the column, or without the zeros at the end of its decimals | text per `decimalStrategy` |
+| double | number; text (numeric, also a `money` declared, as `(…)::numeric`) | number; text (DECIMAL) | number | number | number |
+| stringDecimal, dnumDecimal, DecimalsType, ScaledBigIntsType | text; of a `money` declared, the text of `(…)::numeric` | text | text (`convert(nvarchar(41))`; of a `money` declared, `convert(nvarchar(41), …, 2)`, its 4 decimals) | text, possibly `.5` / `-.5`; a column with the scale of its `NUMBER(p, s)`; a computed value and an OUT bind (`returning`) with the scale of the SQL data type of the column, or without the zeros at the end of its decimals | text per `decimalStrategy` |
 | string, uuid | text | text | text | text | text |
 | localDate | Date (`date` parsed as UTC) | text `YYYY-MM-DD` (mysql2/mariadb); Date (Bun SQL) | Date | Date (rebuilt as UTC) | per format |
 | localTime | text `HH:MM:SS[.ffffff]`; `timetz` text with its offset | text `HH:MM:SS[.ffffff]` | Date | Date | per format |

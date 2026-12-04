@@ -10,7 +10,7 @@ import { __getColumnOfObject } from '../utils/Column.js'
 import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { __addWiths } from '../utils/ITableOrView.js'
-import { AbstractQueryBuilder, __setQueryMetadata, __resultColumnsOf, __unnamedResultColumn } from './AbstractQueryBuilder.js'
+import { AbstractQueryBuilder, type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf, __unnamedResultColumn } from './AbstractQueryBuilder.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
@@ -21,11 +21,11 @@ import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, InsertData, InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {
-    [source]: any
-    [from]: any
-    [using]: any
-    [type]: any
-    [resultType]: any
+    declare [source]: any
+    declare [from]: any
+    declare [using]: any
+    declare [type]: any
+    declare [resultType]: any
 
     __table: ITable<any>
     __shape?: { [property: string] : string } | undefined
@@ -58,19 +58,7 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     }
 
     override __derive(): this {
-        const result = super.__derive()
-        result.__withs = []
-        // The values of one row and of the update of the conflict are copied, so the methods change them in place; the
-        // rows of a multiple insert are shared until a method changes them, which copies them first
-        if (this.__sets !== DEFAULT_VALUES) {
-            result.__sets = Object.assign({}, this.__sets)
-        }
-        const onConflictUpdateSets = this.__onConflictUpdateSets
-        if (onConflictUpdateSets) {
-            result.__onConflictUpdateSets = Object.assign({}, onConflictUpdateSets)
-        }
-        result.__multipleAlreadyCopied = false
-        return result
+        return new InsertQueryBuilderCopy(this) as this
     }
 
     executeInsert(min?: number, max?: number): Promise<any> {
@@ -2131,5 +2119,38 @@ export class InsertQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         return false
     }
 }
+
+const InsertQueryBuilderCopy = function InsertQueryBuilderCopy(this: InsertQueryBuilder, source: InsertQueryBuilder) {
+    // The values of one row and of the update of the conflict are copied, so the methods change them in place; the
+    // rows of a multiple insert are shared until a method changes them, which copies them first
+    const sets = source.__sets
+    const onConflictUpdateSets = source.__onConflictUpdateSets
+    this.__sqlBuilder = source.__sqlBuilder
+    this.__columns = source.__columns
+    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+    this.__query = ''
+    this.__params = []
+    this.__withsGenerated = false
+    this.__table = source.__table
+    this.__shape = source.__shape
+    this.__sets = sets !== DEFAULT_VALUES ? Object.assign({}, sets) : sets
+    this.__multiple = source.__multiple
+    this.__multipleAlreadyCopied = false
+    this.__isMultiple = source.__isMultiple
+    this.__idColumn = source.__idColumn
+    this.__from = source.__from
+    this.__withs = []
+    this.__customization = source.__customization
+    this.__onConflictOnConstraint = source.__onConflictOnConstraint
+    this.__onConflictOnColumns = source.__onConflictOnColumns
+    this.__onConflictOnColumnsWhere = source.__onConflictOnColumnsWhere
+    this.__onConflictDoNothing = source.__onConflictDoNothing
+    this.__onConflictUpdateShape = source.__onConflictUpdateShape
+    this.__onConflictUpdateSets = onConflictUpdateSets ? Object.assign({}, onConflictUpdateSets) : onConflictUpdateSets
+    this.__onConflictUpdateWhere = source.__onConflictUpdateWhere
+    this.__valuesForInsert = source.__valuesForInsert
+    this.__oneColumn = source.__oneColumn
+} as unknown as QueryCopyConstructor<InsertQueryBuilder>
+InsertQueryBuilderCopy.prototype = InsertQueryBuilder.prototype
 
 const DEFAULT_VALUES = {}

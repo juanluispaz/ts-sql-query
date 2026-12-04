@@ -6,7 +6,7 @@ import { __addWiths, __hasAggregation, __isAllowed } from '../utils/ITableOrView
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable, DeleteReturningColumns } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
-import { AbstractQueryBuilder, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
+import { AbstractQueryBuilder, type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
@@ -16,11 +16,11 @@ import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFac
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
-    [source]: any
-    [from]: any
-    [using]: any
-    [type]: any
-    [resultType]: any
+    declare [source]: any
+    declare [from]: any
+    declare [using]: any
+    declare [type]: any
+    declare [resultType]: any
 
     __table: ITable<any>
     __where?: AlwaysIfValueSource<any, any> | undefined
@@ -216,9 +216,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
     }
 
     override __derive(): this {
-        const result = super.__derive()
-        result.__withs = []
-        return result
+        return new DeleteQueryBuilderCopy(this) as this
     }
 
     where(condition: ILogicalValueSource<any, any>): any {
@@ -457,3 +455,22 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         return false
     }
 }
+
+const DeleteQueryBuilderCopy = function DeleteQueryBuilderCopy(this: DeleteQueryBuilder, source: DeleteQueryBuilder) {
+    this.__sqlBuilder = source.__sqlBuilder
+    this.__columns = source.__columns
+    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+    this.__query = ''
+    this.__params = []
+    this.__withsGenerated = false
+    this.__table = source.__table
+    this.__where = source.__where
+    this.__allowNoWhere = source.__allowNoWhere
+    this.__withs = []
+    this.__customization = source.__customization
+    this.__using = source.__using
+    this.__joins = source.__joins
+    this.__oneColumn = source.__oneColumn
+    this.__lastJoin = source.__lastJoin
+} as unknown as QueryCopyConstructor<DeleteQueryBuilder>
+DeleteQueryBuilderCopy.prototype = DeleteQueryBuilder.prototype

@@ -16,7 +16,16 @@ import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
-export class AbstractQueryBuilder {
+/**
+ * The function that makes the copy of a query (`__derive`), called with `new`: its prototype is the one of the class of
+ * the query
+ */
+export interface QueryCopyConstructor<T> {
+    new (source: T): T
+    prototype: T
+}
+
+export abstract class AbstractQueryBuilder {
     __sqlBuilder: SqlBuilder
     __columns?: QueryColumns | undefined
     __projectOptionalValuesAsNullable?: boolean | undefined
@@ -35,14 +44,15 @@ export class AbstractQueryBuilder {
      * one it is called on as it was, so the same query can be the starting point of several. The copy shares the
      * arrays and objects of this one: a method replaces the one it changes with a new one, never changes it in place.
      * The rendering cache isn't shared.
+     *
+     * Each class of query makes it with a `QueryCopyConstructor` of its own, next to the class, which writes every field
+     * of the class, those of the classes it extends included, in the order they are created: a field added to a class
+     * goes in the copy constructor of each class that has it. A generic copy (`Object.assign`, a loop over the keys)
+     * leaves an object with this many fields in dictionary mode on V8, which makes the copy and every later read of a
+     * field several times slower; written by name in the body of a constructor, the fields go inside the object, with
+     * no array of properties to grow.
      */
-    __derive(): this {
-        const result: this = Object.assign(Object.create(Object.getPrototypeOf(this)), this)
-        result.__query = ''
-        result.__params = []
-        result.__withsGenerated = false
-        return result
-    }
+    abstract __derive(): this
 
     /**
      * An execute method reports every failure through the promise it returns, so a caller

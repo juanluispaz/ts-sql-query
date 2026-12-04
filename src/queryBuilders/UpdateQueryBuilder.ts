@@ -8,7 +8,7 @@ import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, Executabl
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { __addWiths } from '../utils/ITableOrView.js'
-import { __setQueryMetadata, AbstractQueryBuilder, __resultColumnsOf } from './AbstractQueryBuilder.js'
+import { __setQueryMetadata, AbstractQueryBuilder, type QueryCopyConstructor, __resultColumnsOf } from './AbstractQueryBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPaths } from '../utils/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -19,11 +19,11 @@ import { __isColumn, __asNodeValueSource, isValueSource } from '../typeSystem/va
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, UpdateData, UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
-    [source]: any
-    [from]: any
-    [using]: any
-    [type]: any
-    [resultType]: any
+    declare [source]: any
+    declare [from]: any
+    declare [using]: any
+    declare [type]: any
+    declare [resultType]: any
 
     __table: ITable<any>
     __shape?: { [property: string] : DBColumn | string } | undefined
@@ -263,9 +263,7 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         return __expandColumnNames(this.__table, this.__shape, columns)
     }
     override __derive(): this {
-        const result = super.__derive()
-        result.__withs = []
-        return result
+        return new UpdateQueryBuilderCopy(this) as this
     }
 
     shapedAs(shape: any): any {
@@ -1108,6 +1106,28 @@ export class UpdateQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         return false
     }
 }
+
+const UpdateQueryBuilderCopy = function UpdateQueryBuilderCopy(this: UpdateQueryBuilder, source: UpdateQueryBuilder) {
+    this.__sqlBuilder = source.__sqlBuilder
+    this.__columns = source.__columns
+    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+    this.__query = ''
+    this.__params = []
+    this.__withsGenerated = false
+    this.__table = source.__table
+    this.__shape = source.__shape
+    this.__sets = source.__sets
+    this.__where = source.__where
+    this.__allowNoWhere = source.__allowNoWhere
+    this.__withs = []
+    this.__customization = source.__customization
+    this.__oldValues = source.__oldValues
+    this.__froms = source.__froms
+    this.__joins = source.__joins
+    this.__oneColumn = source.__oneColumn
+    this.__lastJoin = source.__lastJoin
+} as unknown as QueryCopyConstructor<UpdateQueryBuilder>
+UpdateQueryBuilderCopy.prototype = UpdateQueryBuilder.prototype
 
 // A copy of the values to set, for a method that changes them: the object is shared with the queries derived from the
 // same one, so it is replaced, never changed in place

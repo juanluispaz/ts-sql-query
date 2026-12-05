@@ -8,16 +8,17 @@ It is for whoever maintains the library, a person or an agent; the rules it appl
 [`CLAUDE.md`, "No recursive types in the library"](../CLAUDE.md#other-library-rules).
 
 Every figure here was taken with `tsc --extendedDiagnostics` and one checker, as `bun run measure:compiler` does (see
-[How a change is measured](#how-a-change-is-measured)), and goes with the commit or date it was taken on. The figures that decide are Types and Instantiations.
+[How a change is measured](#how-a-change-is-measured)), and goes with the commit or date it was taken on. The figures
+that decide are Types and Instantiations.
 
 ## Where the cost is
 
-The library alone is cheap: `src` makes about 0.7 M instantiations. The cost is in the code of the user. A test cell
-of the matrix (~600 files of queries) plays a large application, and `postgres/newest/pg` makes 1 376 060 types and
-6 848 391 instantiations (84c9529bb). Most of it is the machinery of the value sources: each method of a data type
+The library alone is cheap: `src` makes about 0.7 M instantiations. The cost is in the code of the user. A test cell of
+the matrix (some 390 test files of queries) plays a large application, and `postgres/newest/pg` makes 1 376 060 types
+and 6 848 391 instantiations (84c9529bb). Most of it is the machinery of the value sources: each method of a data type
 reads its receiver with `SourceOf<this>` and `OptionalityOf<this>` (close to 600 uses of each), so those readers and
-`ValueSource` are the types instantiated most (a trace of `postgres/newest/pg`, December 2026). A technique that saves
-1 % on them saves it in every query of every user.
+`ValueSource` are the types instantiated most (a trace of `postgres/newest/pg`, December 2026). A technique that
+saves 1 % on them saves it in every query of every user.
 
 ## NSource and NType: identity is a string
 
@@ -85,9 +86,11 @@ generic in what must match: the operand NType, not the data type; the NSource, n
 | `Any<X>` | only the mark, no parameters | `AnyValueSource`, `AnyTableOrView`, `AnyNullableType` |
 | `<Group>Operand` | an alias of an operand with a fixed NType | `NumberOperand`, `StringOperand`, `LogicalOperand` |
 
-A protocol that classes implement is not a light shape and has a plain name. There is one light shape per heavy
-type: one that is only extended without adding anything is merged into it, and an empty interface that only extends
-another is an alias of it.
+Of the examples, only the `Any<X>` ones exist today: the other light shapes still carry an `I` prefix (`IValueSource`,
+`ITable`, `IConnection`, `INumberValue`…, as in the measurements below), and the `Like` and `Operand` names are the
+ones they take when they are renamed. A protocol that classes implement is not a light shape and has a plain name.
+There is one light shape per heavy type: one that is only extended without adding anything is merged into it, and an
+empty interface that only extends another is an alias of it.
 
 **How it is shown to pay.** Measure with the light shape and with the heavy type in its place (or without it):
 `src`, one `newest` cell per database and `postgres/types.negative`, before and after, and count the errors that valid
@@ -110,6 +113,8 @@ code gets without the light shape, per newest cell:
 | `IAnyComparableValueSource` | +2.04 % | none | stays |
 | `IAnyAdditiveValueSource` | +1.58 % | none | stays |
 | `IExecutableSelectQuery` | +0.33 % | 26–29 errors: several classes must meet it | stays |
+| `IExecutableInsertQuery`, `…Update…`, `…Delete…` | +0.02 % | none | stay: the common base of the 8 executable interfaces of insert, update and delete |
+| `ITableOrView`, `IWithView`, `ITableOrViewAlias` | — | no heavy type to put in their place: a `with`, an alias or a customized table has no class | stay |
 | `IValueWithType` | +0.58 % | 74–82 errors: it accepts by NType, not by class | stays |
 | `INumberValue`, `IStringValue`, `IBooleanValue` | +0.03 % | none | aliases of `IValueWithType` with a fixed NType, not shapes of their own |
 | `IRawFragment` | 0 % | none | merged into `RawFragment` |
@@ -138,7 +143,7 @@ recursive interface can bring; it explodes on a wide model; and it reaches TS258
 
 **The cap of 5** is the deepest nesting of a complex projection, and the commitment of the library: a structure that
 goes deeper is outside it, and its type goes as far as it can. The cap also bounds the cost: following the groups of a
-table placed whole in a projection past the fifth level cost **+6.6 % instantiations in every cell** (f73cfe8bc,
+table placed whole in a projection past the fifth level cost **about +7 % instantiations in every cell** (f73cfe8bc,
 `postgres/newest/pg` 7 490 689 → 8 014 155), and was reverted (56c58645e).
 
 **The cap of 10** of the `not`, `and` and `or` of a dynamic filter (`LogicalFilter1` … `LogicalFilter9`, then
@@ -192,8 +197,8 @@ between two query expressions went past the limit of the compiler, and the test 
 the keys; after it, the assertion is strict again.
 
 A method whose public signatures are overloads with explicit return types has an implementation signature that
-returns `any` (`column`, `optionalColumn`, `primaryKey`… of `Table`, `View` and `Values`): a typed return there
-reaches TS2589. The comment on each says so.
+returns `any` (`column`, `optionalColumn`, `primaryKey`… of `Table`, `View` and `Values`, `const` and `optionalConst` of
+the connection): a typed return there reaches TS2589. The comment on each says so.
 
 ## Variance
 
@@ -233,10 +238,10 @@ its share at about 1.2 % of the types.
 
 The belief that an `interface` is cheaper than an alias of an intersection doesn't hold here. Rewriting
 `IValueWithType`, `IValueSourceOfOperand` and `ILogicalValueSource` as aliases of intersections with the same content
-gave −0.1 % instantiations, −1.7 % types and −2.9 % memory; the same with `ITable`, `IView`… gave +0.3 % / −0.3 %
-(7595f3460). They stay interfaces because an interface shows up by its name in the hover and in an error, while an
-alias of an intersection may show up expanded. Turning them into aliases for those 3 % of memory would first need a
-comparison of the errors and hovers it gives.
+gave −0.1 % instantiations, −1.7 % types and −2.9 % memory; the same with `ITable`, `IView`… gave +0.3 % instantiations
+and −0.3 % types (measured on 7595f3460). They stay interfaces because an interface shows up by its name in the hover
+and in an error, while an alias of an intersection may show up expanded. Turning them into aliases for those 3 % of
+memory would first need a comparison of the errors and hovers it gives.
 
 ## `Exact` in the tests
 
@@ -271,10 +276,9 @@ bun run measure:compiler --trace postgres/newest/pg
 The commands, the options and the output are in [`test/CLI.md` § Measuring the cost of the compiler](../test/CLI.md#measuring-the-cost-of-the-compiler).
 It is a heavy job: alone, never next to another `tsc`, a test run, the audit, the index or the bench.
 
-**What it measures.** Without coordinates: `src`, one `newest` cell per database (`postgres/newest/pg`,
-`mysql/newest/mysql2`, `mariadb/newest/mariadb`, `sqlite/newest/bun_sqlite`, `sqlserver/newest/mssql`,
-`oracle/newest/oracledb`) and `postgres/types.negative`. `src` alone says little; the cells are where the user's cost
-shows, and `types.negative` often reacts more than a cell (`IConnection` made heavy: +5 % in a cell, +61 % there).
+**What it measures.** Without coordinates: `src`, one `newest` cell per database and `postgres/types.negative`.
+`src` alone says little; the cells are where the user's cost shows, and `types.negative` often reacts more than a cell
+(`IConnection` made heavy: +5 % in a cell, +61 % there).
 
 **Which figures to read.**
 
@@ -321,12 +325,13 @@ A change made to save the compiler work must not change what compiles nor the ty
 What a project that uses ts-sql-query can do about the time its compile takes:
 
 - **`skipLibCheck`** is a standard option of TypeScript that skips checking the declaration files (`.d.ts`), those of
-  the dependencies included, this library's among them. The declarations of ts-sql-query compile with `skipLibCheck: false` too, so
-  the option is a choice of the project, not a need of the library. We haven't measured what it saves.
+  the dependencies included, this library's among them. The declarations of ts-sql-query compile with
+  `skipLibCheck: false` too, so the option is a choice of the project, not a need of the library. We haven't measured
+  what it saves.
 - **A model that refers to itself works.** The types that walk a model (`DeepPickPaths`, `OrderByForModel`,
-  `DynamicDefinitionForModel`) go 5 levels deep and stop, so a model like `{ name: string; parent?: Node }`, or a JSON
-  column typed with a recursive interface, compiles. A projection nests up to 5 levels; the `and`, `or` and `not` of a
-  dynamic filter nest 10 filters deep. Past that the types don't follow, by design.
+  `DynamicDefinitionForModel`) go 5 levels deep and stop, so a model like
+  `interface Node { name: string; parent?: Node }`, or a JSON column typed with a recursive interface, compiles. A
+  projection nests up to 5 levels; the `and`, `or` and `not` of a dynamic filter nest 10 filters deep. Past that the types don't follow, by design.
 - **One copy of the package per program.** Two copies of ts-sql-query (two versions, or one installed twice) are
   different types for TypeScript and don't fit together
   ([CONVENTIONS.md § 8](./CONVENTIONS.md#8-one-copy-of-the-package-per-program)).

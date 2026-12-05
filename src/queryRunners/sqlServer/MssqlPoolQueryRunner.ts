@@ -4,8 +4,8 @@ import { ManagedTransactionQueryRunner } from '../ManagedTransactionQueryRunner.
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
-import { isProcessInUtc } from '../../utils/processTimeZone.js'
-import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
+import { isProcessInUtc } from '../processTimeZone.js'
+import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { isPlainTemporalValue, plainTemporalResultColumns } from '../../utils/temporal/plainTemporalValues.js'
 import { isInstantValue } from '../../utils/temporal/instantValues.js'
 import { sqlServerTemporalDate, sqlServerTemporalText } from '../../utils/sqlServer/sqlServerParamTypes.js'

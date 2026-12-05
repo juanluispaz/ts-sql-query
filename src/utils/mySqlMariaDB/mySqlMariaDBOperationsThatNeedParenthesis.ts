@@ -1,4 +1,4 @@
-import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../operationsThatNeedParenthesis.js'
+import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../../sqlBuilders/operationsThatNeedParenthesis.js'
 
 /** The operations of MariaDB and MySQL whose SQL is wrapped in parenthesis when it is an operand of another operation */
 export const mySqlMariaDBOperationsThatNeedParenthesis: OperationsThatNeedParenthesis = {

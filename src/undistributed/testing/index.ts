@@ -158,7 +158,7 @@ export {
     isProcessInUtc,
     isUtcSessionTimeZone,
     isUtcTimeZoneName,
-} from '../../utils/processTimeZone.js'
+} from '../../queryRunners/processTimeZone.js'
 
 export {
     sqlServerTemporalDate,

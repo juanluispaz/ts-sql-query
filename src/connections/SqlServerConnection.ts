@@ -1,5 +1,5 @@
 import type { NConnection } from '../vocabulary/sourceName.js'
-import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../sqlBuilders/SqlServerSqlBuilder.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'

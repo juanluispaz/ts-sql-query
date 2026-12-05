@@ -4,7 +4,7 @@ import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getNodeSqliteErrorReason, isNodeSqliteError } from './errorMappers/NodeSqliteErrorMapper.js'
-import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
+import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
 import { sqliteDriverParams } from '../../utils/sqlite/sqliteParamTypes.js'

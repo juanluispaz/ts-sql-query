@@ -1,6 +1,6 @@
 // The zone oracledb gives the session, read without a query (see processTimeZone.ts)
 
-import { isProcessInUtc, type SessionTimeZone } from '../processTimeZone.js'
+import { isProcessInUtc, type SessionTimeZone } from '../../queryRunners/processTimeZone.js'
 
 /**
  * The zone oracledb (thin) gives the session when it connects: the one of `process.env.ORA_SDTZ`, or else the offset of

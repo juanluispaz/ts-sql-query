@@ -4,7 +4,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __isPlainMonthDayClass, __isPlainYearMonthClass, __valuesOfEnumClass } from '../typeSystem/dataTypeQuestions.js'
 import { __temporal } from '../typeSystem/temporal.js'
 import { zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'
-import { isDnumValue, textOfDnum, textOfScaledDigits } from '../utils/exactDecimalValues.js'
+import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'
 import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../utils/temporal/temporalReference.js'
 import { decimalText } from './valuesFromDB.js'
 

@@ -23,12 +23,12 @@ const filter = {
     '**/node_modules/**': false,
     '**/test/**': false,
     ...(scope === 'runners'
-        ? { '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/**': true, '**/src/utils/transactionIsolationLevel.ts': true, '**/src/**': false }
+        ? { '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/**': true, '**/src/queryRunners/transactionIsolationLevel.ts': true, '**/src/**': false }
         : scope === 'mappers'
             ? { '**/src/queryRunners/**/errorMappers/**': true, '**/src/**': false }
         : scope === 'all'
             ? { '**/src/**': true }
-            : { '**/src/queryRunners/**': false, '**/src/utils/transactionIsolationLevel.ts': false, '**/src/**': true }),
+            : { '**/src/queryRunners/**': false, '**/src/queryRunners/transactionIsolationLevel.ts': false, '**/src/**': true }),
 }
 
 /** @type {import('monocart-coverage-reports').CoverageReportOptions} */

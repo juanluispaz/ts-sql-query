@@ -1,7 +1,7 @@
 import { dateOfStoredTimesOf } from '../utils/temporal/temporalReference.js'
 import { isKeptInADateClass } from '../utils/temporal/plainTemporalValues.js'
 import type { NAggregate, NConnection, NSource } from '../vocabulary/sourceName.js'
-import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { OracleSqlBuilder, oracleZonedValueSql } from '../sqlBuilders/OracleSqlBuilder.js'
 import { oracleUtcOfInstantOfUtc } from '../utils/oracle/oracleInstantSql.js'

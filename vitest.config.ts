@@ -80,12 +80,12 @@ export default defineConfig({
             //     report.
             //   * all: every file under src/ but the legacy examples.
             ...(process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'runners'
-                ? { include: ['src/queryRunners/**/*.ts', 'src/utils/transactionIsolationLevel.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
+                ? { include: ['src/queryRunners/**/*.ts', 'src/queryRunners/transactionIsolationLevel.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'mappers'
                     ? { include: ['src/queryRunners/**/errorMappers/*.ts'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'all'
                     ? { include: ['src/**/*.ts'] }
-                    : { exclude: ['test/**', 'src/queryRunners/**', 'src/utils/transactionIsolationLevel.ts'] }),
+                    : { exclude: ['test/**', 'src/queryRunners/**', 'src/queryRunners/transactionIsolationLevel.ts'] }),
             reportsDirectory: '.test-report/coverage',
         },
     },

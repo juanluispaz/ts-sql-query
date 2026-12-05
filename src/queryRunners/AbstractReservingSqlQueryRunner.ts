@@ -1,6 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { getGivenSqlConnection, type GivenSqlConnection } from '../utils/givenSqlConnection.js'
+import { getGivenSqlConnection, type GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
 /** What the query runner uses of a `Sql` of the driver: a statement with its params, as the SQL is written */

@@ -2,7 +2,7 @@
 // process in UTC the local getters of a Date are its UTC getters, and what the driver does with them is already right.
 
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { existingQueryContextOf } from '../queryRunners/QueryContextImpl.js'
+import { existingQueryContextOf } from './QueryContextImpl.js'
 
 // The names of a zone that is UTC all year (IANA names and their aliases, and the POSIX UTC0), in upper case
 const utcZoneNames = new Set<string>([

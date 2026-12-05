@@ -1,6 +1,6 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } from '../utils/sqlDataTypeNames.js'
+import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } from '../sqlDataTypes/sqlDataTypeNames.js'
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'

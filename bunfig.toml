@@ -7,8 +7,8 @@
 #                        themselves.
 #   * src/queryRunners/** (the runners and their errorMappers/ folders) — driver code,
 #     measured on their own by `--coverage-scope runners` / `mappers`
-#     (src/utils/transactionIsolationLevel.ts too: only the runners use it).
+#     (src/queryRunners/transactionIsolationLevel.ts too: only the runners use it).
 [test]
 # Force UTC before any test module loads (see test/lib/setupTimezone.ts).
 preload = ["./test/lib/setupTimezone.ts"]
-coveragePathIgnorePatterns = ["test/**", "src/queryRunners/**", "src/utils/transactionIsolationLevel.ts"]
+coveragePathIgnorePatterns = ["test/**", "src/queryRunners/**", "src/queryRunners/transactionIsolationLevel.ts"]

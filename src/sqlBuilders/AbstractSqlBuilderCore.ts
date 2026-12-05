@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
-import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
+import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from './operationsThatNeedParenthesis.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import type { AnyTableOrView } from '../tables/ITableOrView.js'

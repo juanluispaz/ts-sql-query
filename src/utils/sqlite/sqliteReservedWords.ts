@@ -1,4 +1,4 @@
-import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
+import { isReservedWord, reservedWordsOf } from '../../sqlBuilders/reservedWords.js'
 
 // Source: the keywords of https://www.sqlite.org/lang_keywords.html (147, page of 2022-11-26), each one measured
 // unquoted as an identifier in every position where the library writes one (table name in from, joins, insert into,

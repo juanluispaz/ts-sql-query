@@ -3,7 +3,7 @@
 // digits of the fraction of a second, up to the nanosecond.
 
 import { __temporal, type TemporalInstant, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime, type TemporalZonedDateTime } from '../../typeSystem/temporal.js'
-import { dateTimeTextWithEraPattern, pad, yearText } from '../calendar.js'
+import { dateTimeTextWithEraPattern, pad, yearText } from '../../values/calendar.js'
 
 /** The digits of a text of a date, a time or both, and the seconds of its offset when it has one */
 interface DateTimeTextParts {

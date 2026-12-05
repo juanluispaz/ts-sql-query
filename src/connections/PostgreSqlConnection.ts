@@ -1,5 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../vocabulary/sourceName.js'
-import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../sqlBuilders/PostgreSqlSqlBuilder.js'
 import type { IntervalSqlDataTypeFields, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'

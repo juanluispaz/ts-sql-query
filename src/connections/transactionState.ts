@@ -2,7 +2,7 @@ import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { TransactionIsolationLevel } from './Connection.js'
 import { TsSqlProcessingError, TsSqlQueryExecutionError, type QueryExecutionSource } from '../errors/TsSqlError.js'
-import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise } from '../utils/transactionDeferredFunctions.js'
+import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise } from './transactionDeferredFunctions.js'
 import { __setQueryMetadata } from '../queryBuilders/AbstractQueryBuilder.js'
 
 /** What the transactions call of their connection: public methods, which a connection of the user may override */

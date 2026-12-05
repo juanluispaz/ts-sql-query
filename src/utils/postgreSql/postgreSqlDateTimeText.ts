@@ -2,7 +2,7 @@
 
 import { instantUtcDateTime, isZonedDateTimeValue } from '../temporal/instantValues.js'
 import { plainTemporalText } from '../temporal/plainTemporalValues.js'
-import { parseUtcDateTimeText } from '../utcDateTimeText.js'
+import { parseUtcDateTimeText } from '../../values/utcDateTimeText.js'
 
 /**
  * The text of an instant (or of the instant of a zoned date and time) as PostgreSQL reads it: its wall clock in UTC with

@@ -1,4 +1,4 @@
-import type { SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlOperation } from './SqlBuilder.js'
 
 // The base list, the one of PostgreSQL
 

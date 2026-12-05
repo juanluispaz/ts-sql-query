@@ -4,7 +4,7 @@ import { MssqlPoolQueryRunner, sqlServerTransactionAccessMode, type MssqlPoolQue
 import { AbstractPoolQueryRunner } from '../AbstractPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
-import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
+import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 

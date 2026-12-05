@@ -272,11 +272,7 @@ function oneColumnOfOneRowOf(rows: any[]): any {
     if (!row) {
         return undefined
     }
-    const columns = Object.getOwnPropertyNames(row)
-    if (columns.length > 1) {
-        throw new TsSqlProcessingError({ reason: 'ONLY_ONE_COLUMN_EXPECTED' }, 'Too many columns, expected only one column')
-    }
-    return row[columns[0]!]
+    return row[onlyColumnOf(row)!]
 }
 
 /** The value of the only column of each row, whatever its name */
@@ -285,13 +281,24 @@ function oneColumnOfEachRowOf(rows: any[]): any[] {
     const output = new Array(length)
     for (let i = 0; i < length; i++) {
         const row = rows[i]
-        const columns = Object.getOwnPropertyNames(row)
-        if (columns.length > 1) {
-            throw new TsSqlProcessingError({ reason: 'ONLY_ONE_COLUMN_EXPECTED' }, 'Too many columns, expected only one column')
-        }
-        output[i] = row[columns[0]!]
+        output[i] = row[onlyColumnOf(row)!]
     }
     return output
+}
+
+/** The name of the only column of the row, or undefined without columns; ONLY_ONE_COLUMN_EXPECTED with more */
+function onlyColumnOf(row: object): string | undefined {
+    let column: string | undefined
+    for (const name in row) {
+        if (!Object.hasOwn(row, name)) {
+            continue
+        }
+        if (column !== undefined) {
+            throw new TsSqlProcessingError({ reason: 'ONLY_ONE_COLUMN_EXPECTED' }, 'Too many columns, expected only one column')
+        }
+        column = name
+    }
+    return column
 }
 
 /**

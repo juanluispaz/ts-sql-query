@@ -48,14 +48,19 @@ export function parseUtcDateTimeText(text: string): Date | undefined {
     const hours = hoursText === undefined ? 0 : Number(hoursText)
     const minutes = minutesText === undefined ? 0 : Number(minutesText)
     const seconds = secondsText === undefined ? 0 : Number(secondsText)
-    const milliseconds = fractionText === undefined ? 0 : Number((fractionText + '00').slice(0, 3))
+    const milliseconds = millisecondsOfFraction(fractionText)
     if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59 || seconds > 59) {
         return undefined
     }
-    const result = new Date(0)
-    // setUTCFullYear, not Date.UTC, that reads the years 0 to 99 as 1900 to 1999
-    result.setUTCFullYear(year, month - 1, day)
-    result.setUTCHours(hours, minutes, seconds, milliseconds)
+    let result: Date
+    if (year < 0 || year > 99) {
+        result = new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds, milliseconds))
+    } else {
+        result = new Date(0)
+        // Date.UTC reads the years 0 to 99 as 1900 to 1999
+        result.setUTCFullYear(year, month - 1, day)
+        result.setUTCHours(hours, minutes, seconds, milliseconds)
+    }
     if (result.getUTCDate() !== day) {
         // A day the month doesn't have (2024-02-30, that MySQL keeps with ALLOW_INVALID_DATES): the Date would be
         // another day
@@ -67,6 +72,19 @@ export function parseUtcDateTimeText(text: string): Date | undefined {
         result.setTime(result.getTime() - (offsetText[0] === '-' ? -offset : offset))
     }
     return isNaN(result.getTime()) ? undefined : result
+}
+
+/** The milliseconds of the digits of a fraction of a second: its first 3 digits, the ones it lacks as 0 */
+function millisecondsOfFraction(fraction: string | undefined): number {
+    if (fraction === undefined) {
+        return 0
+    }
+    const length = fraction.length
+    let result = 0
+    for (let i = 0; i < 3; i++) {
+        result = result * 10 + (i < length ? fraction.charCodeAt(i) - 48 : 0)
+    }
+    return result
 }
 
 /**

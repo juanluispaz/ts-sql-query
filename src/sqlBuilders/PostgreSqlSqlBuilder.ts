@@ -90,7 +90,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _quoteColumnAliasToKeepItsCase = true
     override _appendColumnAliasKeepingItsCase(name: string): string {
         name = this._resultColumnKey(name)
-        if (name.toLocaleLowerCase() !== name) {
+        if (changesInLowerCase(name)) {
             return this._forceAsIdentifier(name)
         }
         return this._escape(name, true)
@@ -1173,6 +1173,23 @@ function isWholeBetweenParentheses(sql: string): boolean {
             if (depth === 0) {
                 return i === sql.length - 1
             }
+        }
+    }
+    return false
+}
+
+/**
+ * Whether the name in lower case (toLocaleLowerCase) is another text: it has an ASCII letter in upper case, or another
+ * character that changes
+ */
+function changesInLowerCase(name: string): boolean {
+    for (let i = 0, length = name.length; i < length; i++) {
+        const code = name.charCodeAt(i)
+        if (code >= 65 && code <= 90) {
+            return true
+        }
+        if (code >= 128) {
+            return name.toLocaleLowerCase() !== name
         }
     }
     return false

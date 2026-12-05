@@ -150,9 +150,10 @@ export abstract class AbstractQueryBuilder {
     /**
      * The value read from the database, converted by the transformValueFromDB of its type adapter or of the connection:
      * read where it leaves the database in output (its requested type is the one its transformProjection requests), or
-     * without output, as it is
+     * without output, as it is. The path of its column, for the errors, is `columnPrefix + column`, written only when
+     * there is an error
      */
-    __transformValueFromDB(valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, column?: string, index?: number, count?: boolean) {
+    __transformValueFromDB(valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, columnPrefix: string, column: string | undefined, index?: number, count?: boolean) {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (valueSource instanceof UuidTextType && typeof value === 'string' && this.__sqlBuilder._lowerCaseUuidTextReceived()) {
             // The text of a uuid, which the database gives in upper case
@@ -166,20 +167,21 @@ export abstract class AbstractQueryBuilder {
             if (e instanceof TsSqlError) {
                 if (e.errorReason.reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' || e.errorReason.reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' || e.errorReason.reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE') {
                     e.errorReason.rowIndex = index
-                    e.errorReason.columnPath = column
+                    e.errorReason.columnPath = column === undefined ? undefined : columnPrefix + column
                 }
                 throw e
             } else {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: column }, e)
+                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: column === undefined ? undefined : columnPrefix + column }, e)
             }
         }
         if (result !== null && result !== undefined) {
             return result
         }
         if (nodeValueSource.__optionalType === 'required') {
+            const columnPath = column === undefined ? undefined : columnPrefix + column
             let errorMessage = 'Expected a value as result'
-            if (column !== undefined) {
-                errorMessage += ' of the column `' + column + '`'
+            if (columnPath !== undefined) {
+                errorMessage += ' of the column `' + columnPath + '`'
             }
             if (index !== undefined) {
                 errorMessage += ' at index `' + index + '`'
@@ -188,7 +190,7 @@ export abstract class AbstractQueryBuilder {
                 errorMessage += ' of the count number of rows query'
             }
             errorMessage += ', but null or undefined value was found'
-            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: column }, errorMessage)
+            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath }, errorMessage)
         }
         return result
     }
@@ -208,7 +210,7 @@ export abstract class AbstractQueryBuilder {
         if (nodeValueSource.__aggregatedArrayColumns) {
             return this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, '', valueSource, value, read, index)
         }
-        return this.__transformValueFromDB(valueSource, value, 'resultColumn', undefined, index)
+        return this.__transformValueFromDB(valueSource, value, 'resultColumn', '', undefined, index)
     }
     /** The object of a row, or of an element of an aggregated array (output aggregatedArrayValue) */
     __transformRootObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
@@ -225,7 +227,7 @@ export abstract class AbstractQueryBuilder {
                 if (nodeValueSource.__aggregatedArrayColumns) {
                     transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, read, index)
                 } else {
-                    transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix + prop, index)
+                    transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix, prop, index)
                 }
             } else {
                 transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, prop + '.', valueSource, row, output, read, index)
@@ -294,7 +296,7 @@ export abstract class AbstractQueryBuilder {
                 }
             } else {
                 for (let i = 0, length = json.length; i < length; i++) {
-                    const resultValue = this.__transformValueFromDB(columns, json[i], 'aggregatedArrayValue', errorPrefix + '[' + i + ']', index)
+                    const resultValue = this.__transformValueFromDB(columns, json[i], 'aggregatedArrayValue', '', errorPrefix + '[' + i + ']', index)
                     if (resultValue === null || resultValue === undefined) {
                         continue
                     }
@@ -370,7 +372,7 @@ export abstract class AbstractQueryBuilder {
                 if (nodeValueSource.__aggregatedArrayColumns) {
                     transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, propName, valueSource, value, read, index)
                 } else {
-                    transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix + propName, index)
+                    transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix, propName, index)
                 }
 
                 if (nodeValueSource.__optionalType === 'requiredInOptionalObject') {

@@ -39,19 +39,19 @@ function parseDateTimeText(text: string, typeName: string): DateTimeTextParts | 
             year = 1 - year
         }
     }
-    const fraction = fractionText === undefined ? '000000000' : (fractionText + '00000000').slice(0, 9)
     const temporal = __temporal(typeName)
     let dateTime: TemporalPlainDateTime
     try {
-        dateTime = temporal.PlainDateTime.from({
+        // The constructor rejects the digits out of the calendar, as from with overflow: 'reject'
+        dateTime = new temporal.PlainDateTime(
             year, month, day,
-            hour: hoursText === undefined ? 0 : Number(hoursText),
-            minute: minutesText === undefined ? 0 : Number(minutesText),
-            second: secondsText === undefined ? 0 : Number(secondsText),
-            millisecond: Number(fraction.slice(0, 3)),
-            microsecond: Number(fraction.slice(3, 6)),
-            nanosecond: Number(fraction.slice(6, 9)),
-        }, { overflow: 'reject' })
+            hoursText === undefined ? 0 : Number(hoursText),
+            minutesText === undefined ? 0 : Number(minutesText),
+            secondsText === undefined ? 0 : Number(secondsText),
+            fractionDigitsAt(fractionText, 0),
+            fractionDigitsAt(fractionText, 3),
+            fractionDigitsAt(fractionText, 6),
+        )
     } catch {
         return undefined
     }
@@ -69,14 +69,43 @@ function parseDateTimeText(text: string, typeName: string): DateTimeTextParts | 
     return { dateTime, offsetSeconds }
 }
 
+/** The number of the 3 digits of the fraction of a second from the position given, 0 for the digits it doesn't have */
+function fractionDigitsAt(fraction: string | undefined, start: number): number {
+    let result = 0
+    for (let i = start; i < start + 3; i++) {
+        result = result * 10 + (fraction !== undefined && i < fraction.length ? fraction.charCodeAt(i) - 48 : 0)
+    }
+    return result
+}
+
+/** The nanoseconds of the limit of an instant, before and after 1970 */
+const instantLimitNanoseconds = 8_640_000_000_000_000_000_000n
+
 /** The instant of the digits of a text with that offset */
 function instantOfParts(parts: DateTimeTextParts & { readonly offsetSeconds: number }, typeName: string): TemporalInstant | undefined {
+    const dateTime = parts.dateTime
+    const seconds = epochDays(dateTime.year, dateTime.month, dateTime.day) * 86400 + dateTime.hour * 3600 + dateTime.minute * 60 + dateTime.second
+    const nanoseconds = BigInt(seconds) * 1_000_000_000n + BigInt(dateTime.millisecond * 1_000_000 + dateTime.microsecond * 1000 + dateTime.nanosecond)
+    if (nanoseconds > instantLimitNanoseconds || nanoseconds < -instantLimitNanoseconds) {
+        // The digits in UTC are beyond the range of an instant
+        return undefined
+    }
     try {
-        return __temporal(typeName).Instant.fromEpochNanoseconds(parts.dateTime.toZonedDateTime('UTC').epochNanoseconds - BigInt(parts.offsetSeconds) * 1_000_000_000n)
+        return __temporal(typeName).Instant.fromEpochNanoseconds(nanoseconds - BigInt(parts.offsetSeconds) * 1_000_000_000n)
     } catch {
         // Beyond the range of an instant
         return undefined
     }
+}
+
+/** The days from 1970-01-01 to a date of the proleptic Gregorian calendar (the days_from_civil of Howard Hinnant) */
+function epochDays(year: number, month: number, day: number): number {
+    const y = month <= 2 ? year - 1 : year
+    const era = Math.floor(y / 400)
+    const yearOfEra = y - era * 400
+    const dayOfYear = Math.floor((153 * (month > 2 ? month - 3 : month + 9) + 2) / 5) + day - 1
+    const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear
+    return era * 146097 + dayOfEra - 719468
 }
 
 /**

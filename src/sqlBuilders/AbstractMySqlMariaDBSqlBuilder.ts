@@ -355,6 +355,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.useSimultaneousAssignment) {
             return undefined
         }
+        if (!someValueReadsColumns(query.__sets)) {
+            return undefined
+        }
         const multipleTables = (!!query.__froms && query.__froms.length > 0) || (!!query.__joins && query.__joins.length > 0)
         const analysis = this._analyzeAssignments(query.__table, this._updateAssignmentsOf(query), multipleTables)
         if (!analysis) {
@@ -415,22 +418,44 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * they had before (it needs the primary key of the table)
      */
     _analyzeAssignments(table: AnyTableOrView, assignments: UpdateAssignment[], multipleTables: boolean): { ordered?: UpdateAssignment[], oldRowColumns: Set<DBColumn> } | undefined {
-        if (assignments.length < 2) {
+        const count = assignments.length
+        if (count < 2) {
             return undefined
         }
-        const onlyTable = new Set<AnyTableOrView>([table])
-        const reads = assignments.map((assignment) => {
-            const result = new Set<DBColumn>()
-            __registerRequiredColumn(assignment.value, this, result, onlyTable)
-            return result
-        })
+        let onlyTable: Set<AnyTableOrView> | undefined
+        let reads: Array<Set<DBColumn> | undefined> | undefined
+        let read: Set<DBColumn> | undefined
+        for (let i = 0; i < count; i++) {
+            const value = assignments[i]!.value
+            if (!readsColumns(value)) {
+                continue
+            }
+            if (onlyTable === undefined) {
+                onlyTable = new Set<AnyTableOrView>()
+                onlyTable.add(table)
+            }
+            if (read === undefined) {
+                read = new Set<DBColumn>()
+            }
+            __registerRequiredColumn(value, this, read, onlyTable)
+            if (read.size > 0) {
+                if (reads === undefined) {
+                    reads = new Array(count)
+                }
+                reads[i] = read
+                read = undefined
+            }
+        }
+        if (reads === undefined) {
+            return undefined
+        }
         // The columns read by another assignment than the one that writes them
         const oldRowColumns = new Set<DBColumn>()
         let conflict = false
-        for (let writer = 0; writer < assignments.length; writer++) {
+        for (let writer = 0; writer < count; writer++) {
             const column = assignments[writer]!.column
-            for (let reader = 0; reader < assignments.length; reader++) {
-                if (reader !== writer && reads[reader]!.has(column)) {
+            for (let reader = 0; reader < count; reader++) {
+                if (reader !== writer && reads[reader]?.has(column)) {
                     oldRowColumns.add(column)
                     if (reader > writer) {
                         conflict = true
@@ -478,13 +503,13 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * The assignments in an order where each one that reads a column goes before the one that writes it, keeping the
      * given order where it can; undefined when there is no such order (a cycle)
      */
-    _orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Set<DBColumn>[]): UpdateAssignment[] | undefined {
+    _orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Array<Set<DBColumn> | undefined>): UpdateAssignment[] | undefined {
         const count = assignments.length
         // before[i]: the assignments that must be written before assignment i (they read the column i writes)
         const before: number[][] = assignments.map((assignment, writer) => {
             const result: number[] = []
             for (let reader = 0; reader < count; reader++) {
-                if (reader !== writer && reads[reader]!.has(assignment.column)) {
+                if (reader !== writer && reads[reader]?.has(assignment.column)) {
                     result.push(reader)
                 }
             }
@@ -1208,4 +1233,19 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
         return this._appendSql(value, context, false)
     }
+}
+
+/** Whether the value can read a column: a value source, a query, a fragment; a value given as it is reads none */
+function readsColumns(value: unknown): boolean {
+    return value !== null && typeof value === 'object' && typeof (value as { __registerRequiredColumn?: unknown }).__registerRequiredColumn === 'function'
+}
+
+/** Whether a value of the set can read a column (readsColumns) */
+function someValueReadsColumns(sets: { readonly [property: string]: unknown }): boolean {
+    for (const property in sets) {
+        if (readsColumns(sets[property])) {
+            return true
+        }
+    }
+    return false
 }

@@ -1678,17 +1678,18 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * Override it to convert a type of yours in every column, and call `super` for the rest
      */
     protected transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
-        const type = context.requestedType.type
+        const requestedType = context.requestedType
+        const type = requestedType.type
         if (value == null) {
             return null
         }
         if (value === '' && !this.allowEmptyString) {
             return null
         }
-        if (__isEnumClass(context.requestedType)) {
-            return this.__enumValueReceived(value, context.requestedType)
+        if (__isEnumClass(requestedType)) {
+            return this.__enumValueReceived(value, requestedType)
         }
-        if (__isBooleanClass(context.requestedType)) {
+        if (__isBooleanClass(requestedType)) {
             if (typeof value === 'boolean') {
                 return value
             }
@@ -1719,7 +1720,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid boolean value received from the db: ' + String(value))
         }
-        if (__isIntClass(context.requestedType)) {
+        if (__isIntClass(requestedType)) {
             if (typeof value === 'number') {
                 if (!Number.isInteger(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
@@ -1755,7 +1756,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
         }
-        if (__isBigintClass(context.requestedType)) {
+        if (__isBigintClass(requestedType)) {
             if (typeof value === 'number') {
                 if (!Number.isInteger(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid bigint value received from the db: ' + String(value))
@@ -1790,7 +1791,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
         }
-        if (__isDoubleClass(context.requestedType)) {
+        if (__isDoubleClass(requestedType)) {
             if (typeof value === 'number') {
                 return value
             }
@@ -1812,8 +1813,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid double value received from the db: ' + String(value))
         }
-        if (__isScaledBigIntClass(context.requestedType)) {
-            const scale = this.__scaleOfScaledBigInt(context.requestedType)
+        if (__isScaledBigIntClass(requestedType)) {
+            const scale = this.__scaleOfScaledBigInt(requestedType)
             // The value of a scaled bigint is the integer of its digits at the scale of its data type: the decimals
             // the database gives don't matter, only that the value keeps every digit
             let text: string
@@ -1834,7 +1835,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return digits
         }
-        if (__isExactDecimalClass(context.requestedType)) {
+        if (__isExactDecimalClass(requestedType)) {
             let text: string
             if (typeof value === 'string') {
                 // The text the database gives keeps its digits, and its decimals when the database keeps them (`1.50`);
@@ -1864,24 +1865,24 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                     text = exactDecimalTextWithDecimals(text, decimals)
                 }
             }
-            if (__isDnumDecimalClass(context.requestedType)) {
+            if (__isDnumDecimalClass(requestedType)) {
                 return dnumOfText(text)
             }
             return text
         }
-        if (__isStringClass(context.requestedType)) {
+        if (__isStringClass(requestedType)) {
             if (typeof value === 'string') {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid string value received from the db: ' + String(value))
         }
-        if (__isUuidClass(context.requestedType)) {
+        if (__isUuidClass(requestedType)) {
             if (typeof value === 'string') {
                 return this.__normalizeUuidText(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid uuid value received from the db: ' + String(value))
         }
-        if (__isLocalDateClass(context.requestedType)) {
+        if (__isLocalDateClass(requestedType)) {
             // Every value in the database is in UTC: the day of a Date received is the one of its UTC getters, and
             // a text is read as UTC (or as its instant, when it has an offset). Some engines write a date with a
             // time (Oracle's DATE inside a JSON aggregate is "2024-01-15T00:00:00"): only its day is kept.
@@ -1897,7 +1898,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             result.___type___ = 'localDate'
             return result
         }
-        if (__isLocalTimeClass(context.requestedType)) {
+        if (__isLocalTimeClass(requestedType)) {
             // The time of a Date received is the one of its UTC getters, and a text is read as UTC (or as its
             // instant, when it has an offset). Some engines write a time with a date (Oracle's TIMESTAMP inside a
             // JSON aggregate is "1970-01-01T09:15:00"): only its time is kept, on 1970-01-01.
@@ -1911,7 +1912,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             result.___type___ = 'localTime'
             return result
         }
-        if (__isLocalDateTimeClass(context.requestedType)) {
+        if (__isLocalDateTimeClass(requestedType)) {
             // A Date received is kept: the query runner gives the UTC digits of a value without zone in its UTC
             // getters, and the instant of a zoned one. A text is read as UTC, or as its instant when it has an offset.
             const received = this.__receivedDate(value)
@@ -1921,7 +1922,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             (received as any).___type___ = 'localDateTime'
             return received
         }
-        if (__isPlainDateClass(context.requestedType)) {
+        if (__isPlainDateClass(requestedType)) {
             // The day of a PlainDateTime or of a text with a time (Oracle's DATE inside a JSON aggregate is
             // "2024-01-15T00:00:00"), as the day of a localDate
             const temporal = __temporal(type)
@@ -1934,11 +1935,11 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return received.toPlainDate()
         }
-        if (__isPlainYearMonthClass(context.requestedType) || __isPlainMonthDayClass(context.requestedType)) {
+        if (__isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)) {
             // Kept in a date: the month of its year, or the day of its month, on any day or year, with the reference of
             // Temporal (as Temporal's from takes a date)
             const temporal = __temporal(type)
-            const yearMonth = __isPlainYearMonthClass(context.requestedType)
+            const yearMonth = __isPlainYearMonthClass(requestedType)
             if (value instanceof (yearMonth ? temporal.PlainYearMonth : temporal.PlainMonthDay)) {
                 return value
             }
@@ -1948,7 +1949,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return yearMonth ? date.toPlainYearMonth() : date.toPlainMonthDay()
         }
-        if (__isPlainTimeClass(context.requestedType)) {
+        if (__isPlainTimeClass(requestedType)) {
             // The time of a PlainDateTime or of a text with a date (Oracle's TIMESTAMP inside a JSON aggregate is
             // "1970-01-01T09:15:00"), as the time of a localTime
             const temporal = __temporal(type)
@@ -1961,7 +1962,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return received.toPlainTime()
         }
-        if (__isPlainDateTimeClass(context.requestedType)) {
+        if (__isPlainDateTimeClass(requestedType)) {
             const temporal = __temporal(type)
             if (value instanceof temporal.PlainDateTime) {
                 return value
@@ -1972,7 +1973,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return received
         }
-        if (__isInstantClass(context.requestedType)) {
+        if (__isInstantClass(requestedType)) {
             // Its text with all the digits of its fraction of a second: with an offset it is that instant, without one
             // the wall clock of the zone of the database; or a valid Date, from a driver that gives one, its instant
             const temporal = __temporal(type)
@@ -1985,7 +1986,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return received
         }
-        if (__isZonedDateTimeClass(context.requestedType)) {
+        if (__isZonedDateTimeClass(requestedType)) {
             // Its instant followed by its zone in brackets, the text the database writes of it (see parseZonedDateTimeText),
             // or on a database that keeps it as text, the RFC 9557 text kept (see parseStoredZonedDateTimeText)
             if (value instanceof __temporal(type).ZonedDateTime) {
@@ -1997,7 +1998,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return received
         }
-        if (__isDurationClass(context.requestedType)) {
+        if (__isDurationClass(requestedType)) {
             // Its ISO text, the text of a PostgreSQL interval, an interval of oracledb or the number of its
             // microseconds, whatever the storage: a duration whose fields mix signs (PostgreSQL's `-1 days +02:03:00`)
             // can't be a Temporal.Duration
@@ -2007,7 +2008,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return received
         }
-        if (__isAggregatedArrayClass(context.requestedType)) {
+        if (__isAggregatedArrayClass(requestedType)) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'This would not happened, something went wrong handling aggregate arrays coming from the database')
         }
         return value
@@ -2070,27 +2071,28 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * convert a type of yours in every column, and call `super` for the rest
      */
     protected transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        const type = context.requestedType.type
+        const requestedType = context.requestedType
+        const type = requestedType.type
         if (value == null) {
             return null
         }
         if (value === '' && !this.allowEmptyString) {
             return null
         }
-        if (__isEnumClass(context.requestedType)) {
-            const values = __valuesOfEnumClass(context.requestedType)
+        if (__isEnumClass(requestedType)) {
+            const values = __valuesOfEnumClass(requestedType)
             if (values !== null && !values.includes(value)) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value to send to the db, not one of the values of the enumeration: ' + String(value))
             }
             return value
         }
-        if (__isBooleanClass(context.requestedType)) {
+        if (__isBooleanClass(requestedType)) {
             if (typeof value === 'boolean') {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid boolean value to send to the db: ' + String(value))
         }
-        if (__isIntClass(context.requestedType)) {
+        if (__isIntClass(requestedType)) {
             if (typeof value === 'number') {
                 if (!Number.isInteger(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid int value to send to the db: ' + String(value))
@@ -2099,20 +2101,20 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid int value to send to the db: ' + String(value))
         }
-        if (__isBigintClass(context.requestedType)) {
+        if (__isBigintClass(requestedType)) {
             if (typeof value === 'bigint') {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid int value to send to the db: ' + String(value))
         }
-        if (__isDoubleClass(context.requestedType)) {
+        if (__isDoubleClass(requestedType)) {
             if (typeof value === 'number') {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid double value to send to the db: ' + String(value))
         }
-        if (__isScaledBigIntClass(context.requestedType)) {
-            const scale = this.__scaleOfScaledBigInt(context.requestedType)
+        if (__isScaledBigIntClass(requestedType)) {
+            const scale = this.__scaleOfScaledBigInt(requestedType)
             // A scaled bigint is sent as the text of its decimal, at the scale of its data type (`12345n` with the
             // scale 2 is `123.45`)
             if (typeof value === 'bigint') {
@@ -2120,14 +2122,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid scaled bigint value to send to the db: ' + String(value))
         }
-        if (__isDnumDecimalClass(context.requestedType)) {
+        if (__isDnumDecimalClass(requestedType)) {
             // A dnum is sent as its text, with all its decimals (`[1250n, 2]` is `12.50`), as any exact decimal
             if (isDnumValue(value)) {
                 return textOfDnum(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid dnum decimal value to send to the db: ' + String(value))
         }
-        if (__isExactDecimalClass(context.requestedType)) {
+        if (__isExactDecimalClass(requestedType)) {
             // A decimal is sent as its text, with a point as the decimal separator and without an exponent, so every
             // database reads it with all its digits
             if (typeof value === 'string') {
@@ -2138,25 +2140,25 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid decimal value to send to the db: ' + String(value))
         }
-        if (__isStringClass(context.requestedType)) {
+        if (__isStringClass(requestedType)) {
             if (typeof value === 'string') {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid string value to send to the db: ' + String(value))
         }
-        if (__isUuidClass(context.requestedType)) {
+        if (__isUuidClass(requestedType)) {
             if (typeof value === 'string') {
                 return this.__normalizeUuidText(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid uuid value to send to the db: ' + String(value))
         }
-        if (__isLocalDateClass(context.requestedType)) {
+        if (__isLocalDateClass(requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid localDate value to send to the db: ' + String(value))
         }
-        if (__isLocalTimeClass(context.requestedType)) {
+        if (__isLocalTimeClass(requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 if (this.isDatabaseOutsideUtc()) {
                     // With a databaseTimeZone other than UTC a localTime is the instant of a time on its own day, as it
@@ -2170,50 +2172,50 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid localTime value to send to the db: ' + String(value))
         }
-        if (__isLocalDateTimeClass(context.requestedType)) {
+        if (__isLocalDateTimeClass(requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid localDateTime value to send to the db: ' + String(value))
         }
-        if (__isPlainDateClass(context.requestedType)) {
+        if (__isPlainDateClass(requestedType)) {
             // A Temporal value is sent as it is: each query runner gives its driver the form it needs
             if (value instanceof __temporal(type).PlainDate) {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainDate value to send to the db: ' + String(value))
         }
-        if (__isPlainYearMonthClass(context.requestedType) || __isPlainMonthDayClass(context.requestedType)) {
+        if (__isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)) {
             // Stored in the date of the day of a month of a year (dayOfStoredYearMonths), or of the year of a day of a
             // month (yearOfStoredMonthDays). A Temporal.PlainDate, which each query runner gives its driver as a date
             const temporal = __temporal(type)
-            if (__isPlainYearMonthClass(context.requestedType) && value instanceof temporal.PlainYearMonth) {
+            if (__isPlainYearMonthClass(requestedType) && value instanceof temporal.PlainYearMonth) {
                 return value.toPlainDate({ day: dayOfStoredYearMonthsOf(this.dayOfStoredYearMonths) })
             }
-            if (__isPlainMonthDayClass(context.requestedType) && value instanceof temporal.PlainMonthDay) {
+            if (__isPlainMonthDayClass(requestedType) && value instanceof temporal.PlainMonthDay) {
                 return value.toPlainDate({ year: yearOfStoredMonthDaysOf(this.yearOfStoredMonthDays) })
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value to send to the db: ' + String(value))
         }
-        if (__isPlainTimeClass(context.requestedType)) {
+        if (__isPlainTimeClass(requestedType)) {
             if (value instanceof __temporal(type).PlainTime) {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainTime value to send to the db: ' + String(value))
         }
-        if (__isPlainDateTimeClass(context.requestedType)) {
+        if (__isPlainDateTimeClass(requestedType)) {
             if (value instanceof __temporal(type).PlainDateTime) {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainDateTime value to send to the db: ' + String(value))
         }
-        if (__isInstantClass(context.requestedType)) {
+        if (__isInstantClass(requestedType)) {
             if (value instanceof __temporal(type).Instant) {
                 return value
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid instant value to send to the db: ' + String(value))
         }
-        if (__isZonedDateTimeClass(context.requestedType)) {
+        if (__isZonedDateTimeClass(requestedType)) {
             if (!(value instanceof __temporal(type).ZonedDateTime)) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid zonedDateTime value to send to the db: ' + String(value))
             }
@@ -2225,17 +2227,17 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             return value
         }
-        if (__isDurationClass(context.requestedType)) {
+        if (__isDurationClass(requestedType)) {
             if (!isDurationValue(value)) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid duration value to send to the db: ' + String(value))
             }
-            if (!this.isDurationKeptAsInterval(__durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType))) {
+            if (!this.isDurationKeptAsInterval(__durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {
                 return durationIsoText(value, this.durationFractionDigits())
             }
             // An interval of the database: each query runner gives its driver the form it needs
             return value
         }
-        if (__isAggregatedArrayClass(context.requestedType)) {
+        if (__isAggregatedArrayClass(requestedType)) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'This would not happened, something went wrong handling aggregate arrays, aggregated arrays cannot be sent to the database')
         }
         return value

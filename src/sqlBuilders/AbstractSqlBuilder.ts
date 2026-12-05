@@ -83,6 +83,12 @@ class OrderByEntryOperand implements ToSql {
     }
 }
 
+/** A character that a pattern of like reads as a wildcard (`%`, `_`) or as its escape (the backslash) */
+const likeWildcardOrEscape = /[\\%_]/
+const backslashes = /\\/g
+const percents = /%/g
+const underscores = /_/g
+
 export class AbstractSqlBuilder implements SqlBuilder {
     _defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
@@ -1436,8 +1442,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
 
         // The columns of the select are the values of the JSON of an aggregated array
         const selectOfAggregatedArrayValues = !isOutermostQuery && this._isSelectOfAggregatedArrayValues(query)
-        // The SQL of each column of the select, for the group by, the having and the order by that refer to it
-        const selectColumnsSql = new Map<AnyValueSource, SelectColumnSql>()
+        // The SQL of each column of the select, for the group by, the having, the distinct and the order by that refer to it
+        const selectColumnsSql = query.__groupBy.length > 0 || query.__having || query.__distinct || (query.__orderBy && query.__orderBy.length > 0) ? new Map<AnyValueSource, SelectColumnSql>() : undefined
         if (distinctAggregatedArray) {
             selectQuery += this._appendDistinctAggregatedArrayValues(distinctAggregatedArray.__aggregatedArrayColumns, context)
         } else if (needAggregateArrayWrapper || !this._needAggregateArrayColumnsTransformation(query, context)) {
@@ -1451,7 +1457,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 const columnForInsert = columnsForInsert[property]
                 const paramsStart = context.params.length
                 const columnSql = this._appendSelectColumn(columns[property]!, context, columnForInsert, isOutermostQuery)
-                if (!columnForInsert) {
+                if (selectColumnsSql && !columnForInsert) {
                     selectColumnsSql.set(columns[property]!, { sql: columnSql, name: property, position, paramsStart, paramsEnd: context.params.length })
                 }
                 if (convertColumns && !columnForInsert) {
@@ -3753,9 +3759,11 @@ export class AbstractSqlBuilder implements SqlBuilder {
     // source be built over it and emit its arguments in the wrong order.
     _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
-            value = value.replace(/\\/g, '\\\\')
-            value = value.replace(/%/g, '\\%')
-            value = value.replace(/_/g, '\\_')
+            if (likeWildcardOrEscape.test(value)) {
+                value = value.replace(backslashes, '\\\\')
+                value = value.replace(percents, '\\%')
+                value = value.replace(underscores, '\\_')
+            }
             return this._appendValue(value, context, typeClass, forceTypeCast)
         } else {
             const backslash = this._literalBackslash

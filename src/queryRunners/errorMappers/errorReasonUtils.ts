@@ -16,3 +16,23 @@ export function numberValue(value: string | undefined): number | undefined {
     const number = Number(value)
     return Number.isFinite(number) ? number : undefined
 }
+
+/** Gives the value when it is a text, otherwise `undefined`. */
+export function stringValue(value: unknown): string | undefined {
+    return typeof value === 'string' ? value : undefined
+}
+
+/** Gives the value when it is a text or a number, otherwise `undefined`. */
+export function stringOrNumberValue(value: unknown): string | number | undefined {
+    return typeof value === 'string' || typeof value === 'number' ? value : undefined
+}
+
+/** Gives the property of the error with that name when it is a text, otherwise `undefined`. */
+export function getStringProperty(error: object, property: string): string | undefined {
+    return stringValue((error as Record<string, unknown>)[property])
+}
+
+/** Gives the property of the error with that name when it is a text or a number, otherwise `undefined`. */
+export function getStringOrNumberProperty(error: object, property: string): string | number | undefined {
+    return stringOrNumberValue((error as Record<string, unknown>)[property])
+}

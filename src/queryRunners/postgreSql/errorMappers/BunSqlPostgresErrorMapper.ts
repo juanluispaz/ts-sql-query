@@ -3,7 +3,7 @@
 import { SQL } from 'bun'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresSqlState } from './PostgresErrorMapper.js'
-import { numberValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { getStringOrNumberProperty, getStringProperty, numberValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /** An error Bun SQL raises for PostgreSQL (its `SQL.PostgresError` class), with a SQLSTATE or a code of Bun. */
 type BunSqlPostgresError = InstanceType<typeof SQL.PostgresError>
@@ -208,16 +208,4 @@ function getBunPostgresDatabaseErrorNumber(error: BunSqlError): TsSqlDatabaseErr
 function getBunPostgresMaxParameters(message: string): number | undefined {
     const maximum = /maximum of (\d+) parameters?/i.exec(message)
     return numberValue(maximum?.[1])
-}
-
-/** Gives the property of the error with that name when it is a text, otherwise `undefined`. */
-function getStringProperty(error: BunSqlError, property: string): string | undefined {
-    const value = (error as unknown as Record<string, unknown>)[property]
-    return typeof value === 'string' ? value : undefined
-}
-
-/** Gives the property of the error with that name when it is a text or a number, otherwise `undefined`. */
-function getStringOrNumberProperty(error: BunSqlError, property: string): string | number | undefined {
-    const value = (error as unknown as Record<string, unknown>)[property]
-    return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }

@@ -1,7 +1,7 @@
 import { DatabaseError } from 'pg'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlStateOfError, POSTGRES_MAX_PARAMETERS } from './PostgresErrorMapper.js'
-import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { getStringOrNumberProperty, getStringProperty, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error raised through pg: an `Error` that may carry a `code` (a SQLSTATE or a Node error code), an `errno` and a
@@ -298,16 +298,4 @@ function getPgInvalidParameterDetails(message: string): {
     }
 
     return { parameterErrorType: 'invalid binding' }
-}
-
-/** Gives the property of the error with that name when it is a text, otherwise `undefined`. */
-function getStringProperty(error: PgDriverError, property: string): string | undefined {
-    const value = (error as unknown as Record<string, unknown>)[property]
-    return typeof value === 'string' ? value : undefined
-}
-
-/** Gives the property of the error with that name when it is a text or a number, otherwise `undefined`. */
-function getStringOrNumberProperty(error: PgDriverError, property: string): string | number | undefined {
-    const value = (error as unknown as Record<string, unknown>)[property]
-    return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }

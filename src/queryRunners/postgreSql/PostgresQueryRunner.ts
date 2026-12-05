@@ -1,5 +1,5 @@
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
 import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
@@ -48,9 +48,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         this.config = config
     }
     useDatabase(database: DatabaseType): void {
-        if (database !== 'postgreSql') {
-            throw unsupportedDatabaseError(database, 'PostgresQueryRunner', 'postgreSql')
-        }
+        assertDatabase(database, 'postgreSql', 'PostgresQueryRunner')
     }
     getCurrentNativeConnection(): TransactionSql | ReservedSql | undefined {
         return this.transaction || this.lowLevelTransaction

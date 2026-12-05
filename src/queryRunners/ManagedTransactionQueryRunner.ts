@@ -182,6 +182,21 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     /** Rolls the transaction back in the database */
     protected abstract doRollback(opts: RollbackOpts): Promise<void>
     /**
+     * The options of a transaction, `isolation level <level>, <access mode>`, as a statement that begins or sets a
+     * transaction writes them; undefined without any. It throws for one the database doesn't offer
+     */
+    protected createBeginTransactionOptions(opts: BeginTransactionOpts): string | undefined {
+        const level = this.getTransactionLevel(opts)
+        const accessMode = this.getTransactionAccessMode(opts)
+        if (!level) {
+            return accessMode
+        }
+        if (!accessMode) {
+            return 'isolation level ' + level
+        }
+        return 'isolation level ' + level + ', ' + accessMode
+    }
+    /**
      * Whether a commit or a rollback outside a transaction is rejected with `NOT_IN_TRANSACTION`; Oracle runs every
      * statement in a transaction, so it can commit without one begun
      */

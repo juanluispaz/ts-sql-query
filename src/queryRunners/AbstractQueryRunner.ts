@@ -1,6 +1,5 @@
 import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType, PromiseProvider } from './QueryRunner.js'
-import type { TsSqlErrorReason } from "../TsSqlError.js"
-import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from "../TsSqlError.js"
+import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { databaseIsolationLevel } from '../utils/transactionIsolationLevel.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -123,4 +122,11 @@ export abstract class AbstractQueryRunner implements QueryRunner {
  */
 export function unsupportedDatabaseError(database: DatabaseType, queryRunnerName: string, supported: string): TsSqlProcessingError {
     return new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. ' + queryRunnerName + ' only supports ' + supported + ' databases')
+}
+
+/** Throws the error of useDatabase when the database isn't the one the query runner supports */
+export function assertDatabase(database: DatabaseType, supported: DatabaseType, queryRunnerName: string): void {
+    if (database !== supported) {
+        throw unsupportedDatabaseError(database, queryRunnerName, supported)
+    }
 }

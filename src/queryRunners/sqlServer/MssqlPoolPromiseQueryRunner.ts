@@ -3,7 +3,7 @@ import type { ConnectionPool, Transaction } from 'mssql'
 import { MssqlPoolQueryRunner, sqlServerTransactionAccessMode, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
 import { AbstractPoolQueryRunner } from '../AbstractPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -32,9 +32,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'sqlServer') {
-            throw unsupportedDatabaseError(database, 'MssqlPoolPromiseQueryRunner', 'sqlServer')
-        }
+        assertDatabase(database, 'sqlServer', 'MssqlPoolPromiseQueryRunner')
     }
     getNativeRunner(): Promise<ConnectionPool> {
         return this.promisePool

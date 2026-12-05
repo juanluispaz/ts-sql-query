@@ -20,43 +20,19 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
 
     override executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         const payload = this.onQuery(queryType, query, params)
-        return this.queryRunner.executeQuery(queryType, query, params).then(r => {
-            this.onQueryResult(queryType, query, params, r, payload)
-            return r
-        }, e => {
-            this.onQueryError(queryType, query, params, e, payload)
-            throw e
-        })
+        return intercepted(this, queryType, query, params, payload, this.queryRunner.executeQuery(queryType, query, params))
     }
     override executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
         const payload = this.onQuery('beginTransaction', '', opts)
-        return this.queryRunner.executeBeginTransaction(opts).then(r => {
-            this.onQueryResult('beginTransaction', '', opts, r, payload)
-            return r
-        }, e => {
-            this.onQueryError('beginTransaction', '', opts, e, payload)
-            throw e
-        })
+        return intercepted(this, 'beginTransaction', '', opts, payload, this.queryRunner.executeBeginTransaction(opts))
     }
     override executeCommit(opts: CommitOpts = []): Promise<void> {
         const payload = this.onQuery('commit', '', opts)
-        return this.queryRunner.executeCommit(opts).then(r => {
-            this.onQueryResult('commit', '', opts, r, payload)
-            return r
-        }, e => {
-            this.onQueryError('commit', '', opts, e, payload)
-            throw e
-        })
+        return intercepted(this, 'commit', '', opts, payload, this.queryRunner.executeCommit(opts))
     }
     override executeRollback(opts: RollbackOpts = []): Promise<void> {
         const payload = this.onQuery('rollback', '', opts)
-        return this.queryRunner.executeRollback(opts).then(r => {
-            this.onQueryResult('rollback', '', opts, r, payload)
-            return r
-        }, e => {
-            this.onQueryError('rollback', '', opts, e, payload)
-            throw e
-        })
+        return intercepted(this, 'rollback', '', opts, payload, this.queryRunner.executeRollback(opts))
     }
     override executeInTransaction<R>(fn: () => Promise<R>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<R> {
         if (this.queryRunner.executeInTransactionCallsBeginAndCommit) {
@@ -93,4 +69,14 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
         const payload = this.onQuery(queryType, '', params)
         this.onQueryResult(queryType, '', params, undefined, payload)
     }
+}
+
+function intercepted<PAYLOAD, R>(runner: InterceptorQueryRunner<PAYLOAD, any>, queryType: QueryType, query: string, params: any[], payload: PAYLOAD, execution: Promise<R>): Promise<R> {
+    return execution.then(r => {
+        runner.onQueryResult(queryType, query, params, r, payload)
+        return r
+    }, e => {
+        runner.onQueryError(queryType, query, params, e, payload)
+        throw e
+    })
 }

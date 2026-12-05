@@ -1,10 +1,9 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, QueryResultColumn, RollbackOpts } from '../QueryRunner.js'
-import type { Connection, DbType, ExecuteOptions, FetchTypeResponse, Metadata, Result } from 'oracledb'
-import oracleDb from 'oracledb'
+import oracleDb, { type Connection, type DbType, type ExecuteOptions, type FetchTypeResponse, type Metadata, type Result } from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getOracleDBErrorReason, isOracleDBError } from './errorMappers/OracleDBErrorMapper.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../../utils/processTimeZone.js'
 import { oracleSessionTimeZone } from '../../utils/oracle/oracleSessionTimeZone.js'
@@ -17,9 +16,8 @@ import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../utils
 import { isPlainTemporalClass } from '../../utils/temporal/plainTemporalValues.js'
 import { __isInstantClass, __isZonedDateTimeClass } from '../../typeSystem/dataTypeQuestions.js'
 import { oracleDateParam } from '../../utils/oracle/oracleParamMetadata.js'
-import type { QueryContext, QueryParamContext } from '../../QueryContext.js'
+import { getQueryContext, type QueryContext, type QueryParamContext } from '../../QueryContext.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
-import { getQueryContext } from '../../QueryContext.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of OracleDBQueryRunner */
@@ -72,9 +70,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'oracle') {
-            throw unsupportedDatabaseError(database, 'OracleDBQueryRunner', 'oracle')
-        }
+        assertDatabase(database, 'oracle', 'OracleDBQueryRunner')
     }
 
     getNativeRunner(): Connection {

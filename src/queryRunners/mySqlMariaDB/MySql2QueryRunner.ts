@@ -67,40 +67,24 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        return this.rejectWhenRolledBackByTheDatabase() || new Promise<any[]>((resolve, reject) => {
-            this.connection.query(mySql2QueryOptions(query, this.typeCastAlways || hasDoubleResultColumn(params)), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: RowDataPacket[]) => {
-                if (error) {
-                    reject(error)
-                } else {
-                    resolve(results)
-                }
-            })
-        }).catch(this.statementOfTheTransactionFailed)
+        return this.query(query, params, this.typeCastAlways || hasDoubleResultColumn(params), rowsOf)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
-        return this.rejectWhenRolledBackByTheDatabase() || new Promise<number>((resolve, reject) => {
-            this.connection.query(mySql2QueryOptions(query, this.typeCastAlways), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: ResultSetHeader) => {
-                if (error) {
-                    reject(error)
-                } else {
-                    resolve(results.affectedRows)
-                }
-            })
-        }).catch(this.statementOfTheTransactionFailed)
+        return this.query(query, params, this.typeCastAlways, affectedRowsOf)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
-        
-        return this.rejectWhenRolledBackByTheDatabase() || new Promise((resolve, reject) => {
-            this.connection.query(mySql2QueryOptions(query, this.typeCastAlways), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: ResultSetHeader) => {
+        return this.query(query, params, this.typeCastAlways, insertIdOf)
+    }
+    private query<T>(query: string, params: any[], typeCast: boolean, resultOf: (results: any) => T): Promise<T> {
+        return this.rejectWhenRolledBackByTheDatabase() || new Promise<T>((resolve, reject) => {
+            this.connection.query(mySql2QueryOptions(query, typeCast), mySqlMariaDBDriverParams(params), (error: QueryError | null, results: any) => {
                 if (error) {
                     reject(error)
                 } else {
-                    // A suppressed `insert ignore` inserts no row and reports insert id 0: fall back to null (the
-                    // same absence the RETURNING path reports) when nothing was inserted.
-                    resolve(results.affectedRows === 0 ? null : results.insertId)
+                    resolve(resultOf(results))
                 }
             })
         }).catch(this.statementOfTheTransactionFailed)
@@ -112,37 +96,13 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return !!this.config.forUseInTransaction
     }
     protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
-        return new Promise((resolve, reject) => {
-            this.connection.beginTransaction((error: QueryError | null) => {
-                if (error) {
-                    reject(error)
-                } else {
-                    resolve(undefined)
-                }
-            })
-        })
+        return callTransactionMethod(this.connection, 'beginTransaction')
     }
     protected doCommit(_opts: CommitOpts): Promise<void> {
-        return new Promise((resolve, reject) => {
-            this.connection.commit((error: QueryError | null) => {
-                if (error) {
-                    reject(error)
-                } else {
-                    resolve(undefined)
-                }
-            })
-        })
+        return callTransactionMethod(this.connection, 'commit')
     }
     protected doRollback(_opts: RollbackOpts): Promise<void> {
-        return new Promise((resolve, reject) => {
-            this.connection.rollback((error: QueryError | null) => {
-                if (error) {
-                    reject(error)
-                } else {
-                    resolve(undefined)
-                }
-            })
-        })
+        return callTransactionMethod(this.connection, 'rollback')
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner
@@ -165,6 +125,32 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isMySql2Error(error)
     }
+}
+
+function rowsOf(results: RowDataPacket[]): RowDataPacket[] {
+    return results
+}
+
+function affectedRowsOf(results: ResultSetHeader): number {
+    return results.affectedRows
+}
+
+function insertIdOf(results: ResultSetHeader): number | null {
+    // A suppressed `insert ignore` inserts no row and reports insert id 0: null, the same absence the returning
+    // clause reports
+    return results.affectedRows === 0 ? null : results.insertId
+}
+
+function callTransactionMethod(connection: Connection, method: 'beginTransaction' | 'commit' | 'rollback'): Promise<void> {
+    return new Promise((resolve, reject) => {
+        connection[method]((error: QueryError | null) => {
+            if (error) {
+                reject(error)
+            } else {
+                resolve(undefined)
+            }
+        })
+    })
 }
 
 /** The query mysql2 is given, with the options of every query of the library (see mySql2QueryOptions) */

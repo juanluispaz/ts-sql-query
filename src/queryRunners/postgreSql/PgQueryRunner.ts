@@ -3,7 +3,7 @@ import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
 import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgErrorReason, isPgError } from './errorMappers/PgErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from '../../utils/postgreSql/postgreSqlDateTimeText.js'
@@ -50,9 +50,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'postgreSql') {
-            throw unsupportedDatabaseError(database, 'PgQueryRunner', 'postgreSql')
-        }
+        assertDatabase(database, 'postgreSql', 'PgQueryRunner')
     }
 
     getNativeRunner(): ClientBase {

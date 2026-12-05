@@ -1,5 +1,5 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
-import { numberValue } from '../../errorMappers/errorReasonUtils.js'
+import { numberValue, stringValue } from '../../errorMappers/errorReasonUtils.js'
 import { POSTGRES_SQLSTATE_NAMES } from './PostgresSqlStateCodes.js'
 
 /** An error raised by PostgreSQL, as the mapper of a driver hands it to `getPostgresEngineErrorReason`. */
@@ -913,9 +913,4 @@ function extractQuotedName(message: string): string | undefined {
     }
 
     return undefined
-}
-
-/** Gives the value when it is a text, or `undefined` otherwise. */
-function stringValue(value: unknown): string | undefined {
-    return typeof value === 'string' ? value : undefined
 }

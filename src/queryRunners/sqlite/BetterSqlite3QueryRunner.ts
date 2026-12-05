@@ -2,12 +2,12 @@ import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
 import type { Database } from 'better-sqlite3'
 import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, type TsSqlErrorReason } from "../../TsSqlError.js"
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from './errorMappers/BetterSqlite3ErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
-import { sqliteDriverParams } from '../../utils/sqlite/sqliteParamTypes.js'
+import { sqliteDriverParamsByNumber } from '../../utils/sqlite/sqliteParamTypes.js'
 import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
@@ -32,9 +32,7 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'sqlite') {
-            throw unsupportedDatabaseError(database, 'BetterSqlite3QueryRunner', 'sqlite')
-        }
+        assertDatabase(database, 'sqlite', 'BetterSqlite3QueryRunner')
     }
 
     protected queryRows(query: string, params: any[]): any[] {
@@ -56,12 +54,7 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
      * placeholders this runner emits are bound from an object keyed by their number; a boolean goes as 1 or 0.
      */
     protected bindParams(params: any[]): Record<number, any> {
-        const driverParams = sqliteDriverParams(params)
-        const result: Record<number, any> = {}
-        for (let i = 0, length = driverParams.length; i < length; i++) {
-            result[i + 1] = driverParams[i]
-        }
-        return result
+        return sqliteDriverParamsByNumber(params)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return BetterSqlite3QueryRunner.getErrorReason(error)
@@ -109,12 +102,11 @@ export function registerSqliteFunctions(db: Database, options?: SqliteFunctionsO
         db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, wrapped)
     }
     for (const sqlFunction of toRegister.aggregate) {
-        const inverse = sqlFunction.inverse
         db.aggregate<any>(sqlFunction.name, {
             deterministic: true,
             start: null,
             step: sqlFunction.step,
-            ...(inverse ? { inverse: inverse } : {}),
+            inverse: sqlFunction.inverse,
             result: sqlFunction.result,
         })
     }

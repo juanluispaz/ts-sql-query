@@ -17,3 +17,13 @@ export function sqliteDriverParams(params: any[]): any[] {
     }
     return result ?? params
 }
+
+/** The params as sqliteDriverParams gives them, in an object keyed by their number from 1 */
+export function sqliteDriverParamsByNumber(params: any[]): Record<number, any> {
+    const result: Record<number, any> = {}
+    for (let i = 0, length = params.length; i < length; i++) {
+        const value = params[i]
+        result[i + 1] = typeof value === 'boolean' ? Number(value) : value
+    }
+    return result
+}

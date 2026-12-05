@@ -1,7 +1,7 @@
 /// <reference types="bun-types" />
 
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
+import { assertDatabase } from './AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
@@ -33,9 +33,7 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
         return this.currentDatabase
     }
     useDatabase(database: DatabaseType): void {
-        if (database !== this.database) {
-            throw unsupportedDatabaseError(database, this.constructor.name, this.database)
-        }
+        assertDatabase(database, this.database, this.constructor.name)
     }
     getCurrentNativeConnection(): SQL | TransactionSQL | ReservedSQL | undefined {
         return this.transaction || this.lowLevelTransaction

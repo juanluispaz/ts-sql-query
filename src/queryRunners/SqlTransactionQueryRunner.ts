@@ -30,33 +30,7 @@ export abstract class SqlTransactionQueryRunner extends ManagedTransactionQueryR
     }
     /** The statement that begins a transaction; it throws for an isolation level or an access mode the database doesn't offer */
     protected createBeginTransactionQuery(opts: BeginTransactionOpts): string {
-        let sql = 'begin transaction'
-        const level = this.getTransactionLevel(opts)
-        if (level) {
-            sql += ' isolation level ' + level
-        }
-        const accessMode = this.getTransactionAccessMode(opts)
-        if (accessMode) {
-            sql += level ? ', ' : ' '
-            sql += accessMode
-        }
-        return sql
-    }
-    /**
-     * The options of a transaction, `isolation level <level>, <access mode>`, for a driver that begins it with them;
-     * undefined without any. It throws for one the database doesn't offer
-     */
-    protected createBeginTransactionOptions(opts: BeginTransactionOpts): string | undefined {
-        const level = this.getTransactionLevel(opts)
-        const accessMode = this.getTransactionAccessMode(opts)
-        if (!level && !accessMode) {
-            return undefined
-        }
-        let sql = level ? 'isolation level ' + level : ''
-        if (accessMode) {
-            if (sql) sql += ', '
-            sql += accessMode
-        }
-        return sql
+        const options = this.createBeginTransactionOptions(opts)
+        return options ? 'begin transaction ' + options : 'begin transaction'
     }
 }

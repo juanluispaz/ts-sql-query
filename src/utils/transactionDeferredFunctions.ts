@@ -1,7 +1,7 @@
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
 
-export function isPromise(value: any): value is Promise<unknown> {
-    return value && (typeof value === 'object') && (typeof value.then === 'function')
+export function isPromise(value: unknown): value is PromiseLike<unknown> {
+    return value !== null && typeof value === 'object' && typeof (value as any).then === 'function'
 }
 
 export function callDeferredFunctions<T>(name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
@@ -36,38 +36,17 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
             try {
                 const fnResult = fn()
                 if (isPromise(fnResult)) {
-                    // Assign the transformed promise back so it is the one awaited at the tail below.
-                    // A bare `fnResult.catch(...)` whose result is discarded re-throws into a detached
-                    // promise nobody awaits, producing an unhandled rejection.
-                    promise = fnResult.catch( (e) => {
-                        if (e instanceof TsSqlQueryExecutionError && e.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION') {
-                            throw e
-                        } else {
-                            const err = new TsSqlQueryExecutionError(source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn: fn, index: i, deferredType: name }, e).attachTransactionSource(source)
-                            if (transactionError) {
-                                err.attachTransactionError(transactionError)
-                            }
-                            throw err
-                        }
-                    })
+                    // Kept as the promise awaited at the end: a rejection of a discarded one would be unhandled
+                    promise = fnResult.then(undefined, rethrowAsDeferredError.bind(undefined, fn, i, errorContainer))
                 }
             } catch (e) {
-                const err = new TsSqlQueryExecutionError(source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn: fns[i]!, index: i, deferredType: name }, e).attachTransactionSource(source)
-                if (transactionError) {
-                    err.attachTransactionError(transactionError)
-                }
-                if (errorContainer.error) {
-                    errorContainer.error.attachAdditionalError(err, name)
-                } else {
-                    errorContainer.error = err
-                }
+                collectError(errorContainer, deferredError(errorContainer, fn, i, e))
                 if (stopOnFirstError) {
                     // The functions after the one that failed are not executed, as when it fails asynchronously
                     break
                 }
             }
         } else {
-            const fn = fns[i]!
             promise = promise.then(callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, true), stopOnFirstError ? undefined : callDeferredFunctionAsThen.bind(undefined, fn, i, errorContainer, false))
         }
     }
@@ -81,20 +60,7 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
             }
             return result
         }, (e) => {
-            if (!(e instanceof TsSqlQueryExecutionError && e.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')) {
-                // This should not happen, the promise already transformed the error
-                const err = new TsSqlQueryExecutionError(source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn: () => undefined, index: -1, deferredType: errorContainer.name }, e).attachTransactionSource(source)
-                if (transactionError) {
-                    err.attachTransactionError(transactionError)
-                }
-                e = err
-            }
-
-            if (errorContainer.error) {
-                errorContainer.error.attachAdditionalError(e, name)
-            } else {
-                errorContainer.error = e
-            }
+            collectError(errorContainer, asDeferredError(errorContainer, e))
             throw errorContainer.error
         })
     }
@@ -109,53 +75,56 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
 
 function callDeferredFunctionAsThen(fn: () => void | Promise<void>, index: number, errorContainer: ErrorContainer, isThen: boolean, executionError: void | Error): void | Promise<void> {
     if (!isThen && executionError) {
-        let err: TsSqlQueryExecutionError
-        if (!(executionError instanceof TsSqlQueryExecutionError && executionError.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')) {
-            // This should not happen, the promise already transformed the error
-            err = new TsSqlQueryExecutionError(errorContainer.source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn: () => undefined, index: -1, deferredType: errorContainer.name }, executionError).attachTransactionSource(errorContainer.source)
-            if (errorContainer.transactionError) {
-                err.attachTransactionError(errorContainer.transactionError)
-            }
-        } else {
-            err = executionError
-        }
-
-        if (errorContainer.error) {
-            errorContainer.error.attachAdditionalError(err, errorContainer.name)
-        } else {
-            errorContainer.error = err
-        }
+        collectError(errorContainer, asDeferredError(errorContainer, executionError))
     }
-    
+
     try {
         const fnResult = fn()
         if (isPromise(fnResult)) {
-            // Return the transformed promise so the enclosing `.then` chain awaits it: the
-            // deferred hook's rejection then flows into the chain (collected by the next
-            // handler or surfaced at the tail) instead of being discarded — which both
-            // swallowed the error from the caller and leaked it as an unhandled rejection.
-            return fnResult.catch( (e) => {
-                if (e instanceof TsSqlQueryExecutionError && e.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION') {
-                    throw e
-                } else {
-                    const err = new TsSqlQueryExecutionError(errorContainer.source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn, index, deferredType: errorContainer.name }, e).attachTransactionSource(errorContainer.source)
-                    if (errorContainer.transactionError) {
-                        err.attachTransactionError(errorContainer.transactionError)
-                    }
-                    throw err
-                }
-            })
+            // Returned so the enclosing chain awaits it and receives its rejection
+            return fnResult.then(undefined, rethrowAsDeferredError.bind(undefined, fn, index, errorContainer))
         }
     } catch (e) {
-        const err = new TsSqlQueryExecutionError(errorContainer.source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn, index, deferredType: errorContainer.name }, e).attachTransactionSource(errorContainer.source)
-        if (errorContainer.transactionError) {
-            err.attachTransactionError(errorContainer.transactionError)
-        }
-        if (errorContainer.error) {
-            errorContainer.error.attachAdditionalError(err, errorContainer.name)
-        } else {
-            errorContainer.error = err
-        }
+        collectError(errorContainer, deferredError(errorContainer, fn, index, e))
+    }
+}
+
+function isDeferredError(e: unknown): e is TsSqlQueryExecutionError {
+    return e instanceof TsSqlQueryExecutionError && e.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION'
+}
+
+function deferredError(errorContainer: ErrorContainer, fn: () => void | Promise<void>, index: number, cause: unknown): TsSqlQueryExecutionError {
+    const err = new TsSqlQueryExecutionError(errorContainer.source, { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn, index, deferredType: errorContainer.name }, cause).attachTransactionSource(errorContainer.source)
+    if (errorContainer.transactionError) {
+        err.attachTransactionError(errorContainer.transactionError)
+    }
+    return err
+}
+
+function asDeferredError(errorContainer: ErrorContainer, e: unknown): TsSqlQueryExecutionError {
+    if (isDeferredError(e)) {
+        return e
+    }
+    // Not expected: the rejection of a deferred function is already transformed
+    return deferredError(errorContainer, noDeferredFunction, -1, e)
+}
+
+function noDeferredFunction(): undefined {
+    return undefined
+}
+
+function rethrowAsDeferredError(fn: () => void | Promise<void>, index: number, errorContainer: ErrorContainer, e: unknown): never {
+    if (isDeferredError(e)) {
+        throw e
+    }
+    throw deferredError(errorContainer, fn, index, e)
+}
+
+function collectError(errorContainer: ErrorContainer, err: TsSqlQueryExecutionError): void {
+    if (errorContainer.error) {
+        errorContainer.error.attachAdditionalError(err, errorContainer.name)
+    } else {
+        errorContainer.error = err
     }
 }
 

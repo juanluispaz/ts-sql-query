@@ -1,8 +1,8 @@
-import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
+import type { DatabaseType } from '../QueryRunner.js'
 import type { Database, Sqlite3Static, SqlValue } from '@sqlite.org/sqlite-wasm'
-import { AbstractSqliteQueryRunner } from './AbstractSqliteQueryRunner.js'
+import { AbstractSqliteQueryRunner, type SqliteQueryRunnerOptions } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from './errorMappers/Sqlite3WasmOO1ErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
@@ -12,14 +12,7 @@ import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of Sqlite3WasmOO1QueryRunner */
-export interface Sqlite3WasmOO1QueryRunnerConfig {
-    /**
-     * The provider of the promises, like `SynchronousPromise`, to run the queries without deferring; the global
-     * `Promise` by default
-     */
-    promise?: PromiseProvider | undefined
-    /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
-    forUseInTransaction?: boolean | undefined
+export interface Sqlite3WasmOO1QueryRunnerConfig extends SqliteQueryRunnerOptions {
 }
 
 /**
@@ -33,9 +26,7 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'sqlite') {
-            throw unsupportedDatabaseError(database, 'Sqlite3WasmOO1QueryRunner', 'sqlite')
-        }
+        assertDatabase(database, 'sqlite', 'Sqlite3WasmOO1QueryRunner')
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {

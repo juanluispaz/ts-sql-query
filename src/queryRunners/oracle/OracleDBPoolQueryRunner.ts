@@ -3,7 +3,7 @@ import type { Pool, Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
 import { AbstractOracleDBPoolQueryRunner } from './AbstractOracleDBPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -30,9 +30,7 @@ export class OracleDBPoolQueryRunner extends AbstractOracleDBPoolQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'oracle') {
-            throw unsupportedDatabaseError(database, 'OracleDBPoolQueryRunner', 'oracle')
-        }
+        assertDatabase(database, 'oracle', 'OracleDBPoolQueryRunner')
     }
     getNativeRunner(): Pool {
         return this.pool

@@ -4,7 +4,7 @@ import { PgQueryRunner } from './PgQueryRunner.js'
 import { requirePgTextMode } from '../../utils/postgreSql/pgConfiguration.js'
 import { AbstractPoolQueryRunner } from '../AbstractPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -34,9 +34,7 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'postgreSql') {
-            throw unsupportedDatabaseError(database, 'PgPoolQueryRunner', 'postgreSql')
-        }
+        assertDatabase(database, 'postgreSql', 'PgPoolQueryRunner')
     }
     getNativeRunner(): Pool {
         return this.pool

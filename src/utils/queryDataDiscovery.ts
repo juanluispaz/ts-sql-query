@@ -5,57 +5,39 @@ import type { DBColumn } from './Column.js'
 import type { AnyTableOrView, HasIsValue, IQueryDataDiscovery, IWithView } from './ITableOrView.js'
 
 export function __addWiths(value: any, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-    if (value === undefined || value === null) {
-        return
-    }
-    if (typeof value === 'object' && typeof value.__addWiths === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__addWiths === 'function') {
         (value as IQueryDataDiscovery).__addWiths(sqlBuilder, withs)
     }
 }
 
 export function __registerTableOrView(value: any, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-    if (value === undefined || value === null) {
-        return
-    }
-    if (typeof value === 'object' && typeof value.__registerTableOrView === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__registerTableOrView === 'function') {
         (value as IQueryDataDiscovery).__registerTableOrView(sqlBuilder, requiredTablesOrViews)
     }
 }
 
 export function __registerRequiredColumn(value: any, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-    if (value === undefined || value === null) {
-        return
-    }
-    if (typeof value === 'object' && typeof value.__registerRequiredColumn === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__registerRequiredColumn === 'function') {
         (value as IQueryDataDiscovery).__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
     }
 }
 
 export function __getOldValues(value: any, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-    if (value === undefined || value === null) {
-        return undefined
-    }
-    if (typeof value === 'object' && typeof value.__getOldValues === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__getOldValues === 'function') {
         return (value as IQueryDataDiscovery).__getOldValues(sqlBuilder)
     }
     return undefined
 }
 
 export function __getValuesForInsert(value: any, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-    if (value === undefined || value === null) {
-        return undefined
-    }
-    if (typeof value === 'object' && typeof value.__getValuesForInsert === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__getValuesForInsert === 'function') {
         return (value as IQueryDataDiscovery).__getValuesForInsert(sqlBuilder)
     }
     return undefined
 }
 
 export function __isAllowed(value: any, sqlBuilder: HasIsValue): boolean {
-    if (value === undefined || value === null) {
-        return true
-    }
-    if (typeof value === 'object' && typeof value.__isAllowed === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__isAllowed === 'function') {
         return (value as IQueryDataDiscovery).__isAllowed(sqlBuilder)
     }
     return true
@@ -107,10 +89,7 @@ function markedSqlBuilder(sqlBuilder: HasIsValue, mark: symbol): HasIsValue {
 }
 
 export function __hasAggregation(value: any, sqlBuilder: HasIsValue): boolean {
-    if (value === undefined || value === null) {
-        return false
-    }
-    if (typeof value === 'object' && typeof value.__hasAggregation === 'function') {
+    if (value !== null && typeof value === 'object' && typeof value.__hasAggregation === 'function') {
         return (value as IQueryDataDiscovery).__hasAggregation(sqlBuilder)
     }
     return false

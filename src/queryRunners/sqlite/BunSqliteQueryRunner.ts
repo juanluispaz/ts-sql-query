@@ -1,10 +1,10 @@
 /// <reference types="bun-types" />
 
-import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
+import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'bun:sqlite'
-import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
+import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, type TsSqlErrorReason } from "../../TsSqlError.js"
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
@@ -13,14 +13,7 @@ import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BunSqliteQueryRunner */
-export interface BunSqliteQueryRunnerConfig {
-    /**
-     * The provider of the promises, like `SynchronousPromise`, to run the queries without deferring; the global
-     * `Promise` by default
-     */
-    promise?: PromiseProvider | undefined
-    /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
-    forUseInTransaction?: boolean | undefined
+export interface BunSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {
 }
 
 /**
@@ -33,9 +26,7 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'sqlite') {
-            throw unsupportedDatabaseError(database, 'BunSqliteQueryRunner', 'sqlite')
-        }
+        assertDatabase(database, 'sqlite', 'BunSqliteQueryRunner')
     }
 
     protected queryRows(query: string, params: any[]): any[] {

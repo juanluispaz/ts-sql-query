@@ -1,8 +1,8 @@
-import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
+import type { DatabaseType } from '../QueryRunner.js'
 import type { DatabaseSync } from 'node:sqlite'
-import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
+import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getNodeSqliteErrorReason, isNodeSqliteError } from './errorMappers/NodeSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
@@ -12,14 +12,7 @@ import type { DataTypeClass } from '../../TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of NodeSqliteQueryRunner */
-export interface NodeSqliteQueryRunnerConfig {
-    /**
-     * The provider of the promises, like `SynchronousPromise`, to run the queries without deferring; the global
-     * `Promise` by default
-     */
-    promise?: PromiseProvider | undefined
-    /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
-    forUseInTransaction?: boolean | undefined
+export interface NodeSqliteQueryRunnerConfig extends SqliteQueryRunnerOptions {
 }
 
 /**
@@ -32,9 +25,7 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'sqlite') {
-            throw unsupportedDatabaseError(database, 'NodeSqliteQueryRunner', 'sqlite')
-        }
+        assertDatabase(database, 'sqlite', 'NodeSqliteQueryRunner')
     }
 
     protected queryRows(query: string, params: any[]): any[] {
@@ -99,12 +90,11 @@ export function registerSqliteFunctions(db: DatabaseSync, options?: SqliteFuncti
         db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn as (...args: any[]) => any)
     }
     for (const sqlFunction of toRegister.aggregate) {
-        const inverse = sqlFunction.inverse
         db.aggregate<any>(sqlFunction.name, {
             deterministic: true,
             start: null,
             step: sqlFunction.step,
-            ...(inverse ? { inverse: inverse } : {}),
+            inverse: sqlFunction.inverse,
             result: sqlFunction.result as (state: any) => any,
         })
     }

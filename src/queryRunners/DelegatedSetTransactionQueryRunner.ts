@@ -23,19 +23,7 @@ export abstract class DelegatedSetTransactionQueryRunner extends ManagedTransact
     }
     /** The `set transaction` statement with the isolation level and the access mode, or undefined without them */
     protected createSetTransactionQuery(opts: BeginTransactionOpts): string | undefined {
-        const level = this.getTransactionLevel(opts)
-        const accessMode = this.getTransactionAccessMode(opts)
-        if (!level && !accessMode) {
-            return undefined
-        }
-        let sql = 'set transaction'
-        if (level) {
-            sql += ' isolation level ' + level
-        }
-        if (accessMode) {
-            sql += level ? ', ' : ' '
-            sql += accessMode
-        }
-        return sql
+        const options = this.createBeginTransactionOptions(opts)
+        return options ? 'set transaction ' + options : undefined
     }
 }

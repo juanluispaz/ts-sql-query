@@ -4,7 +4,7 @@ import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
 import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgLiteErrorReason, isPgLiteError } from './errorMappers/PgLiteErrorMapper.js'
 import { plainTemporalResultColumns } from '../../utils/temporal/plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../../utils/postgreSql/postgreSqlParamTypes.js'
@@ -51,9 +51,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'postgreSql') {
-            throw unsupportedDatabaseError(database, 'PgLiteQueryRunner', 'postgreSql')
-        }
+        assertDatabase(database, 'postgreSql', 'PgLiteQueryRunner')
     }
 
     getNativeRunner(): PGlite {

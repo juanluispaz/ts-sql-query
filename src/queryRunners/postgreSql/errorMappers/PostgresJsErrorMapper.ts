@@ -1,7 +1,7 @@
 import type { Sql } from 'postgres'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresSqlStateOfError } from './PostgresErrorMapper.js'
-import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
+import { stringOrNumberValue, stringValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
  * An error postgres.js raises itself, or one of Node it passes on: an `Error` that may carry a `code` and an `errno`.
@@ -274,14 +274,4 @@ function isPostgresJsInvalidConnectionConfigurationCode(code: string): boolean {
         || code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'
         || code.startsWith('ERR_TLS_')
         || code.startsWith('ERR_SSL_')
-}
-
-/** Gives the value when it is a text, otherwise `undefined`. */
-function stringValue(value: unknown): string | undefined {
-    return typeof value === 'string' ? value : undefined
-}
-
-/** Gives the value when it is a text or a number, otherwise `undefined`. */
-function stringOrNumberValue(value: unknown): string | number | undefined {
-    return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }

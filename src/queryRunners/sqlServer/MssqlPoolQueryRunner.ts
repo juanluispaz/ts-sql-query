@@ -1,9 +1,8 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
-import type { ConnectionPool, IResult, ISqlType, ISqlTypeFactory, Request, Transaction } from 'mssql'
-import mssql from 'mssql'
+import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
 import { ManagedTransactionQueryRunner } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../../TsSqlError.js"
-import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
+import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
 import { isProcessInUtc } from '../../utils/processTimeZone.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
@@ -75,9 +74,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     }
 
     useDatabase(database: DatabaseType): void {
-        if (database !== 'sqlServer') {
-            throw unsupportedDatabaseError(database, 'MssqlPoolQueryRunner', 'sqlServer')
-        }
+        assertDatabase(database, 'sqlServer', 'MssqlPoolQueryRunner')
     }
 
     getNativeRunner(): ConnectionPool {

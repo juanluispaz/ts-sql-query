@@ -139,7 +139,7 @@ export const sqliteScalarFunctions: readonly SqliteScalarFunction[] = [
     { name: 'tsq_duration_total_of', arity: 5, deterministic: pure, fn: durationTotalOf as SqliteScalarFunction['fn'] },
 ]
 
-export const sqliteAggregateFunctions: readonly SqliteAggregateFunction[] = [
+const sqliteAggregateFunctions: readonly SqliteAggregateFunction[] = [
     { name: 'decimal_sum', arity: 1, step: decimalSumStep, inverse: decimalSumInverse, result: decimalSumResult },
     { name: 'tsq_decimal_min', arity: 1, step: decimalMinStep, result: decimalChoiceResult },
     { name: 'tsq_decimal_max', arity: 1, step: decimalMaxStep, result: decimalChoiceResult },

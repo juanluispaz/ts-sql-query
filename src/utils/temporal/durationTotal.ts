@@ -31,7 +31,7 @@ const units: Record<string, DurationTotalUnit | undefined> = Object.setPrototype
 } satisfies Record<string, DurationTotalUnit | undefined>, null)
 
 /** Whether the unit is one of the calendar (years, months, weeks), which needs a date of reference */
-export function isCalendarTotalUnit(unit: DurationTotalUnit): boolean {
+function isCalendarTotalUnit(unit: DurationTotalUnit): boolean {
     return unit === 'year' || unit === 'month' || unit === 'week'
 }
 

@@ -9,38 +9,38 @@ import { AbstractQueryRunner } from './AbstractQueryRunner.js'
  * connection with the statement, not before, so a transaction without statements takes no connection.
  */
 export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
-    private currentQueryRunner?: QueryRunner | undefined
-    /** The queries and functions running on the current query runner, which keep it until the last one ends */
-    private queriesOnCurrent = 0
+    /** The connection the queries of this runner run on: the one of the transaction, or of the queries running outside one */
+    private current?: ConnectionUse | undefined
     private transactionLevel = 0
     private transactionOpts?: BeginTransactionOpts | undefined
 
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return this.getQueryRunner().then(queryRunner => {
+        return this.getConnectionUse().then(use => {
             let executed
             try {
-                executed = queryRunner.execute(fn)
+                executed = use.queryRunner.execute(fn)
             } catch (error) {
                 executed = this.createRejectedPromise<RESULT>(error)
             }
-            return executed.finally(this.queryEnded)
+            return executed.finally(use.ended)
         })
     }
     executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, "You are trying to configure a connection when you didn't request a dedicated connection. Begin a transaction to get a dedicated connection"))
         }
-        const currentQueryRunner = this.currentQueryRunner
-        if (currentQueryRunner) {
-            this.queriesOnCurrent++
-            return this.executeCountedQuery(currentQueryRunner, queryType, query, params)
+        const current = this.current
+        if (current) {
+            current.queries++
+            return this.executeCountedQuery(current, queryType, query, params)
         }
         return this.createQueryRunner().then(queryRunner => {
-            const begun = this.useQueryRunner(queryRunner)
+            const use = this.useQueryRunner(queryRunner)
+            const begun = use.begun
             if (begun) {
-                return begun.then(() => this.executeCountedQuery(queryRunner, queryType, query, params))
+                return begun.then(() => this.executeCountedQuery(use, queryType, query, params))
             }
-            return this.executeCountedQuery(queryRunner, queryType, query, params)
+            return this.executeCountedQuery(use, queryType, query, params)
         })
     }
     executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
@@ -58,16 +58,19 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             }
             this.transactionLevel = 1
             this.transactionOpts = opts
+            // A connection still running queries begun outside the transaction never runs its statements: it goes
+            // back to the pool when they end, and the transaction takes a connection of its own
+            this.detachCurrent()
             return this.createResolvedPromise(undefined)
         } else {
-            return this.getQueryRunner().then(queryRunner => {
+            return this.getConnectionUse().then(use => {
                 let begun
                 try {
-                    begun = queryRunner.executeBeginTransaction(opts)
+                    begun = use.queryRunner.executeBeginTransaction(opts)
                 } catch (error) {
                     begun = this.createRejectedPromise<void>(error)
                 }
-                return begun.finally(this.queryEnded)
+                return begun.finally(use.ended)
             }).then(() => {
                 this.transactionLevel++
             })
@@ -77,10 +80,11 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         if (this.transactionLevel <= 0) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot commit the transaction'))
         }
-        if (this.currentQueryRunner) {
-            return this.currentQueryRunner.executeCommit(opts).then(() => {
+        const current = this.current
+        if (current) {
+            return current.queryRunner.executeCommit(opts).then(() => {
                 this.transactionEnded()
-                this.releaseIfNeeded()
+                this.connectionUseEnded(current)
             })
         }
         this.transactionEnded()
@@ -90,10 +94,11 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         if (this.transactionLevel <= 0) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a transaction, you cannot rollback the transaction'))
         }
-        if (this.currentQueryRunner) {
-            return this.currentQueryRunner.executeRollback(opts).finally(() => {
+        const current = this.current
+        if (current) {
+            return current.queryRunner.executeRollback(opts).finally(() => {
                 this.transactionEnded()
-                this.releaseIfNeeded()
+                this.connectionUseEnded(current)
             })
         }
         this.transactionEnded()
@@ -112,10 +117,10 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
 
     /** The connection of the transaction, once its first statement took one from the pool */
     getCurrentNativeConnection(): unknown {
-        if (!this.currentQueryRunner) {
+        if (!this.current) {
             return undefined
         }
-        return this.currentQueryRunner.getCurrentNativeConnection()
+        return this.current.queryRunner.getCurrentNativeConnection()
     }
 
     /** Takes a connection of the pool and gives the query runner over it */
@@ -127,67 +132,122 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     protected abstract releaseQueryRunner(queryRunner: QueryRunner): void
 
     /**
-     * The query runner of the connection the query runs on: the one of the transaction, or one taken from the pool
-     * (and, inside a transaction, the transaction begun on it), counted in queriesOnCurrent: the caller calls
-     * queryEnded when it ends
+     * The connection the query runs on: the one of the transaction, or one taken from the pool (and, inside a
+     * transaction, the transaction begun on it), with the query counted on it: the caller calls its ended when it ends
      */
-    private getQueryRunner(): Promise<QueryRunner> {
-        if (!this.currentQueryRunner) {
+    private getConnectionUse(): Promise<ConnectionUse> {
+        const current = this.current
+        if (!current) {
             return this.createQueryRunner().then(queryRunner => {
-                const begun = this.useQueryRunner(queryRunner)
+                const use = this.useQueryRunner(queryRunner)
+                const begun = use.begun
                 if (begun) {
-                    return begun.then(() => queryRunner)
+                    return begun.then(() => use)
                 }
-                return queryRunner
+                return use
             })
         }
-        this.queriesOnCurrent++
-        return this.createResolvedPromise(this.currentQueryRunner)
+        current.queries++
+        return this.createResolvedPromise(current)
     }
     /**
-     * Makes the query runner just taken from the pool the current one; inside a transaction, the promise of the
-     * transaction begun on it. Throws FORBIDDEN_CONCURRENT_USAGE when another query already took one
+     * Makes the query runner just taken from the pool the current one, with the query counted on it; inside a
+     * transaction, with the promise of the transaction begun on it. Throws FORBIDDEN_CONCURRENT_USAGE when another
+     * query already took one
      */
-    private useQueryRunner(queryRunner: QueryRunner): Promise<void> | undefined {
-        if (this.currentQueryRunner) {
+    private useQueryRunner(queryRunner: QueryRunner): ConnectionUse {
+        if (this.current) {
             this.releaseQueryRunner(queryRunner)
             throw new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool')
         }
-        this.currentQueryRunner = queryRunner
-        this.queriesOnCurrent++
-        if (this.transactionLevel <= 0) {
-            return undefined
-        }
-        return queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error) => {
-            // No transaction began on this connection: give it back, so the rollback the caller issues next has
-            // nothing to roll back on it
-            this.queriesOnCurrent--
-            if (this.currentQueryRunner === queryRunner) {
-                this.currentQueryRunner = undefined
+        let use = (queryRunner as { [connectionUseKey]?: ConnectionUse | undefined })[connectionUseKey]
+        // One still in use (a query outside the transaction that took it, on a pool that gives the same query runner
+        // again) isn't taken: a new one counts the queries of this use
+        if (use === undefined || use.poolQueryRunner !== this || !use.released) {
+            use = new ConnectionUse(this, queryRunner, this.connectionUseEnded)
+            if (Object.isExtensible(queryRunner)) {
+                Object.defineProperty(queryRunner, connectionUseKey, { value: use, writable: true, configurable: true })
             }
-            this.releaseQueryRunner(queryRunner)
+        } else {
+            use.released = false
+        }
+        this.current = use
+        use.queries = 1
+        if (this.transactionLevel <= 0) {
+            use.begun = undefined
+            return use
+        }
+        use.begun = queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error) => {
+            // No transaction began on this connection: it goes back to the pool (when the other queries already on it
+            // end), so the rollback the caller issues next has nothing to roll back on it
+            if (this.current === use) {
+                this.current = undefined
+            }
+            use.queries--
+            this.connectionUseEnded(use)
             throw error
         })
+        return use
     }
-    /** Executes the query on the query runner, already counted in queriesOnCurrent */
-    private executeCountedQuery(queryRunner: QueryRunner, queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
+    /** Executes the query on the connection, already counted on it */
+    private executeCountedQuery(use: ConnectionUse, queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         let executed
         try {
-            executed = queryRunner.executeQuery(queryType, query, params)
+            executed = use.queryRunner.executeQuery(queryType, query, params)
         } catch (error) {
             executed = this.createRejectedPromise(error)
         }
-        return executed.finally(this.queryEnded)
+        return executed.finally(use.ended)
     }
-    private readonly queryEnded = (): void => {
-        this.queriesOnCurrent--
-        this.releaseIfNeeded()
+    /** The current connection goes back to the pool when the queries running on it end */
+    private detachCurrent(): void {
+        const current = this.current
+        if (current) {
+            this.current = undefined
+            this.connectionUseEnded(current)
+        }
     }
-    /** Outside a transaction and with no query running on it, gives the connection back to the pool */
-    private releaseIfNeeded(): void {
-        if (this.transactionLevel <= 0 && this.queriesOnCurrent <= 0 && this.currentQueryRunner) {
-            this.releaseQueryRunner(this.currentQueryRunner)
-            this.currentQueryRunner = undefined
+    /**
+     * Gives the connection back to the pool when no query runs on it and, if it is the current one, outside a
+     * transaction
+     */
+    private readonly connectionUseEnded = (use: ConnectionUse): void => {
+        if (use.queries > 0) {
+            return
+        }
+        if (use === this.current) {
+            if (this.transactionLevel > 0) {
+                return
+            }
+            this.current = undefined
+        }
+        if (!use.released) {
+            use.released = true
+            this.releaseQueryRunner(use.queryRunner)
+        }
+    }
+}
+
+const connectionUseKey = Symbol('connectionUse')
+
+/**
+ * A connection taken from the pool by a pool runner, and the queries running on it, which keep it until the last one
+ * ends. Kept on the query runner of the connection, to use it again when the pool gives the same connection
+ */
+class ConnectionUse {
+    readonly poolQueryRunner: AbstractPoolQueryRunner
+    readonly queryRunner: QueryRunner
+    queries = 0
+    released = false
+    begun: Promise<void> | undefined = undefined
+    readonly ended: () => void
+
+    constructor(poolQueryRunner: AbstractPoolQueryRunner, queryRunner: QueryRunner, connectionUseEnded: (use: ConnectionUse) => void) {
+        this.poolQueryRunner = poolQueryRunner
+        this.queryRunner = queryRunner
+        this.ended = () => {
+            this.queries--
+            connectionUseEnded(this)
         }
     }
 }

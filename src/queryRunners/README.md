@@ -183,7 +183,7 @@ the first base and writes the three primitives itself, with `selectObjects`, `ex
 
 **`AbstractPoolQueryRunner`.** A runner over a pool. A subclass gives `createQueryRunner` (take a connection and wrap
 it in the runner of one connection) and `releaseQueryRunner` (give it back). Each call goes to the child runner and
-then, outside a transaction, the connection goes back to the pool (`releaseIfNeeded`). See
+then, outside a transaction, the connection goes back to the pool (`connectionUseEnded`). See
 [Pool runners](#pool-runners).
 
 **`AbstractReservingSqlQueryRunner`.** A runner over a `Sql` of postgres.js or Bun SQL, which can be a pool, a
@@ -275,7 +275,7 @@ and ends on the driver, is the runner's.
 | `ManagedTransactionQueryRunner` and below | `transactionLevel`, a counter: `isTransactionActive()` is `transactionLevel > 0` |
 | `AbstractReservingSqlQueryRunner` | also `transaction` (the one of `executeInTransaction` while it runs) and `lowLevelTransaction` (the reserved connection of a low-level transaction) |
 | `MssqlPoolQueryRunner` | `transaction`, the `Transaction` of mssql: `isTransactionActive()` is whether it has one |
-| `AbstractPoolQueryRunner` | its own `transactionLevel`, and the child runner that holds the connection (`currentQueryRunner`) |
+| `AbstractPoolQueryRunner` | its own `transactionLevel`, and the connection it uses (`current`, a `ConnectionUse` with the child runner) |
 | `MockQueryRunner` | `transactionDepth`, which `reset()` sets back to 0 |
 
 `executeBeginTransaction` of a managed runner checks, in order: a runner created for a transaction something else
@@ -339,7 +339,7 @@ passes them on to the commit and the rollback, so a wrapper sees that context on
 ### Pool runners
 
 A pool runner holds no connection outside a transaction: each query takes one with `createQueryRunner`, runs on the
-child and gives it back in `releaseIfNeeded`. When the driver gives it back with a promise (mariadb's `release()`,
+child and gives it back in `connectionUseEnded`. When the driver gives it back with a promise (mariadb's `release()`,
 oracledb's `close()`), a failure is ignored (`ignoreReleaseFailure`): the query already ended, and an unhandled
 rejection would end the process on Node.js. pg and mysql2 give it back synchronously.
 
@@ -348,10 +348,27 @@ runners), sets the level to 1 and keeps the options. The first statement of the 
 begins the transaction on the child with those options; a transaction without statements takes no connection, and its
 commit or rollback send nothing. A commit that worked, or any rollback, gives the connection back. A connection taken
 while another query already took one (a concurrent use of the runner) is given back, and the query is rejected with
-`FORBIDDEN_CONCURRENT_USAGE`; the connection of the other query stays with it. A query started while another one holds
-the connection runs on it: `queriesOnCurrent` counts the queries (and `execute`) running on the connection, and outside
-a transaction it goes back to the pool when the last of them ends, never while one still runs on it. `executeConnectionConfiguration` outside a transaction is
-rejected with `NOT_IN_TRANSACTION`: only a transaction holds a dedicated connection.
+`FORBIDDEN_CONCURRENT_USAGE`; the connection of the other query stays with it. `executeConnectionConfiguration`
+outside a transaction is rejected with `NOT_IN_TRANSACTION`: only a transaction holds a dedicated connection.
+
+**A connection goes back to the pool when the last query on it ends.** Each connection taken is a `ConnectionUse`: the
+child runner and the count of the queries (and `execute`) running on it, each of which ends through its `ended`. A
+query started while another one holds the connection runs on it and is counted on it. The connection goes back to the
+pool when its count reaches 0 and it isn't the connection of a transaction that is running: never while a query still
+runs on it, whatever ended first (the query that took it, a commit or a rollback, a begin that failed). Two cases detach
+the current connection, which then goes back to the pool when its last query ends:
+
+- a transaction begins while queries begun outside it still run on the current connection (a query that escaped the
+  function of an earlier transaction, sent while its commit ran): the transaction never runs on a connection where
+  its begin wasn't sent, so its first statement takes a connection of its own;
+- the begin of a transaction fails while another statement already runs on that connection: the rollback that
+  follows has nothing to roll back on it.
+
+The count belongs to the connection, not to the pool runner, so a detached connection keeps counting its own queries.
+The `ConnectionUse` is kept on the child runner (under a `Symbol`) and used again when the pool gives the same child
+back with nothing running on it (pg, mysql2, mssql), so a query creates no object for it; mariadb and oracledb, with a
+child per query, create one per query. The kept `ConnectionUse` holds the pool runner that used the connection last,
+until another one uses it.
 
 A pool gives back the connections it keeps, so the child of a connection is created once and used again:
 `PgPoolQueryRunner` and `MySql2PoolQueryRunner` keep it on the connection (`keepQueryRunnerOn`, under a `Symbol` of
@@ -464,7 +481,7 @@ themselves, and the tables per database that the documentation shows, are in `do
   `SynchronousPromise` a whole query runs without deferring only if nothing in between uses the global `Promise`; a
   primitive catches the synchronous throw of the driver and returns a rejected promise of its provider.
 - **The handlers passed to `then` are created once.** `statementOfTheTransactionFailed`, `statementFailed` of
-  `MssqlPoolQueryRunner`, `releaseIfNeeded`, `nothing`, `noRows`, `resultItself`, `countOf`: a function of the module or
+  `MssqlPoolQueryRunner`, `connectionUseEnded` and the `ended` of a `ConnectionUse`, `nothing`, `noRows`, `resultItself`, `countOf`: a function of the module or
   a field of the runner, never a closure per query
   ([CLAUDE.md](../../CLAUDE.md#other-library-rules), the garbage of the code run on each query).
 - **An empty `returning({})`** leaves the SQL without the clause: `executeMutationReturning` runs it as a mutation and

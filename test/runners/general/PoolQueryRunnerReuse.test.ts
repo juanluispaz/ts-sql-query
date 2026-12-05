@@ -100,21 +100,38 @@ function fakeMssqlPool(): { pool: ConnectionPool, state: FakeState } {
 interface PendingConnection {
     readonly name: string
     released: number
-    /** The callbacks of its queries that didn't answer yet, in order */
+    /** The callbacks of its queries and of its begin, commit and rollback that didn't answer yet, in order */
     readonly pending: Callback[]
+    /** What it was asked to run: the SQL of each query, and begin, commit and rollback */
+    readonly statements: string[]
 }
 
-/** A pool of mysql2 that gives a new connection on each request, whose queries answer when the test says */
+type ErrorCallback = (error: Error | null, result?: unknown) => void
+
+/** A pool of mysql2 that gives a new connection on each request, whose statements answer when the test says */
 function fakeMySql2PoolOfPendingQueries(): { pool: MySql2Pool, connections: PendingConnection[] } {
     const connections: PendingConnection[] = []
     const pool = {
         getConnection(callback: (error: null, connection: unknown) => void) {
-            const state: PendingConnection = { name: 'connection' + (connections.length + 1), released: 0, pending: [] }
+            const state: PendingConnection = { name: 'connection' + (connections.length + 1), released: 0, pending: [], statements: [] }
             connections.push(state)
+            const pending = (statement: string, statementCallback: Callback) => {
+                state.statements.push(statement)
+                state.pending.push(statementCallback)
+            }
             callback(null, {
                 config: {},
-                query(_query: { sql: string }, _params: unknown[], queryCallback: Callback) {
-                    state.pending.push(queryCallback)
+                query(query: { sql: string }, _params: unknown[], queryCallback: Callback) {
+                    pending(query.sql, queryCallback)
+                },
+                beginTransaction(beginCallback: Callback) {
+                    pending('begin', beginCallback)
+                },
+                commit(commitCallback: Callback) {
+                    pending('commit', commitCallback)
+                },
+                rollback(rollbackCallback: Callback) {
+                    pending('rollback', rollbackCallback)
                 },
                 release() {
                     state.released++
@@ -125,12 +142,23 @@ function fakeMySql2PoolOfPendingQueries(): { pool: MySql2Pool, connections: Pend
     return { pool: pool as unknown as MySql2Pool, connections }
 }
 
+/** Lets the promises already resolved run their callbacks */
+async function settle(): Promise<void> {
+    for (let i = 0; i < 10; i++) {
+        await Promise.resolve()
+    }
+}
+
 function reasonOfTheRejection(promise: Promise<unknown>): Promise<string | undefined> {
     return promise.then(() => undefined, (error: TsSqlError) => error.errorReason.reason)
 }
 
 function answerNextQuery(connection: PendingConnection | undefined): void {
     connection!.pending.shift()!(null, [{ value: connection!.name }])
+}
+
+function failNextStatement(connection: PendingConnection | undefined, error: Error): void {
+    (connection!.pending.shift()! as ErrorCallback)(error)
 }
 
 describe('PoolQueryRunnerReuse', () => {
@@ -225,6 +253,65 @@ describe('PoolQueryRunnerReuse', () => {
         answerNextQuery(connections[0])
         expect(await first).toEqual([{ value: 'connection1' }])
         expect(connections.map(connection => connection.released)).toEqual([1, 1])
+    })
+
+    test('MySql2PoolQueryRunner/a-transaction-begun-while-a-query-still-runs-on-the-connection-of-the-last-one-begins-on-a-connection-of-its-own', async () => {
+        const { pool, connections } = fakeMySql2PoolOfPendingQueries()
+        const runner = new MySql2PoolQueryRunner(pool)
+        await runner.executeBeginTransaction()
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        await settle()
+        answerNextQuery(connections[0])
+        await settle()
+        answerNextQuery(connections[0])
+        expect(await first).toEqual([{ value: 'connection1' }])
+        const commit = runner.executeCommit()
+        // A query that escaped the transaction, sent while its commit runs
+        const escaped = runner.executeQuery('selectManyRows', 'select 2 as value', [])
+        await settle()
+        answerNextQuery(connections[0])
+        await commit
+        expect(connections[0]!.released).toBe(0)
+        await runner.executeBeginTransaction()
+        const inTheSecond = runner.executeQuery('selectManyRows', 'select 3 as value', [])
+        await settle()
+        expect(connections.length).toBe(2)
+        expect(connections[1]!.statements).toEqual(['begin'])
+        answerNextQuery(connections[1])
+        await settle()
+        expect(connections[1]!.statements).toEqual(['begin', 'select 3 as value'])
+        answerNextQuery(connections[1])
+        expect(await inTheSecond).toEqual([{ value: 'connection2' }])
+        expect(connections[0]!.statements).toEqual(['begin', 'select 1 as value', 'commit', 'select 2 as value'])
+        answerNextQuery(connections[0])
+        expect(await escaped).toEqual([{ value: 'connection1' }])
+        expect(connections[0]!.released).toBe(1)
+        const commitOfTheSecond = runner.executeCommit()
+        await settle()
+        answerNextQuery(connections[1])
+        await commitOfTheSecond
+        expect(connections.map(connection => connection.released)).toEqual([1, 1])
+    })
+
+    test('MySql2PoolQueryRunner/a-begin-that-fails-gives-back-the-connection-when-the-query-already-on-it-ends', async () => {
+        const { pool, connections } = fakeMySql2PoolOfPendingQueries()
+        const runner = new MySql2PoolQueryRunner(pool)
+        await runner.executeBeginTransaction()
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        await settle()
+        expect(connections[0]!.statements).toEqual(['begin'])
+        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [])
+        await settle()
+        expect(connections[0]!.statements).toEqual(['begin', 'select 2 as value'])
+        failNextStatement(connections[0], new Error('begin failed'))
+        expect(await first.then(() => 'resolved', (error: Error) => error.message)).toContain('begin failed')
+        expect(connections[0]!.released).toBe(0)
+        answerNextQuery(connections[0])
+        expect(await second).toEqual([{ value: 'connection1' }])
+        expect(connections[0]!.released).toBe(1)
+        await runner.executeRollback()
+        expect(connections.length).toBe(1)
+        expect(connections[0]!.released).toBe(1)
     })
 
     test('MssqlPoolPromiseQueryRunner/the-pool-is-prepared-once', async () => {

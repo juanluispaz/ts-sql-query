@@ -174,7 +174,7 @@ TypeScript 7 checks the files of a program in parallel (`--checkers`, 4 by defau
 | 8 | 135 s, 122 s | 7.8–8.1 GB |
 | 12 | 142 s | 7.9 GB |
 
-The number of types tsc reports in parallel depends on how the files fall among the checkers: adding files, even empty ones, can change it by tens of percent with no change in the code. To compare the cost of a change of types, measure with `--singleThreaded`.
+The number of types tsc reports in parallel depends on how the files fall among the checkers: adding files, even empty ones, can change it by tens of percent with no change in the code. To compare the cost of a change of types, measure with `bun run measure:compiler` (`--checkers 1`, see [CLI.md § Measuring the cost of the compiler](CLI.md#measuring-the-cost-of-the-compiler)).
 
 ## Practical workflow
 

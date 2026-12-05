@@ -21,6 +21,7 @@ the `--docker` / `--wasm` flags drive see
 - [Coverage](#coverage)
 - [Coverage report formats](#coverage-report-formats)
 - [Test-execution report formats](#test-execution-report-formats)
+- [Measuring the cost of the compiler](#measuring-the-cost-of-the-compiler)
 - [Aliases](#aliases)
 - [Forbidden combinations](#forbidden-combinations)
 - [Reserved names](#reserved-names)
@@ -38,6 +39,7 @@ the `--docker` / `--wasm` flags drive see
 | `tests:index:verify` | Fast structural smoke test of the code indexer (no type checker, no DB). |
 | `tests:where-is` | The code searcher: answers questions about a TypeScript symbol from the index. See [`CODE_SEARCH.md`](./CODE_SEARCH.md). |
 | `tests:where-is:check` | DB-free unit checks of the searcher's coord matching and argument model. |
+| `measure:compiler [<coord>…]` | The cost of the compiler (Types, Instantiations, Memory used, Check time) on `src/` and on cells of the matrix, compared with a saved baseline. See [Measuring the cost of the compiler](#measuring-the-cost-of-the-compiler). |
 
 Each script is a single shell script that detects runtime via
 `npm_config_user_agent` — `bun run X` dispatches to `bun test`, `npm run X`
@@ -62,6 +64,7 @@ once. The heavy set:
 | `bun run validate:tests <coord>` (narrowed to the cells a coord selects) | smaller — one cell takes seconds |
 | `bun run validate:tests:newest` (single tsc program, the default 4 checkers) | ~19 GB: it doesn't fit on a 16 GB box |
 | `bun run validate` / `build` | multi-GB |
+| `bun run measure:compiler` (one tsc program at a time, one checker) | ~2.2 GB per cell |
 | `bun run tests:audit`, `npm run tests:index` / `tests:index:newest` | multi-GB |
 
 Two of those together can exceed the RAM of a 16 GB box, and then the OS
@@ -928,6 +931,75 @@ tests emit no `console.log` to silence anyway, and `… 2>&1 | tail` already
 yields the summary on either runtime).
 
 For the html test-execution SPA pass `--use-vitest`.
+
+## Measuring the cost of the compiler
+
+`measure:compiler` measures what a change of types costs the compiler: how many
+types and instantiations tsc builds, the memory it uses and the time it spends
+checking. It runs `tsc --noEmit --extendedDiagnostics --checkers 1` (TypeScript
+7, from `node_modules/.bin`) once per program and prints one line for each.
+
+```bash
+bun run measure:compiler                          # the default set, ~40 s
+bun run measure:compiler postgres/types.negative  # only the programs named
+bun run measure:compiler --save-baseline          # save the figures as the baseline
+bun run measure:compiler --label before           # also keep this run in .measure/before.txt
+bun run measure:compiler --trace postgres/newest/pg
+npm run measure:compiler -- postgres/newest/pg    # under npm, behind `--`
+```
+
+It is a **heavy job**: one tsc program after another, ~2.2 GB each for a cell.
+Run it alone ([One heavy job at a time](#one-heavy-job-at-a-time)), and never
+next to anything that takes CPU, or the times mean nothing.
+
+**What it measures.** Without coords: `src` (the root `tsconfig.json`, the
+library alone), one `newest` cell per database (`postgres/newest/pg`,
+`mysql/newest/mysql2`, `mariadb/newest/mariadb`, `sqlite/newest/bun_sqlite`,
+`sqlserver/newest/mssql`, `oracle/newest/oracledb`) and
+`postgres/types.negative`. With coords, only those: `src`, `runners`, or the
+coordinates of `validate:tests` (`<db>[/<version>[/<connector>[/<file>]]]`,
+globs and braces). Each cell is one program built like the slice
+`validate:tests` checks for it, with the same shared files (`test/lib`,
+`test/templates`, `test/db/general`, the database's `runners.ts`,
+`types.negative` and `domain`, and `src/`); `<db>/types.negative` is that
+slice without a cell.
+
+**One checker.** With several checkers the number of types depends on how the
+files fall among them, and adding files, even empty ones, changes it by tens of
+percent (see [`BENCHMARKS.md`](./BENCHMARKS.md)). With `--checkers 1` Types and
+Instantiations are exact and repeat run after run.
+
+**The output.** One line per program: the number of errors, Types,
+Instantiations, Memory used (K) and Check time (s). When a program has errors,
+its first three error lines follow it, indented, without breaking the columns;
+the exit code is then 1. A normal run compares each program with its line of
+the baseline (`.measure/baseline.txt`, git-ignored), when there is one, and adds
+the difference in % of Types, Instantiations and Memory used.
+`--save-baseline` replaces the lines of the programs it measured and keeps the
+others.
+
+**Which figures decide.** Types and Instantiations: they are exact, and they
+are what a change of types moves. Memory used follows them and moves little.
+Check time is noise of about ±3 % from one run to the next: don't read a
+difference smaller than that.
+
+**When to measure.** On a change of the public types, or of the types that walk
+projections (`src/complexProjections/`, the result types of a select), always
+before and after: `--save-baseline` on the tree without the change, then a
+normal run with it. The baseline only means something against the same tree
+of tests: a test added between the two runs adds its own types.
+
+**A trace.** `--trace <coord>` measures a single program with
+`--generateTrace .measure/trace` (git-ignored) and lists the declarations with
+the most types. In the folder, `types_0.json` holds every type the checker
+built, with its `symbolName` and `firstDeclaration`; `trace.json` is the
+timeline of the check, to open in <https://ui.perfetto.dev>, where the long
+`checkSourceFile`, `checkExpression` and `structuredTypeRelatedTo` slices name
+the file and the position. A trace slows the compiler: its times aren't
+comparable with a normal run.
+
+The generated configs (`test/tsconfig.measure.*.generated.json`) are removed at
+the end, also when the run fails or is interrupted.
 
 ## Aliases
 

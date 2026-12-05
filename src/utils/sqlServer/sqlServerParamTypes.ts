@@ -2,9 +2,9 @@ import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
 import { __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { existingParamContextOf } from '../../queryRunners/QueryContextImpl.js'
-import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../typeSystem/temporal.js'
+import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
-import { instantUtcDateTime } from '../temporal/instantValues.js'
+import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
 
 /**
  * The placeholder of a parameter on SQL Server, for every query runner of it. An exact number sent as its text (a

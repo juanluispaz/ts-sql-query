@@ -2,11 +2,11 @@
 // plainMonthDay): the text they
 // give their drivers, and the result columns they read as text, so no digit of the fraction of a second is lost.
 
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
-import { existingQueryContextOf } from '../../queryRunners/QueryContextImpl.js'
-import { __isDurationClass, __isInstantClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isZonedDateTimeClass } from '../../typeSystem/dataTypeQuestions.js'
-import { __temporalIfAvailable, type TemporalPlainDateTime } from '../../typeSystem/temporal.js'
-import { plainDateText, plainTimeText } from './plainDateTimeText.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import { existingQueryContextOf } from './QueryContextImpl.js'
+import { __isDurationClass, __isInstantClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
+import { __temporalIfAvailable, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
+import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
 
 /**
  * The text of a Temporal value without zone, as the databases read it: `YYYY-MM-DD`, `HH:MM:SS[.fffffffff]` and

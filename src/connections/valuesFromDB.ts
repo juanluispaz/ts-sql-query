@@ -4,9 +4,9 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __isDnumDecimalClass, __isPlainYearMonthClass, __scaleOfScaledBigIntClass, __valuesOfEnumClass } from '../typeSystem/dataTypeQuestions.js'
 import { parseUtcDateTimeText } from '../values/utcDateTimeText.js'
 import { setTheHourOfALocalDate } from '../values/calendar.js'
-import { __temporal, type TemporalPlainDateTime } from '../typeSystem/temporal.js'
-import { parseInstantText, parsePlainDateTimeText, parseStoredZonedDateTimeText, parseZonedDateTimeText, plainDateTimeOfUtcDate } from '../utils/temporal/plainDateTimeText.js'
-import { durationOfReceivedValue } from '../utils/temporal/durationValues.js'
+import { __temporal, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
+import { parseInstantText, parsePlainDateTimeText, parseStoredZonedDateTimeText, parseZonedDateTimeText, plainDateTimeOfUtcDate } from '../values/temporal/plainDateTimeText.js'
+import { durationOfReceivedValue } from '../values/temporal/durationValues.js'
 import { decimalsOfSqlDataType, dnumOfText, exactDecimalTextWithDecimals, isDnumValue, scaledDigitsOfText, textOfDnum } from '../values/exactDecimalValues.js'
 
 // The conversion of each family of data types received from the database, called by transformValueFromDB of

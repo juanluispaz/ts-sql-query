@@ -6,7 +6,7 @@ import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTrans
 import { TsSqlError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgLiteErrorReason, isPgLiteError } from './errorMappers/PgLiteErrorMapper.js'
-import { plainTemporalResultColumns } from '../../utils/temporal/plainTemporalValues.js'
+import { plainTemporalResultColumns } from '../plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../../utils/postgreSql/postgreSqlParamTypes.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from '../../utils/postgreSql/postgreSqlDateTimeText.js'

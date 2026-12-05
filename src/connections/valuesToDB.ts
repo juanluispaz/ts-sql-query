@@ -2,10 +2,10 @@ import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __isPlainMonthDayClass, __isPlainYearMonthClass, __valuesOfEnumClass } from '../typeSystem/dataTypeQuestions.js'
-import { __temporal } from '../typeSystem/temporal.js'
-import { zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'
+import { __temporal } from '../values/temporal/temporal.js'
+import { zonedDateTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'
-import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../utils/temporal/temporalReference.js'
+import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
 import { decimalText } from './valuesFromDB.js'
 
 // The conversion of each family of data types sent to the database, called by transformValueToDB of

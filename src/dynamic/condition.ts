@@ -1,4 +1,4 @@
-import type { TemporalDuration, TemporalInstant, TemporalPlainDate, TemporalPlainDateTime, TemporalPlainMonthDay, TemporalPlainTime, TemporalPlainYearMonth, TemporalZonedDateTime } from '../typeSystem/temporal.js'
+import type { TemporalDuration, TemporalInstant, TemporalPlainDate, TemporalPlainDateTime, TemporalPlainMonthDay, TemporalPlainTime, TemporalPlainYearMonth, TemporalZonedDateTime } from '../values/temporal/temporal.js'
 import type { TerminalValueObject, NonValueObject } from '../vocabulary/objectTypes.js'
 import type { Dnum } from '../typeSystem/decimals.js'
 import type { ScaledBigInt, ScaledBigIntsType, ScaledBigIntType } from '../typeSystem/scaledBigInts.js'

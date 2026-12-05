@@ -1,7 +1,7 @@
 // What the query runners do with an instant (a Temporal.Instant): the wall clock of its instant in UTC, which every
 // database stores in a column without zone (the database being in UTC) and converts into a column with zone.
 
-import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalZonedDateTime } from '../../typeSystem/temporal.js'
+import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalZonedDateTime } from './temporal.js'
 
 /** Whether the value is a Temporal.Instant */
 export function isInstantValue(value: unknown): boolean {

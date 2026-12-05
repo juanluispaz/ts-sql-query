@@ -4,11 +4,11 @@ import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from
 import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../queryRunners/QueryContextImpl.js'
 import { isUnconvertedValueOfUser } from '../../queryRunners/queryRunnerParams.js'
-import { dateOfStoredTimesOf } from '../temporal/temporalReference.js'
+import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { pad } from '../../values/calendar.js'
-import { isDurationValue } from '../temporal/durationValues.js'
-import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../temporal/instantValues.js'
-import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../typeSystem/temporal.js'
+import { isDurationValue } from '../../values/temporal/durationValues.js'
+import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
+import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
 
 /**
  * Checks a parameter on Oracle, for every query runner of it: the number of the database keeps 38 significant

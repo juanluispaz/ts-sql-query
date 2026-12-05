@@ -1,8 +1,8 @@
-import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { IValueWithType } from './base.js'
-import type { OptionalType } from './valueSource.js'
-import type { NSource } from '../vocabulary/sourceName.js'
-import type { optionalType, source } from '../vocabulary/symbols.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import type { IValueWithType } from '../../typeSystem/base.js'
+import type { OptionalType } from '../../typeSystem/valueSource.js'
+import type { NSource } from '../../vocabulary/sourceName.js'
+import type { optionalType, source } from '../../vocabulary/symbols.js'
 
 /*
  * Temporal, the dates and times of JavaScript, as the library reaches it: its types, and the object at run time.

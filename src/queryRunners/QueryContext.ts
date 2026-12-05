@@ -5,10 +5,10 @@
  * run through the query runner by hand, has an empty context.
  */
 
-import type { QueryExecutionSource } from './TsSqlError.js'
-import type { DataTypeClass, SqlDataType } from './TypeAdapter.js'
-import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './queryRunners/QueryRunner.js'
-import { emptyQueryContext, existingQueryContextOf } from './internal/QueryContextImpl.js'
+import type { QueryExecutionSource } from '../errors/TsSqlError.js'
+import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
+import { emptyQueryContext, existingQueryContextOf } from '../internal/QueryContextImpl.js'
 
 /** What the library knows of a query it built */
 export interface QueryContext {

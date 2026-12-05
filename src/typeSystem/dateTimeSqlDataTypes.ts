@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../TypeAdapter.js'
+import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
 
 /** The type in the database of a date without a time and without a zone */
 export const localDateSqlDataType: SqlDataType = { family: 'datetime', fields: 'date' }

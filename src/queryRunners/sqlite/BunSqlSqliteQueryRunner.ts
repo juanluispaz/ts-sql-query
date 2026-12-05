@@ -1,12 +1,12 @@
 /// <reference types="bun-types" />
 
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import { countOf } from '../AbstractReservingSqlQueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './errorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /**

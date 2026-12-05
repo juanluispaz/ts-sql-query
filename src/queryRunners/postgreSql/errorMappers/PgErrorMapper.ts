@@ -1,5 +1,5 @@
 import { DatabaseError } from 'pg'
-import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlStateOfError, POSTGRES_MAX_PARAMETERS } from './PostgresErrorMapper.js'
 import { getStringOrNumberProperty, getStringProperty, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 

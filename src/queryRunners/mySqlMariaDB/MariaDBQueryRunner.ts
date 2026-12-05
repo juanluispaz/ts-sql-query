@@ -1,13 +1,13 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
-import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErrorMapper.js'
 import { isTransactionOpenAfterMySqlMariaDBError } from '../../utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from '../../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /**

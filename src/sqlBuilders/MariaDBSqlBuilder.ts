@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
 import type { FlatQueryColumns, InsertData, SelectData } from './SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'

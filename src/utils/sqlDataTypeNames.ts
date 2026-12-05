@@ -1,5 +1,5 @@
 import type { DatabaseType } from '../queryRunners/QueryRunner.js'
-import type { SqlDataType, SqlDataTypeNative } from '../TypeAdapter.js'
+import type { SqlDataType, SqlDataTypeNative } from '../typeAdapters/TypeAdapter.js'
 
 /**
  * The parts of the name of a type as a database writes it: `key`, the words in lower case and one space apart, without

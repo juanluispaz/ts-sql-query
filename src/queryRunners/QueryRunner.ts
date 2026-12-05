@@ -1,5 +1,5 @@
-import type { TsSqlErrorReason } from "../TsSqlError.js"
-import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
+import type { TsSqlErrorReason } from "../errors/TsSqlError.js"
+import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
 /**

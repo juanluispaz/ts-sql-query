@@ -1,6 +1,6 @@
 import type { DataTypeOfClass } from './base.js'
 import { EqualableType } from './equalable.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { ofStatics } from '../utils/symbols.js'
 import type { OfStatics } from './dataTypeOfName.js'
 

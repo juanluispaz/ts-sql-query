@@ -4,15 +4,15 @@
 export {
     type Connection,
     type TransactionIsolationLevel,
-} from '../../Connection.js'
+} from '../../connections/Connection.js'
 
 export {
     Table,
-} from '../../Table.js'
+} from '../../tables/Table.js'
 
 export {
     View,
-} from '../../View.js'
+} from '../../tables/View.js'
 
 export {
     CustomBooleanTypeAdapter,
@@ -56,7 +56,7 @@ export {
     type VariantSqlDataType,
     type VectorSqlDataType,
     withSqlDataType,
-} from '../../TypeAdapter.js'
+} from '../../typeAdapters/TypeAdapter.js'
 
 export {
     registerDataType,
@@ -189,12 +189,12 @@ export {
     getQueryContext,
     type QueryContext,
     type QueryParamContext,
-} from '../../QueryContext.js'
+} from '../../queryRunners/QueryContext.js'
 
 export {
     Values,
     type OpaqueValues,
-} from '../../Values.js'
+} from '../../tables/Values.js'
 
 export {
     TsSqlError,
@@ -205,7 +205,7 @@ export {
     type TsSqlDatabaseErrorNumber,
     type TsSqlInternalErrorReason,
     type TsSqlErrorReason,
-} from '../../TsSqlError.js'
+} from '../../errors/TsSqlError.js'
 
 export {
     dynamicPick,

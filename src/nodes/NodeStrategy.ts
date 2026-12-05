@@ -1,5 +1,5 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
-import type { DataTypeClass, TypeAdapter } from '../TypeAdapter.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'

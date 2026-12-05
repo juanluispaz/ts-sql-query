@@ -1,4 +1,4 @@
-import { TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
+import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 
 export function isPromise(value: unknown): value is PromiseLike<unknown> {
     return value !== null && typeof value === 'object' && typeof (value as { then?: unknown }).then === 'function'

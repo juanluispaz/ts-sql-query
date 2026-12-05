@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { Discovery } from '../nodes/queryPart.js'
 
 // See README.md, "The values to set (`sets.ts`)"

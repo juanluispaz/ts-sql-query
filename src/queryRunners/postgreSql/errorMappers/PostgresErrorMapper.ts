@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { numberValue, stringValue } from '../../errorMappers/errorReasonUtils.js'
 import { POSTGRES_SQLSTATE_NAMES } from './PostgresSqlStateCodes.js'
 

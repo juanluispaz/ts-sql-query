@@ -1,4 +1,4 @@
-import type { TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getPostgresEngineErrorReason, isPostgresSqlState } from './PostgresErrorMapper.js'
 
 /**

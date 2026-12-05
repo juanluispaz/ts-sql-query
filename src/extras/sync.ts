@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 
 /**
  * Unwraps the result of a synchronous promise in a blocking manner, similar to

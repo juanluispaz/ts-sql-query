@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../TypeAdapter.js'
+import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
 import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource } from './base.js'
 import { ValueSourceBaseType } from './valueSourceBase.js'
 import type { ColumnMarkersOf } from './valueSource.js'

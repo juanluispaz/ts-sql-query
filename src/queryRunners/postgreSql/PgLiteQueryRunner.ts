@@ -3,7 +3,7 @@ import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/p
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
-import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgLiteErrorReason, isPgLiteError } from './errorMappers/PgLiteErrorMapper.js'
 import { plainTemporalResultColumns } from '../../utils/temporal/plainTemporalValues.js'
@@ -11,9 +11,9 @@ import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, po
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from '../../utils/postgreSql/postgreSqlDateTimeText.js'
 import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import type { QueryParamContext } from '../../QueryContext.js'
+import type { QueryParamContext } from '../QueryContext.js'
 
 /** The options of PgLiteQueryRunner */
 export interface PgLiteQueryRunnerConfig {

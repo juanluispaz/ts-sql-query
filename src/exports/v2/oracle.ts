@@ -6,4 +6,4 @@ export {
 
 export {
     OracleDateAsTimestampTypeAdapter,
-} from '../../TypeAdapter.js'
+} from '../../typeAdapters/TypeAdapter.js'

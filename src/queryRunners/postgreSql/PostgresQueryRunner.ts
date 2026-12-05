@@ -1,4 +1,4 @@
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
 import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
@@ -11,9 +11,9 @@ import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../../utils/processTimeZone.js'
 import { postgreSqlOptionsTimeZone } from '../../utils/postgreSql/postgreSqlSessionTimeZone.js'
 import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import type { QueryParamContext } from '../../QueryContext.js'
+import type { QueryParamContext } from '../QueryContext.js'
 
 /** The options of PostgresQueryRunner */
 export interface PostgresQueryRunnerConfig {

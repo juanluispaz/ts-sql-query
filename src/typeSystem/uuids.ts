@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../TypeAdapter.js'
+import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
 import { ComparableType } from './comparable.js'
 import type { OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { IStringValue, StringType } from './strings.js'

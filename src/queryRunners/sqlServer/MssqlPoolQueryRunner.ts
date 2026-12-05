@@ -1,7 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
 import { ManagedTransactionQueryRunner } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../../TsSqlError.js"
+import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
 import { isProcessInUtc } from '../../utils/processTimeZone.js'
@@ -12,9 +12,9 @@ import { sqlServerTemporalDate, sqlServerTemporalText } from '../../utils/sqlSer
 import { __temporalIfAvailable } from '../../typeSystem/temporal.js'
 import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import type { QueryParamContext } from '../../QueryContext.js'
+import type { QueryParamContext } from '../QueryContext.js'
 
 const { TYPES, ISOLATION_LEVEL } = mssql
 

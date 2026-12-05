@@ -1,8 +1,8 @@
-import { oracleDateParam } from './utils/oracle/oracleParamMetadata.js'
-import type { ConnectionConfiguration, DatabaseType } from './queryRunners/QueryRunner.js'
-import { TsSqlProcessingError } from './TsSqlError.js'
-import { __temporalFieldsOf } from './typeSystem/dataTypes.js'
-import type { DataTypeName } from './typeSystem/dataTypeNames.js'
+import { oracleDateParam } from '../utils/oracle/oracleParamMetadata.js'
+import type { ConnectionConfiguration, DatabaseType } from '../queryRunners/QueryRunner.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { __temporalFieldsOf } from '../typeSystem/dataTypes.js'
+import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
 /**
  * Where a value leaves the database, given to `transformProjection`: `'resultColumn'` is a column of the result of the

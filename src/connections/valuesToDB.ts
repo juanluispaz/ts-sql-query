@@ -1,6 +1,6 @@
-import type { DataTypeClass } from '../TypeAdapter.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __isPlainMonthDayClass, __isPlainYearMonthClass, __valuesOfEnumClass } from '../typeSystem/dataTypeQuestions.js'
 import { __temporal } from '../typeSystem/temporal.js'
 import { zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'

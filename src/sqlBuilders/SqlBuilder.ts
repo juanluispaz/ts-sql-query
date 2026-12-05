@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { ITable, IWithView, AnyTableOrView } from '../utils/ITableOrView.js'
-import type { DefaultTypeAdapter, ProjectionOutput, DataTypeClass } from '../TypeAdapter.js'
+import type { DefaultTypeAdapter, ProjectionOutput, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { OrderByMode, SelectCustomization } from '../expressions/select.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { QueryRunner, ConnectionConfiguration } from '../queryRunners/QueryRunner.js'

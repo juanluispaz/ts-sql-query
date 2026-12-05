@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { ofStatics, typesOfName } from '../utils/symbols.js'
 
 /** The statics a family gives the class `of` makes for the options given, by their names */

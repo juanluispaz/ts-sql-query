@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 
 /**
  * The digits of the text of an exact decimal sent to the database: its precision and scale as a decimal type counts

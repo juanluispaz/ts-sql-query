@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeName } from './SqliteErrorMapper.js'
 
 /**

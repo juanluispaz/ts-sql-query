@@ -1,4 +1,4 @@
-import type { TsSqlError } from '../../TsSqlError.js'
+import type { TsSqlError } from '../../errors/TsSqlError.js'
 import { TransactionOutcome } from '../transactionOutcome.js'
 
 /**

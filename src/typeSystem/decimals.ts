@@ -1,4 +1,4 @@
-import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
+import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
 import { MultipliableType } from './numeric.js'
 import { decimalSqlDataType } from './numericSqlDataTypes.js'
 import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'

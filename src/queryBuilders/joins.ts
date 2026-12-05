@@ -4,7 +4,7 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { type Discovery, __addWiths } from '../nodes/queryPart.js'
 
 // See README.md, "The joins (`joins.ts`)"

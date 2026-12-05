@@ -1,4 +1,4 @@
-import { TsSqlError } from '../TsSqlError.js'
+import { TsSqlError } from '../errors/TsSqlError.js'
 
 /**
  * Follows a transaction the database can roll back by itself, with no rollback asked for: a deadlock, an error that

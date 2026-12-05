@@ -4,7 +4,7 @@ import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildConte
 import { sqlServerOperationsThatNeedParenthesis } from '../utils/sqlServer/sqlServerOperationsThatNeedParenthesis.js'
 import type { SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
-import { type DataTypeClass, CustomBooleanTypeAdapter } from '../TypeAdapter.js'
+import { type DataTypeClass, CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { __endOfQuotedNamePart } from './AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'

@@ -1,4 +1,4 @@
-import type { DataTypeClass } from '../TypeAdapter.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { __fitsInANumberSql } from './dataTypes.js'
 import { BooleanConditionType, BooleanType } from './logical.js'
 import { DoubleType, IntType } from './number.js'
@@ -16,7 +16,7 @@ import { ZonedDateTimesType } from './zonedDateTimes.js'
 import { PlainMonthDaysType, PlainYearMonthsType } from './plainYearMonths.js'
 import { AggregatedArraysType } from './aggregatedArrays.js'
 import { EnumType } from './enum.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 
 // The families a class is of, as bits: computed the first time a class is asked, and kept in the class itself

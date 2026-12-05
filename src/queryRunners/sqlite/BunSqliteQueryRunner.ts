@@ -3,13 +3,13 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'bun:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError, type TsSqlErrorReason } from "../../TsSqlError.js"
+import { TsSqlError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BunSqliteQueryRunner */

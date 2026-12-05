@@ -1,6 +1,6 @@
 /// <reference types="bun-types" />
 
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { assertDatabase } from './AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'

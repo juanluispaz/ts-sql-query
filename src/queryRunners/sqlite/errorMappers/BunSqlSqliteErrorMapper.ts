@@ -1,7 +1,7 @@
 /// <reference types="bun-types" />
 
 import { SQL } from 'bun'
-import type { TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getSqliteEngineErrorReason, getSqliteErrorCodeNumber } from './SqliteErrorMapper.js'
 
 /** An error Bun SQL raises for SQLite (its `SQL.SQLiteError` class), with a code. */

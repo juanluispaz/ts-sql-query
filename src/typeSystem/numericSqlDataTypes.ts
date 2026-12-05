@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../TypeAdapter.js'
+import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
 
 /** The type in the database of an int: an integer of 4 bytes */
 export const intSqlDataType: SqlDataType = { family: 'exact numeric', scale: 0, bytes: 4 }

@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../../TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { SessionTimeZone } from '../processTimeZone.js'
 import { postgreSqlOptionsTimeZone } from './postgreSqlSessionTimeZone.js'
 

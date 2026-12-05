@@ -1,5 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, RollbackOpts } from './QueryRunner.js'
-import { TsSqlProcessingError } from "../TsSqlError.js"
+import { TsSqlProcessingError } from "../errors/TsSqlError.js"
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 
 /**

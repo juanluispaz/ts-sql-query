@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { IValueWithType } from './base.js'
 import type { OptionalType } from './valueSource.js'
 import type { NSource } from '../utils/sourceName.js'

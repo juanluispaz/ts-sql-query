@@ -1,7 +1,7 @@
 // Whether the process runs in UTC, for the query runners whose driver needs a setting only when it doesn't: with the
 // process in UTC the local getters of a Date are its UTC getters, and what the driver does with them is already right.
 
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { existingQueryContextOf } from '../internal/QueryContextImpl.js'
 
 // The names of a zone that is UTC all year (IANA names and their aliases, and the POSIX UTC0), in upper case

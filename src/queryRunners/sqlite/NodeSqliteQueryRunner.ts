@@ -1,14 +1,14 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { DatabaseSync } from 'node:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getNodeSqliteErrorReason, isNodeSqliteError } from './errorMappers/NodeSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
 import { sqliteDriverParams } from '../../utils/sqlite/sqliteParamTypes.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of NodeSqliteQueryRunner */

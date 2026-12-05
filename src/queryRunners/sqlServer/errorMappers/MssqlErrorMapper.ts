@@ -6,7 +6,7 @@ import mssql, {
     type TransactionError as MssqlTransactionError,
 } from 'mssql'
 import { TimeoutError } from 'tarn'
-import type { TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getSqlServerEngineErrorReason } from './SqlServerErrorMapper.js'
 
 const { ConnectionError, MSSQLError, PreparedStatementError, RequestError, TransactionError } = mssql

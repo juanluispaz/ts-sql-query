@@ -1,6 +1,6 @@
 import type { AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2, SqlOperationStatic0, SqlOperationStatic1, SqlSequenceOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import type { DataTypeClass, TypeAdapter } from '../TypeAdapter.js'
+import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { projectedColumnClassOf, createColumnsFrom } from '../internal/columnsFrom.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import type { DBColumn } from '../utils/Column.js'

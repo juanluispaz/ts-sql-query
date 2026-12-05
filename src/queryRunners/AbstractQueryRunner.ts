@@ -1,7 +1,7 @@
 import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType, PromiseProvider } from './QueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, type TsSqlErrorReason } from '../errors/TsSqlError.js'
 import { databaseIsolationLevel } from '../utils/transactionIsolationLevel.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { noParamsWithTheHiddenPropertiesOf } from '../internal/QueryContextImpl.js'
 

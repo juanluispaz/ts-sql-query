@@ -1,5 +1,5 @@
 import BetterSqlite3 from 'better-sqlite3'
-import type { TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getSqliteEngineErrorReason } from './SqliteErrorMapper.js'
 
 /** An error better-sqlite3 raises with the SQLite result code of the engine (its `SqliteError` class). */

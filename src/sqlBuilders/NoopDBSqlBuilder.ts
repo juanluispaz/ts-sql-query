@@ -1,4 +1,4 @@
-import type { DataTypeClass } from '../TypeAdapter.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 

@@ -2,10 +2,10 @@ import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
 import type { Pool, PoolConnection } from 'mysql2'
 import { MySql2QueryRunner, type MySql2QueryRunnerConfig } from './MySql2QueryRunner.js'
 import { AbstractPoolQueryRunner, keepQueryRunnerOn, queryRunnerKeptOn } from '../AbstractPoolQueryRunner.js'
-import type { TsSqlErrorReason } from '../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of MySql2PoolQueryRunner */

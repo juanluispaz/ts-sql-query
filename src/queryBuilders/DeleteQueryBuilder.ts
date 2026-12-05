@@ -3,7 +3,7 @@ import type { SqlBuilder, DeleteData, JoinData } from '../sqlBuilders/SqlBuilder
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../utils/ITableOrView.js'
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
-import { TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
+import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
 import { AbstractMutationQueryBuilder } from './AbstractMutationQueryBuilder.js'

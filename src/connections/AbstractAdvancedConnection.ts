@@ -1,4 +1,4 @@
-import type { TypeAdapter } from '../TypeAdapter.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { Sequence } from '../expressions/sequence.js'
 import { AbstractConnection } from './AbstractConnection.js'
 import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'

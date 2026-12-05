@@ -1,14 +1,14 @@
 import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
 import type { Database } from 'better-sqlite3'
 import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError, type TsSqlErrorReason } from "../../TsSqlError.js"
+import { TsSqlError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from './errorMappers/BetterSqlite3ErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../../utils/sqlite/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
 import { sqliteDriverParamsByNumber } from '../../utils/sqlite/sqliteParamTypes.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BetterSqlite3QueryRunner */

@@ -1,7 +1,7 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { __projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
-import { CustomBooleanTypeAdapter, type DataTypeClass } from '../TypeAdapter.js'
+import { CustomBooleanTypeAdapter, type DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { __newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'

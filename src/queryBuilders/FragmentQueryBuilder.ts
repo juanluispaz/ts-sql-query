@@ -1,4 +1,4 @@
-import type { TypeAdapter, DataTypeClass } from '../TypeAdapter.js'
+import type { TypeAdapter, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { __createConst, __createFragment, __createIfValueAlwaysNoop, __asNodeValueSource, __copyOfValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'

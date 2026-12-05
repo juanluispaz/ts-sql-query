@@ -2,10 +2,10 @@ import type { BeginTransactionOpts, DatabaseType, QueryRunner } from '../QueryRu
 import type { ConnectionPool, Transaction } from 'mssql'
 import { MssqlPoolQueryRunner, sqlServerTransactionAccessMode, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
 import { AbstractPoolQueryRunner } from '../AbstractPoolQueryRunner.js'
-import type { TsSqlErrorReason } from '../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of MssqlPoolPromiseQueryRunner */

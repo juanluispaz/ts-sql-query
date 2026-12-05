@@ -1,9 +1,9 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, ExecutableQueryType, PromiseProvider, QueryType, RollbackOpts } from './QueryRunner.js'
-import { TsSqlError, TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
-import { getQueryContext } from '../QueryContext.js'
+import { getQueryContext } from './QueryContext.js'
 import { databaseParamBinding, oracleOutParam, queryRunnerDatabases, queryRunnerParamBindings, type ParamBinding } from '../utils/queryRunnerParams.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
+import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
 /**

@@ -1,5 +1,5 @@
 import type { DBError } from 'oracledb'
-import type { TsSqlErrorReason } from '../../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../../errors/TsSqlError.js'
 import { getOracleEngineErrorReason } from './OracleErrorMapper.js'
 
 /**

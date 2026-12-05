@@ -1,6 +1,6 @@
 import { __isTableOrView } from '../internal/TableOrViewRoot.js'
 import { __isColumnsGroup } from '../utils/columnPaths.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import type { FlatQueryColumns, QueryColumns } from './SqlBuilder.js'

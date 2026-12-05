@@ -1,4 +1,4 @@
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { BeginTransactionOpts, DatabaseType } from '../queryRunners/QueryRunner.js'
 
 type IsolationLevel = NonNullable<BeginTransactionOpts[0]>

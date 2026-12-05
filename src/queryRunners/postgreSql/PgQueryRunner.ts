@@ -2,7 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
-import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgErrorReason, isPgError } from './errorMappers/PgErrorMapper.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
@@ -11,7 +11,7 @@ import { pgSessionTimeZone, requirePgTextMode } from '../../utils/postgreSql/pgC
 import { rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../../utils/processTimeZone.js'
 import { postgreSqlDriverParams } from '../../utils/postgreSql/postgreSqlParamTypes.js'
 import { plainTemporalResultColumns } from '../../utils/temporal/plainTemporalValues.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of PgQueryRunner */

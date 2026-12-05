@@ -1,6 +1,6 @@
 import type { QueryType } from './QueryRunner.js'
 import { MockQueryRunner } from './MockQueryRunner.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 
 /**
  * A query runner that executes nothing: every query, and every statement of a transaction, is rejected with

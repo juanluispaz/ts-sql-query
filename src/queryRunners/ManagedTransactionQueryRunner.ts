@@ -1,6 +1,6 @@
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, RollbackOpts } from './QueryRunner.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { TransactionOutcome } from '../utils/transactionOutcome.js'
 import { existingQueryContextOf } from '../internal/QueryContextImpl.js'
 

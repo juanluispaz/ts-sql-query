@@ -4,7 +4,7 @@ import type { JoinData, QueryColumns, SqlBuilder, UpdateData } from '../sqlBuild
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../utils/ITableOrView.js'
 import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
-import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
+import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { __setQueryMetadata, type QueryCopyConstructor, __resultColumnsOf } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder } from './AbstractMutationQueryBuilder.js'

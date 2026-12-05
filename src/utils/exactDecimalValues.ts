@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../TypeAdapter.js'
+import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
 
 /*
  * The values of an exact decimal: its text, with a point as the decimal separator and without an exponent

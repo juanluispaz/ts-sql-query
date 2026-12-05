@@ -2,9 +2,9 @@ import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
 import type { Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
 import { AbstractPoolQueryRunner, ignoreReleaseFailure } from '../AbstractPoolQueryRunner.js'
-import type { TsSqlErrorReason } from '../../TsSqlError.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { oracleOutParam } from '../../utils/queryRunnerParams.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /**

@@ -192,7 +192,7 @@ if (!existsSync(INDEX)) {
     // render a NAME search the way the CLI does (door → opts → render); returns the markdown report.
     const report = (flags: string[]): string => { const a = parseArgs(flags); return render(db, a.exact!, buildOptions(a), meta) }
     // derive volatile line numbers from the index so unrelated edits don't break the asserts
-    const vcff = Q.members(db, 'virtualColumnFromFragment').find(m => m.owner === 'TableOf' && m.path === 'src/Table.ts')
+    const vcff = Q.members(db, 'virtualColumnFromFragment').find(m => m.owner === 'TableOf' && m.path === 'src/tables/Table.ts')
     const hsSrc = Q.members(db, '[source]').find(m => m.owner === 'HasSource')
     try {
         // query layer — precise regression of the dimensions added this session

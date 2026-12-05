@@ -1,6 +1,6 @@
 /// <reference types="bun-types" />
 
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
@@ -9,7 +9,7 @@ import { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from './errorMappers
 import { isTransactionOpenAfterMySqlMariaDBError } from '../../utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { bunSqlMySqlDriverParams } from '../../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
-import type { DataTypeClass } from '../../TypeAdapter.js'
+import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BunSqlMySqlQueryRunner */

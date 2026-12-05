@@ -1,5 +1,5 @@
-import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
+import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AdditiveType } from './numeric.js'
 import { decimalSqlDataType } from './numericSqlDataTypes.js'
 import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'

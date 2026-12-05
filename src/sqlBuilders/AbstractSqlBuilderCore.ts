@@ -705,7 +705,14 @@ export abstract class AbstractSqlBuilderCore {
      * converted form.
      */
     _appendResultColumnProjection(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        return this._appendValueProjection(value, sql, 'resultColumn', sql ? context : undefined)
+        if (!isValueSource(value)) {
+            return sql
+        }
+        return this._appendResultColumnProjectionOfValueSource(value, sql, context)
+    }
+    /** `_appendResultColumnProjection` of a value already known to be a value source */
+    _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
+        return this._appendValueSourceProjection(value, sql, 'resultColumn', sql ? context : undefined)
     }
     /**
      * A value inside the JSON of an aggregated array, as the JSON function of the database receives it: the
@@ -772,6 +779,10 @@ export abstract class AbstractSqlBuilderCore {
         if (!isValueSource(value)) {
             return sql
         }
+        return this._appendValueSourceProjection(value, sql, output, context)
+    }
+    /** `_appendValueProjection` of a value already known to be a value source */
+    _appendValueSourceProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
         const adapterContext = this._typeAdapterContextOf(undefined)
         const nodeValueSource = __asNodeValueSource(value)
         adapterContext.prepareProjection(__classOf(nodeValueSource), __sqlDataTypeOf(__classOf(nodeValueSource)), output, context?.queryContext)

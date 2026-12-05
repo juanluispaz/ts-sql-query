@@ -34,7 +34,14 @@ export async function measureAllocationInChild(benchCase: BenchCase, quick: bool
     const { heapStats } = await import('bun:jsc')
     const capacity = () => heapStats().heapCapacity
     const op = benchCase.setup()
-    await runOps(op, benchCase.async, quick ? 50 : 500)
+    // The low tiers of the JIT allocate bigger objects for a constructor with a long chain of classes: warm the case
+    // up for a while (bounded, the garbage collector is off) so the bytes counted are those of the optimised code
+    const warmUpUntil = performance.now() + (quick ? 20 : 200)
+    let warmedUp = 0
+    while (warmedUp < 20000 && (warmedUp < (quick ? 50 : 500) || performance.now() < warmUpUntil)) {
+        await runOps(op, benchCase.async, 50)
+        warmedUp += 50
+    }
 
     const probeOps = 20
     let before = capacity()

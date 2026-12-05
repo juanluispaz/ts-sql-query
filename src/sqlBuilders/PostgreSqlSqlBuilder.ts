@@ -1029,15 +1029,15 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * A zoned date and time leaves the database as the text Temporal reads: its instant in UTC with all its digits and
      * its era, and its zone in brackets (null for a null instant: PostgreSQL concatenates a null as a null)
      */
-    override _appendResultColumnProjection(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        if (isValueSource(value) && __isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
+    override _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
+        if (__isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
             if (sql === '') {
                 // Only whether the column is converted is asked
                 return 'zonedDateTime'
             }
             return this._pgZonedText(value, sql, this._pgZoneText(this._pgZoneOf(context, __asNodeValueSource(value))))
         }
-        return super._appendResultColumnProjection(value, sql, context)
+        return super._appendResultColumnProjectionOfValueSource(value, sql, context)
     }
     /**
      * The parts of an interval for tsq_duration_add: the function of PostgreSQL returns an interval, so of the largest

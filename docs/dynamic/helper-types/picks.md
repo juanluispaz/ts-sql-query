@@ -215,7 +215,7 @@ The parameters are: `[]`
 
 !!! warning "Objects with a required property that wasn't picked"
 
-    The type of a dynamic pick can't know everything decided at run time. When an object has required properties and you pick only its optional ones, the object can be absent from a row with no value in them. `PickValuesPath` says so, but the result of `expandTypeFromDynamicPickPaths` declares it present, because it has to be assignable to `DeepPick<Model, FIELDS>` over a generic `FIELDS`. The same happens when a mandatory property is next to a picked `asRequiredInOptionalObject` one, or when a mandatory property from a left join is next to a picked one from another table. Check for the object when your pick can leave it out.
+    The type of a dynamic pick can't know everything decided at run time. When an object has required properties and you pick only its optional ones, the object can be absent from a row with no value in them. `PickValuesPath` says so, but the result of `expandTypeFromDynamicPickPaths` declares it present, because it has to be assignable to `DeepPick<Model, FIELDS>` over a generic `FIELDS`. The same happens when a mandatory property is next to a picked `asRequiredInOptionalObject` one, when a mandatory property from a left join is next to a picked one from another table, or when a mandatory property that isn't from a left join (a constant, for instance) is next to a picked one from a left join that found no row. Check for the object when your pick can leave it out.
 
 The third argument can also be a page of results. The function then returns `data` with the type of what was picked, and the rest as it was:
 

@@ -223,13 +223,14 @@ missing (a crash in the user's code), or a property the type says is required ar
 | The rules, for the columns of a compound select | `getInnerObjectRuleToApply` and the switch over its rule in `createColumnsOfObject`, reached through `createColumnsFrom` of a compound select, in [`internal/columnsFrom.ts`](../internal/columnsFrom.ts) | the optionality of each column of the compound select |
 | `OptionalTypeForWith` of [`asWithView.ts`](./asWithView.ts) | `withColumnOptionalType` of [`internal/columnsFrom.ts`](../internal/columnsFrom.ts) | the optionality of each column of a with view |
 | `OptionalTypeForLeftJoin` of [`asLeftJoin.ts`](./asLeftJoin.ts) | `__setColumnsForLeftJoin` of [`utils/leftJoinUtils.ts`](../utils/leftJoinUtils.ts) | `required` becomes `originallyRequired` |
-| `IsColumnsGroupCandidate` of [`columnGroups.ts`](./columnGroups.ts) | `isColumnsGroupCandidate` of [`utils/columnPaths.ts`](../utils/columnPaths.ts) | which property of a table is a group |
+| `IsColumnsGroupCandidate` and `ColumnsGroupKeyOf` of [`columnGroups.ts`](./columnGroups.ts) | `isColumnsGroupCandidate` and `__isColumnsGroup` of [`utils/columnPaths.ts`](../utils/columnPaths.ts), asked through `isUsableValue` of [`sqlBuilders/queryColumns.ts`](../sqlBuilders/queryColumns.ts) | which property of a table is a group |
 
-The last pair can't be exact. The type takes as a group any object that isn't a value source, a table or view, an
-array, a function or a `Date`, and `ColumnsGroupKeyOf` adds that it has a writable column. The run time takes only a
-plain object (`constructor === Object`), since a type can't tell a plain object from an instance of a class. They
-agree for a group written as an object literal, which is how a group is declared; an instance of a class, a `Map` or
-an object without prototype is a group for the type and not at run time.
+For the last pair both sides take as a candidate any object that isn't a value source, a table or view, an array, a
+function or a `Date`: an object literal, an instance of a class and an object without prototype alike. A candidate is a
+group when it has a column inside, at most four groups deep, without entering a table: so a helper of the table that
+refers back to it (`helper = new Helper(this)`) is not a group, and walking it never loops. The type asks for a
+writable column, the run time for any value source (a group of virtual columns alone is a group only at run time). The paths of the columns (`collectColumnPaths`) stop at the same depth. An object literal of a
+projection, which can hold a table, is entered without the check; inside a table every object is checked.
 
 **Reading the result.** How a row becomes objects, how each rule is checked there, and how the analysis of a nested
 object is kept once per reading, is in the

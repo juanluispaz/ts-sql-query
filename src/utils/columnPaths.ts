@@ -2,7 +2,7 @@ import { __isTableOrView } from '../internal/TableOrViewRoot.js'
 import { __isColumn, isValueSource } from '../typeSystem/valueSourceFactory.js'
 
 /*
- * The columns of a table, view or values can be grouped in plain objects:
+ * The columns of a table, view or values can be grouped in objects:
  *
  *     coords = { lat: this.column('coords_lat', 'double'), lng: this.column('coords_lng', 'double') }
  *
@@ -10,16 +10,43 @@ import { __isColumn, isValueSource } from '../typeSystem/valueSourceFactory.js'
  * the same name a nested property of a select has. These helpers translate between both forms. A table is not always
  * made only of columns (it can have any other property), and the value of a column can be an object too (a type of the user
  * with a json value), so it's always the definition, never the value, that says what is a group.
+ * What is a group, and its depth, is the same the types say: see "The run-time twins" in src/complexProjections/README.md.
  */
+
+/** How many groups a column can be nested in */
+const maxGroupDepth = 4
 
 export function isColumnsGroupCandidate(value: any): boolean {
     if (!value || typeof value !== 'object') {
         return false
     }
-    if (isValueSource(value) || __isTableOrView(value)) {
+    if (isValueSource(value) || __isTableOrView(value) || Array.isArray(value) || value instanceof Date) {
         return false
     }
-    return value.constructor === Object // Plain object
+    return true
+}
+
+function hasValueSourceInside(value: any, levels: number): boolean {
+    for (const property in value) {
+        if (property.startsWith('__')) {
+            continue
+        }
+        const inner = value[property]
+        if (!inner || typeof inner !== 'object') {
+            continue
+        }
+        if (isValueSource(inner)) {
+            return true
+        }
+        if (levels > 1 && isColumnsGroupCandidate(inner) && hasValueSourceInside(inner, levels - 1)) {
+            return true
+        }
+    }
+    return false
+}
+
+export function __isColumnsGroup(value: any): boolean {
+    return isColumnsGroupCandidate(value) && hasValueSourceInside(value, maxGroupDepth)
 }
 
 interface ColumnsInfo {
@@ -47,7 +74,7 @@ function keepColumnsInfo(object: object, key: symbol, info: ColumnsInfo): void {
     }
 }
 
-function collectColumnPaths(container: any, prefix: string, ancestors: object[], target: string[]): void {
+function collectColumnPaths(container: any, prefix: string, depth: number, target: string[]): void {
     for (const property in container) {
         if (property.startsWith('__')) {
             continue
@@ -58,10 +85,8 @@ function collectColumnPaths(container: any, prefix: string, ancestors: object[],
         }
         if (__isColumn(value)) {
             target.push(prefix + property)
-        } else if (isColumnsGroupCandidate(value) && !ancestors.includes(value)) {
-            ancestors.push(value)
-            collectColumnPaths(value, prefix + property + '.', ancestors, target)
-            ancestors.pop()
+        } else if (depth < maxGroupDepth && isColumnsGroupCandidate(value)) {
+            collectColumnPaths(value, prefix + property + '.', depth + 1, target)
         }
     }
 }
@@ -88,7 +113,7 @@ function columnsInfoOf(table: object): ColumnsInfo {
     let result = keptColumnsInfo(table, columnsInfoOfTableKey)
     if (!result) {
         const paths: string[] = []
-        collectColumnPaths(table, '', [], paths)
+        collectColumnPaths(table, '', 0, paths)
         result = infoFromPaths(paths)
         keepColumnsInfo(table, columnsInfoOfTableKey, result)
     }

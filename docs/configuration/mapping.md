@@ -207,7 +207,7 @@ const vCustomerAndCompany = new class VCustomerAndCompany extends View<DBConnect
 
 ## Grouping columns
 
-The columns of a table, view or [constant values](#mapping-constant-values-as-view) can be grouped in an object, when some columns belong together; for example, the two columns of a coordinate. A group is a plain object, and it can contain other groups.
+The columns of a table, view or [constant values](#mapping-constant-values-as-view) can be grouped in an object, when some columns belong together; for example, the two columns of a coordinate. A group is any object that holds columns, usually an object literal (an instance of a class or an object without prototype is a group too), and it can contain other groups.
 
 ```ts
 const tGroupedCompany = new class TGroupedCompany extends Table<DBConnection, 'TGroupedCompany'> {
@@ -482,7 +482,7 @@ A [shape](../queries/shapes.md#columns-in-a-group) names a column in a group by 
 
 !!! note
 
-    Only a plain object with at least one column is a group: anything else in the class, like a method or an object with other values, is not taken as part of the columns. The value of a column can be an object too (a type of yours with a json value, for instance), because it's the definition that says what is a group. As with the [alias](../queries/complex-projections.md#nested-object-projections), the types reach up to the fifth level.
+    Only an object with at least one column is a group: anything else in the class, like a method, an object with other values or a helper that refers back to the table, is not taken as part of the columns. The value of a column can be an object too (a type of yours with a json value, for instance), because it's the definition that says what is a group. As with the [alias](../queries/complex-projections.md#nested-object-projections), a column is found up to the fifth level: inside four groups at most.
 
 ## Virtual columns
 

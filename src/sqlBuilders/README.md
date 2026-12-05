@@ -433,7 +433,8 @@ MySQL `using <table>, …`), the where and the returning (or SQL Server's `outpu
 nested object is a dotted name (`a.b`). `flattenQueryColumns` gives the flat map in select-list order and throws when
 two paths give the same name (`{ 'a.b': … }` and `{ a: { b: … } }`); `getQueryColumn` finds one by dotted name;
 `queryColumnPosition` gives its position from 1 in that order; `isUsableValue` says which properties are columns
-(not `__…`, a value source, a table or a plain object). `hasAggregationOfThisQueryColumns` answers whether a column is an
+(not `__…`, a value source, a table, an object literal of a projection or a group, as
+[the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `hasAggregationOfThisQueryColumns` answers whether a column is an
 aggregate of this select, not of a subquery inside it.
 
 **[`temporalSql.ts`](./temporalSql.ts)**: functions without state and types for the SQL of the temporal operations,

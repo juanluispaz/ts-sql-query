@@ -1,6 +1,7 @@
 import type { HasIsValue } from '../utils/ITableOrView.js'
 import { __aggregationOfThisQueryOnly } from '../utils/queryDataDiscovery.js'
 import { __isTableOrView } from '../internal/TableOrViewRoot.js'
+import { __isColumnsGroup } from '../utils/columnPaths.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
@@ -125,7 +126,7 @@ export function hasAggregationOfThisQueryColumns(columns: QueryColumns, sqlBuild
     return hasAggregationQueryColumns(columns, __aggregationOfThisQueryOnly(sqlBuilder))
 }
 
-export function isUsableValue(prop: string, value: any, _columns: QueryColumns) {
+export function isUsableValue(prop: string, value: any, columns: QueryColumns) {
     if (prop.startsWith('__')) {
         return false
     }
@@ -141,5 +142,8 @@ export function isUsableValue(prop: string, value: any, _columns: QueryColumns) 
     if (__isTableOrView(value)) {
         return true
     }
-    return value.constructor === Object // Plain object
+    if (value.constructor === Object && !__isTableOrView(columns)) {
+        return true // An object of a projection, which can hold a table
+    }
+    return __isColumnsGroup(value)
 }

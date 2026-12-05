@@ -8,6 +8,7 @@ import { __newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { type NodeValueSource, type InCreation, __asNodeValueSource, __inCreation, isValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
 import { __asTableOrViewRoot } from './TableOrViewRoot.js'
+import { isUsableValue } from '../sqlBuilders/queryColumns.js'
 
 /**
  * The class of a column of a with or of a compound select: the value of the expression of the select, with its type
@@ -31,6 +32,9 @@ export function createColumnsFrom(sqlBuilder: HasIsValue, columns: QueryColumns,
 function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
     for (const property in columns) {
         const column = columns[property]!
+        if (!isUsableValue(property, column, columns)) {
+            continue
+        }
         if (isValueSource(column)) {
             const nodeColumn = __asNodeValueSource(column)
             const withColumn = __inCreation(__newDBColumn(projectedColumnClassOf(nodeColumn), table, prefix + property))
@@ -75,6 +79,9 @@ function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns
 
     for (const property in columns) {
         const column = columns[property]!
+        if (!isUsableValue(property, column, columns)) {
+            continue
+        }
         if (isValueSource(column)) {
             const nodeColumn = __asNodeValueSource(column)
             const optionalType = nodeColumn.__optionalType

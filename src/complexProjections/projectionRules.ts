@@ -3,7 +3,7 @@ import type { NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../utils/sourceNa
 import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 
 /*
- * RUNTIME TWIN: the rules below are applied again at runtime (getInnerObjetRuleToApply and the rule switch in
+ * RUNTIME TWIN: the rules below are applied again at runtime (getInnerObjectRuleToApply and the rule switch in
  * src/internal/columnsFrom.ts, and the result transformation of the query builders); a rule changed here must be
  * changed there too, and the other way round, or the result stops matching its declared type.
  *

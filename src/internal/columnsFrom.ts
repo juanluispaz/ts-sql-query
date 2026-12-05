@@ -32,29 +32,11 @@ function withColumnOptionalType(withColumn: InCreation<DBColumnValueSource>, opt
 // forWithView: the columns of a with view (forUseInQueryAs), typed by OptionalTypeForWith; otherwise the columns of a
 // compound select, which keep the optionality the projection rules of its first query give them.
 export function createColumnsFrom(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, forWithView: boolean) {
-    for (const property in columns) {
-        const column = columns[property]!
-        if (isValueSource(column)) {
-            const nodeColumn = __asNodeValueSource(column)
-            const withColumn = __inCreation(__newDBColumn(projectedColumnClassOf(nodeColumn), table, property))
-            if (forWithView) {
-                withColumnOptionalType(withColumn, nodeColumn.__optionalType)
-            } else {
-                withColumn.__optionalType = nodeColumn.__optionalType
-            }
-            __keepAggregatedArrayShape(withColumn, nodeColumn)
-            target[property] = withColumn
-        } else {
-            const newTarget = {}
-            createColumnsFromInnerObject(sqlBuilder, column, newTarget, table, property + '.', forWithView)
-            target[property] = newTarget
-        }
-    }
+    createColumnsOfObject(sqlBuilder, columns, target, table, '', forWithView, 0)
 }
 
-export function createColumnsFromInnerObject(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean) {
-    const rule = forWithView ? 0 : getInnerObjetRuleToApply(sqlBuilder, columns)
-
+// rule: the projection rule of an inner object of a compound select; 0 for the first level and for a with view
+function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
     for (const property in columns) {
         const column = columns[property]!
         if (isValueSource(column)) {
@@ -82,10 +64,6 @@ export function createColumnsFromInnerObject(sqlBuilder: HasIsValue, columns: Qu
                         }
                         break
                     case 3: // Rule 3: there is a required property
-                        if (optionalType !== 'required') {
-                            optionalType = 'optional'
-                        }
-                        break
                     case 4: // Rule 4: the general rule
                         if (optionalType !== 'required') {
                             optionalType = 'optional'
@@ -98,7 +76,7 @@ export function createColumnsFromInnerObject(sqlBuilder: HasIsValue, columns: Qu
             target[property] = withColumn
         } else {
             const newTarget = {}
-            createColumnsFromInnerObject(sqlBuilder, column, newTarget, table, prefix + property + '.', forWithView)
+            createColumnsOfObject(sqlBuilder, column, newTarget, table, prefix + property + '.', forWithView, forWithView ? 0 : getInnerObjectRuleToApply(sqlBuilder, column))
             target[property] = newTarget
         }
     }
@@ -106,9 +84,9 @@ export function createColumnsFromInnerObject(sqlBuilder: HasIsValue, columns: Qu
 
 // Runtime twin of the type-level projection rules (src/complexProjections/projectionRules.ts, rules 1 to 4): keep both
 // in step; never change one without the other.
-export function getInnerObjetRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns): 1 | 2 | 3 | 4 {
+function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns): 1 | 2 | 3 | 4 {
     let containsRequired = false
-    let contaisOriginallyRequired = false
+    let containsOriginallyRequired = false
     let innerObjectsAreRequired = false
 
     for (const property in columns) {
@@ -124,67 +102,20 @@ export function getInnerObjetRuleToApply(sqlBuilder: HasIsValue, columns: QueryC
                 containsRequired = true
                 break
             case 'originallyRequired':
-                contaisOriginallyRequired = true
+                containsOriginallyRequired = true
                 break
             default: //do nothing
             }
         } else {
-            if (getInnerObjetRuleToApply(sqlBuilder, column) === 3) {
+            if (getInnerObjectRuleToApply(sqlBuilder, column) === 3) {
                 // This is the only case where the inner object is required
                 innerObjectsAreRequired = true
             }
         }
     }
 
-    if (contaisOriginallyRequired) {
-        let firstRequiredTables = new Set<AnyTableOrView>()
-        let alwaysSameRequiredTablesSize : undefined | boolean = undefined
-
-        for (const property in columns) {
-            const column = columns[property]!
-            if (!isValueSource(column)) {
-                // ignore inner objects
-                continue
-            }
-
-            const nodeColumn = __asNodeValueSource(column)
-            let valueSourceRequiredTables = new Set<AnyTableOrView>()
-            nodeColumn.__registerTableOrView(sqlBuilder, valueSourceRequiredTables)
-            if (valueSourceRequiredTables.size <= 0) {
-                // A value that doesn't come from a table, like a constant, says nothing about the left join
-                continue
-            }
-            if (alwaysSameRequiredTablesSize === undefined) {
-                firstRequiredTables = valueSourceRequiredTables
-                alwaysSameRequiredTablesSize = true
-            } else if (alwaysSameRequiredTablesSize) {
-                const initialSize = firstRequiredTables.size
-                if (initialSize !== valueSourceRequiredTables.size) {
-                    alwaysSameRequiredTablesSize = false
-                } else {
-                    for (const table of valueSourceRequiredTables) {
-                        firstRequiredTables.add(table)
-                    }
-                    if (initialSize !== firstRequiredTables.size) {
-                        alwaysSameRequiredTablesSize = false
-                    }
-                }
-            }
-        }
-
-        // Evaluate rule 2: all from the same left join ignoring inner objects
-        let onlyOuterJoin = true
-        for (const table of firstRequiredTables) {
-            if (!__asTableOrViewRoot(table).__forUseInLeftJoin) {
-                onlyOuterJoin = false
-            }
-        }
-        if (firstRequiredTables.size <= 0) {
-            onlyOuterJoin = false
-        }
-        if (alwaysSameRequiredTablesSize && onlyOuterJoin) {
-            return 2 // Rule 2: all from the same left join ignoring inner objects
-        }
+    if (containsOriginallyRequired && allValuesFromSameLeftJoin(sqlBuilder, columns)) {
+        return 2 // Rule 2: all from the same left join ignoring inner objects
     }
 
     if (containsRequired || innerObjectsAreRequired) {
@@ -192,4 +123,36 @@ export function getInnerObjetRuleToApply(sqlBuilder: HasIsValue, columns: QueryC
     }
 
     return 4 // Rule 4: the general rule
+}
+
+/**
+ * Rule 2 of the projection rules, shared by the columns of a compound select and the reading of the result: every
+ * value of the object (inner objects aside) comes from the same left join. A value that comes from no table (a
+ * constant) says nothing about the join; a value that depends on more than one table can't come from a single join.
+ */
+export function allValuesFromSameLeftJoin(sqlBuilder: HasIsValue, columns: QueryColumns): boolean {
+    let leftJoin: AnyTableOrView | undefined
+    const requiredTables = new Set<AnyTableOrView>()
+    for (const property in columns) {
+        const column = columns[property]
+        if (property.startsWith('__') || !isValueSource(column)) {
+            continue
+        }
+        requiredTables.clear()
+        __asNodeValueSource(column).__registerTableOrView(sqlBuilder, requiredTables)
+        if (requiredTables.size > 1) {
+            return false
+        }
+        for (const table of requiredTables) {
+            if (leftJoin === undefined) {
+                if (!__asTableOrViewRoot(table).__forUseInLeftJoin) {
+                    return false
+                }
+                leftJoin = table
+            } else if (table !== leftJoin) {
+                return false
+            }
+        }
+    }
+    return leftJoin !== undefined
 }

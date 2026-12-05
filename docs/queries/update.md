@@ -395,6 +395,8 @@ An old value is a value like any other, so you can use it inside an expression. 
 
 The values to update often arrive from outside the code, with some of them missing or not allowed for the current user. Instead of building the object by hand, these methods add missing values, take out undesired values, or throw an error when a value is present. This is one of the [dynamic capabilities](../dynamic/building-blocks.md) of the library.
 
+`set(objectOfTheRequest)` writes every property of the object named as a column, and ignores the rest: a request that names a column the caller shouldn't decide, like the company of a customer, changes it. Limit it with `keepOnly` or `disallowAnyOtherSet`, described below, with a [shape](shapes.md), or validating the request first, with a library like Zod. See [Writing what a request sends](../advanced/security.md#writing-what-a-request-sends).
+
 When you write your update query, you set the initial value calling:
 
 <!-- doc-code-snippet-template: simplifiedDefinitionInQuery -->

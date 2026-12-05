@@ -363,6 +363,7 @@ nav:
       - Synchronous query runners: advanced/running-queries/synchronous-query-runners.md
       - The context of a query: advanced/running-queries/query-execution-metadata.md
       - Metadata of a query and its parameters: advanced/running-queries/metadata.md
+    - Security: advanced/security.md
     - ID manipulation: advanced/id-manipulation.md
   - Keywords:
     - Select Keywords: keywords/select.md

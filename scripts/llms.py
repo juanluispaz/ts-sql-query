@@ -70,7 +70,7 @@ AREAS = [
     ], False),
     # Beyond dynamic queries
     ('extreme-dynamic', 'Extreme dynamic queries', 'queries whose columns, filters and order come from the caller, a table or a query API driven by a request, values the user can not see, and writing values with a shape', [
-        'queries/extreme-dynamic-queries.md', 'dynamic/caller-decides/*.md', 'queries/shapes.md',
+        'queries/extreme-dynamic-queries.md', 'dynamic/caller-decides/*.md', 'queries/shapes.md', 'advanced/security.md',
     ], True),
     ('dynamic-functions', 'Functions that return a dynamic select', 'a function of your own where the caller chooses the columns, the filter and the order, typed from the database or from a business model, and the helper types', [
         'dynamic/own-function/*.md', 'dynamic/helper-types/*.md', 'advanced/tables-and-rows/deep-utilities.md', 'advanced/tables-and-rows/tables-views-as-parameter.md',
@@ -105,7 +105,7 @@ AREAS = [
     ('errors', 'Errors', 'the errors the library raises and their reasons', ['api/error-management/*.md'], False),
     ('keywords', 'Keywords', 'a quick index: each SQL keyword, and what writes it in the library', ['keywords/*.md'], False),
     ('general', 'General', 'what the library is, its philosophy, how it is tested, frequent questions and limitations', [
-        'index.md', 'about/philosophy.md', 'about/testing.md', 'about/faqs.md', 'about/limitations.md',
+        'index.md', 'about/philosophy.md', 'advanced/security.md', 'about/testing.md', 'about/faqs.md', 'about/limitations.md',
     ], False),
     ('changelog-v2', 'Change log of v2', 'what changed in each version of v2', ['about/changelog/v2.md'], False),
     ('changelog-v1', 'Change log of v1', 'what changed in each version of v1', ['about/changelog/v1.md'], False),

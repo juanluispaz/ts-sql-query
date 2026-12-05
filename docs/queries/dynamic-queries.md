@@ -6,7 +6,7 @@ search:
 
 A dynamic query is a query whose conditions, order or paging depend on what arrives while the program runs. It's what a search form or a list with filters needs: "the customers whose name contains this text, but only if the user wrote a text, ordered by the column the user clicked, and only the requested page".
 
-The usual way of doing this is concatenating pieces of SQL, which is error-prone and opens the door to SQL injection. With `ts-sql-query` you write one query with all the possible parts, and you mark which ones are optional. When the query is executed, the library writes the SQL without the parts that don't apply. The values you pass go as parameters, and a column name that comes from outside, as in `orderByFromString`, is only accepted if it's a property of the select, so what the user sends never becomes SQL text.
+The usual way of doing this is concatenating pieces of SQL, which is error-prone and opens the door to SQL injection. With `ts-sql-query` you write one query with all the possible parts, and you mark which ones are optional. When the query is executed, the library writes the SQL without the parts that don't apply. The values you pass go as parameters, and a column name that comes from outside, as in `orderByFromString`, is only accepted if it's a property of the select, so the library never writes what the user sends as SQL text. A driver can still write the values in the text itself, escaped, as mysql2 does: [Security](../advanced/security.md) explains when that matters, and what is left to your code.
 
 ## Introduction
 

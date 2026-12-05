@@ -9,7 +9,7 @@ Sometimes the caller of your code decides what to ask for: which rows, in which 
 - **A table in a user interface**, where each column has a filter and the user orders by clicking on a column and moves between pages.
 - **A query API for other systems**, where external systems get the data they need with the conditions they choose.
 
-Nothing that comes from the request becomes SQL text: the values go as parameters, and the names must be among the ones you list.
+The library doesn't write anything of the request as SQL text: the values go as parameters, and the names must be among the ones you list. A driver can still write the values in the text itself, escaped, as mysql2 does: [Security](../../advanced/security.md) explains when that matters, and what is left to your code.
 
 ## Who decides what
 

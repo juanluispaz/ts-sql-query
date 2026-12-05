@@ -2,8 +2,9 @@
 
 `bench` measures what the library does on every query, without a database: building the SQL, converting the values
 and reading the rows of the result. The queries run on a `MockQueryRunner` that imitates `PgPoolQueryRunner`, on a
-`PostgreSqlConnection` with the tables of [`schema.ts`](./schema.ts). For each case it gives the time per operation, the
-bytes allocated per operation (the garbage the GC will have to collect) and the passes of the GC.
+`PostgreSqlConnection` with the tables of [`schema.ts`](./schema.ts); `build.mysql-update` on a `MySqlConnection`, and
+the `run.*` cases on a real `PgPoolQueryRunner` over a stand-in of pg's `Pool` (below). For each case it gives the time
+per operation, the bytes allocated per operation (the garbage the GC will have to collect) and the passes of the GC.
 
 It is a small process, not a heavy job: it can run next to reading and editing, but not next to a heavy job (a
 `tests` run, a `tsc`), which would make its numbers meaningless.
@@ -96,6 +97,7 @@ bytes of a few % is real.
 | `build.compound-union` | union of two selects, ordered and limited |
 | `build.insert-many` | insert of 20 rows of 7 columns |
 | `build.update-set-variants` | update with `set`, `setIfValue`, `setIfNotSet` and `ignoreIfSet` |
+| `build.mysql-update` | update of 4 columns with a where on MySQL, whose set is checked for assignments that read each other |
 | `build.dynamic-condition` | where from `dynamicConditionFor` with `or`, `in` and 5 operators |
 | `convert.params-date` | 20 `Date` parameters (`localDate`, `localDateTime`) |
 | `convert.params-decimal` | 20 decimal parameters (`stringDecimal`, `dnumDecimal`) |
@@ -105,11 +107,19 @@ bytes of a few % is real.
 | `convert.read-temporal` | reads 100 rows of `plainDate`, `instant` and `plainDateTime` given as text |
 | `read.nested-projection-100` | reads 100 rows of a projection nested 3 levels deep |
 | `read.aggregate-array` | reads 20 rows, each one with an `aggregateAsArray` of 10 objects (JSON text) |
+| `run.pg-pool-select` | executes a select by id on a `PgPoolQueryRunner` whose pool resolves 1 row |
+| `run.pg-pool-one-column-100` | executes a select of one column on a `PgPoolQueryRunner` whose pool resolves 100 rows |
 
 The `build.*` and `convert.params-*` cases build a new query on each operation and call `query()` and `params()`. The
 `read.*` and `convert.read-*` cases build the query once in `setup()` and execute it on each operation: a built query
 keeps its SQL, so the operation measures the execution and the reading of the rows the mock returns, not the building.
 The Temporal cases are skipped, with a warning, in a runtime without a global `Temporal`.
+
+The `run.*` cases measure what the query runner of a pool adds to each execution: taking a client, the query runner
+over it, the execution and the shape of the rows, and giving the client back. Their pool (`createPgPoolConnection` in
+[`schema.ts`](./schema.ts)) is a stand-in of pg's `Pool`: `connect()` resolves the same client each time, as a pool
+gives back the clients it keeps, and the `query()` of the client resolves the rows given, without a database. They
+also measure what every execution costs, like the place in the code where the query was executed.
 
 ## Adding a case
 

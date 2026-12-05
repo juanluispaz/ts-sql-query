@@ -2,7 +2,7 @@
 // history in the baseline is lost. setup() prepares what the case needs and returns the operation that is measured.
 
 import type { DynamicCondition } from '../../src/exports/v2/index.js'
-import { createConnection, tCompany, tCustomer, tOrder } from './schema.js'
+import { createConnection, createMySqlConnection, createPgPoolConnection, tCompany, tCustomer, tMySqlCustomer, tOrder } from './schema.js'
 
 export interface BenchCase {
     /** Stable name, `<group>.<what>` */
@@ -177,6 +177,21 @@ export const cases: readonly BenchCase[] = [
                     .setIfNotSet({ balance: '0.00' })
                     .ignoreIfSet('birthday')
                     .where(tCustomer.id.equals(10))
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.mysql-update',
+        description: 'update of 4 columns with a where on MySQL, whose set is checked for assignments that read each other',
+        async: false,
+        setup() {
+            const conn = createMySqlConnection()
+            return () => {
+                const query = conn.update(tMySqlCustomer)
+                    .set({ firstName: 'John', lastName: 'Smith', email: 'john@example.com', companyId: 3 })
+                    .where(tMySqlCustomer.id.equals(10))
                 query.params()
                 return query.query()
             }
@@ -389,6 +404,30 @@ export const cases: readonly BenchCase[] = [
                     }),
                 })
                 .groupBy('id', 'name')
+            return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'run.pg-pool-select',
+        description: 'executes a built select by id on a PgPoolQueryRunner over a stand-in pool that resolves 1 row',
+        async: true,
+        setup() {
+            const conn = createPgPoolConnection([{ id: 10, firstName: 'John', lastName: 'Smith', email: null }])
+            const query = conn.selectFrom(tCustomer)
+                .where(tCustomer.id.equals(10))
+                .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
+            return () => query.executeSelectOne()
+        },
+    },
+    {
+        name: 'run.pg-pool-one-column-100',
+        description: 'executes a built select of one column on a PgPoolQueryRunner over a stand-in pool that resolves 100 rows',
+        async: true,
+        setup() {
+            const conn = createPgPoolConnection(Array.from({ length: ROWS }, (_, i) => ({ result: 'Last' + i })))
+            const query = conn.selectFrom(tCustomer)
+                .where(tCustomer.companyId.equals(10))
+                .selectOneColumn(tCustomer.lastName)
             return () => query.executeSelectMany()
         },
     },

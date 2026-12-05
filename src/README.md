@@ -1,0 +1,133 @@
+# The source of the library
+
+The map of `src/`: its layers, the path of a query from the user's call to the rows it returns, where each rule of the
+library is applied, and where it is tested. Each folder has a document of its own that says how it is built; this one
+only says what is where and links to it. The rules themselves are in [`CLAUDE.md`](../CLAUDE.md).
+
+## The layers
+
+The user writes against the public paths, extends a connection, declares tables on it and builds queries with its
+methods. A query builder keeps what the user said; when the query is executed, the SQL builder of the connection writes
+the SQL, the query runner sends it, and the query builder reads the rows with the conversions of the connection.
+
+| Folder or file | What lives there | Its document |
+|---|---|---|
+| [`exports/`](./exports/) | The public surface: the only files the `exports` map of `package.json` points at. `v2/` has the paths of version 2 (`index.ts` for `ts-sql-query`, one file per database, one per driver of a database); `v1/` the paths of version 1, which re-export from `v2/` with `@deprecated` and define only the few names version 2 dropped or changed | [CLAUDE.md, "When adding or changing public behavior"](../CLAUDE.md#when-adding-or-changing-public-behavior) |
+| [`Connection.ts`](./Connection.ts), [`Table.ts`](./Table.ts), [`View.ts`](./View.ts), [`Values.ts`](./Values.ts), [`TypeAdapter.ts`](./TypeAdapter.ts), [`TsSqlError.ts`](./TsSqlError.ts), [`QueryContext.ts`](./QueryContext.ts) | The modules of the user: where the public types are defined (the connection type, the tables, views and values, the type adapters and their contexts, the errors and their reasons, the context of a query and `getQueryContext`). The other public names are re-exported from the folders below (the classes of the data types, the connections, the query runners and `QueryRunner.ts`, `dynamic/`, `extras/`) | the JSDoc of each, and the documents of the folders that implement them |
+| [`connections/`](./connections/) | One connection per database: creates the queries and the values, manages the transactions, owns the conversion of the values (`transformValueToDB`, `transformValueFromDB`) and the options | [connections/README.md](./connections/README.md) |
+| [`queryBuilders/`](./queryBuilders/) | The immutable objects the user holds while writing a query; they are the data the SQL builder reads, execute the query and read its rows | [queryBuilders/README.md](./queryBuilders/README.md) |
+| [`expressions/`](./expressions/) | The interfaces the user sees for each state of a statement (`SelectExpression`, `ExecutableUpdate`, ...), the fragments, `Default` and the dynamic definitions | [queryBuilders/README.md](./queryBuilders/README.md) (the classes implement them) |
+| [`sqlBuilders/`](./sqlBuilders/) | One SQL builder per dialect over `AbstractSqlBuilder`: writes the SQL text and fills the params | [sqlBuilders/README.md](./sqlBuilders/README.md) |
+| [`typeSystem/`](./typeSystem/) | The data types of the value sources as classes (`IntType`, the families the user extends), their methods, the gates of each position, the registry of data types and the factory of value sources | [typeSystem/README.md](./typeSystem/README.md) |
+| [`nodes/`](./nodes/) | The run time of a value source: how it was made, how it is written in SQL and what it reaches | [nodes/README.md](./nodes/README.md) |
+| [`complexProjections/`](./complexProjections/) | The types of nested projections, of left joins, `with`s and compound selects, the picking, and the two result shapes (optionals as `null` or as `undefined`) | [complexProjections/README.md](./complexProjections/README.md) |
+| [`queryRunners/`](./queryRunners/) | The `QueryRunner` interface, its bases, one runner per driver, the wrappers and mocks, the error mappers | [queryRunners/README.md](./queryRunners/README.md), and [queryRunners/CONTRACT.md](./queryRunners/CONTRACT.md) for what each runner sends and delivers per data type |
+| [`internal/`](./internal/) | The implementations behind public types: `SqlBuildContext`, `QueryContextImpl`, `TypeAdapterContextImpl` (with `NextTypeAdapter`, the chain of conversions), `TableOrViewRoot`, `WithViewImpl`, `RawFragmentImpl`, the columns of a `with` or a compound select (`columnsFrom.ts`), what `Table`, `View` and `Values` share (`tableOrViewMembers.ts`) | the documents that use them: [sqlBuilders](./sqlBuilders/README.md#sqlbuildcontext-the-state-of-one-construction), [CONTRACT §4](./queryRunners/CONTRACT.md#4-the-context-of-the-query), [connections](./connections/README.md#the-conversion-of-the-values) |
+| [`utils/`](./utils/) | The types of the model (source names, marks, `ITableOrView`, `Column`), the helpers several layers share, one folder per database (parameter types, reserved words, zones) and `temporal/` (the values and texts of the Temporal types) | [utils/README.md](./utils/README.md) |
+| [`dynamic/`](./dynamic/) | The public types of the dynamic queries over a model: `FilterOf`, `DynamicDefinitionForModel`, `OrderByForModel`, `DynamicPick` | the user documentation, `docs/dynamic/` |
+| [`extras/`](./extras/) | Helpers for the user outside the query builder: `IDEncrypter`, `sync`, `DeepPick`/`DeepOmit`, `SelectedRow`, `extractColumnsFrom` | their JSDoc |
+| [`undistributed/`](./undistributed/) | What the compiler checks with the library but isn't published: `simplifiedQueryDefinition.ts` (a hand-kept map of the public types) and `testing/` (what the tests import from inside the library). Nothing of the library imports from it | [CLAUDE.md, "Architecture"](../CLAUDE.md#architecture) |
+
+Only the files of `exports/` are paths of the package. A name they don't re-export is implementation detail, reachable
+only through the `__UNSUPPORTED__/*` path.
+
+## A query, there and back
+
+`connection.selectFrom(tCustomer).where(...).select({...}).executeSelectMany()`, step by step:
+
+1. **The query is created.** `selectFrom` of [`AbstractConnection`](./connections/AbstractConnection.ts) returns a new
+   [`SelectQueryBuilder`](./queryBuilders/SelectQueryBuilder.ts) with the SQL builder of the connection, typed as the
+   interfaces of [`expressions/`](./expressions/). See
+   [connections/README.md](./connections/README.md) and [queryBuilders/README.md](./queryBuilders/README.md).
+2. **Each method returns a copy.** `where`, `select`, ... start with `__derive`, which makes the copy with a copy
+   constructor that writes every field by name: [queryBuilders, "A query is immutable"](./queryBuilders/README.md#a-query-is-immutable).
+3. **The values are value sources.** A column, `tCustomer.name.contains('a')` or a constant is an instance of the class
+   of its data type with a node that says how it was made:
+   [typeSystem/README.md](./typeSystem/README.md#a-value-source-is-its-data-type-plus-where-it-is) and
+   [nodes/README.md](./nodes/README.md#a-node-is-a-strategy). Its types (optionality, source, projection) are checked
+   by the compiler; the type of the result is computed by [`complexProjections/`](./complexProjections/README.md).
+4. **The SQL is written.** `execute*` calls `query()`, which calls
+   `_buildSelect(this.__asSelectData(), new SqlBuildContext(this.__params))`: the select is its own `SelectData`, the
+   data the SQL builder reads. Each value source writes itself through its node, which calls back the method of the
+   SQL builder for its operation. The state of the construction is in `SqlBuildContext`:
+   [queryBuilders, "Building the SQL"](./queryBuilders/README.md#building-the-sql),
+   [sqlBuilders, `SqlBuildContext`](./sqlBuilders/README.md#sqlbuildcontext-the-state-of-one-construction),
+   [sqlBuilders, "How a select is written"](./sqlBuilders/README.md#how-a-select-is-written).
+5. **Each parameter.** `_appendValue` converts the value with `_transformParamToDB`, through the chain of
+   conversions (`_nextTypeAdapter`: type adapters, the data type class, the connection's `transformValueToDB`); then
+   `_appendParam` writes what the library knows of it in the context of the query, asks the query runner for its
+   placeholder with `addParam` (each runner's is its binding in `utils/queryRunnerParams.ts`) and passes the
+   placeholder through `transformPlaceholder`:
+   [CONTRACT §1 "Sending"](./queryRunners/CONTRACT.md#sending),
+   [utils, "A parameter, from `addParam` to the driver"](./utils/README.md#a-parameter-from-addparam-to-the-driver).
+6. **The context of the execution.** `__setQueryMetadata` copies the params with a context of this execution (where it
+   was executed, the result columns, the configuration of the connection); the runner reads it with `getQueryContext`:
+   [CONTRACT §4](./queryRunners/CONTRACT.md#4-the-context-of-the-query).
+7. **The runner executes.** `executeQuery(queryType, sql, params)` passes through the wrappers and the pool, picks the
+   primitive, gives the driver a copy of the params made as the driver needs them, and returns the rows keyed by
+   column alias: [queryRunners, "Executing a query"](./queryRunners/README.md#executing-a-query),
+   [CONTRACT §2.4 and §3.1](./queryRunners/CONTRACT.md#24-at-execution-what-each-runner-gives-its-driver).
+8. **The rows are read.** `__transformRow` walks the projection; `__transformValueFromDB` converts each value
+   through the same chain (`_nextTypeAdapter.transformValueFromDB`), applied the other way round; nested objects follow the projection rules, aggregated arrays are parsed keeping their numbers:
+   [queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result),
+   [CONTRACT §1 "Reading"](./queryRunners/CONTRACT.md#reading),
+   [connections, "The conversion of the values"](./connections/README.md#the-conversion-of-the-values),
+   [complexProjections, "The projection rules"](./complexProjections/README.md#the-projection-rules).
+9. **The errors.** A failure of the driver becomes a `TsSqlQueryExecutionError` with the reason
+   `queryRunner.getErrorReason(error)` reads through the error mappers; every failure reaches the user through the
+   promise of the runner (`createRejectedPromise`):
+   [queryBuilders, "Executing a query and reading its rows"](./queryBuilders/README.md#executing-a-query-and-reading-its-rows),
+   [queryRunners, "The errors"](./queryRunners/README.md#the-errors).
+
+A transaction takes another path, through the connection and `executeInTransaction` / `executeBeginTransaction` of the
+runner: [connections, "Transactions"](./connections/README.md#transactions),
+[queryRunners, "Transactions"](./queryRunners/README.md#transactions).
+
+## Where each rule applies
+
+| Rule ([`CLAUDE.md`](../CLAUDE.md)) | Where it is applied |
+|---|---|
+| [Only the query you asked for](../CLAUDE.md#the-librarys-golden-rule--only-the-query-you-asked-for) | [queryRunners, "The golden rule"](./queryRunners/README.md#the-golden-rule); the executions of [queryBuilders](./queryBuilders/README.md#invariants-and-traps) (`executeSelectPage` the exception); one statement per SQL builder ([sqlBuilders](./sqlBuilders/README.md#invariants-and-traps)) |
+| [Never throw to pre-empt an error of the database](../CLAUDE.md#other-library-rules) | [sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps); the checks of the conversions ([connections](./connections/README.md#the-conversion-of-the-values), [CONTRACT §2.1](./queryRunners/CONTRACT.md#21-what-the-connection-hands-to-the-runner-transformvaluetodb)) and of `addParam` ([CONTRACT §2.2](./queryRunners/CONTRACT.md#22-addparam-placeholder-cast-checks)) |
+| [The best query possible, within reason](../CLAUDE.md#other-library-rules) | the hooks of the SQL builders and [the conversion of the result columns](./sqlBuilders/README.md#the-conversion-of-the-result-columns); [the hooks, by topic](./sqlBuilders/README.md#the-hooks-by-topic) |
+| [Left to right, same rows on every database](../CLAUDE.md#other-library-rules) | the wrappers of the SQL builders ([invariants](./sqlBuilders/README.md#invariants-and-traps), [compound selects](./sqlBuilders/README.md#compound-selects)) |
+| [The query runner and the connection](../CLAUDE.md#other-library-rules) | [CONTRACT.md](./queryRunners/CONTRACT.md); the per-database modules of [utils, "What goes where"](./utils/README.md#what-goes-where); [queryRunners, invariants](./queryRunners/README.md#invariants-and-traps) |
+| [A module does nothing when it is loaded](../CLAUDE.md#other-library-rules) | the one exception, `typeSystem/registerDataTypes.ts` ([typeSystem, "The registry"](./typeSystem/README.md#the-registry)); [connections, "Loading the module"](./connections/README.md#loading-the-module) |
+| [No garbage on each query](../CLAUDE.md#other-library-rules) | see [The hot path](#the-hot-path) below |
+| [No recursive types](../CLAUDE.md#other-library-rules) | [complexProjections, "Numbered levels, not recursion"](./complexProjections/README.md#numbered-levels-not-recursion), `dynamic/`, `extras/deepUtilities.ts`; [typeSystem, "Checking a change"](./typeSystem/README.md#checking-a-change) |
+| [Share, don't duplicate; dialect fixes through hooks and `SqlBuildContext`](../CLAUDE.md#module--typescript-conventions) | [sqlBuilders, "The hooks, by topic"](./sqlBuilders/README.md#the-hooks-by-topic) and ["Extending it"](./sqlBuilders/README.md#extending-it) |
+| [Comments in `src/`: only what the code can't say](../CLAUDE.md#module--typescript-conventions) | every folder; the design knowledge goes to the document of its folder (the ones linked here) |
+| [The public surface and adding a public symbol](../CLAUDE.md#when-adding-or-changing-public-behavior) | [`exports/`](./exports/); [queryRunners, "What is public"](./queryRunners/README.md#what-is-public); public types defined in public modules (the modules of the user, `queryRunners/QueryRunner.ts`), never in `utils/` |
+| [When adding result-shape logic, update both projectors](../CLAUDE.md#architecture) | [complexProjections, "The two projectors"](./complexProjections/README.md#the-two-projectors); the reading and the types share the projection rules ([queryBuilders, invariants](./queryBuilders/README.md#invariants-and-traps)) |
+
+## The hot path
+
+Building a query, converting a value and reading a row run on every query, so that code allocates nothing it doesn't
+need. What is kept in mind: a query is copied by a copy constructor that writes each field by name, so the object
+stays in fast mode ([queryBuilders, `__derive`](./queryBuilders/README.md#__derive-and-the-copy-constructors)); the
+family of a data type class is computed once and kept as bits on the class
+([typeSystem, "Adding a data type"](./typeSystem/README.md#adding-a-data-type)); the analysis of a nested object of the
+projection is kept once per reading ([queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result));
+the native name of a SQL data type is kept on it under a symbol, indexed by a small id per class of connection
+([utils, `nativeSqlDataTypeOf`](./utils/README.md#the-native-name-of-a-sql-data-type-kept)); a node strategy is made
+once ([nodes, "Rules"](./nodes/README.md#rules)); the handlers of a runner's promises are created once
+([queryRunners, invariants](./queryRunners/README.md#invariants-and-traps)); what a construction keeps lives in its
+`SqlBuildContext`, and a SQL builder reuses its two contexts of the type adapters
+([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps)). No closure per call, no temporary spread, no
+`WeakMap` cache and no `Object.freeze`. A change to that code is measured before and after with `bun run bench`
+([test/bench/README.md](../test/bench/README.md)).
+
+## Where it is tested
+
+- **The test matrix** (`test/db/<db>/<version>/<connector>/`): the SQL, the params, the result type and the value of
+  every feature on every database, mocked or against the engine. The map is [test/README.md](../test/README.md), the
+  rules [test/DESIGN.md](../test/DESIGN.md), the commands [test/CLI.md](../test/CLI.md).
+- **The tests of the library itself** in [`test/runners/`](../test/runners/): `general/` for what a folder guarantees
+  on its own (the copies of a query, the reading of a projection, the operations of each data type, the public paths),
+  and one folder per database for each query runner called directly ([test/RUNNER_TESTS.md](../test/RUNNER_TESTS.md)).
+- **The environment tests** in [`test/environments/`](../test/environments/): the process in other zones and a database
+  outside UTC ([test/ENVIRONMENT_TESTS.md](../test/ENVIRONMENT_TESTS.md)).
+- **The bench** in [`test/bench/`](../test/bench/README.md): time and garbage of the hot path.
+
+The documents of the folders say which tests keep what (in "How it is tested", or "Checking a change" in the type
+system).

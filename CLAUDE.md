@@ -96,17 +96,26 @@ Known exception, kept on purpose: `Sqlite3WasmOO1QueryRunner` reads the id of th
 
 ## Architecture
 
-The library is layered. Read top-down when tracing a query through the system:
+The map of `src/` is [`src/README.md`](src/README.md): the layers, the path of a query from the user's call to its
+rows, where each rule of this file is applied, and the document of each folder. Read it before tracing a query. What
+to keep in mind while working:
 
-1. **The public surface** is the re-export files of [src/exports/](src/exports/), the only ones the `exports` map of [package.json](package.json) points at: `src/exports/v2/` has the paths of version 2, organized by what they offer (`index.ts` for `ts-sql-query`, one file per database like `postgresql.ts`, one per driver of a database like `postgresql/pg.ts`, and `IDEncrypter.ts`), and `src/exports/v1/` the paths of version 1, kept so its code keeps compiling. The modules they re-export from (`src/Table.ts`, `src/connections/*`, `src/queryRunners/*`, …) are not public paths, so they can move: the user-facing modules (`src/Connection.ts`, `src/Table.ts`, `src/View.ts`, `src/TypeAdapter.ts`, `src/Values.ts`, `src/TsSqlError.ts`) are where the public types are defined, and the root path also exports the classes of the data types of `src/typeSystem/` (`IntType`, the families such as `IntegersType`, ...), and everything else (notably `src/internal/`, `src/nodes/`, `src/queryBuilders/`, `src/sqlBuilders/`, `src/complexProjections/`, `src/expressions/`, `src/utils/`) is implementation detail — reachable only via the `__UNSUPPORTED__/*` escape hatch in `exports`.
-2. **Per-database `Connection` subclass** in [src/connections/](src/connections/) (e.g. `PostgreSqlConnection`, `MySqlConnection`, `SqliteConnection`, `OracleConnection`, `SqlServerConnection`, `MariaDBConnection`). Users subclass one of these and define their tables/views/sequences/procedures on it. All share `AbstractConnection` / `AbstractAdvancedConnection`.
-3. **`SqlBuilder` for that database** in [src/sqlBuilders/](src/sqlBuilders/) (one per backend, all inherit `AbstractSqlBuilder` — ~3k lines and the heart of dialect handling). The Connection wires itself to its SqlBuilder in its constructor.
-4. **`QueryBuilder` family** in [src/queryBuilders/](src/queryBuilders/) (`SelectQueryBuilder`, `InsertQueryBuilder`, `UpdateQueryBuilder`, `DeleteQueryBuilder`, `FragmentQueryBuilder`, `DynamicConditionBuilder`, `SequenceQueryBuilder`) — fluent builders returned to the user; they accumulate state and hand it to the SqlBuilder when an `execute*` method is called.
-5. **The type system** in [src/typeSystem/](src/typeSystem/) types the value sources: the data type of a value source is a class (`IntType`, `StringType`, a class of the user that extends a family such as `IntegersType<T, NAME>`, … with its methods), and a value source is its data type plus its source and optionality (`ValueSource<SOURCE, TYPE, OPTIONAL_TYPE>`); the NType (`type:<type name>:<group>:`) exists only for TypeScript. At run time a value source is an instance of the class of its data type, which has its methods, created only through `src/typeSystem/valueSourceFactory.ts`; how it is written in SQL and what it reaches in the query is its node, in [src/nodes/](src/nodes/README.md) (see [src/typeSystem/README.md](src/typeSystem/README.md)). [src/expressions/](src/expressions/) has the fragments and the statement types.
-6. **`QueryRunner`** in [src/queryRunners/](src/queryRunners/) abstracts the underlying driver — per-driver runners (`PgPoolQueryRunner`, `MySql2QueryRunner`, `BetterSqlite3QueryRunner`, …), Bun-native runners (`BunSqliteQueryRunner`, `BunSqlPostgresQueryRunner`, `BunSqlMySqlQueryRunner`, `BunSqlSqliteQueryRunner`), Node-native (`NodeSqliteQueryRunner`, 24+) and wrappers (`ConsoleLogQueryRunner`, `InterceptorQueryRunner`, `MockQueryRunner`). A Connection accepts any QueryRunner — this is the seam users override to log, mock, or chain behavior. The `test/lib/mockRunners/` folder contains connector-specialised `MockQueryRunner` subclasses for the runners whose `addParam` does observable transformations the generic mock doesn't replicate; see [test/lib/mockRunners/README.md](test/lib/mockRunners/README.md).
-7. **Complex projections** in [src/complexProjections/](src/complexProjections/) implement nested object selection, optional-as-null vs optional-as-undefined, aggregated-array projection, left-join handling, picking, and compound queries. Two separate result-shape projectors exist (`resultWithOptionalsAsNull` vs `resultWithOptionalsAsUndefined`) — when adding result-shape logic, update both.
-
-[src/undistributed/simplifiedQueryDefinition.ts](src/undistributed/simplifiedQueryDefinition.ts) is a hand-maintained simplified view of the public type surface — useful as a map when navigating the heavily generic real types. [src/undistributed/](src/undistributed/) holds the files the compiler checks with the library (`bun run validate`) that are not distributed: `tsconfig.build.json` excludes the folder, so nothing in it reaches `dist/`, and nothing of the library may import from it.
+- Only the re-export files of [src/exports/](src/exports/) are public paths (`v2/`, and `v1/` kept so the code of
+  version 1 keeps compiling; see "When adding or changing public behavior" below). Whatever they don't re-export is
+  implementation detail, reachable only via the `__UNSUPPORTED__/*` escape hatch in `exports`, and free to move.
+- A per-database connection ([src/connections/](src/connections/README.md)) creates the query builders
+  ([src/queryBuilders/](src/queryBuilders/README.md)); its SQL builder ([src/sqlBuilders/](src/sqlBuilders/README.md))
+  writes their SQL; the query runner ([src/queryRunners/](src/queryRunners/README.md), contract in
+  [CONTRACT.md](src/queryRunners/CONTRACT.md)) is the seam to the driver that users override to log, mock or chain
+  (the connector-specialised mocks of the tests are in [test/lib/mockRunners/](test/lib/mockRunners/README.md)).
+- The types of a result live in [src/complexProjections/](src/complexProjections/README.md), with two result-shape
+  projectors (`resultWithOptionalsAsNull` vs `resultWithOptionalsAsUndefined`): when adding result-shape logic, update
+  both, and the code that reads the rows at run time with the same rules
+  ([its run-time twins](src/complexProjections/README.md#the-run-time-twins)).
+- [src/undistributed/](src/undistributed/) holds the files the compiler checks with the library (`bun run validate`)
+  that are not distributed: `tsconfig.build.json` excludes the folder, and nothing of the library may import from it.
+  [`simplifiedQueryDefinition.ts`](src/undistributed/simplifiedQueryDefinition.ts) there is a hand-maintained simplified
+  view of the public type surface, useful as a map when navigating the heavily generic real types.
 
 ## Code navigation — searcher before textual search on TypeScript
 

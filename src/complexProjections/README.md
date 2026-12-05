@@ -58,8 +58,11 @@ object whose properties are value sources of the sources of the query, other obj
 left join. Each level is its own type (`DataToProject1` to `DataToProject5`), and the last level accepts only values.
 `DataToProjectOfAny` is the same without the source (for the extras, the filters and the picks),
 `DataToProjectOf<T>` the same shape with leaves of another type and no tables (the extensions of a dynamic
-condition). Each level has `[source]?: SOURCE`, a property no projection gives, there to improve the error messages
-of TypeScript.
+condition). Each level has `[source]?: SOURCE`, a property no projection gives, there for the error messages of
+TypeScript: a value source and a table have the same property, so when a value of a table that isn't in the query is
+placed in a projection the error ends with `Types of property '[source]' are incompatible`, naming the source of the
+value, the sources the query allows, and `Did you mean '…table:TCompany/'?`. Without it the error ends with `Index
+signature for type 'string' is missing in type '…'`, which doesn't say what is wrong. It doesn't change what compiles.
 
 **The output.** The result type maps each leaf to its value type, and each nested object to an object or to
 "missing", by the rules. A leaf's value type comes from the helpers of
@@ -145,6 +148,12 @@ run time leaves out of the array an element the rules make missing. The inline a
 `ResultObjectValues`: its run time reads each element as a first level and drops nothing (see the comment in
 `ForUseAsInlineAggregatedArrayValueFn` of [`expressions/select.ts`](../expressions/select.ts)).
 
+**The `-?` and the `| undefined` of each rule.** Each rule maps its required keys with `-?` and checks a leaf as
+`TYPE[K] extends TypedValueSource<…> | undefined`. In the queries of the test cells removing them changes no type, but
+the rules answer differently without them for an object with an optional key when the user compiles without
+`strictNullChecks` (then `RequiredKeys` gives every key), and for a required key whose type includes `undefined`: they
+stay.
+
 **The value `any`.** When the optionality is `any` (an argument typed `any`), the checks take the least strict answer:
 `IsRequired`, `IsRequiredInOptionalObject` and `IsOriginallyRequired` answer "no".
 
@@ -211,7 +220,10 @@ Beyond the limit, the input doesn't compile: a fifth nested object in a `select`
 depth expects a value source (`types.negative/select.test.ts`). The exception is a table placed whole: `DataToProject1`
 to `DataToProject4` accept a table or a table for a left join without looking inside it, and the walks treat its
 groups as nested objects. A table with groups placed deep enough goes past the fifth level, where the result types
-give `never` and `ContainsRequired5` makes its assumption; nothing else reaches them. A group whose only columns are
+give `never` and `ContainsRequired5` makes its assumption; nothing else reaches them. The assumption can disagree with
+the run time: in `select({ id: tDeep.id, a: { b: tDeep } })`, where every column of `tDeep` is optional and one is
+four groups deep (`g1.g2.g3.g4.x`), the type says `a` is required, because the group `g4` is an inner object beyond
+the levels `ContainsRequired5` reads, while at run time `a` is missing when every column is null. A group whose only columns are
 deeper than four levels of groups has no writable column the types can see, so `ColumnsGroupKeyOf` doesn't take it as
 a group; the run time (`__columnPathsOf` of [`utils/columnPaths.ts`](../utils/columnPaths.ts)) has no limit.
 

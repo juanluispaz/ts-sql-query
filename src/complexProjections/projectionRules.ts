@@ -4,9 +4,7 @@ import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSyste
 
 // See README.md, "The projection rules" and "The run-time twins"
 
-/*
- * Probably -? and | undefined is not required anymore (except in InnerTables), leaving as fallback
- */
+// The `-?` and the `| undefined` of each rule are needed: see README.md, "The projection rules"
 
 export type ContainsRequiredInOptionalObject<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?: 

@@ -503,6 +503,40 @@ Known limits).
 and `column.instant.test.ts` — `an-instant-before-the-year-1` are commented
 out with `// NOT-SUPPORTED:` in the `sqlserver/*` cells.
 
+### Oracle and SQL Server reject an order by in a subquery without a row-limiting clause
+
+No test is commented out for this: the library writes a no-op `offset 0
+rows` after the order by of every query that isn't the root on these two
+databases, and the queries run. Without it, measured on Oracle 23.26.2 (26ai
+Free) and SQL Server 2025 (17.0.4075.5):
+
+```sql
+select i.id, (select p.name from project p where p.id = i.project_id order by p.name) as n
+from issue i where i.id = 1
+select id from issue where id in (select id from issue order by id)
+```
+
+fail on Oracle with `ORA-00907: missing right parenthesis`, and on SQL
+Server with error 1033 (`The ORDER BY clause is invalid in views, inline
+functions, derived tables, subqueries, and common table expressions, unless
+TOP, OFFSET or FOR XML is also specified`). SQL Server gives the same error
+for a derived table (`select t.id from (select id from issue order by id
+desc) t`) and a `with` (`with w as (select id from issue order by id desc)
+select id from w`); Oracle accepts those two. With `order by … offset 0 rows`
+every one of them runs on both. The SQL is asserted, among others, by
+`select.subquery-shapes.test.ts` → `compound-order-by-as-derived-table-via-for-use-in-query-as`
+(Oracle) and `cte.recursive-union-variants.test.ts` →
+`recursive-result-order-by-alone-then-for-use-in-query-as` (SQL Server).
+
+### Oracle rejects a `with` before `insert`
+
+`with w as (select 1 as x from dual) insert into issue (id) select x from w`
+fails with `ORA-00928: SELECT keyword missing` (measured on Oracle 23.26.2,
+26ai Free); `insert into issue (id) with w as (select 1 as x from dual)
+select x from w` runs. No test is commented out: on Oracle, as on MariaDB
+and MySQL, the library writes the `with` of an insert inside its select
+(`insert.from-select.variants.test.ts` → `insert-from-select-source-with-cte`).
+
 # 2. Engine version gates
 
 The dialect **does** support the feature — from a given release on. The

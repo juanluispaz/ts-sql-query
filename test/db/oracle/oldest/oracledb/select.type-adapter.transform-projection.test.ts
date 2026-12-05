@@ -87,7 +87,7 @@ const isoDay: TypeAdapter = {
 // The day as DD/MM/YYYY, declared as comparing only among the values of one column
 const dayMonthYearOfColumn: TypeAdapter = {
     transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return dayMonthYear.transformValueFromDB(value, context, next)
+        return dayMonthYear.transformValueFromDB!(value, context, next)
     },
     transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
         return next.transformValueToDB(value, context)

@@ -134,7 +134,10 @@ result, the base declares it through a type that asks the data type, like `Coale
   adapter (`transformValueFromDB`, `transformValueToDB`, `transformPlaceholder`, `transformProjection`), in `BaseType`:
   by default they call `next`, and a class overrides the ones it needs. They are a step of the chain of a conversion,
   after the type adapter of the value and before the connection (`NextTypeAdapter`, in
-  `src/internal/TypeAdapterContextImpl.ts`). Its static `sqlDataType` is the type in the database of its values when
+  `src/internal/TypeAdapterContextImpl.ts`). Every method of a type adapter is optional: where the adapter of the
+  value, or the one of a requested type, doesn't have one, `NextTypeAdapter` goes on to the next step without calling
+  anything, so an adapter that only says its `sqlDataType`, or only converts in one direction, has no method that only
+  calls `next`. The statics of the class always exist (`BaseType` declares them). Its static `sqlDataType` is the type in the database of its values when
   the column doesn't say a more precise one: the SQL builders, the query runners and the connections decide by it
   what the value is (`__sqlFamilyOf`, `__temporalFieldsOf`, `__isExactDecimalSql`, ... of
   [`dataTypes.ts`](./dataTypes.ts)); how a database that emulates a type keeps it is the strategy of the connection.

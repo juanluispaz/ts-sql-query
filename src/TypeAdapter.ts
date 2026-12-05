@@ -523,7 +523,8 @@ export type SqlDataType = ExactNumericSqlDataType | ApproximateNumericSqlDataTyp
 /**
  * Converts the values of a column, or of a value given to `const`, `arg`, …, between JavaScript and the database: the
  * first step of the chain when a value is sent and the last when it is read; `next` is the rest of the chain, the
- * conversion of the library. `transformPlaceholder` and `transformProjection` are optional.
+ * conversion of the library. Every method is optional: a value goes through the ones the adapter has, and where one is
+ * missing the rest of the chain does its work.
  */
 export interface TypeAdapter {
     /**
@@ -532,14 +533,14 @@ export interface TypeAdapter {
      */
     readonly sqlDataType?: SqlDataType | undefined
     /** Converts a value read from the database; `next.transformValueFromDB(...)` applies the conversion of the library */
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
+    transformValueFromDB?(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
     /**
      * Converts a value before it is sent to the database; `next.transformValueToDB(...)` applies the conversion of the
      * library. In `context` the adapter can request the type the value is sent with (`setRequestedType`), decide
      * whether the database receives the type of the parameter (`forceTypeCast`) and keep, for the query runner, what it
      * knows of the parameter (`setMetadata`)
      */
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
+    transformValueToDB?(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
     /** The placeholder of the parameter, as the query runner wrote it, with the cast when there is one */
     transformPlaceholder?(placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter): string
     /**
@@ -575,14 +576,6 @@ class SqlDataTypeAdapter implements TypeAdapter {
     readonly sqlDataType: SqlDataType
     constructor(sqlDataType: SqlDataType) {
         this.sqlDataType = sqlDataType
-    }
-    /** Converts the value read as the library does */
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueFromDB(value, context)
-    }
-    /** Converts the value to send as the library does */
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueToDB(value, context)
     }
 }
 
@@ -626,6 +619,8 @@ export class CustomBooleanTypeAdapter implements TypeAdapter {
     readonly trueValue: number | string
     /** The value the column stores for `false` */
     readonly falseValue: number | string
+    /** The type of the column in the database, when it is given with `withSqlDataType` */
+    declare readonly sqlDataType?: SqlDataType | undefined
 
     /**
      * A boolean column stored with these values, both numbers or both strings: the one of `true` and the one of
@@ -641,19 +636,6 @@ export class CustomBooleanTypeAdapter implements TypeAdapter {
         this.trueValue = trueValue
         this.falseValue = falseValue
     }
-
-    /** Converts the value read as the library does: the SQL already gives a boolean */
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueFromDB(value, context)
-    }
-
-    /**
-     * Converts the value to send as the library does: it is sent as a boolean, and the SQL turns it into the value
-     * the column stores
-     */
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueToDB(value, context)
-    }
 }
 
 /**
@@ -667,12 +649,6 @@ export class CustomBooleanTypeAdapter implements TypeAdapter {
  * is written as it is. The values sent and received are not changed. On a column of any other type it does nothing.
  */
 export class OracleDateAsTimestampTypeAdapter implements TypeAdapter {
-
-    /** Converts the value read as the library does: the adapter doesn't change the values received */
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueFromDB(value, context)
-    }
-
     /**
      * Marks a parameter of the column sent as a localDateTime or a localTime as one of a DATE: the query runner sends a
      * value without a fraction of a second as a DATE, so an index of the column can be used, and one with a fraction
@@ -694,12 +670,6 @@ export class OracleDateAsTimestampTypeAdapter implements TypeAdapter {
  * can.
  */
 export class ForceTypeCast implements TypeAdapter {
-
-    /** Converts the value read as the library does */
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueFromDB(value, context)
-    }
-
     /**
      * Sets `forceTypeCast` in the context, so the database receives the type of the parameter, and converts the value
      * as the library does

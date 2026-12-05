@@ -79,6 +79,7 @@ this.column('ColumnName', RgbColorType, new RgbColorTypeAdapter())
     - The type adapter receives every value sent to or coming from the database, also `null` and `undefined`, so it has to handle them.
     - `context.requestedType` is the class of the type requested for the value, and `context.requestedType.type` its name: process the value only if it's the one your rule applies to (see [The original and the requested type](#the-original-and-the-requested-type)).
     - `next` is the default implementation: call it for what your rule doesn't handle.
+    - Every transformation is optional: write only the ones your rule needs. Where one is missing, the value goes on to `next` as it is.
     - An error thrown here arrives through the promise of the query, as it is.
 
 !!! tip
@@ -212,9 +213,6 @@ For example, on PostgreSQL, an adapter that sends a `Birthday` as its text `DD/M
 import type { TypeAdapter } from "ts-sql-query"
 
 const dayMonthYear: TypeAdapter = {
-    transformValueFromDB(value, context, next) {
-        return next.transformValueFromDB(value, context)
-    },
     transformValueToDB(value, context, next) {
         if (value instanceof Date) {
             context.setRequestedType('string')
@@ -336,7 +334,7 @@ It receives the SQL of the value as the library writes it, and its context has t
 For example, on PostgreSQL, an adapter that has the database give a day as the text `DD/MM/YYYY` and reads that text as the day:
 
 ```ts
-import { type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from "ts-sql-query"
+import { type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext } from "ts-sql-query"
 
 class DayAsTextTypeAdapter implements TypeAdapter {
     transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
@@ -347,10 +345,6 @@ class DayAsTextTypeAdapter implements TypeAdapter {
             return next.transformValueFromDB(parts[3] + '-' + parts[2] + '-' + parts[1], context)
         }
         return next.transformValueFromDB(value, context)
-    }
-
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueToDB(value, context)
     }
 
     transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {

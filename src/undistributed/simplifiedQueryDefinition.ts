@@ -2601,11 +2601,12 @@ declare function registerDataType(dataType: DataTypeClass): void
 /** The class of a data type: a built-in one, like `StringType`, or one of the user that extends a family */
 type DataTypeClass = { readonly type: string, readonly sqlDataType?: SqlDataType | undefined }
 
+/** Every method is optional: where one is missing, the rest of the chain (next) does its work */
 interface TypeAdapter {
     /** The type of the value in the database; set it with withSqlDataType */
     readonly sqlDataType?: SqlDataType | undefined
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
+    transformValueFromDB?(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
+    transformValueToDB?(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
     transformPlaceholder?(placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter): string
     transformProjection?(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string
 }
@@ -2693,17 +2694,11 @@ declare class CustomBooleanTypeAdapter implements TypeAdapter {
     constructor(trueValue: string, falseValue: string)
     // CustomBooleanTypeAdapter's constructor implementation ...
 
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    // CustomBooleanTypeAdapter's transformValueFromDB implementation ...
-
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
-    // CustomBooleanTypeAdapter's transformValueToDB implementation ...
+    /** Set with withSqlDataType */
+    readonly sqlDataType?: SqlDataType | undefined
 }
 
 declare class ForceTypeCast implements TypeAdapter {
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    // ForceTypeCast's transformValueFromDB implementation ...
-
     transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
     // ForceTypeCast's transformValueToDB implementation ...
 }

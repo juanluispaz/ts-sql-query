@@ -18,13 +18,13 @@ To learn how to write a type adapter, where it goes and when to choose one, see 
 
     The `CustomBooleanTypeAdapter` lets you define custom values to represent booleans when they don’t match the database's default boolean format. For example, a column might store `'yes'` for true and `'no'` for false instead of using standard boolean types. See [Custom booleans values](../advanced/data-types/custom-booleans-values.md) for more information.
 
-A type adapter has four transformations. Each one receives what it transforms and, before `next`, a context: what it is working on, where it says what else the library must know. `next` is the rest of the chain, the conversion of the library: the [conversion of the class of the data type](#the-conversion-of-the-class-of-a-data-type) and then the connection; it receives the same context.
+A type adapter has four transformations, all optional: an adapter writes only the ones it needs, and where one is missing the rest of the chain does that work, as if it called `next` with what it received. Each one receives what it transforms and, before `next`, a context: what it is working on, where it says what else the library must know. `next` is the rest of the chain, the conversion of the library: the [conversion of the class of the data type](#the-conversion-of-the-class-of-a-data-type) and then the connection; it receives the same context.
 
 ```typescript
 interface TypeAdapter {
     readonly sqlDataType?: SqlDataType | undefined
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
+    transformValueFromDB?(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
+    transformValueToDB?(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
     transformPlaceholder?(placeholder: string, context: TypeAdapterPlaceholderContext, next: DefaultTypeAdapter): string
     transformProjection?(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string
 }
@@ -95,7 +95,7 @@ A class that extends a data type overrides the ones it needs, with `static overr
 | 3 | the type adapter of the type requested with one (`setRequestedType(type, adapter)`) | the class of its data type |
 | 4 | the connection | the type adapter of the value |
 
-A step without the transformation is skipped (`transformPlaceholder` and `transformProjection` are optional in a type adapter). A step that calls `next` twice goes through the rest of the chain twice. The type adapter of a requested type goes just before the connection whoever requested it, so the class of the data type always works with the values of its type; the class of a requested type converts nothing: the type adapter that requests it is the one that gives `next` a value of that type.
+A step without the transformation is skipped (every transformation is optional in a type adapter). A step that calls `next` twice goes through the rest of the chain twice. The type adapter of a requested type goes just before the connection whoever requested it, so the class of the data type always works with the values of its type; the class of a requested type converts nothing: the type adapter that requests it is the one that gives `next` a value of that type.
 
 ## What each context has
 
@@ -217,19 +217,12 @@ class CustomBooleanTypeAdapter implements TypeAdapter {
     constructor(trueValue: string, falseValue: string)
     // CustomBooleanTypeAdapter's constructor implementation ...
 
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    // CustomBooleanTypeAdapter's transformValueFromDB implementation ...
-
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
-    // CustomBooleanTypeAdapter's transformValueToDB implementation ...
+    readonly sqlDataType?: SqlDataType | undefined
 }
 ```
 
 ```typescript
 class ForceTypeCast implements TypeAdapter {
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown
-    // ForceTypeCast's transformValueFromDB implementation ...
-
     transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown
     // ForceTypeCast's transformValueToDB implementation ...
 }

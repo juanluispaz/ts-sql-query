@@ -34,9 +34,6 @@ const personalData = Symbol('personalData')
 
 // Marks each parameter of the column, and the query
 const personalDataAdapter: TypeAdapter = {
-    transformValueFromDB(value, context, next) {
-        return next.transformValueFromDB(value, context)
-    },
     transformValueToDB(value, context, next) {
         context.setMetadata(personalData, true)
         context.setQueryMetadata(personalData, true)

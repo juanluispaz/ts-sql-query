@@ -303,7 +303,7 @@ describe(ctx.label, () => {
         expect(Object.keys(execution).includes('source')).toBe(false)
         expect(source instanceof Error).toBe(true)
         expect(source.message).toBe('where')
-        expect(source.stack?.startsWith('where\n')).toBe(true)
+        expect(source.stack?.startsWith('QueryExecutionSource: where\n')).toBe(true)
         assertType<Exact<typeof execution.source, QueryExecutionSource>>()
         assertType<Exact<typeof execution.transactionSource, QueryExecutionSource | undefined>>()
         assertType<Exact<typeof execution.rollbackError, unknown>>()
@@ -349,12 +349,10 @@ describe(ctx.label, () => {
         assertType<Exact<typeof byNumber.trueValue, number | string>>()
         assertType<Exact<typeof byNumber.falseValue, number | string>>()
 
-        const next = new RecordingAdapter()
-        const context = new AdapterContext('boolean')
-        expect(byString.transformValueFromDB('yes', context, next)).toBe('from-result')
-        expect(byString.transformValueToDB(true, context, next)).toBe('to-result')
-        expect(next.calls).toEqual([['from', 'yes', 'boolean'], ['to', true, 'boolean']].map((call) => JSON.stringify(call)))
+        // Without a transformation of its own, the chain goes on to the conversion of the library
         const asTypeAdapter: TypeAdapter = byString
+        expect(asTypeAdapter.transformValueFromDB).toBeUndefined()
+        expect(asTypeAdapter.transformValueToDB).toBeUndefined()
         expect(asTypeAdapter.transformPlaceholder).toBeUndefined()
         expect(asTypeAdapter.transformProjection).toBeUndefined()
     })
@@ -363,14 +361,14 @@ describe(ctx.label, () => {
         const adapter = new ForceTypeCast()
         const next = new RecordingAdapter()
         const context = new AdapterContext('int')
-        expect(adapter.transformValueFromDB(1, context, next)).toBe('from-result')
         expect(context.forceTypeCast).toBe(false)
         expect(adapter.transformValueToDB(2, context, next)).toBe('to-result')
         // The parameter of the value goes with its type
         expect(context.forceTypeCast).toBe(true)
         const asTypeAdapter: TypeAdapter = adapter
+        expect(asTypeAdapter.transformValueFromDB).toBeUndefined()
         expect(asTypeAdapter.transformPlaceholder).toBeUndefined()
-        expect(next.calls).toEqual([['from', 1, 'int'], ['to', 2, 'int']].map((call) => JSON.stringify(call)))
+        expect(next.calls).toEqual([['to', 2, 'int']].map((call) => JSON.stringify(call)))
     })
 
     test('error-wrapping-one-of-the-library-repeats-no-reason', async () => {

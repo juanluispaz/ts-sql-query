@@ -239,15 +239,15 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
         }
         const step = context.conversionStep
         let result
-        if (step < conversionStepDataType && context.conversionTypeAdapter) {
+        if (step < conversionStepDataType && context.conversionTypeAdapter?.transformValueFromDB) {
             context.conversionStep = conversionStepDataType
             result = context.conversionTypeAdapter.transformValueFromDB(value, context, this)
         } else if (step < conversionStepRequestedTypeAdapter) {
             context.conversionStep = conversionStepRequestedTypeAdapter
             result = context.conversionClass!.transformValueFromDB(value, context, this)
-        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)) {
+        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)?.transformValueFromDB) {
             context.conversionStep = conversionStepConnection
-            result = context.requestedTypeAdapter!.transformValueFromDB(value, context, this)
+            result = context.requestedTypeAdapter!.transformValueFromDB!(value, context, this)
         } else {
             return this.connection.transformValueFromDB(value, context)
         }
@@ -260,15 +260,15 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
         }
         const step = context.conversionStep
         let result
-        if (step < conversionStepDataType && context.conversionTypeAdapter) {
+        if (step < conversionStepDataType && context.conversionTypeAdapter?.transformValueToDB) {
             context.conversionStep = conversionStepDataType
             result = context.conversionTypeAdapter.transformValueToDB(value, context, this)
         } else if (step < conversionStepRequestedTypeAdapter) {
             context.conversionStep = conversionStepRequestedTypeAdapter
             result = context.conversionClass!.transformValueToDB(value, context, this)
-        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)) {
+        } else if (step < conversionStepConnection && requestedTypeAdapterOf(context)?.transformValueToDB) {
             context.conversionStep = conversionStepConnection
-            result = context.requestedTypeAdapter!.transformValueToDB(value, context, this)
+            result = context.requestedTypeAdapter!.transformValueToDB!(value, context, this)
         } else {
             return this.connection.transformValueToDB(value, context)
         }

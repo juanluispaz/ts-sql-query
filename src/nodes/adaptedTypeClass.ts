@@ -1,4 +1,4 @@
-import type { CharacterStringSqlDataType, DataTypeClass, DefaultTypeAdapter, SqlDataType, TypeAdapter, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
+import type { CharacterStringSqlDataType, DataTypeClass, SqlDataType, TypeAdapter } from '../TypeAdapter.js'
 import { unadaptedClass } from '../utils/symbols.js'
 
 // The type adapter of a value source is part of its class: a value source with a type adapter is an instance of a
@@ -175,12 +175,6 @@ class WallClockAdapter implements TypeAdapter {
     constructor(sqlDataType: SqlDataType) {
         this.sqlDataType = sqlDataType
     }
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueFromDB(value, context)
-    }
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueToDB(value, context)
-    }
 }
 
 /** The adapters of the computed texts, by large object (1) and national (2): created the first time each is needed */
@@ -191,12 +185,6 @@ class ComputedTextAdapter implements TypeAdapter {
     readonly sqlDataType: SqlDataType
     constructor(sqlDataType: SqlDataType) {
         this.sqlDataType = sqlDataType
-    }
-    transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueFromDB(value, context)
-    }
-    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
-        return next.transformValueToDB(value, context)
     }
 }
 

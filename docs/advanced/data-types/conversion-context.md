@@ -56,9 +56,6 @@ const withItsType: TypeAdapter = {
         context.forceTypeCast = true
         return next.transformValueToDB(value, context)
     },
-    transformValueFromDB(value, context, next) {
-        return next.transformValueFromDB(value, context)
-    },
 }
 
 const tIssue = new class TIssue extends Table<DBConnection, 'TIssue'> {

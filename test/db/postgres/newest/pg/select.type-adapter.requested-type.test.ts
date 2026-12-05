@@ -65,7 +65,7 @@ const tReleaseDayAsText = new class TReleaseDayAsText extends Table<DBConnection
 // The same adapter, requesting the string by the class of its data type
 const dayMonthYearByClass: TypeAdapter = {
     transformValueFromDB(value, context, next) {
-        return dayMonthYear.transformValueFromDB(value, context, next)
+        return dayMonthYear.transformValueFromDB!(value, context, next)
     },
     transformValueToDB(value, context, next) {
         if (value instanceof Date) {

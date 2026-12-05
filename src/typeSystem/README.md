@@ -161,7 +161,8 @@ result, the base declares it through a type that asks the data type, like `Coale
   result keeps the SQL of the receiver): the class of its data type, without the subclass that carries a type adapter.
   A base can't import at run time the data types that extend it (see below): it asks the registry of the data types
   for them when the method is called (`__internalDataType('condition')`, the boolean of a condition its comparisons
-  give; `'int'` for `sign`; `'double'` for `valueWhenNull` of an int with a double). A class that extends a base, also one of the user, needs nothing more.
+  give; `__registeredDataType('int')` for `sign`; `__registeredDataType('double')` for `valueWhenNull` of an int with a
+  double). A class that extends a base, also one of the user, needs nothing more.
   A family that can import a data type imports it (`StringsType` the `IntType` of `length`).
 - A data type can say, in `static [computedType]`, the class a value computed from it gets, when it is not its own:
   the text of a uuid (`UuidTextType`, [`uuidText.ts`](./uuidText.ts), only for the run time: TypeScript sees a
@@ -313,7 +314,7 @@ in two statics of its class (keyed by the symbols `valueOperandClass` and `arith
 | Position | Static | Who says another class |
 |---|---|---|
 | a value of the data type (`equals`, `in`, `between`, `valueWhenNull`, `nullIfValue`, ...) | `[valueOperandClass]` | `IntType`: a fraction (in a list or in the bounds of `between`, any of them) is a double |
-| a number given to an arithmetic operation (`add`, `minValue`, `power`, the decimals of `roundn`, ...) | `[arithmeticOperandClass]` | `NumberType`: an integer is an int, a fraction a double; `DecimalsType`: a number of JavaScript is an int or a double |
+| a number given to an arithmetic operation (`add`, `minValue`, `power`, the decimals of `roundn`, ...) | `[arithmeticOperandClass]` | `NumberType`: an integer is an int, a fraction a double, a `bigint` a bigint; `DecimalsType` and `ScaledBigIntsType`: a number of JavaScript is an int or a double |
 
 The SQL builder asks them through `__valueOperandClassOf` and `__arithmeticOperandClassOf` of
 [`dataTypeClasses.ts`](./dataTypeClasses.ts) and never decides a class itself; it writes the type of the parameter
@@ -451,6 +452,12 @@ extend them.
   `assertType<Exact<typeof result, ...>>()` on the result of a call (not `ReturnType` of an overloaded method, which
   measures only its last overload), and a `@ts-expect-error` for what must be rejected. `bun run validate:tests runners`
   checks it, and `bun run tests runners/general/DataTypeOperations.test.ts` runs it.
+- The other tests of the data types, in the same folder: `DataTypeClasses.test.ts` (the type guard `is` and a class
+  given where a data type goes), `DataTypeFamilies.test.ts` (a data type of the user is sent and read as its family),
+  `DataTypeRegistry.test.ts` (`registerDataType` and a type name declared in `DataTypes`), `DataTypeSqlDataType.test.ts`
+  (the static `sqlDataType` of a class), `DataTypeConversions.test.ts` (the conversions of the statics of a class),
+  `AdapterPropagation.test.ts` (what a computed value keeps of the type adapter of its column) and
+  `ModuleLoadOrder.test.ts` (see "The imports between the files").
 - Then the test matrix: `bun run validate:tests` (the test scope compiles against these types; start with one cell,
   `bun run validate:tests postgres/newest/pg`) and `bun run tests`. A change of the types moves no SQL snapshot: if one
   moves, the change touched the runtime.

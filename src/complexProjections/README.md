@@ -198,6 +198,14 @@ folder that walks a projection is written as numbered levels (`ResultObjectValue
 | `ColumnsForCompound`, `ColumnsForWithView`, `ColumnsForLeftJoin`, `ColumnsForAlias` | 5 | keeps a deeper object as it is, without remapping it |
 | The groups of a table (`HasWritableColumnAt…`, `HasRequiredColumnAt…`, `InsertInputOfGroupAt…`, `PartialInputOfGroupAt…`, `InsertValuesOfGroupAt…`, `UpdateValuesOfGroupAt…`, `SelectForInsertOfGroupAt…`) | 4 levels of groups | accepts only columns |
 | The paths and names of a table's columns (`ColumnPathsAt…`, `ColumnNamesAt…`, `RequiredColumnPathsAt…`, `ColumnAtPath…`, `ShapeValuesAt…`, `ResolveShapeContentAt…`, `ShapeOfColumns`) | 5 segments: up to 4 groups and the column | enters no group (`ColumnNamesAt5` still names a group, without its columns) |
+| `SelectColumnsKinds` … `SelectColumnsKinds5` and `SelectColumnsKindOfValue` ([`expressions/select.ts`](../expressions/select.ts): whether a select has aggregates and columns that aren't, for the group by and the recursive part) | 5, as a projection | reads only values |
+| The fields of a dynamic filter (`DynamicDefinition` … `5`, `DynamicConditionFields` … `5`, `DynamicFilterFields` … `5`, `DynamicConditionColumnExtension` … `5`, in [`expressions/dynamicConditionUsingFilters.ts`](../expressions/dynamicConditionUsingFilters.ts)) | 5 | has only columns (only rules, in `DynamicConditionColumnExtension5`) |
+| `not`, `and` and `or` of a dynamic filter (`LogicalFilter1` … `LogicalFilter9`) | 10 filters: the filter and 9 nested in it; the filter of a group starts the count again | `MaxNestingOf10FiltersReached`: the fields only |
+
+The walks over a model of the user, outside this folder, follow the same depth: see
+[dynamic/README.md](../dynamic/README.md#numbered-levels-and-a-model-that-refers-to-itself) and
+[extras/README.md](../extras/README.md); the dynamic filters are explained in
+[expressions/README.md](../expressions/README.md#the-numbered-levels).
 
 Beyond the limit, the input doesn't compile: a fifth nested object in a `select` is rejected, because the slot at that
 depth expects a value source (`types.negative/select.test.ts`). The exception is a table placed whole: `DataToProject1`

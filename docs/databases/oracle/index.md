@@ -380,7 +380,7 @@ A required operand and an empty text written in the query (`title.replaceAll('b'
 
 !!! tip "Only for `concat` — `concatIgnoringNull` is untouched"
 
-    Everything on this section is about `concat`, whose contract is to propagate NULL. When you *want* a NULL operand read as the empty string, use [`concatIgnoringNull`](../../api/value-expressions.md) instead of reconfiguring the connection: it is a separate operation with its own contract, it emits Oracle's bare `||` (no `CASE`, nothing to opt out of), and the same call means the same thing on every database. The settings below only change how `concat` — and the affix predicates — handle NULL.
+    Everything on this section is about `concat` (and `replaceAll`), whose contract is to propagate NULL. When you *want* a NULL operand read as the empty string, use [`concatIgnoringNull`](../../api/value-expressions.md) instead of reconfiguring the connection: it is a separate operation with its own contract, it emits Oracle's bare `||` (no `CASE`, nothing to opt out of), and the same call means the same thing on every database. The settings below only change how `concat`, the affix predicates and `replaceAll` handle NULL.
 
 ### Keeping Oracle's native ignore-NULL behavior
 

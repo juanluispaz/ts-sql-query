@@ -128,7 +128,8 @@ An empty text you write in the query, `''` or `connection.const('', 'string')`, 
 
 | Operation | Gives | SQL |
 |---|---|---|
-| `t.concat('')`, `connection.const('', 'string').concat(t)`, `t.concatIgnoringNull('')` | `t` | `t \|\| ''`; MariaDB and MySQL `concat(t, '')`; SQL Server `t + ''`; Oracle `t` |
+| `t.concat('')`, `connection.const('', 'string').concat(t)` | `t` | `t \|\| ''`; MariaDB and MySQL `concat(t, '')`; SQL Server `t + ''`; Oracle `t` |
+| `t.concatIgnoringNull('')` | `t` | `t \|\| ''` (`coalesce(t, '') \|\| ''` for an optional `t`); MariaDB and MySQL `concat_ws('', t, '')`; SQL Server `concat(t, '')`; Oracle `t \|\| ''` |
 | `contains('')`, `startsWith('')`, `endsWith('')` and their `Insensitive` forms | `true` for every text, `null` for a `null` text | `t like '%'` |
 | `notContains('')`, `notStartsWith('')`, `notEndsWith('')` and their `Insensitive` forms | `false` for every text, `null` for a `null` text | `t not like '%'` |
 | `t.replaceAll('b', '')`, `t.replaceAllInsensitive('b', '')` | `t` without each `b` | `replace(t, $1, '')` (the replace of each database, with `''` as the replacement) |

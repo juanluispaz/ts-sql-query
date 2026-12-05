@@ -11,7 +11,15 @@ import type { ProjectionOutput } from '../TypeAdapter.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, __typeAdapterOf } from '../nodes/adaptedTypeClass.js'
-import { __isBooleanClass, __isDoubleClass, __isDurationClass, __isInstantClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isStringClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
+import { BooleanConditionType, BooleanType } from '../typeSystem/logical.js'
+import { DoubleType, IntType } from '../typeSystem/number.js'
+import { LocalDateTimeType, LocalDateType, LocalTimeType } from '../typeSystem/localDates.js'
+import { PlainDateTimeType, PlainDateType, PlainTimeType } from '../typeSystem/plainDates.js'
+import { PlainMonthDayType, PlainYearMonthType } from '../typeSystem/plainYearMonths.js'
+import { DurationType } from '../typeSystem/durations.js'
+import { InstantType } from '../typeSystem/instants.js'
+import { ZonedDateTimeType } from '../typeSystem/zonedDateTimes.js'
+import { libraryConversionFromDB } from '../utils/symbols.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { allValuesFromSameLeftJoin } from '../internal/columnsFrom.js'
@@ -249,7 +257,7 @@ export abstract class AbstractQueryBuilder {
         let json = value
         if (typeof value === 'string') {
             try {
-                json = needsTheTextOfItsNumbers(nodeValueSource) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
+                json = connectionConvertsFromDB(this.__sqlBuilder) || needsTheTextOfItsNumbers(nodeValueSource) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
             } catch (e) {
                 let errorMessage = 'Invalid JSON string coming from the database for the column `' + errorPrefix + '`'
                 if (index !== undefined) {
@@ -667,12 +675,41 @@ function valueNeedsTheTextOfItsNumber(valueSource: AnyValueSource): boolean {
         return needsTheTextOfItsNumbers(nodeValueSource)
     }
     const typeClass = __classOf(nodeValueSource)
-    if (__typeAdapterOf(typeClass) !== undefined) {
+    if (__typeAdapterOf(typeClass)?.transformValueFromDB !== undefined) {
         return true
     }
-    return !(__isIntClass(typeClass) || __isDoubleClass(typeClass) || __isStringClass(typeClass) || __isBooleanClass(typeClass)
-        || __isUuidClass(typeClass) || __isLocalDateClass(typeClass) || __isLocalDateTimeClass(typeClass) || __isLocalTimeClass(typeClass)
-        || __isPlainDateClass(typeClass) || __isPlainDateTimeClass(typeClass) || __isPlainTimeClass(typeClass)
-        || __isPlainYearMonthClass(typeClass) || __isPlainMonthDayClass(typeClass) || __isDurationClass(typeClass)
-        || __isInstantClass(typeClass) || __isZonedDateTimeClass(typeClass))
+    const unadapted = __unadaptedClassOf(typeClass)
+    return !(unadapted === IntType || unadapted === DoubleType || unadapted === BooleanType || unadapted === BooleanConditionType
+        || unadapted === LocalDateType || unadapted === LocalTimeType || unadapted === LocalDateTimeType
+        || unadapted === PlainDateType || unadapted === PlainTimeType || unadapted === PlainDateTimeType
+        || unadapted === PlainYearMonthType || unadapted === PlainMonthDayType || unadapted === DurationType
+        || unadapted === InstantType || unadapted === ZonedDateTimeType)
+}
+
+// Whether the class of the connection overrides transformValueFromDB, by the id of the class of the connection
+const convertsFromDBByConnectionClass: Array<boolean | undefined> = []
+
+function connectionConvertsFromDB(sqlBuilder: SqlBuilder): boolean {
+    const connectionClassId = sqlBuilder._connectionClassId
+    let result = convertsFromDBByConnectionClass[connectionClassId]
+    if (result === undefined) {
+        result = convertsFromDBByConnectionClass[connectionClassId] = overridesTransformValueFromDB(sqlBuilder._defaultTypeAdapter)
+    }
+    return result
+}
+
+function overridesTransformValueFromDB(connection: object): boolean {
+    let prototype: object | null = Object.getPrototypeOf(connection)
+    while (prototype !== null && !Object.hasOwn(prototype, 'transformValueFromDB')) {
+        prototype = Object.getPrototypeOf(prototype)
+    }
+    if (prototype === null) {
+        return true
+    }
+    // Without one above it, it is the one of AbstractConnection, the base of every connection
+    const parent: object | null = Object.getPrototypeOf(prototype)
+    if (parent === null || !('transformValueFromDB' in parent)) {
+        return false
+    }
+    return !Object.hasOwn((prototype as { constructor: object }).constructor, libraryConversionFromDB)
 }

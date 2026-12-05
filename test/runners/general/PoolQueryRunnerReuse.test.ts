@@ -8,6 +8,7 @@ import type { Pool as MySql2Pool } from 'mysql2'
 import type { ConnectionPool } from 'mssql'
 import { MySql2PoolQueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
 import { MssqlPoolPromiseQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
+import type { TsSqlError } from '../../../src/exports/v2/index.js'
 
 interface FakeState {
     /** Times the configuration was read: each query runner created over the connection or the pool reads it */
@@ -96,6 +97,42 @@ function fakeMssqlPool(): { pool: ConnectionPool, state: FakeState } {
     return { pool: pool as unknown as ConnectionPool, state }
 }
 
+interface PendingConnection {
+    readonly name: string
+    released: number
+    /** The callbacks of its queries that didn't answer yet, in order */
+    readonly pending: Callback[]
+}
+
+/** A pool of mysql2 that gives a new connection on each request, whose queries answer when the test says */
+function fakeMySql2PoolOfPendingQueries(): { pool: MySql2Pool, connections: PendingConnection[] } {
+    const connections: PendingConnection[] = []
+    const pool = {
+        getConnection(callback: (error: null, connection: unknown) => void) {
+            const state: PendingConnection = { name: 'connection' + (connections.length + 1), released: 0, pending: [] }
+            connections.push(state)
+            callback(null, {
+                config: {},
+                query(_query: { sql: string }, _params: unknown[], queryCallback: Callback) {
+                    state.pending.push(queryCallback)
+                },
+                release() {
+                    state.released++
+                },
+            })
+        },
+    }
+    return { pool: pool as unknown as MySql2Pool, connections }
+}
+
+function reasonOfTheRejection(promise: Promise<unknown>): Promise<string | undefined> {
+    return promise.then(() => undefined, (error: TsSqlError) => error.errorReason.reason)
+}
+
+function answerNextQuery(connection: PendingConnection | undefined): void {
+    connection!.pending.shift()!(null, [{ value: connection!.name }])
+}
+
 describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/a-connection-given-again-by-the-pool-is-prepared-once', async () => {
         const { pool, state } = fakeMySql2Pool()
@@ -145,6 +182,49 @@ describe('PoolQueryRunnerReuse', () => {
         expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [])).toEqual([{ value: 1 }])
         expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [])).toEqual([{ value: 1 }])
         expect(state.released).toBe(2)
+    })
+
+    test('MySql2PoolQueryRunner/a-query-rejected-for-a-concurrent-use-does-not-give-back-the-connection-of-the-other-query', async () => {
+        const { pool, connections } = fakeMySql2PoolOfPendingQueries()
+        const runner = new MySql2PoolQueryRunner(pool)
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [])
+        expect(await reasonOfTheRejection(second)).toBe('FORBIDDEN_CONCURRENT_USAGE')
+        expect(connections.map(connection => connection.released)).toEqual([0, 1])
+        answerNextQuery(connections[0])
+        expect(await first).toEqual([{ value: 'connection1' }])
+        expect(connections.map(connection => connection.released)).toEqual([1, 1])
+    })
+
+    test('MySql2PoolQueryRunner/two-queries-on-the-same-connection-give-it-back-when-the-last-one-ends', async () => {
+        const { pool, connections } = fakeMySql2PoolOfPendingQueries()
+        const runner = new MySql2PoolQueryRunner(pool)
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(connections[0]!.pending.length).toBe(1)
+        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [])
+        expect(connections.length).toBe(1)
+        expect(connections[0]!.pending.length).toBe(2)
+        // The first query answers last: the connection goes back to the pool only then
+        connections[0]!.pending.pop()!(null, [{ value: 'second' }])
+        expect(await second).toEqual([{ value: 'second' }])
+        expect(connections[0]!.released).toBe(0)
+        answerNextQuery(connections[0])
+        expect(await first).toEqual([{ value: 'connection1' }])
+        expect(connections[0]!.released).toBe(1)
+    })
+
+    test('MySql2PoolQueryRunner/a-function-run-on-the-connection-rejected-for-a-concurrent-use-does-not-give-back-the-connection-of-the-other-query', async () => {
+        const { pool, connections } = fakeMySql2PoolOfPendingQueries()
+        const runner = new MySql2PoolQueryRunner(pool)
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        const second = runner.execute(() => Promise.resolve('done'))
+        expect(await reasonOfTheRejection(second)).toBe('FORBIDDEN_CONCURRENT_USAGE')
+        expect(connections.map(connection => connection.released)).toEqual([0, 1])
+        answerNextQuery(connections[0])
+        expect(await first).toEqual([{ value: 'connection1' }])
+        expect(connections.map(connection => connection.released)).toEqual([1, 1])
     })
 
     test('MssqlPoolPromiseQueryRunner/the-pool-is-prepared-once', async () => {

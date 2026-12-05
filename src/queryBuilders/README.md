@@ -267,12 +267,29 @@ database whose driver decodes a `json` column into JavaScript numbers before the
 aggregated array as text from the SQL builder (`_finalizeAggregatedArrayResult`, see the
 [README of the SQL builders](../sqlBuilders/README.md)), so the text reaches this parse.
 
-The reviver costs a call for every value of the JSON, so an aggregated array is parsed with it only when a value in
-it, at any level, can lose something as a JavaScript number or be read differently from its text: a data type that is
-not an int, a double, a text, a boolean, a uuid or a date or time (a bigint, an exact decimal, an enumeration, a data
-type of the user), or a value with a type adapter. The others read a number and its text the same way, so they get
-the plain `JSON.parse`. The answer is computed once per aggregated array and kept on it under a symbol
-(`needsTheTextOfItsNumbers`).
+The reviver costs a call for every value of the JSON, so an aggregated array is parsed without it only when the
+conversion of every value in it, at any level, gives the same result from a number as from its text, and nobody but
+the library converts it. That is when the class of each value, apart from a type adapter without `transformValueFromDB`
+(one that only says a SQL data type), is one of the data types of the library by identity: `IntType`, `DoubleType`,
+`BooleanType` (and the boolean of a condition), `LocalDateType`, `LocalTimeType`, `LocalDateTimeType`, `PlainDateType`,
+`PlainTimeType`, `PlainDateTimeType`, `PlainYearMonthType`, `PlainMonthDayType`, `DurationType`, `InstantType` and
+`ZonedDateTimeType`.
+An int, a double and a boolean read the text of a number as that number; a date, a time or a duration rejects both
+(SQLite reads both as the same number). The rest keep the reviver:
+
+- a text or a uuid: they read the text of a number of the database (a `'string'` over a numeric column), and reject a
+  number;
+- a bigint, an exact decimal, an enumeration: a number loses digits or is read differently;
+- a class of the user, also one that extends a data type of the library: its `transformValueFromDB` receives the text,
+  as the documentation of the data types of the user says;
+- a value whose type adapter has a `transformValueFromDB`.
+
+The answer is computed once per aggregated array and kept on it under a symbol (`needsTheTextOfItsNumbers`). A
+connection of the user that overrides `transformValueFromDB` receives the text of every number too, so its arrays keep
+the reviver: whether the class of the connection overrides it is computed once per class of connection, by its id
+(`connectionConvertsFromDB`, like the native names of the SQL data types), looking at the prototype that declares the
+method: the one of `AbstractConnection`, or of a connection of the library that overrides it and says so with the
+static `libraryConversionFromDB` (`SqliteConnection`), is the library's.
 
 ## The select and the compound select
 

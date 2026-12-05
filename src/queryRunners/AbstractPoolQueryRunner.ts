@@ -10,11 +10,21 @@ import { AbstractQueryRunner } from './AbstractQueryRunner.js'
  */
 export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     private currentQueryRunner?: QueryRunner | undefined
+    /** The queries and functions running on the current query runner, which keep it until the last one ends */
+    private queriesOnCurrent = 0
     private transactionLevel = 0
     private transactionOpts?: BeginTransactionOpts | undefined
 
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return this.getQueryRunner().then(queryRunner => queryRunner.execute(fn)).finally(this.releaseIfNeeded)
+        return this.getQueryRunner().then(queryRunner => {
+            let executed
+            try {
+                executed = queryRunner.execute(fn)
+            } catch (error) {
+                executed = this.createRejectedPromise<RESULT>(error)
+            }
+            return executed.finally(this.queryEnded)
+        })
     }
     executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
@@ -22,21 +32,16 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         }
         const currentQueryRunner = this.currentQueryRunner
         if (currentQueryRunner) {
-            let executed
-            try {
-                executed = currentQueryRunner.executeQuery(queryType, query, params)
-            } catch (error) {
-                executed = this.createRejectedPromise(error)
-            }
-            return executed.finally(this.releaseIfNeeded)
+            this.queriesOnCurrent++
+            return this.executeCountedQuery(currentQueryRunner, queryType, query, params)
         }
         return this.createQueryRunner().then(queryRunner => {
             const begun = this.useQueryRunner(queryRunner)
             if (begun) {
-                return begun.then(() => queryRunner.executeQuery(queryType, query, params))
+                return begun.then(() => this.executeCountedQuery(queryRunner, queryType, query, params))
             }
-            return queryRunner.executeQuery(queryType, query, params)
-        }).finally(this.releaseIfNeeded)
+            return this.executeCountedQuery(queryRunner, queryType, query, params)
+        })
     }
     executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
         if (!this.nestedTransactionsSupported && this.transactionLevel >= 1) {
@@ -55,7 +60,15 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             this.transactionOpts = opts
             return this.createResolvedPromise(undefined)
         } else {
-            return this.getQueryRunner().then(queryRunner => queryRunner.executeBeginTransaction(opts)).then(() => {
+            return this.getQueryRunner().then(queryRunner => {
+                let begun
+                try {
+                    begun = queryRunner.executeBeginTransaction(opts)
+                } catch (error) {
+                    begun = this.createRejectedPromise<void>(error)
+                }
+                return begun.finally(this.queryEnded)
+            }).then(() => {
                 this.transactionLevel++
             })
         }
@@ -115,7 +128,8 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
 
     /**
      * The query runner of the connection the query runs on: the one of the transaction, or one taken from the pool
-     * (and, inside a transaction, the transaction begun on it)
+     * (and, inside a transaction, the transaction begun on it), counted in queriesOnCurrent: the caller calls
+     * queryEnded when it ends
      */
     private getQueryRunner(): Promise<QueryRunner> {
         if (!this.currentQueryRunner) {
@@ -127,6 +141,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
                 return queryRunner
             })
         }
+        this.queriesOnCurrent++
         return this.createResolvedPromise(this.currentQueryRunner)
     }
     /**
@@ -139,12 +154,14 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             throw new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool')
         }
         this.currentQueryRunner = queryRunner
+        this.queriesOnCurrent++
         if (this.transactionLevel <= 0) {
             return undefined
         }
         return queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error) => {
             // No transaction began on this connection: give it back, so the rollback the caller issues next has
             // nothing to roll back on it
+            this.queriesOnCurrent--
             if (this.currentQueryRunner === queryRunner) {
                 this.currentQueryRunner = undefined
             }
@@ -152,9 +169,23 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
             throw error
         })
     }
-    /** Outside a transaction, gives the connection back to the pool */
-    private readonly releaseIfNeeded = (): void => {
-        if (this.transactionLevel <= 0 && this.currentQueryRunner) {
+    /** Executes the query on the query runner, already counted in queriesOnCurrent */
+    private executeCountedQuery(queryRunner: QueryRunner, queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
+        let executed
+        try {
+            executed = queryRunner.executeQuery(queryType, query, params)
+        } catch (error) {
+            executed = this.createRejectedPromise(error)
+        }
+        return executed.finally(this.queryEnded)
+    }
+    private readonly queryEnded = (): void => {
+        this.queriesOnCurrent--
+        this.releaseIfNeeded()
+    }
+    /** Outside a transaction and with no query running on it, gives the connection back to the pool */
+    private releaseIfNeeded(): void {
+        if (this.transactionLevel <= 0 && this.queriesOnCurrent <= 0 && this.currentQueryRunner) {
             this.releaseQueryRunner(this.currentQueryRunner)
             this.currentQueryRunner = undefined
         }

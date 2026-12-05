@@ -47,3 +47,7 @@ export const typesOfName: unique symbol = Symbol('typesOfName')
 export const dontCallConstructor: unique symbol = Symbol('dontCallConstructor')
 
 export const transactionIsolationLevel: unique symbol = Symbol('transactionIsolationLevel')
+
+// A static of a connection of the library that overrides transformValueFromDB (SqliteConnection): its conversion is the
+// library's, not the user's (see queryBuilders/README.md, "parseJsonPreservingNumbers")
+export const libraryConversionFromDB: unique symbol = Symbol('libraryConversionFromDB')

@@ -348,7 +348,9 @@ runners), sets the level to 1 and keeps the options. The first statement of the 
 begins the transaction on the child with those options; a transaction without statements takes no connection, and its
 commit or rollback send nothing. A commit that worked, or any rollback, gives the connection back. A connection taken
 while another query already took one (a concurrent use of the runner) is given back, and the query is rejected with
-`FORBIDDEN_CONCURRENT_USAGE`. `executeConnectionConfiguration` outside a transaction is
+`FORBIDDEN_CONCURRENT_USAGE`; the connection of the other query stays with it. A query started while another one holds
+the connection runs on it: `queriesOnCurrent` counts the queries (and `execute`) running on the connection, and outside
+a transaction it goes back to the pool when the last of them ends, never while one still runs on it. `executeConnectionConfiguration` outside a transaction is
 rejected with `NOT_IN_TRANSACTION`: only a transaction holds a dedicated connection.
 
 A pool gives back the connections it keeps, so the child of a connection is created once and used again:

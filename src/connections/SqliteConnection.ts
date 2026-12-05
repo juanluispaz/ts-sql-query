@@ -7,7 +7,7 @@ import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrat
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
-import { source, valueType } from '../utils/symbols.js'
+import { libraryConversionFromDB, source, valueType } from '../utils/symbols.js'
 import { pad, setTheHourOfALocalDate, yearText } from '../utils/calendar.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
@@ -24,6 +24,9 @@ import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } 
 import type { StringType } from '../typeSystem/strings.js'
 
 export abstract class SqliteConnection<NAME extends string> extends AbstractConnection<NConnection<'sqlite', NAME>> {
+    static {
+        Object.defineProperty(this, libraryConversionFromDB, { value: true })
+    }
     /**
      * The SQL data type of a column of SQLite, as it is declared (`pragma table_info`), with that name as its native
      * one: the six types of a STRICT table as they are (`INTEGER`, `INT`, `REAL`, `TEXT`, `BLOB`, `ANY`); in a table

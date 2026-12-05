@@ -135,7 +135,7 @@ The parameters are: `[ 'John', 'ACME' ]`
 
 The names of the types exist only in the type: `dynamicConditionFor` still receives the columns. To avoid writing the fields twice, build the type from the map of columns, with `DynamicCondition<typeof selectFields>`. The type of each column then appears in the signatures that use the filter. If you want to keep that out, use [`DynamicConditionForModel`](#dynamicconditionformodel).
 
-Besides its fields, a filter has `and` and `or`, which receive an array of filters, and `not`, which receives a filter. [Dynamic filters](../caller-decides/filters.md) shows what each one produces.
+Besides its fields, a filter has `and` and `or`, which receive an array of filters, and `not`, which receives a filter. [Dynamic filters](../caller-decides/filters.md) shows what each one produces. The types follow them up to 10 filters deep, and the groups up to 5 levels: see [How deep a filter goes](../caller-decides/filters.md#how-deep-a-filter-goes).
 
 `Extension` is the type of the [rules of your own](../caller-decides/filters.md#rules-of-your-own), the second argument of `dynamicConditionFor`. The usual way to write it is `ReturnType` of the function that builds them, as in [a function that returns a dynamic select](../own-function/dynamic-select-functions.md#from-the-database).
 
@@ -288,7 +288,7 @@ A class of yours can add operators of its own: see [Operations of your own in a 
 | A branded text or number, like `string & { readonly __brand: 'Code' }` | `ComparableType<T, string>` | `FilterOf<ComparableType<T, string>>`: equality and comparison |
 | A nested object | A nested definition | A nested filter |
 
-A property can be optional or nullable: the filter is the same.
+A property can be optional or nullable: the filter is the same. A nested object goes up to 5 levels: an object deeper than that has no filter. An interface that refers to itself, like `interface Node { id: number; parent?: Node }`, compiles, and its filter stops at the same depth: `parent.parent.parent.parent.id` is its deepest field.
 
 ```ts
 import { DynamicConditionForModel, DynamicDefinitionForModel } from "ts-sql-query"

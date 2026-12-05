@@ -54,7 +54,7 @@ type FilterType = DynamicCondition<{
 
 Where `MyEnumType` is a class of yours that extends `EnumType<MyEnum, 'MyEnum'>`, `MyEqualableType` one that extends `EqualableType`, `MyComparableType` one that extends `ComparableType`, `MyNumberType` one of the families of the numbers, like `IntegersType` or `RealsType`, `MyUuidType` one that extends `UuidsType`, and `MyDateType` one of the families of the dates, like `LocalDatesType` (see [Your own types](../advanced/data-types/own-data-types.md#the-families)).
 
-The `FilterType` definition looks like this. Every field is optional, and `FilterOf<DataType>`, exported from `ts-sql-query`, is the filter of a field of that data type:
+The `FilterType` definition looks like this. Every field is optional, and `FilterOf<DataType>`, exported from `ts-sql-query`, is the filter of a field of that data type. It is written here as if it referred to itself; the real type nests `not`, `and` and `or` up to 10 filters deep (see [How deep a filter goes](../dynamic/caller-decides/filters.md#how-deep-a-filter-goes)):
 
 ```tsx
 type FilterType = {

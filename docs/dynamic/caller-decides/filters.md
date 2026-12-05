@@ -460,3 +460,22 @@ const customerWithCompanyObject: Promise<{
 ```
 
 The operators of each type and the types of a filter are in [Dynamic conditions](../../api/dynamic-conditions.md).
+
+## How deep a filter goes
+
+TypeScript checks a filter up to a fixed depth, the same way it checks the nested objects of a select:
+
+| What nests | How deep the types follow it | Past that depth |
+|---|---|---|
+| The groups of the map, like `company` above | 5 levels: `a.b.c.d.x` is the deepest field | The map doesn't accept a deeper group, and a deeper object of a [model](../helper-types/conditions.md#dynamicconditionformodel) has no filter |
+| `and`, `or` and `not` | 10 filters: the filter and 9 filters nested in it, each one inside an `and`, `or` or `not` of the previous one | The 10th filter accepts its fields and rules, but not `and`, `or` nor `not` |
+
+A group is a filter of its own, so its `and`, `or` and `not` count from 1 again: inside `company`, the filter can nest 10 filters deep, wherever `company` is.
+
+Writing an 11th filter in place doesn't compile, and the error names the limit:
+
+```text
+Object literal may only specify known properties, and 'and' does not exist in type 'MaxNestingOf10FiltersReached<…>'.
+```
+
+The limit applies only to what TypeScript checks, an object written in place in your code. A filter in a variable typed `DynamicCondition` can go inside the 10th filter, and a filter received as data, like one parsed from JSON, has no limit when it runs. A filter interface of your own that refers to itself, like the state of a search screen, can be assigned to a `DynamicCondition` with the same fields.

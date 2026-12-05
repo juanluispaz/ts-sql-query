@@ -1283,9 +1283,12 @@ type DynamicConditionExtension = { [ruleName: string]: ((rule: any) => BooleanVa
 
 /**
  * The criteria of a dynamic condition. Every property is optional:
- * - not, and, or: the logical operations. Several properties in a filter are joined using and.
+ * - not, and, or: the logical operations. Several properties in a filter are joined using and. The real type is
+ *   written in numbered levels, not recursive: they nest up to 10 filters deep (the filter and 9 filters nested in
+ *   it); the 10th accepts only fields and rules.
  * - One property per field of the definition provided to dynamicConditionFor, with the filter of its type.
- *   A field that is an object has a filter of this same type.
+ *   A field that is an object has a filter of this same type, whose not, and and or count from 1 again; the fields
+ *   go up to 5 levels deep, as a complex projection.
  * - One property per rule of the extension provided to dynamicConditionFor, with the configuration its function
  *   receives; a rule is also accepted inside the filter of a field.
  * An operator with an empty value (null, an empty string, an empty array) adds no condition.

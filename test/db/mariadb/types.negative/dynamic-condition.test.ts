@@ -241,6 +241,39 @@ function _typeNegatives() {
     // @ts-expect-error the `near` rule takes a number
     const e2: ExtendedFilter = { id: { near: 'x' } }
     void e0; void e1; void e2
+
+    // ---- How deep `and`, `or` and `not` go ---------------------------------
+
+    // Rule: `and`, `or` and `not` nest up to 10 filters deep, the filter and 9
+    // filters nested in it; the 10th filter has only fields.
+    type Tree = DynamicCondition<{ id: 'int', owner: { code: 'string' } }>
+    const d9: Tree = { and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ id: { equals: 1 } }] }] }] }] }] }] }] }] }] }
+    const d10: Tree = { and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{
+        // @ts-expect-error a 10th nested `and` goes past the 10 filters `and`, `or` and `not` nest
+        and: [{ id: { equals: 1 } }] }] }] }] }] }] }] }] }] }] }
+    const n9: Tree = { not: { not: { not: { not: { not: { not: { not: { not: { not: { id: { equals: 1 } } } } } } } } } } }
+    const n10: Tree = { not: { not: { not: { not: { not: { not: { not: { not: { not: {
+        // @ts-expect-error a 10th nested `not` goes past the 10 filters `and`, `or` and `not` nest
+        not: { id: { equals: 1 } } } } } } } } } } } }
+    // Rule: a group of the definition is a filter of its own, and its count starts again.
+    const g9: Tree = { and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{
+        owner: { or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ code: { equals: 'x' } }] }] }] }] }] }] }] }] }] }
+    }] }] }] }] }] }] }] }] }] }
+    const g10: Tree = { owner: { or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ or: [{ or: [{
+        // @ts-expect-error a 10th nested `or` inside a group goes past the 10 filters of the group
+        or: [{ code: { equals: 'x' } }] }] }] }] }] }] }] }] }] }] } }
+    // Rule: the depth counts only what is written in place; a filter typed DynamicCondition
+    // can go in the 10th filter.
+    const t10: Tree = { and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [d9] }] }] }] }] }] }] }] }] }
+    void d9; void d10; void n9; void n10; void g9; void g10; void t10
+
+    // Rule: the same depth holds for the filter of withValues.
+    void connection.dynamicConditionFor(selectFields).withValues(
+        { and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ id: { equals: 1 } }] }] }] }] }] }] }] }] }] })
+    void connection.dynamicConditionFor(selectFields).withValues(
+        { and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{ and: [{
+            // @ts-expect-error a 10th nested `and` goes past the 10 filters `and`, `or` and `not` nest
+            and: [{ id: { equals: 1 } }] }] }] }] }] }] }] }] }] }] })
 }
 
 test('dynamic-condition-negative-types', () => {

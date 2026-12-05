@@ -382,4 +382,74 @@ describe(ctx.label, () => {
         `)
     })
 
+    test('from-model/model-that-refers-to-itself', () => {
+        // An interface that refers to itself has a filter up to the 5 levels of a definition: `parent` four times,
+        // and the fifth `parent` has no filter
+        interface Node { id: number; parent?: Node }
+        assertType<Exact<
+            DynamicDefinitionForModel<Node>,
+            { id: 'int'; parent: { id: 'int'; parent: { id: 'int'; parent: { id: 'int'; parent: { id: 'int'; parent: never } } } } }
+        >>()
+        const filter: DynamicConditionForModel<Node> = {
+            id: { equals: 1 },
+            parent: { or: [{ id: { equals: 2 } }, { parent: { parent: { parent: { id: { equals: 5 } } } } }] },
+        }
+        expect(filter.parent?.or).toHaveLength(2)
+    })
+
+    test('from-model/sixth-level-of-the-model-has-no-filter', () => {
+        // The fifth level of the model filters its values; an object in it, the sixth level, has no filter
+        interface DeepModel { a: { b: { c: { d: { x: number; e: { f: number } } } } } }
+        assertType<Exact<DynamicDefinitionForModel<DeepModel>['a']['b']['c']['d'], { x: 'int'; e: never }>>()
+        type FifthLevel = NonNullable<NonNullable<NonNullable<NonNullable<DynamicConditionForModel<DeepModel>['a']>['b']>['c']>['d']>
+        assertType<Exact<keyof FifthLevel, 'not' | 'and' | 'or' | 'x'>>()
+        const filter: DynamicConditionForModel<DeepModel> = { a: { b: { c: { d: { x: { equals: 1 }, not: { x: { equals: 2 } } } } } } }
+        expect(filter.a?.b?.c?.d?.x).toEqual({ equals: 1 })
+    })
+
+    test('from-model/typed-filter-wrapped-in-and', async () => {
+        // A filter in a variable goes inside the `and` of another one, and gives the same condition
+        const byTitle: DynamicConditionForModel<IssueModel> = { title: { startsWithInsensitive: 'Re' }, priority: { greaterThan: 3 } }
+        const wrapped: DynamicConditionForModel<IssueModel> = { and: [byTitle] }
+
+        ctx.mockNext([])
+        await ctx.conn.selectFrom(tIssue)
+            .where(ctx.conn.dynamicConditionFor(selectFields).withValues(byTitle))
+            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+        const plainSql = ctx.lastSql
+        const plainParams = ctx.lastParams
+
+        ctx.mockNext([])
+        await ctx.conn.selectFrom(tIssue)
+            .where(ctx.conn.dynamicConditionFor(selectFields).withValues(wrapped))
+            .select({ id: tIssue.id }).orderBy('id').executeSelectMany()
+
+        expect(ctx.lastSql).toBe(plainSql)
+        expect(ctx.lastParams).toEqual(plainParams)
+        expect(plainParams).toEqual(['Re', 3])
+    })
+
+    test('from-model/recursive-filter-of-the-user-is-assignable', () => {
+        // A filter interface of yours that refers to itself, like the state of a search screen, is a filter of the
+        // model; and a recursive function walks `and`, `or` and `not` at any depth
+        interface IssueSearch {
+            title?:    { contains?: string }
+            priority?: { equals?: number }
+            and?:      IssueSearch[]
+            or?:       IssueSearch[]
+            not?:      IssueSearch
+        }
+        const search: IssueSearch = { or: [{ priority: { equals: 1 } }, { and: [{ not: { title: { contains: 'x' } } }] }] }
+        const filter: DynamicConditionForModel<IssueModel> = search
+
+        function countFields(f: DynamicConditionForModel<IssueModel>): number {
+            let count = (f.title ? 1 : 0) + (f.priority ? 1 : 0)
+            for (const inner of f.and ?? []) { if (inner) { count += countFields(inner) } }
+            for (const inner of f.or ?? []) { if (inner) { count += countFields(inner) } }
+            if (f.not) { count += countFields(f.not) }
+            return count
+        }
+        expect(countFields(filter)).toBe(2)
+    })
+
 })

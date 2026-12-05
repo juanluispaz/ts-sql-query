@@ -1015,7 +1015,7 @@ bun run tests:where-is --search source --signature full
 - internal const `source` — src/utils/symbols.ts:6
 ## Signature
 - class `TsSqlQueryExecutionError.source: QueryExecutionSource`    — src/TsSqlError.ts:409     ← plain `source` property
-- interface `ErrorContainer.readonly source: QueryExecutionSource` — src/utils/PromiseUtils.ts:147 ← plain `source` property
+- interface `ErrorContainer.readonly source: QueryExecutionSource` — src/utils/transactionDeferredFunctions.ts:147 ← plain `source` property
 ```
 
 `--search source` resolves to the **const** (the symbol's declaration) and to plain string-named

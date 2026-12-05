@@ -161,6 +161,10 @@ override _useUpdateOldValueInFrom(): boolean {
 }
 ```
 
+When a hook shared by two dialects branches at a different version in each, the version is a field the dialect sets
+and the hook compares (`_castAsDoubleMinCompatibilityVersion` of `AbstractMySqlMariaDBSqlBuilder`: `8_000_017` on MySQL,
+`10_004_000` on MariaDB).
+
 The branches of the builders, to know what to expect (the connections have a few of their own, in their conversions
 and the native names of the types): PostgreSQL 18 (`old.` in the returning); MySQL 8.0 (`with`; before it each one
 is written inline as a derived table), 8.0.17 (cast as double), 8.0.19 (the row alias `_new_` of
@@ -438,6 +442,11 @@ fields of a duration in order and their nanoseconds, the ToSql operand `ZonedTex
 zoned date and time kept as text), the shapes of a difference. The temporal hooks themselves are methods of
 `AbstractSqlBuilder` (`_addDuration`, `_until`, `_zoned…`, `_duration…`) overridden per dialect. What the values mean,
 and the rules on zones, are in [CONTRACT.md § 7](../queryRunners/CONTRACT.md#7-dates-and-times).
+
+A conversion between a data type read as a `Date` and a Temporal one (`toPlainDate`, `toLocalDateTime`, ...; the
+hooks `_toTemporalValue` and `_toDateValue`, the SQL as it is in every dialect) gives what the same column gives
+declared with the other data type. So it adds no cast that changes the value: a SQL Server `datetime` keeps its steps
+of 1/300 s (`.007`), and a cast to `datetimeoffset(7)` there would give another value than the column.
 
 ## Invariants and traps
 

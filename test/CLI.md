@@ -331,6 +331,11 @@ File counts and wall times per shard: [`BENCHMARKS.md` § Sharding](./BENCHMARKS
   Native SQLite stays real by default (`--native none` still forces the mock).
 - **Opt-in.** Without `--shard` nothing changes — the normal WASM-phase +
   main-pass flow is untouched. Docker, focused, and coverage runs are unaffected.
+- **Other ways to lower the peak don't serve.** vitest's `vmForks` and
+  `vmThreads` pools keep it low but run each file in a realm of its own, where
+  `instanceof` fails and the library's errors lose their reason (`UNKNOWN`);
+  `isolate: true` takes hours; two workers with a bigger heap leave about 1 GB
+  of margin.
 
 CI calls `--shard` through the `test:no-docker:shard` package alias, one step per
 shard; outside CI use the canonical `tests --shard` (see [Reserved names](#reserved-names)).

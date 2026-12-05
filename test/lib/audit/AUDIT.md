@@ -126,6 +126,18 @@ The TypeScript compiler API is the motor.
 The TypeScript 6 API (the `typescript6` dev dependency — TypeScript 7 has no stable
 programmatic API yet), same choice the [indexer](../codeIndexer/CODE_INDEXER.md) made.
 
+**A known blind spot of the scanner.** Four checks enumerate comments with a
+raw `ts.createScanner` loop: `commented-test-reason` ([`commentedTest.ts`](checks/commentedTest.ts)),
+`grouped-commented-tests` ([`groupedCommentedTests.ts`](checks/groupedCommentedTests.ts)),
+the registration-skip rules ([`registrationSkip.ts`](checks/registrationSkip.ts)) and the
+suppression-comment rules ([`suppressions.ts`](checks/suppressions.ts)). A scanner
+without the parser can pair the backticks of a template literal wrongly (a file
+with many inline snapshots, a template-literal test name): from that point to
+the end of the file it sees no comment. A green from those checks in such a file
+can be an accident. `allComments` of [`ast.ts`](ast.ts) reads the comments from the
+parsed tree and doesn't have this problem; moving the four checks to it closes
+the gap.
+
 **Exclusions** mirror the symmetry check: skip `domain/` and
 `types.negative/` dirs, the `documentation` connector, the `general` db, and
 `*.generated.test.ts` (emitted, not authored — exempt from EVERY check, even

@@ -57,6 +57,12 @@ Bun SQL traps the tests already account for:
 - `Bun.SQL` connects on the first query, not when it is created.
 - Its row arrays carry extra properties (`count`, `command`): spread them
   before comparing with `toEqual`.
+- When it connects it opens its whole pool (10 connections by default): a
+  test gives it a small `max` (`max: 2`), or the engine runs out of
+  connections (PostgreSQL allows 100).
+- A test of a Bun SQL runner imports `bun` dynamically, inside the function
+  that creates the runner (`const { SQL } = await import('bun')`): Node can't
+  import `bun`, and a static import breaks the file under vitest on Node.
 
 ## The engines
 

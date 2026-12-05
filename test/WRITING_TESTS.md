@@ -287,7 +287,10 @@ Facts that make a test fail on a real engine although the SQL is right:
 - **Ordered comparisons on a uuid** (`between`, `lessThan`, …) are not
   portable. SQL Server orders `uniqueidentifier` with the last group most
   significant. On Oracle the bounds don't bracket the stored text.
-- **SQL Server returns a uuid in upper case.**
+- **SQL Server gives a uuid in upper case**, and the library lowers it unless
+  the connection sets `useUpperCaseUuid`: an upper-case uuid in a test comes
+  from raw SQL or from that flag. A test connection doesn't lower uuids
+  itself, or it hides what the library returns.
 - **A recursive `with` whose result should be only the anchor** uses a
   recursive arm that never matches (for example `id = parent.id + 1000`). On
   Oracle a cycle fails even with a depth limit (see
@@ -295,6 +298,14 @@ Facts that make a test fail on a real engine although the SQL is right:
 - **Oracle refuses a read only transaction** that reads a table created or
   changed moments before (ORA-01466). See
   [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md).
+
+And one that makes a test pass without proving what it says:
+
+- **The `where` of a conflict target** (`onConflictOn(...).where(...)`) is
+  satisfied by a plain unique index on those columns, on PostgreSQL and on
+  SQLite: the engine infers any unique index that satisfies the predicate,
+  partial or not. A test of it runs without a partial index, so it proves
+  the SQL, not that the predicate chose the index.
 
 ## Negative type tests
 
@@ -330,6 +341,11 @@ test('postgres-negative-types', () => {
   **positive control** next to it: the same expression with the valid
   variant, which compiles. When writing a batch, remove the directives once
   and read that tsc reports the intended error on each line.
+- A member a database doesn't have is typed as an object whose only key is
+  the message (`{ "startWith is not available on MariaDB; …": never }`). Lock
+  it twice: `assertType<Exact<typeof member, { "<message>": never }>>()` on
+  the member, which pins the message the user reads, and a
+  `@ts-expect-error` on the call (see `dialect-surface.test.ts`).
 - Something that should be refused but compiles is a bug: write it as a
   compiling line under a `// TODO[BUG]` comment, with its entry in
   [`BUGS.md`](./BUGS.md), and turn it into a `@ts-expect-error` once fixed.

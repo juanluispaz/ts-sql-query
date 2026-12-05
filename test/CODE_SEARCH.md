@@ -188,6 +188,17 @@ to hide it (`--chain none`).
 > `--name-search` answer "where used" too, but as a graph traversal and a flat catch-all — not a single
 > syntactic role.)
 
+> **Inheritance through a type alias.** `--surface` and `--ref-implements` follow a `type` alias that composes
+> named types: `type AB = A & B` counts as extending `A` and `B`, and an inline object part (`A & { x }`) gives
+> the alias its members. Type arguments are dropped (`A<T>`, `A<string>` and `A` all link to `A`, and a
+> signature shows `T` as declared). A union, mapped or conditional alias, and a bare type parameter used as a
+> part (`type W<T> = T & Extra`, where `T` is skipped), carry no members: when an inherited member seems to be
+> missing, check whether the chain passes through one of them.
+
+> **`--version-gates` lists only literal comparisons** (`compatibilityVersion <op> <number>`). A breakpoint
+> kept in a field and compared elsewhere, like `_castAsDoubleMinCompatibilityVersion` of MySQL (8.0.17) and
+> MariaDB (10.4), isn't listed: grep the number literals too.
+
 > **Caveats — five first-class categories, two scopes.** A disabled test (commented-out or `.skip`) still
 > counts for symmetry, so it carries one of **four distinct markers**, by cause and *future* — plus a
 > fifth marker that describes a LIVE test:

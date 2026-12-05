@@ -95,6 +95,16 @@ Tables, views, type adapters live alongside the class in the same file.
 **Extending the shared domain** (new column, new table, new
 `CustomBooleanTypeAdapter`) is a six-database lockstep operation — see
 [`WRITING_TESTS.md` § Extending the shared domain](./WRITING_TESTS.md#extending-the-shared-domain).
+What differs per database beyond that checklist:
+
+- `schema.sql` is applied again to a reused container, so a new table needs
+  its `DROP` at the top, or it fails with "already exists". Oracle has no
+  `TIME` (a `localTime` column is a `TIMESTAMP`) and rejects two virtual
+  columns with the same expression on one table (`ORA-54015`).
+- `seed.sql` on Oracle writes dates as `DATE '…'` and `TIMESTAMP '…'`.
+- `reset.sql`: PostgreSQL truncates every table of the schema by itself, so a
+  new table needs nothing there; MySQL and MariaDB list it in a
+  `TRUNCATE TABLE`, SQL Server and Oracle in a `DELETE FROM`.
 
 ## `runners.ts` — per-connector context factories
 

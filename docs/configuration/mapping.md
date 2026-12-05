@@ -695,7 +695,7 @@ const result: Promise<void>
 
 ## Calling a function of the database
 
-`executeFunction` is also a protected method of the connection. It receives the name of the function, its parameters, the [type](data-types.md) of the result, and `'required'` or `'optional'`: with `'optional'` the result can be `null`. The result is read as a column of that type is read: a `uuid` comes back as text even when the database stores it in binary (MySQL, Oracle and SQLite with their default strategies), so the function returns it in the form the column stores it. On SQLite, a function exists only if you register it in the driver.
+`executeFunction` is also a protected method of the connection. It receives the name of the function, its parameters, the [type](data-types.md) of the result, and `'required'` or `'optional'`: with `'optional'` the result can be `null`. The result is read as a column of that type is read: a `uuid` comes back as text even when the database stores it in binary (MySQL, Oracle and SQLite with their default strategies), so the function returns it in the form the column stores it. On SQLite, a function exists only if you register it in the driver. On SQL Server a function of the user is called with its schema, so give the name with it, `'dbo.myOwnFunction'`: the library writes the name as you give it, and SQL Server doesn't find a function of the user without its schema.
 
 ```ts
 import { PostgreSqlConnection } from "ts-sql-query/postgresql";

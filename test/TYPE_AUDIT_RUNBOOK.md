@@ -369,7 +369,10 @@ Principle-#1 test.
 
 The `§B` boundary is a judgement the user sets per round. The firm line is
 *no new matrix cells* (those are separate scheduled rounds — see
-[`NEW_DATABASE.md`](./NEW_DATABASE.md)). Whether to act on `§B` fixture
+[`NEW_DATABASE.md`](./NEW_DATABASE.md)). `compatibilityVersion` is a coordinate of the matrix
+(the `<version>` folder), so a test that creates a connection with a version no
+folder has, to reach a branch gated by it, is a new cell in disguise, even as a
+`config.*` file of an existing cell: such a branch is OUT. Whether to act on `§B` fixture
 additions is the user's call; the audit's job is to surface them, clearly
 separated, never to silently drop them as "out of target".
 

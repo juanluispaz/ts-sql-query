@@ -41,6 +41,11 @@ No path of version 2 exports the bases (`AbstractQueryRunner`, `ManagedTransacti
 `ChainedQueryRunner` or the error mappers: they are reachable only through `__UNSUPPORTED__/*`. The test helpers reach
 `ChainedQueryRunner` through [`src/undistributed/testing/`](../undistributed/).
 
+A user creates a query runner with its constructor and its config, and extends only what the JSDoc of a general-purpose
+runner offers to override (above). The rest of a runner (its other members, public or protected, its bases and helpers)
+is the library's: it changes, merges or becomes protected without a changelog entry. A change to a constructor, to its
+config or to a member offered for override is a change of the public surface.
+
 ## The files
 
 | File | What it has |
@@ -499,6 +504,12 @@ themselves, and the tables per database that the documentation shows, are in `do
    values, add its path to `src/exports/v2/` and `package.json` (see [CLAUDE.md](../../CLAUDE.md#when-adding-or-changing-public-behavior)),
    and its tests in `test/runners/<db>/` (the "Adding a runner" steps of
    [`RUNNER_TESTS.md`](../../test/RUNNER_TESTS.md#adding-a-runner)).
+
+**Not a runner: a library over a driver that already has one.** An ORM or a job queue that uses a supported driver gets
+no query runner of its own: it shares the pool or a connection with the runners of that driver, as
+[Combining with another library](../../docs/configuration/query-runners/combining-with-another-library.md) shows for
+Prisma and pg-boss. A runner of its own would follow each major version of that library and see transactions it doesn't
+manage.
 
 **A new database.** Its folder here and in `src/utils/`, its `DatabaseType`, its rule of parameters
 (`src/utils/<db>/<db>ParamTypes.ts`) and its entry in `databaseParamBinding`, its isolation levels in

@@ -154,6 +154,14 @@ canonical `// NOT-APPLICABLE: …`. The reason should name the boundary (which
 dialect / engine version / driver, and which feature) and, where useful, where the
 test *does* run.
 
+**Where the marker goes.** The line with the marker starts at most 3 lines above
+the opening of the commented test (its `/*`, or its `// test(` line). A marker
+whose reason runs over several lines pushes that first line out of the window:
+keep the marker to the last lines over the opening, with any longer prose above
+it. The window is counted for each commented `test(`, so a run of
+`//`-commented tests needs a marker over each one, not one over the run.
+`tests:audit` fails on it; a mock run ignores comments and doesn't see it.
+
 **Telling `NOT-SUPPORTED` from `TODO[LIMITATION]`** — ask *is there a change in
 THIS repo that re-enables the test in THIS cell?* If yes, it is a `TODO`; if only
 an engine/driver upgrade would do it, it is `NOT-SUPPORTED`. An in-repo close path

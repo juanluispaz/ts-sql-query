@@ -99,7 +99,11 @@ Two cases that are often misfiled:
 - **A false `NOT-APPLICABLE`** shows as a commented body that would compile in
   that cell, with an empty `toMatchInlineSnapshot()` because it never ran
   there. If the call is typed in that dialect, the test runs live (or gets the
-  marker of its real cause).
+  marker of its real cause). A different SQL on this dialect is the reason for
+  none of the four markers: when the call compiles here and the engine runs
+  it, the test is live in this cell and asserts this dialect's SQL. A test
+  name that names one dialect's behaviour is the same trace of a body copied
+  from another cell.
 
 `NOT-APPLICABLE` and `NOT-SUPPORTED` are **first-class categories, not
 sub-tags of TODO** (no `// TODO[NOT-APPLICABLE]` — "TODO" implies pending

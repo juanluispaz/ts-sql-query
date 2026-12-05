@@ -65,6 +65,12 @@ database has to satisfy see [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md)
      `isRealDbEnabled(DATABASE, requires, version?, connector?)` from
      [`backends.ts`](./lib/backends.ts) with the connector's `RealDbBackend` ('docker' | 'wasm' | 'native')
      and the version derived from `spec.label`.
+   - **A driver that is a CommonJS package** — load it with a dynamic import
+     and take `(mod.default ?? mod)`, as `loadMssql` in
+     [`sqlserver/runners.ts`](./db/sqlserver/runners.ts) does (`oracle/runners.ts`
+     reads `.default` of `oracledb`): under tsx or Node's ESM its API is under
+     `.default`, and a warmup that reads the namespace fails. Check with
+     `--validation-summary real` that its cells ran against the engine.
 
    Outside `test/db/`, the database's name also goes in the `databases` list of
    [`validate-tests.sh`](../scripts/validate-tests.sh), and its query runners get
@@ -210,6 +216,12 @@ A new `<compatibilityVersion>` folder under an existing database:
    (one connector at a time; `--wasm` for the WASM cells). Classify each real
    failure by its cause before marking it (see
    [`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule)).
+   A failure of SQL the test writes itself (a fragment, a `rawFragment`, a
+   window) with a construct of a newer version isn't a limit of the library:
+   write it in the portable form the dialect itself emits, in every cell (`+`
+   instead of `||` on SQL Server before 2025). When the builder writes, from a
+   typed API, a form that the older version rejects and an older form exists,
+   it is a `TODO[BUG]` or a `TODO[LIMITATION]`, never `NOT-APPLICABLE`.
 
 ## Mirror cells from EXTERNAL_CAVEATS
 
@@ -244,7 +256,13 @@ Synchronous query runners are ordinary cells of the matrix: a
 test names, same order, same SQL, params and values. Only the execution style
 differs: the runner and the mock resolve through `SynchronousPromise`, so a query
 is unwrapped with the `sync(...)` helper instead of `await`. See
-`docs/advanced/synchronous-query-runners.md`.
+[Synchronous query runners](../docs/advanced/running-queries/synchronous-query-runners.md).
+
+Only a runner whose driver answers synchronously has a twin: the four above. The
+other embedded connectors have none: `bun_sql_sqlite` (Bun SQL is asynchronous)
+and PGlite (its `query` and `exec` return a promise of the engine; a synchronous
+road would rely on its internals). A copied `await` passes silently in a `-sync`
+cell, so a body written for the async twin goes through `tests:sync-transform`.
 
 To add a `-sync` twin of an existing connector:
 

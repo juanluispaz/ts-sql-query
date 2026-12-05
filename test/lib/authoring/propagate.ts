@@ -68,6 +68,16 @@ Pitfalls:
     out under a marker where it doesn't apply is \`tests:mark\`.
   - Code of the describe body outside the tests (hooks, helpers) is not
     propagated; a change there is reported.
+  - A change of the top-level declarations can land on the wrong lines of a
+    target: it once swapped the \`super('…')\` of two table classes in every
+    target. The mock passes, a real engine fails ("no such column"). After
+    propagating a file whose declarations changed, compare them in each target
+    with the source's.
+  - Only named imports are carried: a namespace import (\`import * as x\`) is
+    added by hand.
+  - Seeding again a file that isn't in HEAD rewrites the reference cells with
+    the source's body, undoing their adaptations to each dialect: commit the
+    adapted reference cells before seeding again.
 
 Options:
   --from <cell>    seed: the source cell (default postgres/newest/pg)

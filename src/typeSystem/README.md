@@ -26,6 +26,11 @@ type ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> = TYPE & ValueSourceOfType<SOURCE,
   out of a value source. Each answers `any` for `any` (`0 extends (1 & X) ? any : ...`): a conditional type over `any`
   gives the union of its branches, so without that an argument of type `any` would give a source `string` and an
   optionality that is the union of all of them, and stop fitting anywhere.
+- The types that compute an optionality detect `any` by comparing it with a value that can't be one of the options:
+  `'any' extends OP ? <answer> : ...`, never `OP extends 'any'`, which for `any` gives the union of every branch. The
+  answer is concrete, so the types after it don't open into every possibility, and it may differ per place. A type that
+  makes one optionality of several (`CombinedOptionality`, `MergeRequired` in [`valueSource.ts`](./valueSource.ts))
+  answers the most permissive one, `'optional'`.
 
 A **condition** (`IfValueSource`, `AlwaysIfValueSource`, in [`logical.ts`](./logical.ts)) is its data type plus
 `ConditionOfType`: it has a source and an optionality but **is not a value source** (no `isValueSourceObject` mark, which exists only in the types). It
@@ -319,7 +324,11 @@ value the operation becomes one of two things:
 | its **receiver**, without the operation | `concatIfValue`, `replaceAllIfValue`, ... | `name \|\| $1` / `name` |
 
 The neutral is also a value source of its own (`noValueBoolean()`, `onlyWhen(false)`, the start of a dynamic boolean
-expression): a boolean recognised by its node, never by its type.
+expression): a boolean recognised by its node, never by its type. The neutral is a value added to a boolean, not a
+boolean of its own: it keeps the optionality of the boolean it stands for, so `onlyWhen(false)`, `ignoreWhen(true)` or
+an `*IfValue` without a value keep the optionality of their receiver. Only a start stands for no boolean yet:
+`noValueBoolean()` is `'required'`, which leaves the optionality of the first boolean composed with it as it is. The SQL
+written never decides it: the neutral writes nothing, and two roads to it write the same nothing.
 
 Two rules hold them:
 
@@ -458,3 +467,8 @@ extend them.
    the time to build a query on Node (V8 makes it slow over many classes), which is why it is done once.
 4. Its cases in `test/runners/general/DataTypeOperations.test.ts` (operands and results) and, when its class converts
    its values, in `DataTypeConversions.test.ts`; then its tests in the matrix.
+
+A family of Temporal values offers what Temporal offers. Each method starts from its Temporal signature and semantics,
+with all its options (`largestUnit`, `smallestUnit`, `roundingIncrement`, every `roundingMode`), so a user follows
+Temporal's model in a query without thinking of the database; drop only what no database can do, and say why. What goes
+beyond it is the user's, with SQL fragments.

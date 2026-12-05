@@ -147,7 +147,7 @@ ELSEWHERE = {
 
 # Linked one by one: a single topic, or not worth reading ahead
 PAGES = [
-    ('ID manipulation', 'advanced/id-manipulation.md', 'encrypting the ids that leave the backend'),
+    ('Public ids', 'advanced/id-manipulation.md', 'giving the outside an id that is not the number: signing, encrypting or a public column'),
 ]
 OPTIONAL = [
     ('native-mappings', 'databases/*/errors.md', 'how a native error of each database maps to a reason, one page per database'),

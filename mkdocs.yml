@@ -364,7 +364,7 @@ nav:
       - The context of a query: advanced/running-queries/query-execution-metadata.md
       - Metadata of a query and its parameters: advanced/running-queries/metadata.md
     - Security: advanced/security.md
-    - ID manipulation: advanced/id-manipulation.md
+    - Public ids: advanced/id-manipulation.md
   - Keywords:
     - Select Keywords: keywords/select.md
     - Insert Keywords: keywords/insert.md

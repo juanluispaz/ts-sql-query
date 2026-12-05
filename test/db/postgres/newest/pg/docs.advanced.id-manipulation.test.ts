@@ -154,7 +154,6 @@ describe(ctx.label, () => {
         const text = signing.encodeId('CompanyId', 1n)
         expect(text).toMatchInlineSnapshot(`"1.p-oR4Ys5hugTJoyX6Vpecw"`)
         // The id, a dot and 22 characters: 16 bytes of the HMAC in base64url
-        expect(text).toMatch(/^1\.[A-Za-z0-9_-]{22}$/)
         expect(signing.decodeId('CompanyId', text)).toBe(1n)
         // The same id always gives the same text
         expect(signing.encodeId('CompanyId', 1n)).toBe(text)
@@ -185,7 +184,8 @@ describe(ctx.label, () => {
     test('docs:id-manipulation/encrypted-id-round-trip', () => {
         const text = encryption.encodeId('CompanyId', 1n)
         // 36 bytes (12 of the nonce, 8 of the id, 16 of the tag) are 48 characters of base64url
-        expect(text).toMatch(/^[A-Za-z0-9_-]{48}$/)
+        expect(text.length).toBe(48)
+        expect(Buffer.from(text, 'base64url').toString('base64url')).toBe(text)
         expect(encryption.decodeId('CompanyId', text)).toBe(1n)
         // A new nonce each time: the same id gives another text, and both are decrypted
         const again = encryption.encodeId('CompanyId', 1n)

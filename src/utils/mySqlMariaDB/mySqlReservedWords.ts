@@ -1,3 +1,5 @@
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
+
 // The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
 
 // Measured on real engines, word by word: MySQL 5.7.44, 8.0.46 and 26.10.0, each with the sql_mode IGNORE_SPACE (mysql2
@@ -11,7 +13,7 @@
 // position of a select (SQL_BUFFER_RESULT, SQL_CACHE on 5.7, SQL_NO_CACHE), and ROLLUP as the name of a with
 // TRUE, FALSE and NULL are here on every database, also where it accepts them as a name: quoted, a name is never
 // read as the value it looks like
-const reservedWords: { [word: string]: boolean | undefined } = {
+const reservedWords = reservedWordsOf({
     ACCESSIBLE: true,
     ADD: true,
     ALL: true,
@@ -312,9 +314,9 @@ const reservedWords: { [word: string]: boolean | undefined } = {
     XOR: true,
     YEAR_MONTH: true,
     ZEROFILL: true
-}
+})
 
 /** Whether the word, in any case, is quoted when it is an identifier */
 export function isMySqlReservedWord(word: string): boolean {
-    return word.toUpperCase() in reservedWords
+    return isReservedWord(reservedWords, word)
 }

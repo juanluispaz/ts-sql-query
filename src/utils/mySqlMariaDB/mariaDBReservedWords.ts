@@ -1,3 +1,5 @@
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
+
 // The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
 
 // Measured, not copied from a page: each candidate (the keywords of the parser, `symbols[]` and `sql_functions[]` of
@@ -13,7 +15,7 @@
 // TYPE) are not here: the library doesn't support that mode.
 // TRUE, FALSE and NULL are here on every database, also where it accepts them as a name: quoted, a name is never
 // read as the value it looks like
-const reservedWords: { [word: string]: boolean | undefined } = {
+const reservedWords = reservedWordsOf({
     ACCESSIBLE: true,
     ADD: true,
     ALL: true,
@@ -320,9 +322,9 @@ const reservedWords: { [word: string]: boolean | undefined } = {
     YEAR_MONTH: true,
     ZEROFILL: true,
     _FILENAME: true
-}
+})
 
 /** Whether the word, in any case, is quoted when it is an identifier */
 export function isMariaDBReservedWord(word: string): boolean {
-    return word.toUpperCase() in reservedWords
+    return isReservedWord(reservedWords, word)
 }

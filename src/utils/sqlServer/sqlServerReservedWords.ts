@@ -1,3 +1,5 @@
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
+
 // The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
 
 // Measured, word by word, on SQL Server 2025 (17.0 RTM-CU8), 2022 (16.0 RTM-CU27) and 2019 (15.0 RTM-CU32), with
@@ -13,7 +15,7 @@
 // SECURITYAUDIT work unquoted everywhere on the three versions and are left out, as are the ODBC and future keywords.
 // TRUE, FALSE and NULL are here on every database, also where it accepts them as a name: quoted, a name is never
 // read as the value it looks like
-const reservedWords: { [word: string]: boolean | undefined } = {
+const reservedWords = reservedWordsOf({
     ADD: true,
     ALL: true,
     ALTER: true,
@@ -200,9 +202,9 @@ const reservedWords: { [word: string]: boolean | undefined } = {
     WITH: true,
     WRITETEXT: true,
     XMLNAMESPACES: true
-}
+})
 
 /** Whether the word, in any case, is quoted when it is an identifier */
 export function isSqlServerReservedWord(word: string): boolean {
-    return word.toUpperCase() in reservedWords
+    return isReservedWord(reservedWords, word)
 }

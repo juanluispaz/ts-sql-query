@@ -1,3 +1,5 @@
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
+
 // The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
 
 // Source: the keywords PostgreSQL itself classifies as reserved (R) or reserved, can be function or type (T) in
@@ -9,7 +11,7 @@
 // keywords (U and C) work unquoted in all of them. Quoting a word that doesn't need it would make it case-sensitive.
 // TRUE, FALSE and NULL are here on every database, also where it accepts them as a name: quoted, a name is never
 // read as the value it looks like
-const reservedWords: { [word: string]: boolean | undefined } = {
+const reservedWords = reservedWordsOf({
     ALL: true,
     ANALYSE: true,
     ANALYZE: true,
@@ -111,9 +113,9 @@ const reservedWords: { [word: string]: boolean | undefined } = {
     WHERE: true,
     WINDOW: true,
     WITH: true
-}
+})
 
 /** Whether the word, in any case, is quoted when it is an identifier */
 export function isPostgreSqlReservedWord(word: string): boolean {
-    return word.toUpperCase() in reservedWords
+    return isReservedWord(reservedWords, word)
 }

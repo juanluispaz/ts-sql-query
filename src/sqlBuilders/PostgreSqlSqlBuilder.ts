@@ -28,6 +28,35 @@ import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
+/** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
+function utf8LengthAtMost(text: string, maxBytes: number): boolean {
+    const length = text.length
+    if (length > maxBytes) {
+        return false
+    }
+    if (length * 3 <= maxBytes) {
+        return true
+    }
+    let bytes = 0
+    for (let i = 0; i < length; i++) {
+        const code = text.charCodeAt(i)
+        if (code < 0x80) {
+            bytes += 1
+        } else if (code < 0x800) {
+            bytes += 2
+        } else if (code >= 0xD800 && code <= 0xDBFF && i + 1 < length && (text.charCodeAt(i + 1) & 0xFC00) === 0xDC00) {
+            bytes += 4
+            i++
+        } else {
+            bytes += 3
+        }
+        if (bytes > maxBytes) {
+            return false
+        }
+    }
+    return true
+}
+
 export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     postgreSql: true = true
     override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
@@ -84,10 +113,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * wouldn't be found in the row. A long alias is written as its beginning and a hash of the whole name.
      */
     override _resultColumnKey(name: string): string {
-        const encoder = new TextEncoder()
-        if (encoder.encode(name).length <= 63) {
+        if (utf8LengthAtMost(name, 63)) {
             return name
         }
+        const encoder = new TextEncoder()
         let hash = 0x811c9dc5 // FNV-1a
         for (const byte of encoder.encode(name)) {
             hash = Math.imul(hash ^ byte, 0x01000193)

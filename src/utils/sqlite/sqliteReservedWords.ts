@@ -1,3 +1,5 @@
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
+
 // The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
 
 // Source: the keywords of https://www.sqlite.org/lang_keywords.html (147, page of 2022-11-26), each one measured
@@ -11,7 +13,7 @@
 // fallback rules in all of them, with the same result as quoted
 // TRUE, FALSE and NULL are here on every database, also where it accepts them as a name: quoted, a name is never
 // read as the value it looks like
-const reservedWords: { [word: string]: boolean | undefined } = {
+const reservedWords = reservedWordsOf({
     ADD: true,
     ALL: true,
     ALTER: true,
@@ -80,9 +82,9 @@ const reservedWords: { [word: string]: boolean | undefined } = {
     WHERE: true,
     WINDOW: true,
     WITH: true
-}
+})
 
 /** Whether the word, in any case, is quoted when it is an identifier */
 export function isSqliteReservedWord(word: string): boolean {
-    return word.toUpperCase() in reservedWords
+    return isReservedWord(reservedWords, word)
 }

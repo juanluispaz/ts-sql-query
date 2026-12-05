@@ -227,7 +227,8 @@ the levels `ContainsRequired5` reads, while at run time `a` is missing when ever
 deeper than four levels of groups has no writable column the types can see, so `ColumnsGroupKeyOf` doesn't take it as
 a group; the run time (`__columnPathsOf` of [`utils/columnPaths.ts`](../utils/columnPaths.ts)) has no limit.
 
-All the levels of one walk change together: a fix at one level is a fix at every level, in both projectors.
+All the levels of one walk change together: a fix at one level is a fix at every level, in both projectors. What the
+levels and the cap cost the compiler is in [`COMPILER.md`](../COMPILER.md#numbered-levels-not-recursion).
 
 ## The run-time twins
 

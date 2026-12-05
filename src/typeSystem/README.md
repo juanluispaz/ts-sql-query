@@ -29,8 +29,8 @@ type ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> = TYPE & ValueSourceOfType<SOURCE,
 - A type that detects `any` asks `unknown extends X` first, and `0 extends (1 & X)` only inside it:
   `unknown extends X ? (0 extends (1 & X) ? <for any> : <what the rest gives for unknown>) : <the rest>`. Only `any`
   and `unknown` pass the first question, and it creates no type; `1 & X` creates an intersection for each object `X`
-  it is asked with, which for these readers, asked with every value source, cost about 1.5 % of the types and
-  instantiations of a project. Where the rest gives for `unknown` what it gives for `any`, the first question alone
+  it is asked with, and these readers are asked with every value source (the figure is in
+  [`COMPILER.md`](../COMPILER.md#cheap-checks)). Where the rest gives for `unknown` what it gives for `any`, the first question alone
   is enough (`SelectColumnsKinds` of `src/expressions/select.ts`).
 - The types that compute an optionality detect `any` by comparing it with a value that can't be one of the options:
   `'any' extends OP ? <answer> : ...`, never `OP extends 'any'`, which for `any` gives the union of every branch. The
@@ -227,7 +227,8 @@ are one for TypeScript, whatever their family, an error of the user.
 
 ### The gates: what a position accepts
 
-An input position never takes a full value source: it takes a light interface with only what has to match.
+An input position never takes a full value source: it takes a light interface with only what has to match (why, and
+what each one saves, measured: [`COMPILER.md`](../COMPILER.md#light-shapes-a-position-asks-only-for-what-it-compares)).
 
 | Gate | Accepts |
 |---|---|
@@ -469,9 +470,8 @@ extend them.
 - Then the test matrix: `bun run validate:tests` (the test scope compiles against these types; start with one cell,
   `bun run validate:tests postgres/newest/pg`) and `bun run tests`. A change of the types moves no SQL snapshot: if one
   moves, the change touched the runtime.
-- Measure the compiler before and after a change that adds conditional types or overloads: the time and the peak of
-  memory of `bun run validate:tests`, against the figures of `test/BENCHMARKS.md`, on a machine with nothing else
-  running.
+- Measure the compiler before and after a change that adds conditional types or overloads, or that touches a gate:
+  `bun run measure:compiler` (what to read and when, in [`COMPILER.md`](../COMPILER.md#how-a-change-is-measured)).
 - No recursive types (the rule of `CLAUDE.md`): the types here walk nothing; keep it so.
 
 ## Adding a data type

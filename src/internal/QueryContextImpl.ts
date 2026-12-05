@@ -132,25 +132,18 @@ export function queryContextOf(params: any[]): QueryContextImpl {
 }
 
 /**
- * Params without values that keep everything hidden on the ones given (the context of the query, and what a wrapper of
- * the user put there): the commit and the rollback of a transaction run with `executeInTransaction` have no params of
- * their own, as when the user commits by hand, and keep what rides on the params of its begin
+ * Params without values that keep what is hidden under a symbol on the ones given (the context of the query, and what a
+ * wrapper of the user put there): the commit and the rollback of a transaction run with `executeInTransaction` have no
+ * params of their own, as when the user commits by hand, and keep what rides on the params of its begin
  */
 export function noParamsWithTheHiddenPropertiesOf(params: any[]): [] {
     const result: [] = []
-    const keys = Reflect.ownKeys(params)
+    const keys = Object.getOwnPropertySymbols(params)
     for (let i = 0, length = keys.length; i < length; i++) {
         const key = keys[i]!
-        if (key === 'length' || (typeof key === 'string' && isArrayIndex(key))) {
-            continue
-        }
         Object.defineProperty(result, key, Object.getOwnPropertyDescriptor(params, key)!)
     }
     return result
-}
-
-function isArrayIndex(key: string): boolean {
-    return String(Number(key) >>> 0) === key && key !== '4294967295'
 }
 
 export function queryParamContextOf(params: any[], index: number): QueryParamContextImpl {

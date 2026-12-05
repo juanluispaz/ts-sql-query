@@ -14,7 +14,7 @@ const ENC: Record<string, string> = { '+': '-', '/': '_', '=': '.' }
 
 const DEC: Record<string, string> = { '-': '+', _: '/', '.': '=' }
 
-/** @deprecated It hides the sequence of the ids but can be forged: see the guide "ID manipulation" of the documentation to choose between obfuscating, encrypting, signing or a random public id. Keep it only to read the ids already published */
+/** @deprecated It hides the sequence of the ids but can be forged: see the guide "Public ids" of the documentation to choose between obfuscating, encrypting, signing or a random public id. Keep it only to read the ids already published */
 export class IDEncrypter {
     /** The template of the password of the encryption: the 16 chars of [A-Za-z0-9] given to the constructor */
     readonly password: string
@@ -160,7 +160,7 @@ function checksumString(value: string, prefix: string): string {
     return hex
 }
 
-/** @deprecated It goes with IDEncrypter, which can be forged: see the guide "ID manipulation" of the documentation. It tells whether the string can be an id encrypted by an IDEncrypter with the prefix given, from its length, the prefix and the public checksum of its last two chars, without decrypting it */
+/** @deprecated It goes with IDEncrypter, which can be forged: see the guide "Public ids" of the documentation. It tells whether the string can be an id encrypted by an IDEncrypter with the prefix given, from its length, the prefix and the public checksum of its last two chars, without decrypting it */
 export function isValidEncryptedID(encryptedID: string, prefix: string = ''): boolean {
     let encrypted = encryptedID
     if (encrypted.length < (16 + prefix.length)) {

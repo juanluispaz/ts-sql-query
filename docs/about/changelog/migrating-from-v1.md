@@ -30,7 +30,7 @@ Work through it in this order:
     | `ts-sql-query/queryRunners/MockQueryRunner`, `NoopQueryRunner`, `ConsoleLogQueryRunner`, `InterceptorQueryRunner`, `LoggingQueryRunner`, `QueryRunner` | `ts-sql-query` |
     | `ts-sql-query/queryRunners/ConsoleLogNoopQueryRunner` | `new ConsoleLogQueryRunner(new NoopQueryRunner(config))`, from `ts-sql-query` |
 
-    `ts-sql-query/extras/IDEncrypter` has no path in version 2: `IDEncrypter` and `isValidEncryptedID` are kept there, deprecated, only so the ids your application already published can still be read; the texts are the same as in version 1. They can be forged, so don't use them for new ids: see [ID manipulation](../../advanced/id-manipulation.md).
+    `ts-sql-query/extras/IDEncrypter` has no path in version 2: `IDEncrypter` and `isValidEncryptedID` are kept there, deprecated, only so the ids your application already published can still be read; the texts are the same as in version 1. They can be forged, so don't use them for new ids: see [Public ids](../../advanced/id-manipulation.md).
 
     The paths of v1 will be removed in the next major version. See [the paths of v2](../../index.md#install) for the full list.
 

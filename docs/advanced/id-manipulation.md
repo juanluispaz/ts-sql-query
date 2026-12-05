@@ -17,9 +17,9 @@ None of them decides who can see a row: that is still a check of your code, see 
 
 ## None of them replaces checking permissions
 
-Accessing a row by an id that comes from the request, without checking that the user may access that row, is the vulnerability OWASP calls [Insecure Direct Object Reference (IDOR)](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html). An id that is hard to guess makes the attack harder, but OWASP's advice is to use such ids only as a defense in depth: "even with complex identifiers, access control checks are essential", because an id also leaks through a shared link, a log or a browser history. Each query that reads or changes a row the user asks for by its id still checks, in its `where`, that the row belongs to that user.
+Accessing a row by an id that comes from the request, without checking that the user may access that row, is the vulnerability OWASP calls [Insecure Direct Object Reference (IDOR)](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html). An id that is hard to guess makes the attack harder, but OWASP's advice is to use such ids only as a defense in depth: "even with complex identifiers, access control checks are essential". An id also reaches other people, through a shared link, a log or a browser history. Each query that reads or changes a row the user asks for by its id still checks, in its `where`, that the row belongs to that user.
 
-OWASP's cheat sheet also says "Avoid encrypting identifiers as it can be challenging to do so securely". That is why the options that need no cryptography of yours come first in the comparison below.
+OWASP's cheat sheet also says "Avoid encrypting identifiers as it can be challenging to do so securely". That is why the recommendations below start with the random column, which needs no cryptography of yours.
 
 ## Choosing one
 
@@ -39,7 +39,7 @@ When in doubt:
 
 - To stop ids from being guessed and nothing else, a **random column** is the simplest: no key, nothing to rotate, nothing to leak, and every text is stable.
 - When adding a column isn't an option and the number may be seen, **signing** keeps the id stable and readable in logs, with a short text.
-- When the number itself must stay hidden, **encryption with authentication**; choose between a new text on each read (AES-GCM, any runtime) and a stable text (AES-SIV, recent Node.js only).
+- When the number itself must stay hidden, **encryption with authentication**; choose between a new text on each read (AES-GCM, Node.js and Bun) and a stable text (AES-SIV, recent Node.js only).
 - **Obfuscation** only hides the number from a casual look: don't rely on it for anything else.
 
 ## Obfuscating
@@ -53,7 +53,7 @@ The text is the number followed by a signature of it, an [HMAC](https://www.rfc-
 What it costs:
 
 - **Length.** The signature in the example below is the first 16 bytes of an HMAC-SHA-256, which is half of its output, the shortest [RFC 2104 § 5](https://www.rfc-editor.org/rfc/rfc2104.html#section-5) recommends; 16 bytes are 22 characters of base64url. With the number and a dot, id 1 is 24 characters long, and the largest integer of 8 bytes, of 19 digits, 42.
-- **The key.** 32 random bytes, the length of the output of SHA-256, since a shorter key "is strongly discouraged" ([RFC 2104 § 3](https://www.rfc-editor.org/rfc/rfc2104.html#section-3)). Keep it out of the code, like any other secret.
+- **The key.** 32 random bytes, the length of the output of SHA-256, since a shorter key "is strongly discouraged" ([RFC 2104 § 3](https://www.rfc-editor.org/rfc/rfc2104.html#section-3)). Use it for nothing else, and keep it out of the code, like any other secret.
 - **Rotating the key** invalidates every text already published (links, bookmarks, ids stored by others), unless you keep accepting the old key for a while.
 - **If the key leaks**, anyone can sign any number: the ids are as guessable as plain numbers, and only your permission checks remain.
 - **The database** keeps the number: its index, its order and its foreign keys don't change. A query by the text is a query by the number, after checking the signature.
@@ -67,9 +67,9 @@ An authenticated encryption hides the number and rejects any text that wasn't pr
 - **A new text each time.** The same id read twice gives two different texts, and both are decrypted to the same id. Your code can't compare two ids by their text, nor use the text as the key of a cache, and the URL of a row changes each time it is shown (the old ones keep working).
 - **Length.** 12 bytes of nonce, 8 of the id and 16 of the tag are 36 bytes, 48 characters of base64url.
 - **The limit of the key.** With random nonces, a key encrypts at most 2^32 times (§ 8.3). The library encrypts each id it reads, in every row of every query, so a busy application reaches that limit: rotate the key before, and keep the old ones to decrypt the texts already published.
-- **The key.** 32 random bytes for AES-256. If it leaks, anyone decrypts every id published and makes up valid texts for any number.
+- **The key.** 32 random bytes for AES-256, used for nothing else. If it leaks, anyone decrypts every id published and makes up valid texts for any number.
 
-**AES-SIV** ([RFC 5297](https://www.rfc-editor.org/rfc/rfc5297.html)) is a deterministic authenticated encryption: the same id always gives the same text, and an observer learns only that two texts are the same id. Its output is "a 128-bit synthetic initialization vector and ciphertext whose length is equal to the length of the plaintext" (§ 2.6): 16 and 8 bytes, 32 characters. It has no nonce to repeat and no such limit of encryptions. `node:crypto` offers it from Node.js 26.8.0 (`aes-256-siv`, with a key of 64 bytes, see [SIV and GCM-SIV modes](https://nodejs.org/api/crypto.html#siv-and-gcm-siv-modes)); Bun 1.4 doesn't (`crypto.getCiphers()` doesn't list it), so choose it only if every runtime of your application has it.
+**AES-SIV** ([RFC 5297](https://www.rfc-editor.org/rfc/rfc5297.html)) is a deterministic authenticated encryption: the same id always gives the same text, and an observer learns only that two texts are the same id ([§ 1.3.2](https://www.rfc-editor.org/rfc/rfc5297.html#section-1.3.2)). Its output is "a 128-bit synthetic initialization vector and ciphertext whose length is equal to the length of the plaintext" (§ 2.6): 16 and 8 bytes, 32 characters. It has no nonce to repeat: the same id always gives the same text, so encrypting it again adds nothing to what an observer sees. `node:crypto` offers it from Node.js 26.8.0 (`aes-256-siv`, with a key of 64 bytes, see [SIV and GCM-SIV modes](https://nodejs.org/api/crypto.html#siv-and-gcm-siv-modes)); Bun 1.4 doesn't (`crypto.getCiphers()` doesn't list it), so choose it only if every runtime of your application has it.
 
 In both cases the database keeps the number, as with signing, and the [associated data](https://nodejs.org/api/crypto.html#ciphersetaadbuffer-options) can bind each text to its table, so that the id of a company isn't accepted as the id of a customer.
 
@@ -78,9 +78,9 @@ In both cases the database keeps the number, as with signing, and the [associate
 The row keeps its number for the joins and the foreign keys, and gets a second, random identifier, the only one that leaves the backend. Nothing is computed: the text is a column, read and compared as any other.
 
 - **uuid v4** has 122 random bits ([RFC 9562 § 5.4](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.4)); `randomUUID()` of `node:crypto` makes one with a cryptographic random generator, and PostgreSQL with `gen_random_uuid()`.
-- **uuid v7** starts with the time of creation in milliseconds, 48 bits, followed by 74 random bits ([RFC 9562 § 5.7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)). Its values are created in order, which keeps the index compact, where random values like those of v4 "have poor database-index locality" ([RFC 9562 § 2.1](https://www.rfc-editor.org/rfc/rfc9562.html#section-2.1)); in exchange, anyone who sees it knows when the row was created. `randomUUIDv7()` of `node:crypto` makes one from Node.js 26.1.0, and in Bun; PostgreSQL 18 has [`uuidv7()`](https://www.postgresql.org/docs/18/functions-uuid.html).
+- **uuid v7** starts with the time of creation in milliseconds, 48 bits, followed by 74 random bits ([RFC 9562 § 5.7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)); a generator may use some of them for a finer fraction of the time, as `uuidv7()` of PostgreSQL does. Its values are created in order, which keeps the index compact, where random values like those of v4 "have poor database-index locality" ([RFC 9562 § 2.1](https://www.rfc-editor.org/rfc/rfc9562.html#section-2.1)); in exchange, anyone who sees it knows when the row was created. `randomUUIDv7()` of `node:crypto` makes one from Node.js 26.1.0, and in Bun; PostgreSQL 18 has [`uuidv7()`](https://www.postgresql.org/docs/18/functions-uuid.html).
 
-What it costs: a column and a unique index on it, and 36 characters of text. There is no key to rotate or to leak, and the same row always has the same public id. A query by the public id uses its index; a join still uses the number. RFC 9562 warns that a uuid "MUST NOT be used as security capabilities" ([§ 8](https://www.rfc-editor.org/rfc/rfc9562.html#section-8)): it makes the id hard to guess, the permission check still decides.
+What it costs: a column and a unique index on it, and 36 characters of text. There is no key to rotate or to leak, and the same row always has the same public id. A query by the public id uses its index; a join still uses the number. RFC 9562 warns that implementations "SHOULD NOT assume that UUIDs are hard to guess" and that a uuid "MUST NOT be used as security capabilities" ([§ 8](https://www.rfc-editor.org/rfc/rfc9562.html#section-8)): it is hard to guess only when its random bits come from a cryptographic random generator ([§ 6.9](https://www.rfc-editor.org/rfc/rfc9562.html#section-6.9)), and even then the permission check decides.
 
 ## What each one costs, side by side
 
@@ -178,7 +178,17 @@ const id = await connection
     .executeInsert()
 ```
 
-When a text is invalid, made up or made for another table, `decodeId` throws while the query is being built: the query isn't sent, and the promise rejects with the error of your function. A column can compare only with a column of its own type, `tCustomer.companyId.equals(tCompany.id)`, but TypeScript sees every text as a `string`: the purpose given to your functions is what rejects, at run time, the text of a customer used as the id of a company. The texts have no order: `orderBy` orders by the number in the database, but your code can't sort the texts expecting that order.
+The executed query, on PostgreSQL, is:
+
+```postgresql
+insert into company (name) 
+values ($1) 
+returning id
+```
+
+The parameters are: `[ 'ACME' ]`. `id` is the text of the new company.
+
+When a text is invalid, made up or made for another table, `decodeId` throws when the query is executed, while its SQL is built: the query isn't sent, and the promise rejects with the error of your function. A column can compare only with a column of its own type, `tCustomer.companyId.equals(tCompany.id)`, but TypeScript sees every text as a `string`: the purpose given to your functions is what rejects, at run time, the text of a customer used as the id of a company. The texts have no order: `orderBy` orders by the number in the database, but your code can't sort the texts expecting that order.
 
 The conversion can also be written in the connection, or in a type adapter of a column: see [Type adapters](data-types/type-adapters.md).
 
@@ -288,7 +298,7 @@ The parameters are: `[ '0a8f9c1e-1111-4222-8333-444455556666' ]`, when that is t
 
 ## Coming from version 1: `IDEncrypter`
 
-Version 1 offered `IDEncrypter` to encrypt the ids. It isn't part of version 2, because it doesn't protect them: it is an obfuscation. It encrypts with AES-128-CTR, and the key and the counter are the two strings given to its constructor, rotated by a checksum of the id, the sum of its digits. That checksum is written in clear in the text, and there are only 256 values of it, so every id with the same checksum is encrypted with the same key and counter. CTR requires that the counters be different "across all of the messages that are encrypted under the given key" ([NIST SP 800-38A § 6.5](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf)), and when they repeat, whoever knows one pair of id and text decrypts the other ids with that checksum and makes up valid texts for them ([NIST SP 800-38D, Appendix A](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf)). The ids 1 and 10 show it: their texts are `uftSdCUhUTBQ0111` and `uftSdCUhUTtQ010d`, the same except where the numbers differ. Its public checksum, the last two characters, needs no key, so it only detects a mistyped id.
+Version 1 offered `IDEncrypter` to encrypt the ids. It isn't part of version 2, because it doesn't protect them: it is an obfuscation. It encrypts with AES-128-CTR, and the key and the counter are the two strings given to its constructor, rotated by a checksum of the id: the sum of its digits, plus the codes of the characters of the prefix when there is one. That checksum is written in clear in the text, and there are only 256 values of it, so every id with the same checksum is encrypted with the same key and counter. CTR requires that the counters be different "across all of the messages that are encrypted under the given key" ([NIST SP 800-38A § 6.5](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf)), and when they repeat, whoever knows one pair of id and text decrypts the other ids with that checksum and makes up valid texts for them ([NIST SP 800-38D, Appendix A](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf)). The ids 1 and 10 show it: their texts are `uftSdCUhUTBQ0111` and `uftSdCUhUTtQ010d`, the same except where the numbers differ and in the last two characters. Those are its public checksum, which needs no key, so it only detects a mistyped id.
 
 `IDEncrypter` and `isValidEncryptedID` are still exported, deprecated, by `ts-sql-query/extras/IDEncrypter`, the path of version 1, so that you can read the ids you already published. To move to one of the options above:
 
@@ -310,6 +320,6 @@ Version 1 offered `IDEncrypter` to encrypt the ids. It isn't part of version 2, 
     }
     ```
 
-    The data type calls it in `transformValueToDB` instead of `decodeId`, with the prefix the table used in version 1 (`''` without one), and keeps `encodeId` in `transformValueFromDB`: every id your application shows from then on has the new format. Give the new format a length that no old text has: 48 characters with AES-GCM.
+    The data type calls it in `transformValueToDB` instead of `decodeId`, with the prefix the table used in version 1 (`''` without one), and keeps `encodeId` in `transformValueFromDB`: every id your application shows from then on has the new format. Give the new format a length that no old text has: 48 characters with AES-GCM. A signed text has from 24 to 42 characters, so it can have the length of an old one: tell them apart by the dot instead, which a text of `IDEncrypter` doesn't have after its prefix.
 
 3. At the end of the period, stop accepting the old format. While it is accepted, anyone can still make up old texts, so the permission checks matter as much as ever.

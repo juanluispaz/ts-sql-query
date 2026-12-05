@@ -261,7 +261,7 @@ The library gives the query runner the SQL and its parameters apart, and most dr
 
 ## Ids that leave the backend
 
-An id in a URL or in a response can tell how many rows there are, and lets a client try other ids. Whatever form the id takes, it doesn't decide who can read the row: check on each request that the user may read the row of the id it sends. [ID manipulation](id-manipulation.md) is a guide to the ids you expose.
+An id in a URL or in a response can tell how many rows there are, and lets a client try other ids. Whatever form the id takes, it doesn't decide who can read the row: check on each request that the user may read the row of the id it sends. [Public ids](id-manipulation.md) is a guide to the ids you expose.
 
 ## What none of this replaces
 

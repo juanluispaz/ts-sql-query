@@ -625,13 +625,20 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
     }
     _replaceTextWithTheCollationOfTheDatabase(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
-        let result = 'replace(' + this._appendSqlMaybeUuidText(valueSource, context) + ', '
+        return 'replace(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendReplaceOperand(value, context, typeClass) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
+    }
+    // A uuid in a replace leaves the database as its text, so it is written as its text (lower case unless useUpperCaseUuid)
+    override _appendReplaceOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isUuid(value)) {
-            result += this._uuidAsText(this._appendValue(value, context, typeClass, false))
-        } else {
-            result += this._appendReplaceOperand(value, context, typeClass)
+            return this._uuidAsText(this._appendValue(value, context, typeClass, false))
         }
-        return result + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
+        return super._appendReplaceOperand(value, context, typeClass)
+    }
+    override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        if (this._isUuid(value)) {
+            return this._uuidAsText(this._appendValue(value, context, typeClass, forceTypeCast))
+        }
+        return super._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast)
     }
     _appendReplaceFindMaybeUuidText(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {

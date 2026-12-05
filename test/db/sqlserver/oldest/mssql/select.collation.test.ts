@@ -184,17 +184,16 @@ describe(ctx.label, () => {
 
     // `replaceAll` with a value-source uuid REPLACEMENT (`value2`, the 3rd arg): replacing the whole
     // uuid string by itself is the identity, so the value round-trips as the stored uuid (rendered per
-    // this dialect's `asString()`). The forced-collation engines convert the receiver/find before the
-    // collate but leave `value2` bare, relying on the engine's implicit uniqueidentifier→string convert.
-    test('replaceAll on a uuid receiver with a uuid replacement leaves the replacement bare', async () => {
+    // this dialect's `asString()`, in lower case): the replacement is written as its text too.
+    test('replaceAll on a uuid receiver with a uuid replacement', async () => {
         const s = tIssue.externalRef.asString()
-        const expected = [{ id: 1, v: '0A8F9C1E-1111-4222-8333-444455556666' }]
+        const expected = [{ id: 1, v: '0a8f9c1e-1111-4222-8333-444455556666' }]
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAll(s, s) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(lower(convert(nvarchar(36), external_ref)) collate Latin1_General_BIN2, lower(convert(nvarchar(36), external_ref)) collate Latin1_General_BIN2, external_ref) collate DATABASE_DEFAULT as v from issue where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(lower(convert(nvarchar(36), external_ref)) collate Latin1_General_BIN2, lower(convert(nvarchar(36), external_ref)) collate Latin1_General_BIN2, lower(convert(nvarchar(36), external_ref))) collate DATABASE_DEFAULT as v from issue where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

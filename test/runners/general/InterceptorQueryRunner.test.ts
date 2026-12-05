@@ -139,6 +139,24 @@ describe('InterceptorQueryRunner', () => {
         ])
     })
 
+    test('execute-in-transaction-commits-and-rolls-back-without-the-options-of-the-begin', async () => {
+        // The commit and the rollback of executeInTransaction receive no params, as when they are called by hand
+        class ManagedMock extends MockQueryRunner {
+            override get executeInTransactionCallsBeginAndCommit(): boolean { return false }
+            override executeInTransaction<T>(fn: () => Promise<T>): Promise<T> { return fn() }
+        }
+        const bodyFailure = new Error('body')
+        for (const inner of [mock(), new ManagedMock(() => undefined, { database: 'postgreSql' })]) {
+            const runner = new Recorder(inner)
+            expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'])).toBe('r')
+            expect(await rejectionOf(runner.executeInTransaction(async () => { throw bodyFailure }, runner, ['serializable']))).toBe(bodyFailure)
+            expect(runner.events.filter(e => e.startsWith('query'))).toEqual([
+                'query beginTransaction  ["serializable"]', 'query commit  []',
+                'query beginTransaction  ["serializable"]', 'query rollback  []',
+            ])
+        }
+    })
+
     test('execute-in-transaction-without-low-level-transactions', async () => {
         // A runner managing transactions itself: the interceptor still reports
         // begin and commit / rollback around the body.

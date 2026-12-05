@@ -105,7 +105,7 @@ describe('LoggingQueryRunner', () => {
         expect(await rejectionOf(runner.executeInTransaction(async () => { throw bodyFailure }, runner))).toBe(bodyFailure)
         expect(events).toEqual([
             'query beginTransaction  ["serializable"] bigint', 'result beginTransaction undefined true',
-            'query commit  ["serializable"] bigint', 'result commit undefined true',
+            'query commit  [] bigint', 'result commit undefined true',
             'query beginTransaction  [] bigint', 'result beginTransaction undefined true',
             'query rollback  [] bigint', 'result rollback undefined true',
         ])

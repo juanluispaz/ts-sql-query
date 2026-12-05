@@ -333,8 +333,9 @@ of it changes all of them: `BunSqlMySqlQueryRunner` returns only the access mode
 own `createBeginTransactionQuery` (`set transaction isolation level ...; start transaction ...`). SQL Server takes no
 access mode (`sqlServerTransactionAccessMode`), and `MssqlPoolQueryRunner` gives the level to `begin` of mssql.
 
-The connection gives the options of the begin a context of the query, and `AbstractQueryRunner.executeInTransaction`
-passes them on to the commit and the rollback, so a wrapper sees that context on each statement of the transaction.
+The connection gives the options of the begin a context of the query. The commit and the rollback of
+`AbstractQueryRunner.executeInTransaction` have no params, as when the user calls them, and carry the context of the
+begin (`noParamsWithTheContextOf`), so a wrapper sees that context on each statement of the transaction.
 
 ### Pool runners
 

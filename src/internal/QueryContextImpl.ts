@@ -131,6 +131,19 @@ export function queryContextOf(params: any[]): QueryContextImpl {
     return result
 }
 
+/**
+ * Params without values that carry the context of the ones given: the commit and the rollback of a transaction run with
+ * `executeInTransaction` have no params of their own, as when the user commits by hand, and keep the context of its begin
+ */
+export function noParamsWithTheContextOf(params: any[]): [] {
+    const result: [] = []
+    const context = existingQueryContextOf(params)
+    if (context) {
+        Object.defineProperty(result, queryContextKey, { value: context, writable: false, enumerable: false, configurable: true })
+    }
+    return result
+}
+
 export function queryParamContextOf(params: any[], index: number): QueryParamContextImpl {
     return queryContextOf(params).paramAt(index)
 }

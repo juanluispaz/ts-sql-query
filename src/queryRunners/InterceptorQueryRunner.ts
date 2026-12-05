@@ -1,5 +1,6 @@
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, QueryType, RollbackOpts } from './QueryRunner.js'
 import { ChainedQueryRunner } from './ChainedQueryRunner.js'
+import { noParamsWithTheContextOf } from '../internal/QueryContextImpl.js'
 
 /**
  * A query runner that wraps another and calls your code around each query and each statement of a transaction:
@@ -45,7 +46,7 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
             return fn()
         }, outermostQueryRunner, opts).then((r) => {
             try {
-                this.statementShown('commit', opts)
+                this.statementShown('commit', noParamsWithTheContextOf(opts))
             } catch {
                 // The transaction already ended as it did
             }
@@ -56,7 +57,7 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
                 throw e
             }
             try {
-                this.statementShown('rollback', opts)
+                this.statementShown('rollback', noParamsWithTheContextOf(opts))
             } catch {
                 // The error of the transaction is the one given
             }

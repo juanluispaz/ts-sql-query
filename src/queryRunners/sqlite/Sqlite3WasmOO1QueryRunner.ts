@@ -39,26 +39,37 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
+        const rejected = this.rejectWhenRolledBackByTheDatabase()
+        if (rejected) {
+            return rejected
+        }
         try {
             const rows = this.connection.selectObjects(query, sqliteDriverParams(params))
             return this.promise.resolve(rows)
         } catch (e) {
-            return this.promise.reject(e)
+            return this.statementOfTheTransactionFailed(e)
         }
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
+        const rejected = this.rejectWhenRolledBackByTheDatabase()
+        if (rejected) {
+            return rejected
+        }
         try {
             this.connection.exec({sql: query, bind: sqliteDriverParams(params)})
             return this.promise.resolve(this.connection.changes())
         } catch (e) {
-            return this.promise.reject(e)
+            return this.statementOfTheTransactionFailed(e)
         }
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
         if (this.containsInsertReturningClause(query, params)) {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
-
+        const rejected = this.rejectWhenRolledBackByTheDatabase()
+        if (rejected) {
+            return rejected
+        }
         try {
             this.connection.exec({sql: query, bind: sqliteDriverParams(params)})
             // A suppressed `on conflict do nothing` inserts no row; `last_insert_rowid()`
@@ -74,7 +85,7 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
             const id = this.connection.selectValue('select last_insert_rowid()')
             return this.promise.resolve(id)
         } catch (e) {
-            return this.promise.reject(e)
+            return this.statementOfTheTransactionFailed(e)
         }
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {

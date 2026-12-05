@@ -45,8 +45,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
 
-        const sql = this.getSql()
-        return sql.unsafe(query, params).then(insertIdOf)
+        return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

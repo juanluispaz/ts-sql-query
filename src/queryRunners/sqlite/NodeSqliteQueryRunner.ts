@@ -85,10 +85,12 @@ export function registerSqliteFunctions(db: DatabaseSync, options?: SqliteFuncti
         throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'db', value: db }, 'registerSqliteFunctions needs the function and aggregate methods of node:sqlite, which this version of Node doesn\'t have')
     }
     const toRegister = sqliteFunctionsToRegister(() => db.prepare(sqliteFunctionListQuery).all(), options)
-    for (const sqlFunction of toRegister.scalar) {
+    for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
+        const sqlFunction = toRegister.scalar[i]!
         db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn as (...args: any[]) => any)
     }
-    for (const sqlFunction of toRegister.aggregate) {
+    for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
+        const sqlFunction = toRegister.aggregate[i]!
         db.aggregate<any>(sqlFunction.name, {
             deterministic: true,
             start: null,

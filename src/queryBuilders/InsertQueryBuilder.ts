@@ -2,22 +2,19 @@ import { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, InsertData, SelectData, ToSql } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
-import { __hasAggregation, __isAllowed } from '../utils/queryDataDiscovery.js'
+import { __hasAggregation, __isAllowed, __addWiths } from '../utils/queryDataDiscovery.js'
 import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
-import type { DBColumn } from '../utils/Column.js'
+import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf, __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPaths } from '../utils/columnPaths.js'
-import { __getColumnOfObject } from '../utils/Column.js'
 import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
-import { __addWiths } from '../utils/queryDataDiscovery.js'
 import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf, __unnamedResultColumn } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder } from './AbstractMutationQueryBuilder.js'
 import { __applySets, __applySetsForAll, __copySets, __disallowOtherSets, __disallowSets, __ignoreSets, __keepOnlySets, __listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
-import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
+import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __isColumn, __asDBColumnValueSource, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
@@ -593,7 +590,9 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     returningLastInsertedId(): any {
         const result = this.__derive()
         const table = result.__table
-        for (const columnName of __columnPathsOf(table)) {
+        const columnNames = __columnPathsOf(table)
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(table, columnName)
             if (!column) {
                 continue

@@ -1,9 +1,7 @@
-import type { TypeAdapter } from '../TypeAdapter.js'
+import type { TypeAdapter, DataTypeClass } from '../TypeAdapter.js'
 import { __createConst, __createFragment, __createIfValueAlwaysNoop, __asNodeValueSource, __copyOfValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
-import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { __mergeOptional } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
 import { Argument } from '../typeSystem/arguments.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
@@ -47,7 +45,7 @@ export class FragmentFunctionBuilder {
                     newArgs.push(newArg)
                 }
             }
-            const result = impl.apply(undefined, newArgs)
+            const result = impl(...newArgs)
             return this.isAggregate ? asAggregate(result) : result
         }
     }
@@ -89,7 +87,7 @@ export class FragmentFunctionBuilderIfValue {
                     newArgs.push(newArg)
                 }
             }
-            const result = impl.apply(undefined, newArgs)
+            const result = impl(...newArgs)
             if (noValue) {
                 // The fragment is ignored, but the neutral boolean that takes its place keeps the optional type of the
                 // boolean expression the fragment builds, the same one returned when the value is provided. The
@@ -135,7 +133,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                 }
                 optionalType = __mergeOptional(optionalType, argOptionalType)
             }
-            const result = impl.apply(undefined, newArgs)
+            const result = impl(...newArgs)
             const resultWithOptionalType = withOptionalType(result, optionalType)
             return this.isAggregate ? asAggregate(resultWithOptionalType) : resultWithOptionalType
         }

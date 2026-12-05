@@ -28,7 +28,7 @@ function uuidBytesOf(value: unknown): Uint8Array | null {
     if (text.startsWith('{') && text.endsWith('}')) {
         text = text.substring(1, text.length - 1)
     }
-    text = text.replace(/-/g, '')
+    text = text.replaceAll('-', '')
     if (!/^[0-9a-fA-F]{32}$/.test(text)) {
         return null
     }

@@ -60,6 +60,15 @@ function fieldOf(value: unknown): number | PlainTemporalFieldOfQuery | undefined
     return isFieldOfTheQuery(value) ? value : integerOf(value)
 }
 
+function someFieldGiven(names: readonly string[], given: Record<string, unknown>): boolean {
+    for (let i = 0, length = names.length; i < length; i++) {
+        if (given[names[i]!] !== undefined) {
+            return true
+        }
+    }
+    return false
+}
+
 /** Whether a number of a field is NaN (a field of the query isn't) */
 function isNaNField(value: number | PlainTemporalFieldOfQuery | undefined): boolean {
     return typeof value === 'number' && Number.isNaN(value)
@@ -78,8 +87,8 @@ export function plainTemporalFieldsOf(value: unknown, fields: 'date' | 'time' | 
         return undefined
     }
     const given = value as Record<string, unknown>
-    const hasDate = fields !== 'time' && dateFieldNames.some(name => given[name] !== undefined)
-    const hasTime = fields !== 'date' && timeFieldNames.some(name => given[name] !== undefined)
+    const hasDate = fields !== 'time' && someFieldGiven(dateFieldNames, given)
+    const hasTime = fields !== 'date' && someFieldGiven(timeFieldNames, given)
     if (!hasDate && !hasTime) {
         return undefined
     }
@@ -124,7 +133,7 @@ export function plainTemporalFieldsOf(value: unknown, fields: 'date' | 'time' | 
         millisecond = fieldOf(given['millisecond'])
         microsecond = fieldOf(given['microsecond'])
         nanosecond = fieldOf(given['nanosecond'])
-        if ([hour, minute, second, millisecond, microsecond, nanosecond].some(isNaNField)) {
+        if (isNaNField(hour) || isNaNField(minute) || isNaNField(second) || isNaNField(millisecond) || isNaNField(microsecond) || isNaNField(nanosecond)) {
             return undefined
         }
         if (reject && (outOf(hour, 23) || outOf(minute, 59) || outOf(second, 59) || outOf(millisecond, 999) || outOf(microsecond, 999) || outOf(nanosecond, 999))) {

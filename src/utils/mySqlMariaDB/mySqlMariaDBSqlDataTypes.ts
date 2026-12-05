@@ -46,14 +46,16 @@ function mySqlMariaDBFamilyOf(nativeName: string, database: MySqlMariaDB): SqlDa
         case 'geomcollection': return { family: 'spatial', model: 'geometry', subtype: 'geometrycollection' }
         case 'vector': return { family: 'vector', dimensions: n0, element: 'float32' }
     }
-    for (const [name, length] of texts) {
-        if (key === name || key === 'long varchar' && name === 'mediumtext') {
-            return { family: 'character string', length, largeObject: true }
+    for (let i = 0, length = texts.length; i < length; i++) {
+        const text = texts[i]!
+        if (key === text[0] || key === 'long varchar' && text[0] === 'mediumtext') {
+            return { family: 'character string', length: text[1], largeObject: true }
         }
     }
-    for (const [name, length] of blobs) {
-        if (key === name) {
-            return { family: 'binary string', length, largeObject: true }
+    for (let i = 0, length = blobs.length; i < length; i++) {
+        const blob = blobs[i]!
+        if (key === blob[0]) {
+            return { family: 'binary string', length: blob[1], largeObject: true }
         }
     }
     const geometry = key.replace(/ srid \d+$/, '')

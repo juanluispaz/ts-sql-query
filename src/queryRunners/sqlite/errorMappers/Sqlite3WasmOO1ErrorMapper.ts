@@ -16,15 +16,15 @@ export function getSqlite3WasmOO1ErrorReason(error: unknown): TsSqlErrorReason {
 /**
  * Tells whether the error comes from sqlite-wasm: an `Error` named `SQLite3Error`, or one with a numeric `resultCode`.
  */
-export function isSqlite3WasmOO1Error(error: unknown): error is Sqlite3WasmDbError {
+export function isSqlite3WasmOO1Error(error: unknown): error is Sqlite3WasmDBError {
     return !!error && error instanceof Error && (
-        (error as Sqlite3WasmDbError).name === 'SQLite3Error'
-        || typeof (error as Sqlite3WasmDbError).resultCode === 'number'
+        (error as Sqlite3WasmDBError).name === 'SQLite3Error'
+        || typeof (error as Sqlite3WasmDBError).resultCode === 'number'
     )
 }
 
 /** An error of sqlite-wasm, with the SQLite result code in `resultCode`. */
-type Sqlite3WasmDbError = SQLite3Error & Error & {
+type Sqlite3WasmDBError = SQLite3Error & Error & {
     resultCode: number
 }
 
@@ -34,7 +34,7 @@ type Sqlite3WasmDbError = SQLite3Error & Error & {
  * recognised first; any other goes to `getSqliteEngineErrorReason` with the name of its result code, keeping the
  * original message.
  */
-function getSqlite3WasmErrorReason(error: Sqlite3WasmDbError): TsSqlErrorReason {
+function getSqlite3WasmErrorReason(error: Sqlite3WasmDBError): TsSqlErrorReason {
     const databaseErrorCode = getSqlite3WasmDatabaseErrorCode(error)
     const databaseErrorNumber = getSqlite3WasmDatabaseErrorNumber(error)
     const databaseErrorMessage = error.message || undefined
@@ -110,16 +110,16 @@ function getPrimaryResultCode(resultCode: number): number {
 }
 
 /** Gives the name of the error's result code, or of its primary result code when the extended one has no name. */
-function getSqlite3WasmErrorCode(error: Sqlite3WasmDbError): string | undefined {
+function getSqlite3WasmErrorCode(error: Sqlite3WasmDBError): string | undefined {
     return getSqliteErrorCodeName(error.resultCode) || getSqliteErrorCodeName(getPrimaryResultCode(error.resultCode))
 }
 
 /** Gives the code reported as `databaseErrorCode`: the name of the error's result code. */
-function getSqlite3WasmDatabaseErrorCode(error: Sqlite3WasmDbError): TsSqlDatabaseErrorCode | undefined {
+function getSqlite3WasmDatabaseErrorCode(error: Sqlite3WasmDBError): TsSqlDatabaseErrorCode | undefined {
     return getSqlite3WasmErrorCode(error)
 }
 
 /** Gives the SQLite result code number of the error (its `resultCode`), or `undefined` when it has none. */
-function getSqlite3WasmDatabaseErrorNumber(error: Sqlite3WasmDbError): TsSqlDatabaseErrorNumber | undefined {
+function getSqlite3WasmDatabaseErrorNumber(error: Sqlite3WasmDBError): TsSqlDatabaseErrorNumber | undefined {
     return typeof error.resultCode === 'number' ? error.resultCode : undefined
 }

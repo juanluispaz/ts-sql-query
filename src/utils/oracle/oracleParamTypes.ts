@@ -93,7 +93,7 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
     if (plain !== undefined && isZonedDateTimeValue(value)) {
         // A zoned date and time: the wall clock of its instant in UTC, in its zone, written by its name (Temporal checked
         // it): the instant it is, without the ambiguity of a wall clock the zone repeats
-        return '(from_tz(' + plain.conversion + '(' + placeholder + ", '" + plain.format + "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone '" + value.timeZoneId.replace(/'/g, "''") + "')"
+        return '(from_tz(' + plain.conversion + '(' + placeholder + ", '" + plain.format + "', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone '" + value.timeZoneId.replaceAll("'", "''") + "')"
     }
     if (plain !== undefined) {
         // A Temporal value without zone is sent as its text, converted with a format of its own, whatever the formats

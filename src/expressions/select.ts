@@ -7,11 +7,10 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ColumnsForCompound } from '../complexProjections/compound.js'
 import type { ColumnsForWithView } from '../complexProjections/asWithView.js'
-import type { ValueSource } from '../typeSystem/base.js'
+import type { ValueSource, ILogicalValueSource, IValueSource, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { IntType } from '../typeSystem/number.js'
 import type { AnyValueSource, IExecutableSelectQuery, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
-import type { ILogicalValueSource, IValueSource, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { CompileError, NotOnThisDatabase } from '../utils/compileErrors.js'
 

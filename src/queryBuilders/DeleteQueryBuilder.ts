@@ -10,8 +10,7 @@ import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf } from
 import { AbstractMutationQueryBuilder } from './AbstractMutationQueryBuilder.js'
 import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
-import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
+import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 

@@ -150,9 +150,37 @@ export function __isDurationSum(valueSource: ToSql): boolean {
 
 /** The index of the largest field of a duration that isn't zero, from 0 (the years) to 9 (the nanoseconds); 10 for zero */
 export function largestFieldOf(duration: TemporalDuration): number {
-    const fields = [duration.years, duration.months, duration.weeks, duration.days, duration.hours, duration.minutes, duration.seconds, duration.milliseconds, duration.microseconds, duration.nanoseconds]
-    const index = fields.findIndex(field => field !== 0)
-    return index < 0 ? 10 : index
+    if (duration.years !== 0) {
+        return 0
+    }
+    if (duration.months !== 0) {
+        return 1
+    }
+    if (duration.weeks !== 0) {
+        return 2
+    }
+    if (duration.days !== 0) {
+        return 3
+    }
+    if (duration.hours !== 0) {
+        return 4
+    }
+    if (duration.minutes !== 0) {
+        return 5
+    }
+    if (duration.seconds !== 0) {
+        return 6
+    }
+    if (duration.milliseconds !== 0) {
+        return 7
+    }
+    if (duration.microseconds !== 0) {
+        return 8
+    }
+    if (duration.nanoseconds !== 0) {
+        return 9
+    }
+    return 10
 }
 
 /** Whether the fields of a with are only an hour, a minute or a second, at least one (see _withWholeTime) */

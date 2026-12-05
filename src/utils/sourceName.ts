@@ -44,12 +44,12 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * Customized tables or views:
  * The original $NAME will be extended with +customizedAs~$CUSTOMIZATION_NAME
  */
-export type NDbType ='mariaDB' | 'mySql' | 'noopDB' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
-export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${any}` ? DB_TYPE : never
-export type NConnection<DB_TYPE extends NDbType, DB_NAME extends string> = `${DB_TYPE}:${DB_NAME}/`
-export type NDBWithType<DB_TYPE extends NDbType> = `${DB_TYPE}:${any}`
-export type NDB = string // NConnection<NDbType, string>, not enforced (see the note above)
-export type NGetDBFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer NAME}/${any}` ? NConnection<DB_TYPE, NAME> : never
+export type NDBType ='mariaDB' | 'mySql' | 'noopDB' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
+export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${any}` ? DB_TYPE : never
+export type NConnection<DB_TYPE extends NDBType, DB_NAME extends string> = `${DB_TYPE}:${DB_NAME}/`
+export type NDBWithType<DB_TYPE extends NDBType> = `${DB_TYPE}:${any}`
+export type NDB = string // NConnection<NDBType, string>, not enforced (see the note above)
+export type NGetDBFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer NAME}/${any}` ? NConnection<DB_TYPE, NAME> : never
 export type NWithDB<DB extends NDB> = `${DB}${any}`
 export type NWithSameDB<SOURCE extends NSource> = `${NGetDBFrom<SOURCE>}${any}`
 export type NTable<DB extends string /* IDB */, NAME extends string> = `${DB}table:${NAME}/`
@@ -91,16 +91,16 @@ export type NSource = string // Combines all source type in table, view, values,
 export type NType = 'table' | 'view' | 'values' | 'with' /* Special types with name: */ | 'oldValues' | 'valuesForInsert'
 export type NJoinType = 'leftJoin'
 export type NGetNameFrom<SOURCE extends NSource> = 
-    SOURCE extends `${NDbType}:${any}/${NType}:${infer NAME}/${any}` 
+    SOURCE extends `${NDBType}:${any}/${NType}:${infer NAME}/${any}` 
     ? NAME 
-    : SOURCE extends `${NDbType}:${any}/${NJoinType}-${NType}:${infer NAME}/${any}` 
+    : SOURCE extends `${NDBType}:${any}/${NJoinType}-${NType}:${infer NAME}/${any}` 
     ? NAME 
     : never
-export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer REST}` ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}` : never
+export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer REST}` ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}` : never
 export type NAnyLeftJoin = `${any}/leftJoin-${any}`
 export type NCustomizeAs<SOURCE extends NSource, CUSTOMIZATION_NAME extends string> = 
-    SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer TYPE extends NType}:${infer NAME}/${infer REST}`
+    SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer TYPE extends NType}:${infer NAME}/${infer REST}`
     ? `${DB_TYPE}:${DB_NAME}/${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
-    : SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer JOIN_TYPE extends NJoinType}-${infer TYPE extends NType}:${infer NAME}/${infer REST}`
+    : SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/${infer JOIN_TYPE extends NJoinType}-${infer TYPE extends NType}:${infer NAME}/${infer REST}`
     ? `${DB_TYPE}:${DB_NAME}/${JOIN_TYPE}-${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
     : never

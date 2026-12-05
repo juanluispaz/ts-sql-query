@@ -89,7 +89,7 @@ export function postgreSqlParamTypeOfSqlDataType(params: any[], index: number): 
  * cut the value: `char(5)` is a `bpchar`, the text of a fixed length of any length, and `bit(5)` a `varbit`
  */
 function castWithoutArguments(native: string): string {
-    if (native.indexOf('(') < 0) {
+    if (!native.includes('(')) {
         return native
     }
     const cast = native.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()

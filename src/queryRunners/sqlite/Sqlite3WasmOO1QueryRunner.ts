@@ -121,7 +121,8 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
  */
 export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, options?: SqliteFunctionsOptions): void {
     const toRegister = sqliteFunctionsToRegister(() => db.selectObjects(sqliteFunctionListQuery), options)
-    for (const sqlFunction of toRegister.scalar) {
+    for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
+        const sqlFunction = toRegister.scalar[i]!
         const fn = sqlFunction.fn
         db.createFunction(sqlFunction.name, (_ctxPtr: number, ...args: SqlValue[]) => fn(...args) as SqlValue, {
             arity: sqlFunction.arity,
@@ -129,7 +130,8 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
             innocuous: sqlFunction.deterministic,
         })
     }
-    for (const sqlFunction of toRegister.aggregate) {
+    for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
+        const sqlFunction = toRegister.aggregate[i]!
         // The state of each aggregation, by the address of its aggregate context
         const states = new Map<number, unknown>()
         const stateKey = (ctxPtr: number, create: boolean) => Number(sqlite3.capi.sqlite3_js_aggregate_context(ctxPtr, create ? 1 : 0))

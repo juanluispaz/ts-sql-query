@@ -13,7 +13,7 @@ import type { FragmentBuilder0, FragmentBuilder1, FragmentBuilder2, FragmentBuil
 import { InsertQueryBuilder } from '../queryBuilders/InsertQueryBuilder.js'
 import { UpdateQueryBuilder } from '../queryBuilders/UpdateQueryBuilder.js'
 import { DeleteQueryBuilder } from '../queryBuilders/DeleteQueryBuilder.js'
-import { __createAggregateFunction0, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __createConst, __createFunctionCall, __createIfValueAlwaysNoop, __createRawFragment, __createStatic0, __createStatic1, __createStaticBoolean, __createTableOrViewRawFragment, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __createAggregateFunction0, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __createConst, __createFunctionCall, __createIfValueAlwaysNoop, __createRawFragment, __createStatic0, __createStatic1, __createStaticBoolean, __createTableOrViewRawFragment, __asNodeValueSource, __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 import { SelectQueryBuilder } from '../queryBuilders/SelectQueryBuilder.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
 import { FragmentQueryBuilder, FragmentFunctionBuilder, FragmentFunctionBuilderIfValue, FragmentFunctionBuilderMaybeOptional } from '../queryBuilders/FragmentQueryBuilder.js'
@@ -33,10 +33,9 @@ import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDouble
 import { __durationSqlDataTypeOf } from '../typeSystem/dataTypes.js'
 import { parseUtcDateTimeText } from '../utils/utcDateTimeText.js'
 import { setTheHourOfALocalDate } from '../utils/calendar.js'
-import type { CombinedOptionalityOfUnion, OptionalType } from '../typeSystem/valueSource.js'
-import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
+import type { CombinedOptionalityOfUnion, OptionalType, AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
-import { DoubleType, IntType } from '../typeSystem/number.js'
+import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
 import type { IAnyAdditiveValueSource } from '../typeSystem/numeric.js'
 import type { IAnyComparableValueSource } from '../typeSystem/comparable.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
@@ -55,14 +54,12 @@ import { DurationType, __durationArgument } from '../typeSystem/durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import { isValueSource } from '../nodes/NodeStrategy.js'
 import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../utils/temporal/temporalReference.js'
-import type { NumberType } from '../typeSystem/number.js'
 import type { BigintType } from '../typeSystem/bigint.js'
 import type { StringDecimalType } from '../typeSystem/decimals.js'
 import type { StringType } from '../typeSystem/strings.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
-import { __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 import { __adaptedTypeClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { NextTypeAdapter } from '../internal/TypeAdapterContextImpl.js'
@@ -2288,7 +2285,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         if (strict && !plainIdentifier.test(identifier)) {
             return this.forceAsIdentifier(identifier)
         }
-        if ((!allowReservedKeyword && this.isReservedKeyword(identifier)) || identifier.indexOf(' ') >= 0) {
+        if ((!allowReservedKeyword && this.isReservedKeyword(identifier)) || identifier.includes(' ')) {
             return this.forceAsIdentifier(identifier)
         }
         return identifier

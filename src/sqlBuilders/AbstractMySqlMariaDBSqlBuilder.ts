@@ -7,8 +7,7 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { __uuidTextAsTextValue } from './uuidTextSql.js'
 import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
-import type { DBColumn } from '../utils/Column.js'
-import { __getColumnOfObject } from '../utils/Column.js'
+import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn } from '../utils/queryDataDiscovery.js'
@@ -69,19 +68,19 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 }
                 const nodeEntry = __asDBColumnValueSource(entry)
                 const entryName = nodeEntry.__name.toLowerCase()
-                selectColumnsSql.forEach((selectColumn, column) => {
+                for (const [column, selectColumn] of selectColumnsSql) {
                     if (selectColumn.name.toLowerCase() !== entryName) {
-                        return
+                        continue
                     }
                     if (__isColumn(column)) {
                         const nodeColumn = __asDBColumnValueSource(column)
                         if (nodeColumn.__name === nodeEntry.__name && nodeColumn.__tableOrView === nodeEntry.__tableOrView) {
                             // The column of the select is that same column
-                            return
+                            continue
                         }
                     }
                     selectColumn.shadowedByGroupByColumn = true
-                })
+                }
             }
         }
         return super._buildSelectGroupBy(query, context, isOutermostQuery, selectColumnsSql)
@@ -359,8 +358,13 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (!analysis) {
             return undefined
         }
-        if (analysis.ordered) {
-            return analysis.ordered.map((assignment) => assignment.property)
+        const ordered = analysis.ordered
+        if (ordered) {
+            const properties: string[] = []
+            for (let i = 0, length = ordered.length; i < length; i++) {
+                properties.push(ordered[i]!.property)
+            }
+            return properties
         }
         if (query.__columns) {
             // MariaDB answers an update with returning whose set reads the table through a derived table without the
@@ -482,7 +486,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const sets = query.__sets
         const shape = query.__shape
         const result: UpdateAssignment[] = []
-        for (const property of Object.getOwnPropertyNames(shape || sets)) {
+        const properties = Object.getOwnPropertyNames(shape || sets)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
             if (shape && !(property in sets)) {
                 continue
             }
@@ -502,21 +508,34 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     _orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Array<Set<DBColumn> | undefined>): UpdateAssignment[] | undefined {
         const count = assignments.length
         // before[i]: the assignments that must be written before assignment i (they read the column i writes)
-        const before: number[][] = assignments.map((assignment, writer) => {
-            const result: number[] = []
+        const before: number[][] = []
+        for (let writer = 0; writer < count; writer++) {
+            const column = assignments[writer]!.column
+            const readers: number[] = []
             for (let reader = 0; reader < count; reader++) {
-                if (reader !== writer && reads[reader]?.has(assignment.column)) {
-                    result.push(reader)
+                if (reader !== writer && reads[reader]?.has(column)) {
+                    readers.push(reader)
                 }
             }
-            return result
-        })
+            before.push(readers)
+        }
         const written = new Array<boolean>(count).fill(false)
         const result: UpdateAssignment[] = []
         while (result.length < count) {
             let next = -1
             for (let i = 0; i < count; i++) {
-                if (!written[i] && before[i]!.every((reader) => written[reader])) {
+                if (written[i]) {
+                    continue
+                }
+                const readers = before[i]!
+                let readersWritten = true
+                for (let j = 0, length = readers.length; j < length; j++) {
+                    if (!written[readers[j]!]) {
+                        readersWritten = false
+                        break
+                    }
+                }
+                if (readersWritten) {
                     next = i
                     break
                 }
@@ -544,7 +563,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const name = this._escape(nodeColumn.__name, true)
         let keys = ''
         let where = ''
-        for (const property of __columnPathsOf(tableOrView)) {
+        const properties = __columnPathsOf(tableOrView)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
             const key = __getColumnOfObject(tableOrView, property)
             if (!key || !__asDBColumnValueSource(key).__isPrimaryKey) {
                 continue
@@ -579,7 +600,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return super._appendRawColumnName(column, context)
     }
     _hasPrimaryKey(table: AnyTableOrView): boolean {
-        for (const property of __columnPathsOf(table)) {
+        const properties = __columnPathsOf(table)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
             const column = __getColumnOfObject(table, property)
             if (column && __asDBColumnValueSource(column).__isPrimaryKey) {
                 return true

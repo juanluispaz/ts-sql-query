@@ -1,7 +1,6 @@
 import type { Sequence } from '../expressions/sequence.js'
-import type { TypeAdapter } from '../TypeAdapter.js'
+import type { TypeAdapter, DataTypeClass } from '../TypeAdapter.js'
 import { __createSequence } from '../typeSystem/valueSourceFactory.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export class SequenceQueryBuilder implements Sequence<any> {

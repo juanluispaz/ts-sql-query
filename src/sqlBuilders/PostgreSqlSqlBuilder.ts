@@ -8,9 +8,8 @@ import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDu
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../utils/temporal/plainTemporalRounding.js'
 import { instantRoundingOf } from '../utils/temporal/instantOptions.js'
-import type { DBColumn } from '../utils/Column.js'
+import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
-import { __getColumnOfObject } from '../utils/Column.js'
 import { __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { postgreSqlParamType } from '../utils/postgreSql/postgreSqlParamTypes.js'
 import { isPostgreSqlReservedWord } from '../utils/postgreSql/postgreSqlReservedWords.js'
@@ -107,7 +106,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         const encoder = new TextEncoder()
         let hash = 0x811c9dc5 // FNV-1a
-        for (const byte of encoder.encode(name)) {
+        const bytes = encoder.encode(name)
+        for (let i = 0, length = bytes.length; i < length; i++) {
+            const byte = bytes[i]!
             hash = Math.imul(hash ^ byte, 0x01000193)
         }
         let result = ''
@@ -146,7 +147,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 return operand
             }
         }
-        if (otherOperands.some(other => this._isTypedOperand(other))) {
+        if (this._isTypedOperand(otherOperands)) {
             return operand
         }
         const typed = Object.create(operand as object)
@@ -217,7 +218,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     _isTypedOperand(operand: any): boolean {
         if (Array.isArray(operand)) {
-            return operand.some(element => this._isTypedOperand(element))
+            for (let i = 0, length = operand.length; i < length; i++) {
+                if (this._isTypedOperand(operand[i])) {
+                    return true
+                }
+            }
+            return false
         }
         return isValueSource(operand) && !__asNodeValueSource(operand).isConstValue()
     }
@@ -229,7 +235,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.__name, false)
         let columns = ''
-        for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
             if (!column) {
                 continue
@@ -251,7 +259,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            for (let j = 0, length = columnNames.length; j < length; j++) {
+                const columnName = columnNames[j]!
                 const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
                 if (!column) {
                     continue
@@ -570,7 +580,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         const zone: unknown = __isConst(value) ? value.__value : value
         if (typeof zone === 'string') {
             const id = new (__temporal('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
-            return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replace(/'/g, "''") + "'"
+            return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replaceAll("'", "''") + "'"
         }
         return this._appendSqlParenthesis(value as ToSql, context, false)
     }
@@ -1150,9 +1160,13 @@ export function postgreSqlZonedValueSql(sql: string, typeClass: DataTypeClass, d
     return undefined
 }
 
+const intervalUnits = [['day', 86400000000n], ['hours', 3600000000n], ['minutes', 60000000n], ['seconds', 1000000n], ['milliseconds', 1000n]] as const
+
 /** An interval of a number of microseconds, in the largest unit that holds them whole */
 function pgIntervalOfMicroseconds(microseconds: bigint): string {
-    for (const [unit, size] of [['day', 86400000000n], ['hours', 3600000000n], ['minutes', 60000000n], ['seconds', 1000000n], ['milliseconds', 1000n]] as const) {
+    for (let i = 0, length = intervalUnits.length; i < length; i++) {
+        const unit = intervalUnits[i]![0]
+        const size = intervalUnits[i]![1]
         if (microseconds % size === 0n) {
             return "interval '" + (microseconds / size) + ' ' + (unit === 'day' ? (microseconds === size ? 'day' : 'days') : unit) + "'"
         }

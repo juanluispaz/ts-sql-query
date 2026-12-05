@@ -77,10 +77,12 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
  */
 export function registerSqliteFunctions(db: Database, options?: SqliteFunctionsOptions): void {
     const toRegister = sqliteFunctionsToRegister(() => db.query(sqliteFunctionListQuery).all(), options)
-    for (const sqlFunction of toRegister.scalar) {
+    for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
+        const sqlFunction = toRegister.scalar[i]!
         db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn as (...args: any[]) => any)
     }
-    for (const sqlFunction of toRegister.aggregate) {
+    for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
+        const sqlFunction = toRegister.aggregate[i]!
         db.aggregate<any>(sqlFunction.name, {
             deterministic: true,
             start: null,

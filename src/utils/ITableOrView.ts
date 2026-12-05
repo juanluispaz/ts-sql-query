@@ -1,4 +1,4 @@
-import type { NDB, NDBWithType, NDbType, NGetDBFrom, NNoTableOrViewRequired, NSource, NWithSameDB } from './sourceName.js'
+import type { NDB, NDBWithType, NDBType, NGetDBFrom, NNoTableOrViewRequired, NSource, NWithSameDB } from './sourceName.js'
 import type { isTableOrViewObject, source, type } from './symbols.js'
 import type { DBColumn } from './Column.js'
 
@@ -6,7 +6,7 @@ export interface HasSource<SOURCE extends NSource> {
     [source]: SOURCE
 }
 
-export interface OfDB<DB_TYPE extends NDbType> {
+export interface OfDB<DB_TYPE extends NDBType> {
     [source]: NDBWithType<DB_TYPE>
 }
 

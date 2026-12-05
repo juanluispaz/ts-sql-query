@@ -93,7 +93,8 @@ function collectColumnPaths(container: any, prefix: string, depth: number, targe
 
 function infoFromPaths(paths: string[]): ColumnsInfo {
     const groups = new Map<string, string[]>()
-    for (const path of paths) {
+    for (let i = 0, length = paths.length; i < length; i++) {
+        const path = paths[i]!
         let dot = path.indexOf('.')
         while (dot >= 0) {
             const group = path.substring(0, dot)
@@ -140,7 +141,9 @@ export function __columnPathsOf(table: object): string[] {
  */
 export function __tableWithColumnPaths(table: object): object {
     const result = Object.create(table)
-    for (const path of columnsInfoOf(table).paths) {
+    const paths = columnsInfoOf(table).paths
+    for (let i = 0, length = paths.length; i < length; i++) {
+        const path = paths[i]!
         if (path.includes('.')) {
             result[path] = true
         }

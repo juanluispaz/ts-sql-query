@@ -201,7 +201,11 @@ export class Values<CONNECTION extends IConnection<NDBWithType<'postgreSql' | 's
         const valuesRoot = result as unknown as ValuesRoot
         valuesRoot.__setColumnsName(result as any, '')
         // The rows, with the columns named by their path
-        __inCreation(valuesRoot).__values = (values as any[]).map(row => __flattenSets(result, undefined, row))
+        const rows: any[] = []
+        for (let i = 0, length = values.length; i < length; i++) {
+            rows.push(__flattenSets(result, undefined, values[i]))
+        }
+        __inCreation(valuesRoot).__values = rows
         return result
     }
 }

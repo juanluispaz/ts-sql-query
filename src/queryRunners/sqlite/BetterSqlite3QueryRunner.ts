@@ -90,7 +90,8 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
  */
 export function registerSqliteFunctions(db: Database, options?: SqliteFunctionsOptions): void {
     const toRegister = sqliteFunctionsToRegister(() => db.prepare(sqliteFunctionListQuery).all(), options)
-    for (const sqlFunction of toRegister.scalar) {
+    for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
+        const sqlFunction = toRegister.scalar[i]!
         const fn = sqlFunction.fn
         // better-sqlite3 gives a blob back from a Buffer, and takes the number of arguments from the length of the function
         const wrapped = (...args: unknown[]) => {
@@ -100,7 +101,8 @@ export function registerSqliteFunctions(db: Database, options?: SqliteFunctionsO
         Object.defineProperty(wrapped, 'length', { value: sqlFunction.arity })
         db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, wrapped)
     }
-    for (const sqlFunction of toRegister.aggregate) {
+    for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
+        const sqlFunction = toRegister.aggregate[i]!
         db.aggregate<any>(sqlFunction.name, {
             deterministic: true,
             start: null,

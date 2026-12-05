@@ -11,8 +11,7 @@ import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '..
 import { source, valueType } from '../utils/symbols.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
-import type { Default } from '../expressions/Default.js'
-import { DefaultImpl } from '../expressions/Default.js'
+import { type Default, DefaultImpl } from '../expressions/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
@@ -25,7 +24,7 @@ export abstract class NoopDBConnection<NAME extends string> extends AbstractAdva
      * default), keeping the last one and its parameters
      */
     constructor(queryRunner: QueryRunner = new NoopQueryRunner(), sqlBuilder = new NoopDBSqlBuilder()) {
-        super(new NoopIterceptQueryRunner(queryRunner), sqlBuilder)
+        super(new NoopInterceptQueryRunner(queryRunner), sqlBuilder)
         queryRunner.useDatabase('noopDB')
     }
 
@@ -85,7 +84,7 @@ export abstract class NoopDBConnection<NAME extends string> extends AbstractAdva
 }
 
 /** Keeps the last query and its params, the statements of a transaction included, before passing them on */
-class NoopIterceptQueryRunner<T extends QueryRunner> extends ChainedQueryRunner<T> {
+class NoopInterceptQueryRunner<T extends QueryRunner> extends ChainedQueryRunner<T> {
     lastQuery: string = ''
     lastParams: any[] = []
 

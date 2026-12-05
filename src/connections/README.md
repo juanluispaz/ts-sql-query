@@ -25,7 +25,7 @@ this file links to it and doesn't repeat it.
 | [`AbstractAdvancedConnection.ts`](./AbstractAdvancedConnection.ts) | The base of the connections of the databases with sequences: only `sequence` |
 | [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
 | [`PostgreSqlConnection.ts`](./PostgreSqlConnection.ts), [`MariaDBConnection.ts`](./MariaDBConnection.ts), [`MySqlConnection.ts`](./MySqlConnection.ts), [`OracleConnection.ts`](./OracleConnection.ts), [`SqlServerConnection.ts`](./SqlServerConnection.ts), [`SqliteConnection.ts`](./SqliteConnection.ts) | The connection of each database: its options, the members only it offers, its overrides of the conversions, and the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class) |
-| [`NoopDBConnection.ts`](./NoopDBConnection.ts) | A connection to no database, with `NoopDBSqlBuilder`, that keeps the last query and its params (`NoopIterceptQueryRunner`) |
+| [`NoopDBConnection.ts`](./NoopDBConnection.ts) | A connection to no database, with `NoopDBSqlBuilder`, that keeps the last query and its params (`NoopInterceptQueryRunner`) |
 | [`SqliteConfiguration.ts`](./SqliteConfiguration.ts) | The public types of the options of SQLite: `SqliteDateTimeFormat`, `SqliteDateTimeFormatType`, `SqliteDecimalStrategy`, `SqliteFunctionsOptions` |
 
 Code of the connections that lives elsewhere:
@@ -34,7 +34,7 @@ Code of the connections that lives elsewhere:
 |---|---|
 | [`src/Connection.ts`](../Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
 | [`src/utils/IConnection.ts`](../utils/IConnection.ts) | `IConnection<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
-| [`src/utils/sourceName.ts`](../utils/sourceName.ts) | `NDbType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
+| [`src/utils/sourceName.ts`](../utils/sourceName.ts) | `NDBType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
 | [`src/utils/transactionDeferredFunctions.ts`](../utils/transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors |
 | [`src/utils/transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts) | The isolation levels each database offers, and their words in its SQL |
 | [`src/utils/calendar.ts`](../utils/calendar.ts) | `setTheHourOfALocalDate`, and the patterns of a temporal text |
@@ -98,7 +98,7 @@ once (`_queryRunner`, `_connectionConfiguration`, `_defaultTypeAdapter`, `_nextT
 describes, and exposes the protected conversions as the public `defaultTypeAdapter`. `_connectionConfiguration` and
 `defaultTypeAdapter` are the connection object itself, seen through a public interface: no value is copied.
 
-`NoopDBConnection` wraps the query runner given (a `NoopQueryRunner` by default) in `NoopIterceptQueryRunner`, a
+`NoopDBConnection` wraps the query runner given (a `NoopQueryRunner` by default) in `NoopInterceptQueryRunner`, a
 `ChainedQueryRunner` that keeps in `lastQuery` and `lastParams` the last query, or `'begin transaction'`, `'commit'`
 or `'rollback'` and their options.
 
@@ -419,7 +419,7 @@ that contain it), the overrides of the dialects that store it otherwise, and its
 and in the overloads of `isolationLevel` of the connections that offer it, with `transaction.isolation-level.test.ts`.
 
 **A database.** A connection that extends `AbstractAdvancedConnection` (with sequences) or `AbstractConnection`, whose
-constructor passes its SQL builder and calls `useDatabase`; its name in `NDbType` and `DatabaseType`; its row in the
+constructor passes its SQL builder and calls `useDatabase`; its name in `NDBType` and `DatabaseType`; its row in the
 table of isolation levels; its options; `sqlDataTypeFrom` and `buildNativeSqlDataTypeOf`; the members it offers; its
 path in [`src/exports/v2/`](../exports/v2/). The SQL builder and the cells: see
 [the SQL builders](../sqlBuilders/README.md#extending-it) and [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).

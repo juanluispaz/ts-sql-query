@@ -55,7 +55,9 @@ export function __getColumnOfObject(obj: AnyTableOrView | { [property: string] :
     if (!result && typeof column === 'string' && column.includes('.')) {
         // A column in a group is named by its path
         result = obj
-        for (const part of column.split('.')) {
+        const parts = column.split('.')
+        for (let i = 0, length = parts.length; i < length; i++) {
+            const part = parts[i]!
             result = result?.[part]
         }
     }

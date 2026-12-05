@@ -5,22 +5,16 @@ import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
 import type { OrderByMode } from '../expressions/select.js'
-import type { ToSql, SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, PlainSelectData, CompoundSelectData, SqlOperation, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
-import { noOtherOperands } from './SqlBuilder.js'
+import { type ToSql, type SqlBuilder, type DeleteData, type InsertData, type UpdateData, type SelectData, type PlainSelectData, type CompoundSelectData, type SqlOperation, type WithQueryData, type CompoundOperator, type JoinData, type QueryColumns, type FlatQueryColumns, type WithSelectData, type WithValuesData, type OrderByEntry, noOtherOperands, hasToSql, operationOf, getWithData, hasWithData, isWithValuesData } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns } from './queryColumns.js'
 import type { AnyTableOrView, ITable } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import { DefaultImpl } from '../expressions/Default.js'
-import type { DBColumn } from '../utils/Column.js'
+import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
-import type { DefaultTypeAdapter, ProjectionComparison, ProjectionOutput, DataTypeClass } from '../TypeAdapter.js'
-import { CustomBooleanTypeAdapter } from '../TypeAdapter.js'
-import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
+import { type DefaultTypeAdapter, type ProjectionComparison, type ProjectionOutput, type DataTypeClass, CustomBooleanTypeAdapter } from '../TypeAdapter.js'
+import type { ConnectionConfiguration, QueryRunner } from '../queryRunners/QueryRunner.js'
 import { __createSequence, __typeClassOf, __isAggregateValueAsArray, __isAllowWhenAggregateValueAsArray, __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource, type NodeValueSource } from '../typeSystem/valueSourceFactory.js'
-import { hasToSql, operationOf } from './SqlBuilder.js'
-import { __getColumnOfObject } from '../utils/Column.js'
-import type { QueryRunner } from '../queryRunners/QueryRunner.js'
-import { getWithData, hasWithData, isWithValuesData } from './SqlBuilder.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import { TsSqlError, TsSqlProcessingError } from '../TsSqlError.js'
 import { isUtcTimeZoneName } from '../utils/processTimeZone.js'
@@ -36,8 +30,7 @@ import { plainTemporalRoundingOf, type PlainTemporalRounding } from '../utils/te
 import type { ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
 import { plainTemporalDifferenceOf } from '../utils/temporal/plainTemporalDifference.js'
 import { __reusedConstOf } from '../nodes/constants.js'
-import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
-import { __getValueSourceOfObject, __isBooleanValueSource, __isStringValueSource } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, type IExecutableDeleteQuery, type IExecutableInsertQuery, type IExecutableSelectQuery, type IExecutableUpdateQuery, type __AggregatedArrayColumns, __getValueSourceOfObject, __isBooleanValueSource, __isStringValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { ILogicalValueSource, IValueSource, ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
@@ -86,9 +79,6 @@ class OrderByEntryOperand implements ToSql {
 
 /** A character that a pattern of like reads as a wildcard (`%`, `_`) or as its escape (the backslash) */
 const likeWildcardOrEscape = /[\\%_]/
-const backslashes = /\\/g
-const percents = /%/g
-const underscores = /_/g
 
 export class AbstractSqlBuilder implements SqlBuilder {
     _defaultTypeAdapter!: DefaultTypeAdapter
@@ -335,7 +325,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * with no embedded `'`.
      */
     _appendUnsafeLiteralValue(value: string, _context: SqlBuildContext) {
-        return "'" + value.replace(/\\/g, this._literalBackslash()).replace(/'/g, "''") + "'"
+        return "'" + value.replaceAll('\\', this._literalBackslash()).replaceAll("'", "''") + "'"
     }
     /** How a backslash is written inside a string literal of the SQL */
     _literalBackslash(): string {
@@ -867,9 +857,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
         let withs = withData.__withs
         if (context.withGenerated) {
             if (context.generateExternalWith) {
-                withs = withData.__withs.filter(value => {
-                    return __asTableOrViewRoot(value).__hasExternalDependencies
-                })
+                const allWiths = withData.__withs
+                withs = []
+                for (let i = 0, length = allWiths.length; i < length; i++) {
+                    const value = allWiths[i]!
+                    if (__asTableOrViewRoot(value).__hasExternalDependencies) {
+                        withs.push(value)
+                    }
+                }
                 context.generateExternalWith = false
             } else {
                 return ''
@@ -921,7 +916,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.__name, false)
         let columns = ''
-        for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
             if (!column) {
                 continue
@@ -943,7 +940,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            for (let j = 0, length = columnNames.length; j < length; j++) {
+                const columnName = columnNames[j]!
                 const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
                 if (!column) {
                     continue
@@ -1368,7 +1367,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (oldFakeNameOf) {
             if (subSelectUsing) {
                 const newFakeNameOf = new Set<AnyTableOrView>()
-                for (const v of subSelectUsing) {
+                for (let i = 0, length = subSelectUsing.length; i < length; i++) {
+                    const v = subSelectUsing[i]!
                     if (oldFakeNameOf.has(v)) {
                         newFakeNameOf.add(v)
                     }
@@ -2015,7 +2015,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         for (let i = 0, length = orderBy.length; i < length; i++) {
             const entry = orderBy[i]!
             const order = entry.order
-            if (!order || order.indexOf('insensitive') < 0) {
+            if (!order || !order.includes('insensitive')) {
                 continue
             }
             if (!this._isStringOrderByColumn(entry, query)) {
@@ -2559,7 +2559,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
             let columns = ''
             const flatSelectColumns: FlatQueryColumns = {}
             flattenQueryColumns(selectColumns, flatSelectColumns, '')
-            for (const columnName of __columnPathsOf(table)) {
+            const columnNames = __columnPathsOf(table)
+            for (let i = 0, length = columnNames.length; i < length; i++) {
+                const columnName = columnNames[i]!
                 if (columnName in flatSelectColumns) {
                     continue
                 }
@@ -2862,7 +2864,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
 
         if (oldValues && this._useUpdateOldValueInFrom()) {
             let where: ValueSource<any, BooleanType, any> | undefined
-            for (const property of __columnPathsOf(table)) {
+            const properties = __columnPathsOf(table)
+            for (let i = 0, length = properties.length; i < length; i++) {
+                const property = properties[i]!
                 const column = __getColumnOfObject(table, property)
                 if (!column) {
                     continue
@@ -3768,9 +3772,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
             if (likeWildcardOrEscape.test(value)) {
-                value = value.replace(backslashes, '\\\\')
-                value = value.replace(percents, '\\%')
-                value = value.replace(underscores, '\\_')
+                value = value.replaceAll('\\', '\\\\')
+                value = value.replaceAll('%', '\\%')
+                value = value.replaceAll('_', '\\_')
             }
             return this._appendValue(value, context, typeClass, forceTypeCast)
         } else {
@@ -6698,7 +6702,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
-            return this._appendValue(value.replace(/\\/g, '\\\\'), context, typeClass, forceTypeCast)
+            return this._appendValue(value.replaceAll('\\', '\\\\'), context, typeClass, forceTypeCast)
         }
         const backslash = this._literalBackslash()
         return "replace(" + this._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "')"

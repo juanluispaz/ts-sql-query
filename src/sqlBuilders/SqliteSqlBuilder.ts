@@ -1,8 +1,7 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql, SelectData, InsertData, UpdateData, FlatQueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from './SqlBuilder.js'
-import { hasToSql } from './SqlBuilder.js'
+import { type ToSql, type SelectData, type InsertData, type UpdateData, type FlatQueryColumns, type OrderByEntry, type PlainSelectData, type CompoundSelectData, hasToSql } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -14,8 +13,7 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __isConst, __isFragment, __isInlineSelect, __isTableOrViewRawFragment, __isColumn, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __isExactDecimalSql, __sqlFamilyOf, __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { isSqliteReservedWord } from '../utils/sqlite/sqliteReservedWords.js'
-import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import { __isLocalDateTimeValueSource, __isLocalDateValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, __isLocalDateTimeValueSource, __isLocalDateValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { isPlainTemporalClass } from '../utils/temporal/plainTemporalValues.js'
 import { sqliteOperationsThatNeedParenthesis } from '../utils/sqlite/sqliteOperationsThatNeedParenthesis.js'
@@ -347,12 +345,34 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             }
             const first = this._appendSql(valueSource, context, false)
             if (this._usesDecimalKeyFunctions() && !this._isCanonicalDecimalText()) {
-                return this._decimalKeySql(first) + (not ? ' not in (' : ' in (') + value.map(item => this._decimalKeySql(this._appendValue(item, context, typeClass, false))).join(', ') + ')'
+                let result = this._decimalKeySql(first) + (not ? ' not in (' : ' in (')
+                for (let i = 0, length = value.length; i < length; i++) {
+                    if (i > 0) {
+                        result += ', '
+                    }
+                    result += this._decimalKeySql(this._appendValue(value[i], context, typeClass, false))
+                }
+                return result + ')'
             }
             if (this._usesDecimalExtensionFunctions() && !this._isCanonicalDecimalText()) {
-                return '(' + value.map(item => this._decimalCmpSql(first, this._appendValue(item, context, typeClass, false)) + (not ? ' <> 0' : ' = 0')).join(not ? ' and ' : ' or ') + ')'
+                let result = '('
+                for (let i = 0, length = value.length; i < length; i++) {
+                    if (i > 0) {
+                        result += not ? ' and ' : ' or '
+                    }
+                    result += this._decimalCmpSql(first, this._appendValue(value[i], context, typeClass, false)) + (not ? ' <> 0' : ' = 0')
+                }
+                return result + ')'
             }
-            return this._decimalComparableText(valueSource, first) + (not ? ' not in (' : ' in (') + value.map(item => this._decimalComparableText(item, this._appendValue(item, context, typeClass, false))).join(', ') + ')'
+            let result = this._decimalComparableText(valueSource, first) + (not ? ' not in (' : ' in (')
+            for (let i = 0, length = value.length; i < length; i++) {
+                if (i > 0) {
+                    result += ', '
+                }
+                const item = value[i]
+                result += this._decimalComparableText(item, this._appendValue(item, context, typeClass, false))
+            }
+            return result + ')'
         }
         if (hasToSql(value) && this._isCanonicalDecimalText()) {
             // The select list of the query gives the canonical texts

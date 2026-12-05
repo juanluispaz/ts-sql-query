@@ -254,7 +254,7 @@ export interface DynamicConditionExpression<DEFINITION extends Filterable, EXTEN
      * its field, joined with `and`; `and`, `or` and `not` combine filters, and an operation without a value adds no
      * condition
      */
-    withValues(filter: DynamicFilter<DEFINITION, EXTENSION>): ValueSource<SourceOf<DEFINITION> | SourceOf<EXTENSION>, BooleanType, 'optional'>
+    withValues(filter: DynamicFilter<DEFINITION, EXTENSION>): ValueSource<SourceOfDefinition<DEFINITION> | SourceOfDefinition<EXTENSION>, BooleanType, 'optional'>
 }
 
-type SourceOf<TYPE> = [TYPE] extends [never] ? never : GetDataToProjectSource<TYPE>
+type SourceOfDefinition<TYPE> = [TYPE] extends [never] ? never : GetDataToProjectSource<TYPE>

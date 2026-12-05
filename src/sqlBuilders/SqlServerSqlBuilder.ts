@@ -2,21 +2,17 @@ import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from '../utils/sqlServer/sqlServerOperationsThatNeedParenthesis.js'
-import type { ToSql, SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry, HasOperation } from './SqlBuilder.js'
-import { hasToSql } from './SqlBuilder.js'
+import { type ToSql, type SelectData, type InsertData, type DeleteData, type UpdateData, type FlatQueryColumns, type QueryColumns, type WithValuesData, type OrderByEntry, type HasOperation, hasToSql } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
-import { CustomBooleanTypeAdapter } from '../TypeAdapter.js'
+import { type DataTypeClass, CustomBooleanTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
-import type { DBColumn } from '../utils/Column.js'
+import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
-import { __getColumnOfObject } from '../utils/Column.js'
 import type { ITable } from '../utils/ITableOrView.js'
 import { isSqlServerReservedWord } from '../utils/sqlServer/sqlServerReservedWords.js'
 import { __isJsonDocumentSql, __sqlDataTypeDescribes, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
-import type { AnyValueSource, IExecutableSelectQuery, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
-import { __isBooleanValueSource, __isLocalDateTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, type IExecutableSelectQuery, type __AggregatedArrayColumns, __isBooleanValueSource, __isLocalDateTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
 import { __isCondition } from '../typeSystem/logical.js'
 import { __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
@@ -269,7 +265,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            for (let j = 0, length = columnNames.length; j < length; j++) {
+                const columnName = columnNames[j]!
                 const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
                 if (!column) {
                     continue
@@ -286,7 +284,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         result += this._escape(withValues.__name, false)
 
         let columns = ''
-        for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
             if (!column) {
                 continue
@@ -621,9 +621,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
-            value = value.replace(/\[/g, '[[]')
-            value = value.replace(/%/g, '[%]')
-            value = value.replace(/_/g, '[_]')
+            value = value.replaceAll('[', '[[]')
+            value = value.replaceAll('%', '[%]')
+            value = value.replaceAll('_', '[_]')
             return this._appendValue(value, context, typeClass, forceTypeCast)
         } else {
             return "replace(replace(replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '[', '[[]'), '%', '[%]'), '_', '[_]')"
@@ -1656,7 +1656,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         const orderBy = query.__orderBy
         if (orderBy) {
-            for (const entry of orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                const entry = orderBy[i]!
                 const column = typeof entry.expression === 'string' ? columns[entry.expression] : undefined
                 if (column && this._needsTheValueOfAggregatedArrayValueToOrder(column)) {
                     return true

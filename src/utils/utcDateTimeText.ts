@@ -67,7 +67,7 @@ export function parseUtcDateTimeText(text: string): Date | undefined {
         return undefined
     }
     if (offsetText !== undefined && offsetText.toUpperCase() !== 'Z') {
-        const digits = offsetText.slice(1).replace(/:/g, '')
+        const digits = offsetText.slice(1).replaceAll(':', '')
         const offset = (Number(digits.slice(0, 2)) * 3600 + Number(digits.slice(2, 4) || '0') * 60 + Number(digits.slice(4, 6) || '0')) * 1000
         result.setTime(result.getTime() - (offsetText[0] === '-' ? -offset : offset))
     }

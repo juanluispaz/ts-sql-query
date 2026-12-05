@@ -60,7 +60,7 @@ function parseDateTimeText(text: string, typeName: string): DateTimeTextParts | 
     }
     let offsetSeconds = 0
     if (offsetText.toUpperCase() !== 'Z') {
-        const digits = offsetText.slice(1).replace(/:/g, '')
+        const digits = offsetText.slice(1).replaceAll(':', '')
         offsetSeconds = Number(digits.slice(0, 2)) * 3600 + Number(digits.slice(2, 4) || '0') * 60 + Number(digits.slice(4, 6) || '0')
         if (offsetText[0] === '-') {
             offsetSeconds = -offsetSeconds

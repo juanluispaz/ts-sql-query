@@ -130,7 +130,7 @@ QueryRunner (interface)
             └── ConsoleLogQueryRunner<T>
 ```
 
-`NoopIterceptQueryRunner` of [`NoopDBConnection.ts`](../connections/NoopDBConnection.ts) is a `ChainedQueryRunner` too.
+`NoopInterceptQueryRunner` of [`NoopDBConnection.ts`](../connections/NoopDBConnection.ts) is a `ChainedQueryRunner` too.
 
 ### What each base gives
 

@@ -3,24 +3,20 @@ import { dateOfStoredTimesOf } from '../utils/temporal/temporalReference.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from '../utils/oracle/oracleOperationsThatNeedParenthesis.js'
-import type { ToSql, InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation, HasOperation } from './SqlBuilder.js'
-import { hasToSql, operationOf } from './SqlBuilder.js'
+import { type ToSql, type InsertData, type SelectData, type QueryColumns, type FlatQueryColumns, type WithSelectData, type WithValuesData, type OrderByEntry, type SqlOperation, type HasOperation, hasToSql, operationOf } from './SqlBuilder.js'
 import { flattenQueryColumns, queryColumnPosition } from './queryColumns.js'
-import type { DataTypeClass } from '../TypeAdapter.js'
-import { CustomBooleanTypeAdapter, OracleDateAsTimestampTypeAdapter } from '../TypeAdapter.js'
+import { type DataTypeClass, CustomBooleanTypeAdapter, OracleDateAsTimestampTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { __durationComputedFrom, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
 import type { PlainTemporalRoundingMode } from '../utils/temporal/plainTemporalRounding.js'
-import type { DBColumn } from '../utils/Column.js'
+import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
-import { __getColumnOfObject } from '../utils/Column.js'
 import { __isOperation1, __isOperation1IfValueOrIgnore, type __Operation1ValueSource, __isColumn, __isConst, __asDBColumnValueSource, __asNodeValueSource, isValueSource, type NodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __durationSqlDataTypeOf, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { isOracleReservedWord } from '../utils/oracle/oracleReservedWords.js'
-import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import { __isBooleanValueSource, __isLocalDateTimeValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, __isBooleanValueSource, __isLocalDateTimeValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __isCondition } from '../typeSystem/logical.js'
 import { __classOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../utils/temporal/durationValues.js'
@@ -639,7 +635,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         // emulate as `select … from dual union all select … from dual`.
         const tableOrView = withValues.__getTableOrView()
         let columns = ''
-        for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(tableOrView, columnName)
             if (!column) {
                 continue
@@ -659,7 +657,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            for (const columnName of __columnPathsOf(withValues.__getTableOrView())) {
+            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            for (let j = 0, length = columnNames.length; j < length; j++) {
+                const columnName = columnNames[j]!
                 const column = __getColumnOfObject(tableOrView, columnName)
                 if (!column) {
                     continue
@@ -802,7 +802,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         let insertQuery = this._buildInsertStart(query, context)
 
         let columns = ''
-        for (const columnName of __columnPathsOf(table)) {
+        const columnNames = __columnPathsOf(table)
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(table, columnName)
             if (!column) {
                 continue
@@ -819,7 +821,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         insertQuery += this._buildInsertOutput(query, context)
 
         let values = ''
-        for (const columnName of __columnPathsOf(table)) {
+        for (let i = 0, length = columnNames.length; i < length; i++) {
+            const columnName = columnNames[i]!
             const column = __getColumnOfObject(table, columnName)
             if (!column) {
                 continue
@@ -1411,7 +1414,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     _oracleTimeZoneSql(context: SqlBuildContext, value: unknown): string {
         const zone: unknown = __isConst(value) ? value.__value : value
         if (typeof zone === 'string') {
-            return "'" + zone.replace(/'/g, "''") + "'"
+            return "'" + zone.replaceAll("'", "''") + "'"
         }
         return this._appendValue(value, context, __registeredDataType('string'), false)
     }

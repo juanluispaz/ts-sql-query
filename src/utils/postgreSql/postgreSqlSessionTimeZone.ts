@@ -46,7 +46,7 @@ export function postgreSqlOptionsTimeZone(options: unknown): string | undefined 
             continue
         }
         const equals = setting.indexOf('=')
-        if (equals >= 0 && setting.slice(0, equals).replace(/-/g, '_').toLowerCase() === 'timezone') {
+        if (equals >= 0 && setting.slice(0, equals).replaceAll('-', '_').toLowerCase() === 'timezone') {
             timeZone = setting.slice(equals + 1)
         }
     }

@@ -177,6 +177,8 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
     }
 }
 
+const transformDirections = ['column', 'value', 'row'] as const
+
 /**
  * What postgres.js must not do with the values of the library, which can't be undone per query; read from the options
  * of the client (a transaction or a reserved connection doesn't expose them). Thrown when the query runner is created.
@@ -188,7 +190,8 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
 function requirePostgresJsOptions(connection: unknown): void {
     const options = (connection as { options?: { transform?: any, infer?: unknown } }).options
     const transform = options?.transform
-    for (const name of ['column', 'value', 'row'] as const) {
+    for (let i = 0, length = transformDirections.length; i < length; i++) {
+        const name = transformDirections[i]!
         const from = transform?.[name]?.from
         if (from) {
             throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'transform', value: transform }, 'PostgresQueryRunner requires a postgres.js client without a transform of the results (transform.' + name + '.from): the library reads each column by its name, with its value as the database gives it')

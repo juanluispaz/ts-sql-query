@@ -38,7 +38,8 @@ type ExposableNamesIn<INSTANCE> = {
  */
 export function exposeFilterOperations<CLASS extends { prototype: object }, FAMILY extends { [filterOperation]: (operation: never) => unknown } | undefined, const NAMES extends readonly ExposableNamesIn<CLASS['prototype']>[]>(_dataType: CLASS, family: FAMILY, names: NAMES, aliases?: { readonly [alias: string]: FilterOperationNamesOf<FAMILY> | NAMES[number] }): (operation: FilterOperationNamesOf<FAMILY> | NAMES[number]) => string | undefined {
     const methods = new Map<string, string>(family === undefined ? undefined : (family[filterOperation] as unknown as FilterOperationsOfClass)[filterOperationMethods])
-    for (const name of names) {
+    for (let i = 0, length = names.length; i < length; i++) {
+        const name = names[i]!
         methods.set(name, name)
     }
     if (aliases !== undefined) {

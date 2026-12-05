@@ -80,7 +80,8 @@ export function plainTemporalResultColumns(params: any[]): string[] | undefined 
         return undefined
     }
     let result: string[] | undefined = undefined
-    for (const column of columns) {
+    for (let i = 0, length = columns.length; i < length; i++) {
+        const column = columns[i]!
         if (isReadAsTextClass(column.requestedType)) {
             if (!result) {
                 result = []

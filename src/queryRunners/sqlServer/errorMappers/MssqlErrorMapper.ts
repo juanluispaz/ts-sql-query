@@ -1,11 +1,10 @@
-import type {
-    ConnectionError as MssqlConnectionError,
-    MSSQLError as MssqlBaseError,
-    PreparedStatementError as MssqlPreparedStatementError,
-    RequestError as MssqlRequestError,
-    TransactionError as MssqlTransactionError,
+import mssql, {
+    type ConnectionError as MssqlConnectionError,
+    type MSSQLError as MssqlBaseError,
+    type PreparedStatementError as MssqlPreparedStatementError,
+    type RequestError as MssqlRequestError,
+    type TransactionError as MssqlTransactionError,
 } from 'mssql'
-import mssql from 'mssql'
 import { TimeoutError } from 'tarn'
 import type { TsSqlErrorReason } from '../../../TsSqlError.js'
 import { getSqlServerEngineErrorReason } from './SqlServerErrorMapper.js'

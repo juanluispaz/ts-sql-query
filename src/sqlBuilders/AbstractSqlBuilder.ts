@@ -1249,6 +1249,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const oldWithGenerated = context.withGenerated
         const oldWithGeneratedFinished = context.withGeneratedFinished
         const oldAggregateArrayWrapped = context.aggregateArrayWrapped
+        // A select inside the order by of a wrapper orders by its own columns, not by the aliases of the wrapper
+        const oldOrderByOnWrapper = context.orderByOnWrapper
+        context.orderByOnWrapper = false
 
         const customization = query.__customization
         const needAggregateArrayWrapper = this._needAggregateArrayWrapper(query, context)
@@ -1333,6 +1336,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             context.withGenerated = oldWithGenerated
             context.withGeneratedFinished = oldWithGeneratedFinished
             context.aggregateArrayWrapped = oldAggregateArrayWrapped
+            context.orderByOnWrapper = oldOrderByOnWrapper
             return selectQuery
         }
 
@@ -1602,6 +1606,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         context.withGenerated = oldWithGenerated
         context.withGeneratedFinished = oldWithGeneratedFinished
         context.aggregateArrayWrapped = oldAggregateArrayWrapped
+        context.orderByOnWrapper = oldOrderByOnWrapper
         return selectQuery
     }
     _appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {

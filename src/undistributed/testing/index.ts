@@ -16,8 +16,8 @@ export {
 
 // The error mappers of each database, shared by its drivers
 export {
-    getMySqlMariaDbEngineErrorReason,
-    isMySqlMariaDbEngineError,
+    getMySqlMariaDBEngineErrorReason,
+    isMySqlMariaDBEngineError,
 } from '../../queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorMapper.js'
 
 export {

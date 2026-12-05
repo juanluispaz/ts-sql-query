@@ -3,7 +3,7 @@
 // (the SQLSTATE, the symbol, the message), and the numbers both engines reuse.
 
 import type { DatabaseType } from '../../../../src/exports/v2/index.js'
-import { getMySqlMariaDbEngineErrorReason, isMySqlMariaDbEngineError } from '../../../../src/undistributed/testing/index.js'
+import { getMySqlMariaDBEngineErrorReason, isMySqlMariaDBEngineError } from '../../../../src/undistributed/testing/index.js'
 import { describeSyntheticErrors, driverError, type SyntheticErrorMapper } from './syntheticErrors.js'
 
 // SIGNAL SQLSTATE '...' SET MYSQL_ERRNO = 9999: a number outside both catalogs
@@ -24,9 +24,9 @@ function engineMapper(database: DatabaseType | undefined): SyntheticErrorMapper 
     return {
         getErrorReason: (error) => {
             const e = error as Error & EngineErrorFields
-            return getMySqlMariaDbEngineErrorReason({ database, errno: e.errno, code: e.code, sqlState: e.sqlState, message: e.message })
+            return getMySqlMariaDBEngineErrorReason({ database, errno: e.errno, code: e.code, sqlState: e.sqlState, message: e.message })
         },
-        isError: isMySqlMariaDbEngineError,
+        isError: isMySqlMariaDBEngineError,
     }
 }
 
@@ -34,7 +34,7 @@ const signalled = (sqlState: string, message: string) => () => driverError(messa
 // The general SQLSTATE: it says nothing, so the message decides
 const generalError = (message: string) => () => driverError(message, { sqlState: 'HY000' })
 
-describeSyntheticErrors('MySqlMariaDbErrorMapper (mySql)', () => engineMapper('mySql'), [
+describeSyntheticErrors('MySqlMariaDBErrorMapper (mySql)', () => engineMapper('mySql'), [
     { name: 'commands-out-of-sync', source: 'MySQL client errors (CR_COMMANDS_OUT_OF_SYNC)', error: () => driverError("Commands out of sync; you can't run this command now", { errno: 2014, code: 'CR_COMMANDS_OUT_OF_SYNC', sqlState: 'HY000' }), expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'api misuse', databaseErrorCode: 'CR_COMMANDS_OUT_OF_SYNC', databaseErrorNumber: 2014 } },
     { name: 'number-as-string-code', source: 'an error number reported as a string code', error: () => driverError("Table 'app.missing' doesn't exist", { code: '1146', sqlState: '42S02' }), expected: { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'table or view', databaseErrorCode: 'ER_NO_SUCH_TABLE', databaseErrorNumber: 1146 } },
     { name: 'number-reused-by-mariadb', source: 'MySQL server errors (4025 ER_INNODB_AUTOEXTEND_SIZE_OUT_OF_RANGE)', error: () => driverError('AUTOEXTEND_SIZE value should be between 4M and 4096M', { errno: 4025, sqlState: 'HY000' }), expected: { reason: 'SQL_INVALID_VALUE', errorType: 'out of range', databaseErrorCode: 'ER_INNODB_AUTOEXTEND_SIZE_OUT_OF_RANGE' } },
@@ -129,7 +129,7 @@ describeSyntheticErrors('MySqlMariaDbErrorMapper (mySql)', () => engineMapper('m
     { name: 'message-not-supported', source: mysqlMessages, error: generalError('This command is not supported in the prepared statement protocol yet'), expected: { reason: 'SQL_FEATURE_NOT_SUPPORTED' } },
 ])
 
-describeSyntheticErrors('MySqlMariaDbErrorMapper (mariaDB)', () => engineMapper('mariaDB'), [
+describeSyntheticErrors('MySqlMariaDBErrorMapper (mariaDB)', () => engineMapper('mariaDB'), [
     { name: 'number-reused-by-mysql', source: mariadbMessages + ' (4025 ER_CONSTRAINT_FAILED)', error: () => driverError('CONSTRAINT `price_positive` failed for `app`.`products`', { errno: 4025, sqlState: '23000' }), expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'check', constraintName: 'price_positive', tableName: 'products', databaseErrorCode: 'ER_CONSTRAINT_FAILED' } },
 
     { name: 'client-probe-symbol', source: codeOnly + ' (a MySQL client symbol MariaDB has no number for)', error: () => driverError('Error on SHOW REPLICA STATUS:', { code: 'CR_PROBE_REPLICA_STATUS' }), expected: { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR' } },
@@ -142,7 +142,7 @@ describeSyntheticErrors('MySqlMariaDbErrorMapper (mariaDB)', () => engineMapper(
     { name: 'symbol-trigger-exists', source: codeOnly + ' (a MySQL server symbol MariaDB has no number for)', error: () => driverError("Trigger 'orders_audit' for table 'orders' already exists.", { code: 'ER_WARN_TRG_ALREADY_EXISTS' }), expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'trigger', objectName: 'orders_audit' } },
 ])
 
-describeSyntheticErrors('MySqlMariaDbErrorMapper (no database)', () => engineMapper(undefined), [
+describeSyntheticErrors('MySqlMariaDBErrorMapper (no database)', () => engineMapper(undefined), [
     { name: 'mysql-number-as-string-code', source: 'an error number reported as a string code', error: () => driverError("Duplicate entry '1' for key 'PRIMARY'", { code: '1062', sqlState: '23000' }), expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'unique', databaseErrorCode: 'ER_DUP_ENTRY', databaseErrorNumber: 1062 } },
     { name: 'mariadb-number-as-string-code', source: 'an error number reported as a string code', error: () => driverError("Operation DROP ROLE failed for 'reporting'", { code: '1976', sqlState: 'HY000' }), expected: { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'role', databaseErrorCode: 'ER_ROLE_DROP_EXISTS', databaseErrorNumber: 1976 } },
 ])

@@ -3,7 +3,7 @@
 import { SQL } from 'bun'
 import type { TsSqlErrorReason } from '../../../TsSqlError.js'
 import type { DatabaseType } from '../../QueryRunner.js'
-import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, isMySqlMariaDbEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
+import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, isMySqlMariaDBEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
 
 /**
  * An error Bun SQL raises for MySQL or MariaDB (its `SQL.MySQLError` class), with a code and, from the server, an error
@@ -41,7 +41,7 @@ export function isBunSqlMySqlAnyError(error: unknown): boolean {
 
 /**
  * Gives the reason of a `MySQLError`: the one of the `ERR_MYSQL_` code Bun gives it when known; the engine's, mapped
- * with `getMySqlMariaDbEngineErrorReason`, when it comes from the server; `SQL_UNKNOWN` otherwise.
+ * with `getMySqlMariaDBEngineErrorReason`, when it comes from the server; `SQL_UNKNOWN` otherwise.
  */
 function getBunSqlMySqlEngineOrConnectorErrorReason(error: BunSqlMySqlError, database?: DatabaseType): TsSqlErrorReason {
     const connectorReason = getKnownBunSqlMySqlConnectorErrorReason(error)
@@ -53,7 +53,7 @@ function getBunSqlMySqlEngineOrConnectorErrorReason(error: BunSqlMySqlError, dat
         return withBunSqlMySqlErrorMetadata({ reason: 'SQL_UNKNOWN' }, error)
     }
 
-    return getMySqlMariaDbEngineErrorReason({
+    return getMySqlMariaDBEngineErrorReason({
         database,
         errno: getBunSqlMySqlErrorNumber(error),
         code: getBunSqlMySqlEngineErrorCode(error, database),
@@ -132,7 +132,7 @@ function getBunSqlMySqlEngineErrorCode(error: BunSqlMySqlError, database?: Datab
     const errorNumber = getBunSqlMySqlErrorNumber(error)
 
     if (errorNumber !== undefined && isBunSqlMySqlGenericServerErrorCode(code)) {
-        return getMySqlMariaDbErrorCodeName(errorNumber, database) ?? code
+        return getMySqlMariaDBErrorCodeName(errorNumber, database) ?? code
     }
     return code
 }
@@ -149,7 +149,7 @@ function getBunSqlMySqlErrorNumber(error: BunSqlMySqlError): number | undefined 
 function isBunSqlMySqlEngineError(error: BunSqlMySqlError): boolean {
     return getBunSqlMySqlErrorNumber(error) !== undefined
         || !!error.sqlState
-        || isMySqlMariaDbEngineErrorCode(error.code)
+        || isMySqlMariaDBEngineErrorCode(error.code)
         || isBunSqlMySqlGenericServerErrorCode(error.code)
 }
 

@@ -23,8 +23,8 @@ const MYSQL_INVALID_REGULAR_EXPRESSION_ERROR_NUMBERS = new Set([3688, 3689, 3691
 // SIGNAL / RESIGNAL without an own MYSQL_ERRNO: an exception user code raised.
 const MYSQL_SIGNAL_ERROR_NUMBERS = new Set([1643, 1644])
 
-/** An error raised by MySQL or MariaDB, as the mapper of a driver hands it to `getMySqlMariaDbEngineErrorReason`. */
-export interface MySqlMariaDbEngineError {
+/** An error raised by MySQL or MariaDB, as the mapper of a driver hands it to `getMySqlMariaDBEngineErrorReason`. */
+export interface MySqlMariaDBEngineError {
     /**
      * The engine of the connection, MySQL or MariaDB; it decides which catalog of errors names the number. When absent,
      * a number or a name is read only where the catalogs of both engines don't disagree.
@@ -54,21 +54,21 @@ export interface MySqlMariaDbEngineError {
  * of the error, the message, and a fallback by the range of the number or the prefix of the name; `SQL_UNKNOWN` when
  * none decides.
  */
-export function getMySqlMariaDbEngineErrorReason(error: MySqlMariaDbEngineError): TsSqlErrorReason {
+export function getMySqlMariaDBEngineErrorReason(error: MySqlMariaDBEngineError): TsSqlErrorReason {
     const code = error.code || ''
     const sqlState = error.sqlState || ''
     const message = error.message || ''
     const databaseErrorMessage = message || undefined
-    const errorNumber = getMySqlMariaDbErrorNumber(error.errno, code, error.database)
-    const databaseErrorCode = error.databaseErrorCode ?? getMySqlMariaDbDatabaseErrorCode(error, errorNumber)
-    const databaseErrorNumber = error.databaseErrorNumber ?? getMySqlMariaDbDatabaseErrorNumber(error, errorNumber)
+    const errorNumber = getMySqlMariaDBErrorNumber(error.errno, code, error.database)
+    const databaseErrorCode = error.databaseErrorCode ?? getMySqlMariaDBDatabaseErrorCode(error, errorNumber)
+    const databaseErrorNumber = error.databaseErrorNumber ?? getMySqlMariaDBDatabaseErrorNumber(error, errorNumber)
     const reasonCode = code || (typeof databaseErrorCode === 'string' ? databaseErrorCode : '')
 
-    const reason = getMySqlMariaDbErrorReasonFromNumber(errorNumber, reasonCode, error.database, databaseErrorCode, databaseErrorMessage, message)
-        || getMySqlMariaDbErrorReasonFromSqlState(sqlState, databaseErrorCode, databaseErrorMessage, message)
-        || getMySqlMariaDbErrorReasonFromSymbol(reasonCode, databaseErrorCode, databaseErrorMessage, message)
-        || getMySqlMariaDbErrorReasonFromMessage(message, databaseErrorCode, databaseErrorMessage)
-        || getMySqlMariaDbKnownErrorFallbackReason(errorNumber, reasonCode, error.database, databaseErrorCode, databaseErrorMessage)
+    const reason = getMySqlMariaDBErrorReasonFromNumber(errorNumber, reasonCode, error.database, databaseErrorCode, databaseErrorMessage, message)
+        || getMySqlMariaDBErrorReasonFromSqlState(sqlState, databaseErrorCode, databaseErrorMessage, message)
+        || getMySqlMariaDBErrorReasonFromSymbol(reasonCode, databaseErrorCode, databaseErrorMessage, message)
+        || getMySqlMariaDBErrorReasonFromMessage(message, databaseErrorCode, databaseErrorMessage)
+        || getMySqlMariaDBKnownErrorFallbackReason(errorNumber, reasonCode, error.database, databaseErrorCode, databaseErrorMessage)
         || { reason: 'SQL_UNKNOWN', databaseErrorCode, databaseErrorMessage }
 
     return withDatabaseErrorNumber(reason, databaseErrorNumber)
@@ -77,9 +77,9 @@ export function getMySqlMariaDbEngineErrorReason(error: MySqlMariaDbEngineError)
 /**
  * Gives the reason of the error number, or `undefined` when there is no number or it isn't one handled. A number in a
  * group of `MySqlMariaDBErrorCodes` counts only when it means that on the engine of the connection (see
- * `hasMySqlSemanticErrorNumber` and `hasMariaDbSemanticErrorNumber`).
+ * `hasMySqlSemanticErrorNumber` and `hasMariaDBSemanticErrorNumber`).
  */
-function getMySqlMariaDbErrorReasonFromNumber(
+function getMySqlMariaDBErrorReasonFromNumber(
     errorNumber: number | undefined,
     code: string,
     database: DatabaseType | undefined,
@@ -92,9 +92,9 @@ function getMySqlMariaDbErrorReasonFromNumber(
     }
 
     const upperCode = code.toUpperCase()
-    const mariaDbSymbolReason = getMariaDbSpecificSymbolReasonFromNumber(upperCode, databaseErrorCode, databaseErrorMessage, message)
-    if (mariaDbSymbolReason) {
-        return mariaDbSymbolReason
+    const mariaDBSymbolReason = getMariaDBSpecificSymbolReasonFromNumber(upperCode, databaseErrorCode, databaseErrorMessage, message)
+    if (mariaDBSymbolReason) {
+        return mariaDBSymbolReason
     }
 
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_DUPLICATE_CONSTRAINT_ERROR_NUMBERS, database, code, 'unique')) {
@@ -122,16 +122,16 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_JSON_ERROR_NUMBERS, database, code, 'invalid_json')) {
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid json', columnName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_ENCODING_ERROR_NUMBERS, database, code, 'invalid_encoding')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_ENCODING_ERROR_NUMBERS, database, code, 'invalid_encoding')) {
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid encoding', columnName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_FORMAT_ERROR_NUMBERS, database, code, 'invalid_format')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_FORMAT_ERROR_NUMBERS, database, code, 'invalid_format')) {
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid format', columnName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_VALUE_ERROR_NUMBERS, database, code, 'invalid_value')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_VALUE_ERROR_NUMBERS, database, code, 'invalid_value')) {
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid value', columnName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_LIMIT_ERROR_NUMBERS, database, code, 'sequence_limit')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_LIMIT_ERROR_NUMBERS, database, code, 'sequence_limit')) {
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'sequence limit' }
     }
     if (errorNumber === 1138 || errorNumber === 1263) {
@@ -163,13 +163,13 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INDEX_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_ROLE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_ROLE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'role', objectName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'sequence', objectName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_TRIGGER_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_TRIGGER_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'trigger', objectName: extractQuotedName(message) }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_COLLATION_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
@@ -194,7 +194,7 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INDEX_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_OBJECT_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_OBJECT_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_OBJECT_ALREADY_EXISTS_EXTRA_ERROR_NUMBERS, database, code, 'object_already_exists')) {
@@ -204,7 +204,7 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_AMBIGUOUS_IDENTIFIER_ERROR_NUMBERS, database, code, 'ambiguous_identifier')) {
         return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', databaseErrorCode, databaseErrorMessage, identifier: extractQuotedName(message), identifierType: errorNumber === 1066 ? 'alias' : 'column', identifierErrorType: errorNumber === 1066 ? 'duplicate' : 'ambiguous' }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_DUPLICATE_IDENTIFIER_ERROR_NUMBERS, database, code, 'ambiguous_identifier')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_DUPLICATE_IDENTIFIER_ERROR_NUMBERS, database, code, 'ambiguous_identifier')) {
         return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', databaseErrorCode, databaseErrorMessage, identifier: extractQuotedName(message), identifierErrorType: 'duplicate' }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_SYNTAX_ERROR_NUMBERS, database, code, 'syntax')) {
@@ -213,7 +213,7 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (errorNumber === 1365) {
         return { reason: 'SQL_DIVISION_BY_ZERO', databaseErrorCode, databaseErrorMessage }
     }
-    if (errorNumber === 1172 || errorNumber === 1222 || errorNumber === 1241 || errorNumber === 1242 || errorNumber === 1058 || errorNumber === 1136 || hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_CARDINALITY_ERROR_NUMBERS, database, code, 'cardinality')) {
+    if (errorNumber === 1172 || errorNumber === 1222 || errorNumber === 1241 || errorNumber === 1242 || errorNumber === 1058 || errorNumber === 1136 || hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_CARDINALITY_ERROR_NUMBERS, database, code, 'cardinality')) {
         return { reason: 'SQL_CARDINALITY_VIOLATION', databaseErrorCode, databaseErrorMessage }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_PARAMETER_ERROR_NUMBERS, database, code, 'invalid_parameter')) {
@@ -222,7 +222,7 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_SIGNAL_ERROR_NUMBERS, database, code, 'routine')) {
         return { reason: 'SQL_USER_DEFINED_ERROR', databaseErrorCode, databaseErrorMessage }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_ROUTINE_ERROR_NUMBERS, database, code, 'routine')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_ROUTINE_ERROR_NUMBERS, database, code, 'routine')) {
         return { reason: 'SQL_ROUTINE_ERROR', databaseErrorCode, databaseErrorMessage }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_PERMISSION_DENIED_ERROR_NUMBERS, database, code, 'permission')) {
@@ -234,10 +234,10 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_AUTHORIZATION_ERROR_NUMBERS, database, code, 'authorization')) {
         return { reason: 'SQL_AUTHORIZATION_ERROR', databaseErrorCode, databaseErrorMessage }
     }
-    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS, database, code, 'external_data_source') || hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS, database, code, 'external_data_source')) {
+    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS, database, code, 'external_data_source') || hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS, database, code, 'external_data_source')) {
         return { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode, databaseErrorMessage }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_STATEMENT_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout') || hasMySqlSemanticErrorNumber(errorNumber, MYSQL_STATEMENT_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_STATEMENT_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout') || hasMySqlSemanticErrorNumber(errorNumber, MYSQL_STATEMENT_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout')) {
         return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'statement' }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CONNECTION_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout')) {
@@ -312,7 +312,7 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_DATABASE_CORRUPTED_ERROR_NUMBERS, database, code, 'database_corrupted')) {
         return { reason: 'SQL_DATABASE_CORRUPTED', databaseErrorCode, databaseErrorMessage, corruptionType: getCorruptionTypeFromNumber(errorNumber) }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_CORRUPTED_ERROR_NUMBERS, database, code, 'sequence_corrupted')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_CORRUPTED_ERROR_NUMBERS, database, code, 'sequence_corrupted')) {
         return { reason: 'SQL_DATABASE_CORRUPTED', databaseErrorCode, databaseErrorMessage, corruptionType: 'sequence' }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_READ_ONLY_ERROR_NUMBERS, database, code, 'read_only')) {
@@ -348,16 +348,16 @@ function getMySqlMariaDbErrorReasonFromNumber(
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TRANSACTION_ROLLBACK_ERROR_NUMBERS, database, code, 'transaction_rollback')) {
         return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'transaction rolled back' }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_TRANSACTION_OUTCOME_UNKNOWN_ERROR_NUMBERS, database, code, 'transaction_outcome_unknown')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_TRANSACTION_OUTCOME_UNKNOWN_ERROR_NUMBERS, database, code, 'transaction_outcome_unknown')) {
         return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'outcome unknown' }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CURSOR_INVALID_STATE_ERROR_NUMBERS, database, code, 'cursor_invalid_state')) {
         return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectType: 'cursor', objectStateErrorType: 'invalid state' }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_WRONG_OBJECT_TYPE_ERROR_NUMBERS, database, code, 'wrong_object_type')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_WRONG_OBJECT_TYPE_ERROR_NUMBERS, database, code, 'wrong_object_type')) {
         return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectType: getWrongObjectTypeFromNumber(errorNumber), objectName: extractQuotedName(message), objectStateErrorType: 'wrong object type' }
     }
-    if (hasMariaDbSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_OBJECT_INVALID_STATE_ERROR_NUMBERS, database, code, 'object_invalid_state')) {
+    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_OBJECT_INVALID_STATE_ERROR_NUMBERS, database, code, 'object_invalid_state')) {
         return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message), objectStateErrorType: 'invalid state' }
     }
     if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_API_MISUSE_ERROR_NUMBERS, database, code, 'api_misuse')) {
@@ -460,10 +460,10 @@ function hasMySqlSemanticErrorNumber(
         return true
     }
     if (!database) {
-        return getMySqlMariaDbErrorCodeName(errorNumber) !== undefined
+        return getMySqlMariaDBErrorCodeName(errorNumber) !== undefined
     }
 
-    const activeCode = getMySqlMariaDbErrorCodeName(errorNumber, database)
+    const activeCode = getMySqlMariaDBErrorCodeName(errorNumber, database)
     if (!activeCode) {
         return false
     }
@@ -479,7 +479,7 @@ function hasMySqlSemanticErrorNumber(
  * the number the same name; without the engine, when the name given fits the category or the number has a single name
  * among the catalogs of both engines.
  */
-function hasMariaDbSemanticErrorNumber(
+function hasMariaDBSemanticErrorNumber(
     errorNumber: number,
     errorNumbers: Set<number>,
     database: DatabaseType | undefined,
@@ -490,18 +490,18 @@ function hasMariaDbSemanticErrorNumber(
         return false
     }
     if (database === 'mariaDB') {
-        return getMySqlMariaDbErrorCodeName(errorNumber, 'mariaDB') !== undefined
+        return getMySqlMariaDBErrorCodeName(errorNumber, 'mariaDB') !== undefined
             || isCodeCompatibleWithSemanticCategory(code, category)
     }
     if (database === 'mySql') {
-        const mySqlCode = getMySqlMariaDbErrorCodeName(errorNumber, 'mySql')
-        const mariaDbCode = getMySqlMariaDbErrorCodeName(errorNumber, 'mariaDB')
-        return !!mySqlCode && mySqlCode === mariaDbCode
+        const mySqlCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mySql')
+        const mariaDBCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mariaDB')
+        return !!mySqlCode && mySqlCode === mariaDBCode
     }
     if (isCodeCompatibleWithSemanticCategory(code, category)) {
         return true
     }
-    return getMySqlMariaDbErrorCodeName(errorNumber) !== undefined
+    return getMySqlMariaDBErrorCodeName(errorNumber) !== undefined
 }
 
 /**
@@ -512,9 +512,9 @@ function isCollidingErrorNumber(errorNumber: number): boolean {
     if (MYSQL_MARIADB_RENAMED_ERROR_NUMBERS.has(errorNumber)) {
         return false
     }
-    const mySqlCode = getMySqlMariaDbErrorCodeName(errorNumber, 'mySql')
-    const mariaDbCode = getMySqlMariaDbErrorCodeName(errorNumber, 'mariaDB')
-    return !!mySqlCode && !!mariaDbCode && mySqlCode !== mariaDbCode
+    const mySqlCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mySql')
+    const mariaDBCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mariaDB')
+    return !!mySqlCode && !!mariaDBCode && mySqlCode !== mariaDBCode
 }
 
 /**
@@ -662,7 +662,7 @@ function isCodeCompatibleWithSemanticCategory(code: string, category: SemanticEr
  * Gives the reason of the names of errors of MariaDB handled one by one, before the groups of numbers, or `undefined`
  * for the others.
  */
-function getMariaDbSpecificSymbolReasonFromNumber(
+function getMariaDBSpecificSymbolReasonFromNumber(
     upperCode: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
@@ -694,7 +694,7 @@ function getMariaDbSpecificSymbolReasonFromNumber(
  * Gives the reason of the SQLSTATE, the codes handled one by one first and then their class (the first two characters),
  * or `undefined` when there is none, it is the generic `HY000`, or it isn't handled.
  */
-function getMySqlMariaDbErrorReasonFromSqlState(
+function getMySqlMariaDBErrorReasonFromSqlState(
     sqlState: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
@@ -838,7 +838,7 @@ function getMySqlMariaDbErrorReasonFromSqlState(
  * Gives the reason from the words of the name of an `ER_` error, or `undefined` when the name doesn't start with `ER_`
  * or none of its words is known.
  */
-function getMySqlMariaDbErrorReasonFromSymbol(
+function getMySqlMariaDBErrorReasonFromSymbol(
     code: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
@@ -903,7 +903,7 @@ function getMySqlMariaDbErrorReasonFromSymbol(
 }
 
 /** Gives the reason from known texts of the message, or `undefined` when there is no message or none is in it. */
-function getMySqlMariaDbErrorReasonFromMessage(
+function getMySqlMariaDBErrorReasonFromMessage(
     message: string,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined
@@ -996,7 +996,7 @@ function getMySqlMariaDbErrorReasonFromMessage(
  * the system, `ER_` of the server), after nothing more precise decided; `undefined` for a bare number the catalog of
  * the engine doesn't have, or for an error of no known range or prefix.
  */
-function getMySqlMariaDbKnownErrorFallbackReason(
+function getMySqlMariaDBKnownErrorFallbackReason(
     errorNumber: number | undefined,
     code: string,
     database: DatabaseType | undefined,
@@ -1008,7 +1008,7 @@ function getMySqlMariaDbKnownErrorFallbackReason(
     // A naked errno that does not exist in the active catalog is just an
     // unknown native number for this database, not a reason to borrow semantics
     // from the other MySQL-family engine.
-    if (!upperCode && database && typeof errorNumber === 'number' && !getMySqlMariaDbErrorCodeName(errorNumber, database)) {
+    if (!upperCode && database && typeof errorNumber === 'number' && !getMySqlMariaDBErrorCodeName(errorNumber, database)) {
         return undefined
     }
 
@@ -1050,21 +1050,21 @@ function getMySqlMariaDbKnownErrorFallbackReason(
  * Whether the value is an `Error` raised by MySQL or MariaDB: it has a positive error number, a SQLSTATE, or a code
  * with the shape of an error of these engines.
  */
-export function isMySqlMariaDbEngineError(error: unknown): error is MySqlMariaDbEngineError & Error {
+export function isMySqlMariaDBEngineError(error: unknown): error is MySqlMariaDBEngineError & Error {
     if (!(error instanceof Error)) {
         return false
     }
-    const engineError = error as MySqlMariaDbEngineError
+    const engineError = error as MySqlMariaDBEngineError
     return typeof engineError.errno === 'number' && engineError.errno > 0
         || typeof engineError.sqlState === 'string'
-        || isMySqlMariaDbEngineErrorCode(engineError.code)
+        || isMySqlMariaDBEngineErrorCode(engineError.code)
 }
 
 /**
  * Whether the value is a code with the shape of an error of MySQL or MariaDB: a name starting with `ER_`, `CR_` or
  * `EE_`, a `MY-` identifier, a number as text, or a name in the catalogs.
  */
-export function isMySqlMariaDbEngineErrorCode(code: unknown): code is string {
+export function isMySqlMariaDBEngineErrorCode(code: unknown): code is string {
     if (typeof code !== 'string') {
         return false
     }
@@ -1081,7 +1081,7 @@ export function isMySqlMariaDbEngineErrorCode(code: unknown): code is string {
  * Gives the name of the error with that number on the engine given or, without one, its name when the number has a
  * single name among the catalogs of both engines; `undefined` when there is no number or no such name.
  */
-export function getMySqlMariaDbErrorCodeName(errorNumber: number | undefined, database?: DatabaseType): string | undefined {
+export function getMySqlMariaDBErrorCodeName(errorNumber: number | undefined, database?: DatabaseType): string | undefined {
     if (typeof errorNumber !== 'number') {
         return undefined
     }
@@ -1092,15 +1092,15 @@ export function getMySqlMariaDbErrorCodeName(errorNumber: number | undefined, da
  * Gives the number of the error with that name on the engine given, from a `MY-` identifier, or from a number as text;
  * `undefined` when it can't tell.
  */
-export function getMySqlMariaDbErrorNumberFromCode(code: string | undefined, database?: DatabaseType): number | undefined {
-    return getMySqlMariaDbErrorNumber(undefined, code || '', database)
+export function getMySqlMariaDBErrorNumberFromCode(code: string | undefined, database?: DatabaseType): number | undefined {
+    return getMySqlMariaDBErrorNumber(undefined, code || '', database)
 }
 
 /**
  * Gives the error number: the positive number given or, without it, the number of the name in the catalog of the
  * engine, the number of a `MY-` identifier, or the code itself when it is a number as text.
  */
-function getMySqlMariaDbErrorNumber(errno: number | undefined, code: string, database?: DatabaseType): number | undefined {
+function getMySqlMariaDBErrorNumber(errno: number | undefined, code: string, database?: DatabaseType): number | undefined {
     if (typeof errno === 'number' && errno > 0) {
         return errno
     }
@@ -1394,23 +1394,23 @@ function getObjectAlreadyExistsFromSymbol(
  * Gives the database error code: the code of the error, turned into its name when it is a number as text that has one;
  * without a code, the name of the error number.
  */
-function getMySqlMariaDbDatabaseErrorCode(
-    error: MySqlMariaDbEngineError,
+function getMySqlMariaDBDatabaseErrorCode(
+    error: MySqlMariaDBEngineError,
     errorNumber: number | undefined
 ): TsSqlDatabaseErrorCode | undefined {
     const code = error.code || undefined
     if (code) {
         if (/^\d+$/.test(code)) {
-            return getMySqlMariaDbErrorCodeName(Number(code), error.database) ?? code
+            return getMySqlMariaDBErrorCodeName(Number(code), error.database) ?? code
         }
         return code
     }
-    return getMySqlMariaDbErrorCodeName(errorNumber, error.database)
+    return getMySqlMariaDBErrorCodeName(errorNumber, error.database)
 }
 
 /** Gives the database error number: the error number or, without one, the SQLSTATE. */
-function getMySqlMariaDbDatabaseErrorNumber(
-    error: MySqlMariaDbEngineError,
+function getMySqlMariaDBDatabaseErrorNumber(
+    error: MySqlMariaDBEngineError,
     errorNumber: number | undefined
 ): TsSqlDatabaseErrorNumber | undefined {
     return errorNumber ?? (error.sqlState || undefined)

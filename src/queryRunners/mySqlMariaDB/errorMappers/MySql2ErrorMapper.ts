@@ -1,6 +1,6 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
 import type { DatabaseType } from '../../QueryRunner.js'
-import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, getMySqlMariaDbErrorNumberFromCode, isMySqlMariaDbEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
+import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, getMySqlMariaDBErrorNumberFromCode, isMySqlMariaDBEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
 import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
@@ -70,14 +70,14 @@ export function isMySql2Error(error: unknown): error is MySql2DriverError {
 
 /**
  * Gives the reason of an error of mysql2: the driver's when its code or message is known, otherwise the engine's,
- * mapped with `getMySqlMariaDbEngineErrorReason`, when it comes from the server, otherwise `UNKNOWN`; with the number
+ * mapped with `getMySqlMariaDBEngineErrorReason`, when it comes from the server, otherwise `UNKNOWN`; with the number
  * of the error added.
  */
 function getMySql2DriverOrEngineErrorReason(error: MySql2DriverError, database?: DatabaseType): TsSqlErrorReason {
     const message = getMySql2ErrorMessage(error)
 
     const reason = getKnownMySql2DriverErrorReason(error, message, database)
-        || (isMySql2EngineError(error) ? getMySqlMariaDbEngineErrorReason({
+        || (isMySql2EngineError(error) ? getMySqlMariaDBEngineErrorReason({
             database,
             errno: getMySql2ErrorNumber(error),
             code: getMySql2EngineErrorCode(error),
@@ -280,7 +280,7 @@ function getMySql2StringCode(error: MySql2DriverError): string | undefined {
 /** Gives the `code` of the error when it is the name of an error of the engine, otherwise `undefined`. */
 function getMySql2EngineErrorCode(error: MySql2DriverError): string | undefined {
     const code = getMySql2StringCode(error)
-    return code && isMySqlMariaDbEngineErrorCode(code) ? code : undefined
+    return code && isMySqlMariaDBEngineErrorCode(code) ? code : undefined
 }
 
 /** Gives the SQLSTATE of the error when it is five letters or digits, otherwise `undefined`. */
@@ -313,12 +313,12 @@ function getMySql2ErrorNumber(error: MySql2DriverError): number | undefined {
  */
 function getMySql2DatabaseErrorCode(error: MySql2DriverError, database?: DatabaseType): string | undefined {
     const code = getMySql2StringCode(error)
-    if (code && (isMySqlMariaDbEngineErrorCode(code) || isMySql2KnownDriverCode(code))) {
-        return getMySqlMariaDbErrorCodeName(getMySqlMariaDbErrorNumberFromCode(code, database), database) ?? code
+    if (code && (isMySqlMariaDBEngineErrorCode(code) || isMySql2KnownDriverCode(code))) {
+        return getMySqlMariaDBErrorCodeName(getMySqlMariaDBErrorNumberFromCode(code, database), database) ?? code
     }
 
     const errorNumber = getMySql2ErrorNumber(error)
-    return getMySqlMariaDbErrorCodeName(errorNumber, database)
+    return getMySqlMariaDBErrorCodeName(errorNumber, database)
 }
 
 /**
@@ -327,5 +327,5 @@ function getMySql2DatabaseErrorCode(error: MySql2DriverError, database?: Databas
  */
 function getMySql2DatabaseErrorNumber(error: MySql2DriverError, database?: DatabaseType): TsSqlDatabaseErrorNumber | undefined {
     const code = getMySql2StringCode(error)
-    return getMySql2ErrorNumber(error) ?? getMySqlMariaDbErrorNumberFromCode(code, database) ?? getMySql2SqlState(error)
+    return getMySql2ErrorNumber(error) ?? getMySqlMariaDBErrorNumberFromCode(code, database) ?? getMySql2SqlState(error)
 }

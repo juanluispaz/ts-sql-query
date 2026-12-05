@@ -3,7 +3,7 @@ import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { TsSqlError, type TsSqlErrorReason } from '../../TsSqlError.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
-import { getMariaDbErrorReason, isMariaDbError } from './errorMappers/MariaDBErrorMapper.js'
+import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErrorMapper.js'
 import { isTransactionOpenAfterMySqlMariaDBError } from '../../utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from '../../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
@@ -152,10 +152,10 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         if (error instanceof TsSqlError) {
             return error.errorReason
         }
-        return getMariaDbErrorReason(error, database)
+        return getMariaDBErrorReason(error, database)
     }
 
     static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isMariaDbError(error)
+        return error instanceof TsSqlError || isMariaDBError(error)
     }
 }

@@ -3344,7 +3344,7 @@ export const MYSQL_MARIADB_ERROR_NUMBER_CODES = createUnambiguousErrorNumberCode
 
 /**
  * The error numbers of a duplicate key, mapped to `SQL_CONSTRAINT_VIOLATED` of type `unique`. Each `MYSQL_` set of this
- * module holds error numbers of MySQL that `getMySqlMariaDbEngineErrorReason` checks on both engines, counting a number
+ * module holds error numbers of MySQL that `getMySqlMariaDBEngineErrorReason` checks on both engines, counting a number
  * only when it means the same on the engine of the connection; each `MARIADB_` set holds error numbers that count only
  * on MariaDB.
  */

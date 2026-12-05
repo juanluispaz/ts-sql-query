@@ -1,6 +1,6 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../TsSqlError.js'
 import type { DatabaseType } from '../../QueryRunner.js'
-import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, getMySqlMariaDbErrorNumberFromCode, isMySqlMariaDbEngineError } from './MySqlMariaDBErrorMapper.js'
+import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, getMySqlMariaDBErrorNumberFromCode, isMySqlMariaDBEngineError } from './MySqlMariaDBErrorMapper.js'
 import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
@@ -108,54 +108,54 @@ const MARIADB_TLS_CONFIGURATION_ERROR_CODES = new Set([
  * Gives the `TsSqlErrorReason` of an error raised through the mariadb driver (`database` picks the names and numbers of
  * the error codes of MySQL or MariaDB); `UNKNOWN` when it isn't an error of that driver.
  */
-export function getMariaDbErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
-    if (!isMariaDbError(error)) {
+export function getMariaDBErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
+    if (!isMariaDBError(error)) {
         return { reason: 'UNKNOWN' }
     }
-    return getMariaDbDriverOrEngineErrorReason(error, database)
+    return getMariaDBDriverOrEngineErrorReason(error, database)
 }
 
 /**
  * Tells whether the error comes from the mariadb driver: an `Error` from the server, with a code or number of the
  * driver, with a Node error code of the network, a timeout or TLS, or with a message the driver raises.
  */
-export function isMariaDbError(error: unknown): error is SqlError {
+export function isMariaDBError(error: unknown): error is SqlError {
     return !!error && error instanceof Error && (
-        isMySqlMariaDbEngineError(error)
-        || isMariaDbKnownDriverError(error)
-        || isMariaDbNodeError(error)
-        || isMariaDbDriverMessage((error as Error).message || '')
+        isMySqlMariaDBEngineError(error)
+        || isMariaDBKnownDriverError(error)
+        || isMariaDBNodeError(error)
+        || isMariaDBDriverMessage((error as Error).message || '')
     )
 }
 
 /**
  * Gives the reason of an error of the mariadb driver: the driver's when its code or message is known, otherwise the
- * engine's, mapped with `getMySqlMariaDbEngineErrorReason`; with the number of the error added. A timeout getting a
+ * engine's, mapped with `getMySqlMariaDBEngineErrorReason`; with the number of the error added. A timeout getting a
  * connection of the pool whose cause is an error of the driver gives the reason of that cause, the reason the
  * connection couldn't be opened.
  */
-function getMariaDbDriverOrEngineErrorReason(error: SqlError, database?: DatabaseType): TsSqlErrorReason {
+function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: DatabaseType): TsSqlErrorReason {
     // The pool reports a connection it could not open as a timeout getting one;
     // the reason the connection failed (a wrong password, a refused port) is its cause
     const cause = (error as { cause?: unknown }).cause
-    if (getMariaDbStringCode(error) === 'ER_GET_CONNECTION_TIMEOUT' && cause !== error && isMariaDbError(cause)) {
-        return getMariaDbDriverOrEngineErrorReason(cause, database)
+    if (getMariaDBStringCode(error) === 'ER_GET_CONNECTION_TIMEOUT' && cause !== error && isMariaDBError(cause)) {
+        return getMariaDBDriverOrEngineErrorReason(cause, database)
     }
     const message = error.sqlMessage || error.message || ''
 
-    const reason = getKnownMariaDbDriverErrorReason(error, message, database)
-        || getMySqlMariaDbEngineErrorReason({
+    const reason = getKnownMariaDBDriverErrorReason(error, message, database)
+        || getMySqlMariaDBEngineErrorReason({
             database,
             errno: error.errno,
             code: error.code,
             sqlState: error.sqlState,
-            databaseErrorCode: getMariaDbDatabaseErrorCode(error, database),
-            databaseErrorNumber: getMariaDbDatabaseErrorNumber(error, database),
+            databaseErrorCode: getMariaDBDatabaseErrorCode(error, database),
+            databaseErrorNumber: getMariaDBDatabaseErrorNumber(error, database),
             message,
         })
 
     // An UNKNOWN reason carries no number
-    return reason.reason === 'UNKNOWN' ? reason : withDatabaseErrorNumber(reason, getMariaDbDatabaseErrorNumber(error, database))
+    return reason.reason === 'UNKNOWN' ? reason : withDatabaseErrorNumber(reason, getMariaDBDatabaseErrorNumber(error, database))
 }
 
 /**
@@ -163,10 +163,10 @@ function getMariaDbDriverOrEngineErrorReason(error: SqlError, database?: Databas
  * connection, TLS, authentication, parameters, identifiers, files, session configuration, features, protocol), or else
  * by a Node error code or its message; `undefined` when they aren't one of them.
  */
-function getKnownMariaDbDriverErrorReason(error: SqlError, message = error.sqlMessage || error.message || '', database?: DatabaseType): TsSqlErrorReason | undefined {
-    const code = getMariaDbStringCode(error)
-    const driverCode = getMariaDbDriverErrorCode(error)
-    const databaseErrorCode = getMariaDbDatabaseErrorCode(error, database)
+function getKnownMariaDBDriverErrorReason(error: SqlError, message = error.sqlMessage || error.message || '', database?: DatabaseType): TsSqlErrorReason | undefined {
+    const code = getMariaDBStringCode(error)
+    const driverCode = getMariaDBDriverErrorCode(error)
+    const databaseErrorCode = getMariaDBDatabaseErrorCode(error, database)
     const databaseErrorMessage = message || undefined
 
     switch (driverCode) {
@@ -212,14 +212,14 @@ function getKnownMariaDbDriverErrorReason(error: SqlError, message = error.sqlMe
         case 'ER_UNDEFINED_SQL':
         case 'ER_MISSING_SQL_PARAMETER':
         case 'ER_MISSING_DATABASE_PARAMETER':
-            return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, ...getMariaDbInvalidParameterDetails(driverCode, message) }
+            return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, ...getMariaDBInvalidParameterDetails(driverCode, message) }
 
         case 'ER_NULL_CHAR_ESCAPEID':
         case 'ER_NULL_ESCAPEID':
         case 'ER_PRIVATE_FIELDS_USE':
             return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid identifier' }
         case 'ER_DUPLICATE_FIELD':
-            return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', databaseErrorCode, databaseErrorMessage, identifier: extractMariaDbQuotedName(message), identifierErrorType: 'duplicate' }
+            return { reason: 'SQL_AMBIGUOUS_IDENTIFIER', databaseErrorCode, databaseErrorMessage, identifier: extractMariaDBQuotedName(message), identifierErrorType: 'duplicate' }
         case 'ER_PREPARE_CLOSED':
             return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectType: 'prepared statement', objectStateErrorType: 'invalid state' }
 
@@ -268,16 +268,16 @@ function getKnownMariaDbDriverErrorReason(error: SqlError, message = error.sqlMe
     if (message === 'pool is closed' || message === 'pool is already closed' || message === 'Cannot add request to pool, pool is closed' || message === 'pool is ending, connection request aborted') {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'pool error' }
     }
-    if (isMariaDbNetworkErrorCode(code)) {
+    if (isMariaDBNetworkErrorCode(code)) {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'connection lost' }
     }
-    if (isMariaDbTimeoutErrorCode(code)) {
+    if (isMariaDBTimeoutErrorCode(code)) {
         return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'connection' }
     }
-    if (isMariaDbTlsConfigurationErrorCode(code) || isMariaDbInvalidConnectionConfigurationMessage(message)) {
+    if (isMariaDBTlsConfigurationErrorCode(code) || isMariaDBInvalidConnectionConfigurationMessage(message)) {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'invalid connection configuration' }
     }
-    if (isMariaDbPlainDriverFeatureNotSupportedMessage(message)) {
+    if (isMariaDBPlainDriverFeatureNotSupportedMessage(message)) {
         return { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorCode, databaseErrorMessage }
     }
 
@@ -285,64 +285,64 @@ function getKnownMariaDbDriverErrorReason(error: SqlError, message = error.sqlMe
 }
 
 /** Tells whether the error has a code or a number of the mariadb driver. */
-function isMariaDbKnownDriverError(error: SqlError): boolean {
-    const driverCode = getMariaDbDriverErrorCode(error)
+function isMariaDBKnownDriverError(error: SqlError): boolean {
+    const driverCode = getMariaDBDriverErrorCode(error)
     return !!driverCode
 }
 
 /** Tells whether the code of the error is a Node error code of the network, of a timeout or of a TLS certificate. */
-function isMariaDbNodeError(error: SqlError): boolean {
-    const code = getMariaDbStringCode(error)
-    return isMariaDbNetworkErrorCode(code)
-        || isMariaDbTimeoutErrorCode(code)
-        || isMariaDbTlsConfigurationErrorCode(code)
+function isMariaDBNodeError(error: SqlError): boolean {
+    const code = getMariaDBStringCode(error)
+    return isMariaDBNetworkErrorCode(code)
+        || isMariaDBTimeoutErrorCode(code)
+        || isMariaDBTlsConfigurationErrorCode(code)
 }
 
 /**
  * Tells whether the message is one the mariadb driver raises without a code: a closed pool, an invalid configuration or
  * a command the server doesn't permit.
  */
-function isMariaDbDriverMessage(message: string): boolean {
+function isMariaDBDriverMessage(message: string): boolean {
     return message === 'pool is closed'
         || message === 'pool is already closed'
         || message === 'Cannot add request to pool, pool is closed'
         || message === 'pool is ending, connection request aborted'
-        || isMariaDbInvalidConnectionConfigurationMessage(message)
-        || isMariaDbPlainDriverFeatureNotSupportedMessage(message)
+        || isMariaDBInvalidConnectionConfigurationMessage(message)
+        || isMariaDBPlainDriverFeatureNotSupportedMessage(message)
 }
 
 /**
  * Gives the code reported as `databaseErrorCode`: the name the database gives to the number of the code, or the code
  * itself; without a code, the name of the error number on the database.
  */
-function getMariaDbDatabaseErrorCode(error: SqlError, database?: DatabaseType): string | undefined {
-    const code = getMariaDbStringCode(error)
+function getMariaDBDatabaseErrorCode(error: SqlError, database?: DatabaseType): string | undefined {
+    const code = getMariaDBStringCode(error)
     if (code) {
-        return getMySqlMariaDbErrorCodeName(getMySqlMariaDbErrorNumberFromCode(code, database), database) ?? code
+        return getMySqlMariaDBErrorCodeName(getMySqlMariaDBErrorNumberFromCode(code, database), database) ?? code
     }
-    const errorNumber = getMariaDbPositiveErrorNumber(error)
-    return getMySqlMariaDbErrorCodeName(errorNumber, database)
+    const errorNumber = getMariaDBPositiveErrorNumber(error)
+    return getMySqlMariaDBErrorCodeName(errorNumber, database)
 }
 
 /**
  * Gives the number reported as `databaseErrorNumber`: the error number, otherwise the number of the code of the driver
  * or of the database, otherwise the SQLSTATE.
  */
-function getMariaDbDatabaseErrorNumber(error: SqlError, database?: DatabaseType): TsSqlDatabaseErrorNumber | undefined {
-    const code = getMariaDbStringCode(error)
-    return getMariaDbPositiveErrorNumber(error)
+function getMariaDBDatabaseErrorNumber(error: SqlError, database?: DatabaseType): TsSqlDatabaseErrorNumber | undefined {
+    const code = getMariaDBStringCode(error)
+    return getMariaDBPositiveErrorNumber(error)
         ?? (code ? MARIADB_DRIVER_ERROR_CODE_NUMBERS.get(code) : undefined)
-        ?? getMySqlMariaDbErrorNumberFromCode(code, database)
+        ?? getMySqlMariaDBErrorNumberFromCode(code, database)
         ?? error.sqlState
 }
 
 /** Gives the `errno` of the error when it is a positive number, otherwise `undefined`. */
-function getMariaDbPositiveErrorNumber(error: SqlError): number | undefined {
+function getMariaDBPositiveErrorNumber(error: SqlError): number | undefined {
     return typeof error.errno === 'number' && error.errno > 0 ? error.errno : undefined
 }
 
 /** Gives the `code` of the error when it is a text, otherwise `undefined`. */
-function getMariaDbStringCode(error: SqlError): string | undefined {
+function getMariaDBStringCode(error: SqlError): string | undefined {
     return typeof error.code === 'string' ? error.code : undefined
 }
 
@@ -350,13 +350,13 @@ function getMariaDbStringCode(error: SqlError): string | undefined {
  * Gives the code of the driver of the error: its `code` when it is one of the driver, otherwise the code of its error
  * number when that number is one of the driver; `undefined` otherwise.
  */
-function getMariaDbDriverErrorCode(error: SqlError): string | undefined {
-    const code = getMariaDbStringCode(error)
+function getMariaDBDriverErrorCode(error: SqlError): string | undefined {
+    const code = getMariaDBStringCode(error)
     if (code && MARIADB_DRIVER_ERROR_CODE_NUMBERS.has(code)) {
         return code
     }
 
-    const errorNumber = getMariaDbPositiveErrorNumber(error)
+    const errorNumber = getMariaDBPositiveErrorNumber(error)
     if (errorNumber !== undefined && MARIADB_DRIVER_ERROR_NUMBERS.has(errorNumber)) {
         return MARIADB_DRIVER_ERROR_NUMBER_CODES.get(errorNumber)
     }
@@ -367,12 +367,12 @@ function getMariaDbDriverErrorCode(error: SqlError): string | undefined {
 /**
  * Tells whether the code is a code of Node for a connection refused, reset, aborted or a host that can't be reached.
  */
-function isMariaDbNetworkErrorCode(code: string | undefined): boolean {
+function isMariaDBNetworkErrorCode(code: string | undefined): boolean {
     return !!code && MARIADB_NETWORK_ERROR_CODES.has(code)
 }
 
 /** Tells whether the code is a code of Node for a timeout of the connection. */
-function isMariaDbTimeoutErrorCode(code: string | undefined): boolean {
+function isMariaDBTimeoutErrorCode(code: string | undefined): boolean {
     return !!code && MARIADB_TIMEOUT_ERROR_CODES.has(code)
 }
 
@@ -380,7 +380,7 @@ function isMariaDbTimeoutErrorCode(code: string | undefined): boolean {
  * Tells whether the code is one Node gives for a TLS certificate that can't be verified (expired, self-signed, wrong
  * name).
  */
-function isMariaDbTlsConfigurationErrorCode(code: string | undefined): boolean {
+function isMariaDBTlsConfigurationErrorCode(code: string | undefined): boolean {
     return !!code && MARIADB_TLS_CONFIGURATION_ERROR_CODES.has(code)
 }
 
@@ -388,7 +388,7 @@ function isMariaDbTlsConfigurationErrorCode(code: string | undefined): boolean {
  * Gives the details of an invalid parameter from the code of the driver and the message: `invalid value`, or `missing`
  * with the name of the parameter when the code or the message gives it.
  */
-function getMariaDbInvalidParameterDetails(code: string, message: string): {
+function getMariaDBInvalidParameterDetails(code: string, message: string): {
     parameterErrorType?: 'missing' | 'invalid value' | undefined
     parameterName?: string | undefined
 } {
@@ -419,7 +419,7 @@ function getMariaDbInvalidParameterDetails(code: string, message: string): {
  * Gives the first name of the message between backticks, else between single quotes, else between double quotes;
  * `undefined` when there is none.
  */
-function extractMariaDbQuotedName(message: string): string | undefined {
+function extractMariaDBQuotedName(message: string): string | undefined {
     const backtick = /`([^`]+)`/.exec(message)
     if (backtick) {
         return backtick[1]
@@ -439,7 +439,7 @@ function extractMariaDbQuotedName(message: string): string | undefined {
  * Tells whether the message is one the mariadb driver raises for an invalid option of the connection: charset,
  * collation, `maxAllowedPacket` or `connectAttributes`.
  */
-function isMariaDbInvalidConnectionConfigurationMessage(message: string): boolean {
+function isMariaDBInvalidConnectionConfigurationMessage(message: string): boolean {
     return /^Unknown charset '[^']+'$/.test(message)
         || /^Unknown collation '[^']+'/.test(message)
         || /^maxAllowedPacket must be an integer\. was '.+'$/.test(message)
@@ -447,6 +447,6 @@ function isMariaDbInvalidConnectionConfigurationMessage(message: string): boolea
 }
 
 /** Tells whether the message says that the server doesn't permit the reset command. */
-function isMariaDbPlainDriverFeatureNotSupportedMessage(message: string): boolean {
+function isMariaDBPlainDriverFeatureNotSupportedMessage(message: string): boolean {
     return message.startsWith('Reset command not permitted for server ')
 }

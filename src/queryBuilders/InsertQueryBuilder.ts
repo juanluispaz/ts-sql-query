@@ -38,7 +38,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     __from?: SelectData | undefined
     __withs: Array<IWithView<any>> = []
     __customization?: InsertCustomization<any, any> | undefined
-    //__columns?: QueryColumns // declared at AbstractQueryBuilder
     __onConflictOnConstraint?: RawFragment<any> | undefined
     __onConflictOnColumns?: AnyValueSource[] | undefined
     __onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
@@ -46,9 +45,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     __onConflictUpdateShape?: { [property: string] : string } | undefined
     __onConflictUpdateSets?: { [property: string]: any } | undefined
     __onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
-    // The `valuesForInsert()` pseudo-table referenced by the `on conflict do update`
-    // set/where; MySQL reads it to know whether the insert needs its row alias
-    // (`as _new_`) to refer to the values of the row.
     __valuesForInsert?: AnyTableOrView | undefined
 
     __oneColumn?: boolean | undefined
@@ -72,10 +68,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             let result
             let returningLastInsertedId = !!idColumn
             if (multiple && multiple.length <= 0) {
-                // Empty batch (`values([])`): no row to insert, so no row is returned.
-                // Resolve `[]`/`0` instead of dispatching the empty SQL string
-                // `_buildInsertMultiple` produces, which every driver rejects. The
-                // `min`/`max` guards below still run against the resulting count of 0.
+                // See README.md, "Executing a query and reading its rows" (nothing to send)
                 if (idColumn) {
                     result = this.__sqlBuilder._queryRunner.createResolvedPromise([])
                 } else {
@@ -92,8 +85,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                     }
                     const nodeIdColumn = __asDBColumnValueSource(idColumn)
                     const result = this.__readInsertedId(idColumn, value, undefined)
-                    // Without a conflict to skip the row, an id is always returned: a do nothing, a where of the
-                    // update or an update left with no column (sent as a do nothing) give null for a skipped row
                     if (!this.__onConflictDoNothing && !this.__onConflictUpdateWhere && !this.__sqlBuilder._isInsertOnConflictUpdateSetEmpty(this)) {
                         if (result === undefined) {
                             throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
@@ -156,9 +147,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             const multiple = this.__multiple
             if (multiple && multiple.length <= 0) {
-                // Empty batch (`values([])`): no row to insert, so no row is returned.
-                // Resolve `null` (the "none" case) instead of dispatching the empty SQL
-                // string `_buildInsertMultiple` produces, which every driver rejects.
                 return this.__sqlBuilder._queryRunner.createResolvedPromise(null)
             }
             return this.__executeOneRow(source, executionParams, this.__oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', false)
@@ -173,10 +161,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             const multiple = this.__multiple
             if (multiple && multiple.length <= 0) {
-                // Empty batch (`values([])`): no row to insert, so no row is returned.
-                // `executeInsertOne` requires exactly one row, so reject with NO_RESULT
-                // (as when the database returns no row) instead of dispatching the empty SQL
-                // string `_buildInsertMultiple` produces, which every driver rejects.
                 const noResult = new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
                 return this.__sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(noResult), noResult))
             }
@@ -193,10 +177,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const multiple = this.__multiple
             let result
             if (multiple && multiple.length <= 0) {
-                // Empty batch (`values([])`): no row to insert, so no row is returned.
-                // Resolve `[]` instead of dispatching the empty SQL string
-                // `_buildInsertMultiple` produces, which every driver rejects. The
-                // `min`/`max` guards below still run against the resulting count of 0.
                 result = this.__sqlBuilder._queryRunner.createResolvedPromise([] as any[])
             } else {
                 result = this.__executeManyRows(source, executionParams, this.__oneColumn, 'insertReturningOneColumnManyRows', 'insertReturningManyRows')
@@ -212,10 +192,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             return this.__rejectExecution(source, e)
         }
     }
-    /**
-     * The id read as it is (its SQL isn't converted). `rowIndex`, the row of the id when the insert returns several, goes
-     * in the reason of an error about the value.
-     */
     private __readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
         try {
             const adapterContext = this.__sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
@@ -319,8 +295,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     dynamicSet(columns?: any): any {
         return this.__setColumns(columns, 0)
     }
-    // The rows of the insert, copied for a method that changes them: the values of one row, or the rows of a multiple
-    // insert, are shared with the queries derived from the same one
     private __getSetsForMultipleInsert(): { [property: string]: any }[] {
         const multiple = this.__multiple
         if (!multiple) {
@@ -417,7 +391,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         }
         return result
     }
-    // Without columns, it keeps none: every column is removed when its value is the one the mode asks for
     private __keepOnlyColumns(columns: any[] | undefined, mode: number): any {
         const result = this.__derive()
         const kept = columns ? __listedColumns(result.__expandColumns(columns)) : undefined
@@ -708,7 +681,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         }
         return result.__setOnConflictUpdate(columns, mode)
     }
-    // Changes this query, a copy just derived, with the columns already flattened
     private __setOnConflictUpdate(columns: any, mode: number): this {
         if (this.__onConflictUpdateSets) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
@@ -874,10 +846,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return true
     }
     __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        // Mirrors `__isAllowed`, skipping the target table. The insert source
-        // (`__from`, possibly a select), the set values, the on-conflict
-        // expressions, the returning columns and the customization fragments
-        // are the value-source-bearing clauses.
         if (__hasAggregation(this.__from, sqlBuilder)) {
             return true
         }

@@ -35,7 +35,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     __allowNoWhere: boolean
     __withs: Array<IWithView<any>> = []
     __customization?: UpdateCustomization<any, any> | undefined
-    //__columns?: QueryColumns // declared at AbstractQueryBuilder
     __oldValues?: AnyTableOrView | undefined
     __froms?: Array<AnyTableOrView> | undefined
     __joins?: Array<JoinData> | undefined
@@ -55,8 +54,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, [], this.__customization)
             let result: Promise<number>
             if (!this.__hasColumnsToSet()) {
-                // Nothing to update, nothing to set: resolve 0 without touching the
-                // database. The `min`/`max` guard below still runs against the count of 0.
+                // See README.md, "Executing a query and reading its rows" (nothing to send)
                 result = this.__sqlBuilder._queryRunner.createResolvedPromise(0)
             } else {
                 result = this.__sqlBuilder._queryRunner.executeQuery('update', this.__query, executionParams).catch((e) => {
@@ -81,7 +79,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             if (!this.__hasColumnsToSet()) {
-                // Nothing to update, nothing to set
                 return this.__sqlBuilder._queryRunner.createResolvedPromise(null)
             }
             return this.__executeOneRow(source, executionParams, this.__oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', false)
@@ -95,7 +92,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             if (!this.__hasColumnsToSet()) {
-                // Nothing to update, nothing to set
                 return this.__sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update due no sets'))
             }
             return this.__executeOneRow(source, executionParams, this.__oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
@@ -110,8 +106,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             let result
             if (!this.__hasColumnsToSet()) {
-                // Nothing to update, nothing to set: resolve [] without touching the
-                // database. The `min`/`max` guard below still runs against the count of 0.
                 result = this.__sqlBuilder._queryRunner.createResolvedPromise([] as any[])
             } else {
                 result = this.__executeManyRows(source, executionParams, this.__oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
@@ -148,7 +142,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         if (shape) {
             return properties.length > 0
         }
-        // The object can have other properties, that aren't part of the query
         for (let i = 0, length = properties.length; i < length; i++) {
             if (__getColumnOfObject(this.__table, properties[i]!)) {
                 return true
@@ -423,9 +416,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return true
     }
     __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        // Mirrors `__isAllowed`, skipping the tables (which never carry an
-        // aggregate): the set values, join conditions, where, returning
-        // columns and customization fragments are the value-source clauses.
         const sets = this.__sets
         for (let prop in sets) {
             if (__hasAggregation(sets[prop]!, sqlBuilder)) {

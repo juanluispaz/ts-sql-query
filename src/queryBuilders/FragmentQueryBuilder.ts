@@ -142,12 +142,7 @@ export class FragmentFunctionBuilderMaybeOptional {
     }
 }
 
-/*
- * The function of a fragment builds its value source, which can be one that already exists (one of its arguments): a
- * value source is not written once created, so what the builder says of the result goes on a copy of it
- */
-
-/** The value source with the optionality its arguments give */
+// See README.md, "The other builders"
 function withOptionalType(valueSource: AnyValueSource, optionalType: OptionalType): AnyValueSource {
     const nodeValueSource = __asNodeValueSource(valueSource)
     if (nodeValueSource.__optionalType === optionalType) {
@@ -158,7 +153,6 @@ function withOptionalType(valueSource: AnyValueSource, optionalType: OptionalTyp
     return copy
 }
 
-/** The value source declared an aggregate (a function of aggregate fragments) */
 function asAggregate(valueSource: AnyValueSource): AnyValueSource {
     const nodeValueSource = __asNodeValueSource(valueSource)
     if (nodeValueSource.__isAggregate) {

@@ -7,13 +7,12 @@ import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __addWiths } from '../utils/queryDataDiscovery.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 
-/** A query with joins: its list of joins is replaced, never changed, because the queries derived from it share it */
+// See README.md, "The joins (`joins.ts`)"
 interface QueryWithJoins {
     __joins?: Array<JoinData> | undefined
     __derive(): this
 }
 
-/** The copy of the query with a new join at the end of its list, its `on` still to be added */
 export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['__joinType'], tableOrView: AnyTableOrView): T {
     const result = query.__derive()
     const join: JoinData = {
@@ -25,7 +24,6 @@ export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData
     return result
 }
 
-/** The copy of the query with the condition added to its last join */
 export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: ILogicalValueSource<any, any>): T {
     const joins = query.__joins
     const last = joins ? joins.length - 1 : -1
@@ -65,7 +63,6 @@ export function __joinsAreAllowed(joins: Array<JoinData> | undefined, sqlBuilder
     return true
 }
 
-/** Only the conditions: a table or a view never carries an aggregate */
 export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, sqlBuilder: HasIsValue): boolean {
     if (!joins) {
         return false

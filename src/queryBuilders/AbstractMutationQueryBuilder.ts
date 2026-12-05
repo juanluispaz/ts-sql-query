@@ -5,10 +5,6 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
 
-/**
- * What the insert, the update and the delete share. None creates a field (the abstract ones only name what each class
- * of query has): the fields are created by each class of query and written by its copy constructor.
- */
 export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder {
     abstract __withs: Array<IWithView<any>>
     abstract __customization?: object | undefined
@@ -52,23 +48,19 @@ export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder 
         }
     }
 
+    // A mutation written inside another query adds to it no table, no column, and no old values nor values for insert
     __registerTableOrView(_sqlBuilder: HasIsValue, _requiredTablesOrViews: Set<AnyTableOrView>): void {
-        // do nothing because it is not possible to add external dependency
     }
     __registerRequiredColumn(_sqlBuilder: HasIsValue, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        // do nothing because it is not possible to add external dependency
     }
     __getOldValues(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        // old values fake table is not possible to be used here
         return undefined
     }
     __getValuesForInsert(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        // values for insert fake table is not possible to be used here
         return undefined
     }
 }
 
-/** What the insert and the update share: the `*When` forms of the methods about the values to set */
 export abstract class AbstractSetsQueryBuilder extends AbstractMutationQueryBuilder {
     abstract set(columns: any): any
     abstract setIfValue(columns: any): any

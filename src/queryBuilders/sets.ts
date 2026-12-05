@@ -1,29 +1,16 @@
 import type { HasIsValue } from '../utils/ITableOrView.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 
-/*
- * The values to set of an insert or an update, and what its `set*`, `setForAll*`, `ignore*`, `keepOnly` and
- * `disallow*` methods do with them. A method says what it does with a mode, the sum of the flags below: one about the
- * new value (`IF_VALUE`) and at most one about the value already set for the column (the others).
- */
+// See README.md, "The values to set (`sets.ts`)"
 
-/** The new value is set only when it is a value */
 export const IF_VALUE = 1
-/** Only a column already set */
 export const IF_SET = 2
-/** Only a column not set */
 export const IF_NOT_SET = 4
-/** Only a column already set with a value */
 export const IF_HAS_VALUE = 8
-/** Only a column not set, or set with no value */
 export const IF_HAS_NO_VALUE = 16
 
 type Sets = { [property: string]: any }
 
-/**
- * A copy of the values to set, for a method that changes them: the object is shared with the queries derived from the
- * same one, so it is replaced, never changed in place
- */
 export function __copySets(sets: Sets): Sets {
     return Object.assign({}, sets)
 }
@@ -51,7 +38,6 @@ export function __applySets(sqlBuilder: HasIsValue, sets: Sets, shape: Sets | un
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         if (shape && !(property in shape)) {
-            // property not in the shape
             continue
         }
         if (!currentValueMatches(sqlBuilder, sets, property, mode)) {
@@ -71,7 +57,6 @@ export function __applySetsForAll(sqlBuilder: HasIsValue, rows: Sets[], shape: S
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         if (shape && !(property in shape)) {
-            // property not in the shape
             continue
         }
         const value = columns[property]

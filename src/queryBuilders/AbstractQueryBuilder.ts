@@ -17,10 +17,7 @@ import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { allValuesFromSameLeftJoin } from '../internal/columnsFrom.js'
 
-/**
- * The function that makes the copy of a query (`__derive`), called with `new`: its prototype is the one of the class of
- * the query
- */
+// See README.md, "`__derive` and the copy constructors"
 export interface QueryCopyConstructor<T> {
     new (source: T): T
     prototype: T
@@ -36,7 +33,6 @@ export abstract class AbstractQueryBuilder {
     __columns?: QueryColumns | undefined
     __projectOptionalValuesAsNullable?: boolean | undefined
 
-    // cache
     __query = ''
     __params: any[] = []
     __withsGenerated = false
@@ -45,19 +41,7 @@ export abstract class AbstractQueryBuilder {
         this.__sqlBuilder = sqlBuilder
     }
 
-    /**
-     * A copy of this query for a method to change: a query is immutable, each method returns a new one and leaves the
-     * one it is called on as it was, so the same query can be the starting point of several. The copy shares the
-     * arrays and objects of this one: a method replaces the one it changes with a new one, never changes it in place.
-     * The rendering cache isn't shared.
-     *
-     * Each class of query makes it with a `QueryCopyConstructor` of its own, next to the class, which writes every field
-     * of the class, those of the classes it extends included, in the order they are created: a field added to a class
-     * goes in the copy constructor of each class that has it. A generic copy (`Object.assign`, a loop over the keys)
-     * leaves an object with this many fields in dictionary mode on V8, which makes the copy and every later read of a
-     * field several times slower; written by name in the body of a constructor, the fields go inside the object, with
-     * no array of properties to grow.
-     */
+    // See README.md, "A query is immutable"
     abstract __derive(): this
 
     abstract __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
@@ -72,16 +56,7 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    /**
-     * An execute method reports every failure through the promise it returns, so a caller
-     * handles them in one place. A query that can't be built ends here, as does a runner
-     * that throws instead of rejecting. It uses the runner's promise, because the runners
-     * for synchronous databases only work with their own.
-     *
-     * While building the query, an error that isn't of the library comes from the code of
-     * the application, like the error given to `allowWhen` or a `transformValueToDB` of its
-     * own, and it arrives as it is. The query only has a value once it is built.
-     */
+    // See README.md, "Executing a query and reading its rows"
     __rejectExecution(source: QueryExecutionSource, error: unknown, query: string = this.__query): Promise<any> {
         const queryRunner = this.__sqlBuilder._queryRunner
         if (!query && !(error instanceof TsSqlError)) {
@@ -358,12 +333,11 @@ export abstract class AbstractQueryBuilder {
     }
 
     __transformProjectedObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, pathPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
+        // The rules of ../complexProjections/projectionRules.ts; see README.md, "Reading the result"
         const result: any = {}
         let keepObject = false
-        // Rule 1
         let containsRequiredInOptionalObject = false
         let requiredInOptionalObjectHaveValue = true
-        // Rule 2
         let originallyRequiredHaveValue = true
 
         const info = projectedObjectInfoOf(columns, pathPrefix, this.__sqlBuilder, read)
@@ -400,13 +374,11 @@ export abstract class AbstractQueryBuilder {
                 }
 
                 if (nodeValueSource.__optionalType === 'requiredInOptionalObject') {
-                    // For rule 1
                     containsRequiredInOptionalObject = true
                     if (transformed === undefined || transformed === null) {
                         requiredInOptionalObjectHaveValue = false
                     }
                 } else if (nodeValueSource.__optionalType === 'originallyRequired') {
-                    // For rule 2
                     if (transformed === undefined || transformed === null) {
                         originallyRequiredHaveValue = false
                     }
@@ -422,23 +394,17 @@ export abstract class AbstractQueryBuilder {
             }
         }
 
-        // General rule
         if (!keepObject) {
             return undefined
         }
 
-        // Rule 1
         if (containsRequiredInOptionalObject && !requiredInOptionalObjectHaveValue) {
             return undefined
         }
 
-        // Rule 2
         if (info.allFromSameLeftJoin && !originallyRequiredHaveValue) {
             return undefined
         }
-
-        // No need to verify rule 3 due if there is no value an error is thrown
-        // Rule 4 covered in the general rule
 
         return result
     }
@@ -521,39 +487,21 @@ export abstract class AbstractQueryBuilder {
 
 }
 
-/**
- * What reading an object of a projection needs that depends only on the projection, the SQL builder that reads it and
- * where the object is in the row, the same for every row of a reading
- */
+// See README.md, "Reading the result" (the analysis of a nested object, once per reading)
 interface ProjectedObjectInfo {
     read: number
     pathPrefix: string
-    /** The properties of the object to read, in its order */
     props: string[]
-    /** Of each property, its path in the row (pathPrefix + prop); of an inner object, the prefix of the paths of its properties */
     paths: string[]
-    /** Of each property with a value, the key of its column in the row */
     keys: string[]
-    /** Of each property with a value, its path split in properties, to read it from nested objects */
     parts: string[][]
-    /** Rule 2: every value of the object comes from the same left join, so a missing originally required value means no object */
     allFromSameLeftJoin: boolean
 }
 
-/** Where an object of a projection keeps its info once computed: in the object itself, hidden (not enumerable, under a symbol) */
 const projectedObjectInfoKey: unique symbol = Symbol('projectedObjectInfo')
 
-/**
- * The number of the last reading of the result of an execution: the info of an object is valid only during the reading
- * that computed it, because the user can change the object between two executions
- */
 let readNumber = 0
 
-/**
- * The info of an object of a projection, computed on its first row of a reading and kept in the object. An object that
- * is read in another reading or in another place of the row computes it again; one that can't be extended (frozen)
- * computes it on every row.
- */
 function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder, read: number): ProjectedObjectInfo {
     const holder = columns as unknown as { [projectedObjectInfoKey]?: ProjectedObjectInfo }
     const hasKept = Object.hasOwn(columns, projectedObjectInfoKey)
@@ -642,7 +590,6 @@ function resultColumnOf(name: string, path: string, valueSource: AnyValueSource,
     if (projectedBy) {
         projectedBy._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
     }
-    // The SQL data type of the column, and the one its transformProjection requests
     const originalSqlDataType = __sqlDataTypeOf(__classOf(nodeValueSource))
     const requestedSqlDataType = projectedBy ? types.requestedSqlDataType : originalSqlDataType
     if (originalSqlDataType === undefined && requestedSqlDataType === undefined) {
@@ -669,31 +616,11 @@ export function __setQueryMetadata<PARAMS extends any[]>(source: Error, params: 
     return executionParams
 }
 
-/**
- * Parse an aggregated-array JSON document **without losing numeric precision**.
- *
- * `JSON.parse` decodes every number token as an IEEE-754 double, so a `bigint` past 2^53
- * (`9007199254740993` → `…992`) is corrupted, and a plain reviver can't help because it only
- * sees the *already-rounded* `value`. The ES2023 reviver's third argument fixes exactly this:
- * `context.source` is the **raw source text** of each primitive, so returning it for a number
- * hands the marshaller the exact original digits as a string. The library then decodes each
- * leaf by its known type, and every numeric arm (`bigint` → `BigInt(str)`, `int` / `double`
- * → `+str`) already accepts a string, so the digits survive the round-trip. Everything else
- * (strings, booleans, `null`, structure) is untouched. Available on every runtime this library
- * targets (Node >= 22, Bun); the `context.source` guard degrades to the plain (rounding) parse
- * rather than throwing on a hypothetical runtime without it.
- *
- * This is deliberately a JS-side fix: the database already builds correct JSON, the loss is
- * purely the parse. The one value it cannot recover is one the connector already decoded into
- * a JS number for us (node-postgres / mysql2 / mariadb decode a `json` column before we see
- * it) — those dialects cast the aggregate to text in the SqlBuilder so the raw string reaches
- * here (see `_finalizeAggregatedArrayResult`).
- */
+// See README.md, "Reading the result"
 export function parseJsonPreservingNumbers(text: string): any {
     return JSON.parse(text, numberAsItsSource)
 }
 
-/** The reviver of parseJsonPreservingNumbers: a number is replaced by its source text */
 function numberAsItsSource(_key: string, value: unknown, context?: { source?: string }): unknown {
     if (typeof value === 'number' && typeof context?.source === 'string') {
         return context.source

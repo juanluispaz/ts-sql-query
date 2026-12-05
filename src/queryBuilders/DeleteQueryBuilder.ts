@@ -27,7 +27,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
     __allowNoWhere: boolean
     __withs: Array<IWithView<any>> = []
     __customization?: DeleteCustomization<any, any> | undefined
-    //__columns?: QueryColumns // declared at AbstractQueryBuilder
     __using?: Array<AnyTableOrView> | undefined
     __joins?: Array<JoinData> | undefined
 
@@ -214,9 +213,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         return true
     }
     __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        // Mirrors `__isAllowed`, but tables never carry an aggregate, so only
-        // the value-source-bearing clauses are walked (join conditions, where,
-        // returning columns, customization fragments).
         if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
             return true
         }

@@ -9,10 +9,6 @@ import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { filterOperation } from '../typeSystem/filterOperations.js'
 
-// Joins an accumulated nested-filter path prefix with the next key using a dot
-// separator, matching the `column + '.' + key` form used deeper in the builder.
-// An empty prefix (the top level) yields the bare key, so single-level paths are
-// unchanged.
 function joinPath(prefix: string, key: string): string {
     return prefix ? prefix + '.' + key : key
 }
@@ -143,7 +139,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            if (extension && extension[key]) { // This allow to process additional inner properties in a value, allowing make the definition general (with no stop)
+            if (extension && extension[key]) {
                 if (value === null || value === undefined) {
                     continue
                 }
@@ -153,8 +149,6 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            // The class of the data type of the column gives the method a name of a filter calls: one it exposes, or
-            // the one an alias stands for, like a rule of version 1 that version 2 renamed
             const valueClass = __classOf(valueSource) as unknown as FilterOperationsClass
             const operation = filterMethodOf(valueClass, key)
             if (operation === undefined) {
@@ -169,7 +163,6 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
             const method = operationFor(valueSource, operation, column, key)
             let condition: ValueSource<any, BooleanType, any>
             if (method.length === 0) {
-                // An operation without parameters: true applies it, false its negation
                 condition = conditionOf(method.call(valueSource), value, column, key)
                 if (!value) {
                     condition = condition.negate()

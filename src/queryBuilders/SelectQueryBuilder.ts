@@ -228,7 +228,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         result.__addOrderBy(column, mode)
         return result
     }
-    // Adds to the order by of a query just derived, which has its own copy of it
     __addOrderBy(column: any, mode?: OrderByMode) {
         this.__orderBy!.push({expression: column, order: mode || null})
     }
@@ -325,16 +324,8 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         }
     }
 
-    /**
-     * The compound of this select and the given one; the subSelectUsing of both is merged, without repetitions, by the
-     * constructor of the compound
-     */
     private __compound(compoundOperator: CompoundOperator, select: ICompoundableSelect<any, any, any>): CompoundSelectQueryBuilder {
         const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), compoundOperator, this.__compoundableAsSelectData(select))
-        // The compound's rows keep the `projectingOptionalValuesAsNullable()` of the first select, as its type does:
-        // `union` and the other operators keep the projected result and the 'projectingOptionalValuesAsNullable'
-        // marker of the type, for the rows and for `forUseAsInlineAggregatedArrayValue()`; without it the null leaves
-        // would be dropped. Both selects must have the same projection to type-check.
         result.__projectOptionalValuesAsNullable = this.__projectOptionalValuesAsNullable
         return result
     }
@@ -468,7 +459,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 
     forUseAsInlineAggregatedArrayValue(): any {
-        // Marked on a copy of the data, so the select itself can still be used as it is
         const selectData = this.__asSelectData().__derive()
         selectData.__asInlineAggregatedArrayValue = true
         let aggregatedArrayColumns
@@ -492,7 +482,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 }
 
-/** The number of the last recursive select defined, for a name unique among them all */
 let lastRecursiveSelect = 0
 
 /** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
@@ -526,17 +515,11 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
 
     __hasOptionalJoin = false
 
-    /*
-     * A recursive select (after recursiveUnion*): its first part, the select it was called on, and how its recursive
-     * part is made. Its own order by, limit, offset and customization are those of the recursive query. The views
-     * and selects that write it are made for each query (__buildRecursive): a query derived from it, or used with
-     * forUseInQueryAs, has its own.
-     */
+    // See README.md, "Building the SQL" (the recursive select)
     __recursiveAnchor?: SelectQueryBuilder | undefined
     __recursiveFn?: ((view: any) => any) | undefined
     __recursiveOn?: boolean | undefined
     __recursiveUnionAll?: boolean | undefined
-    // The select that writes the recursive query, made the first time it is needed
     __recursiveSelect?: SelectQueryBuilder | undefined
 
     constructor(sqlBuilder: SqlBuilder, tables: Array<AnyTableOrView>, distinct: boolean) {
@@ -579,13 +562,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         if (this.__distinct || this.__groupBy.length > 0 || this.__customization || this.__connectBy || hasAggregationQueryColumns(this.__columns, this.__sqlBuilder)) {
             // An aggregate without group by gives one row whatever the rows of the table are, and a connect by decides
             // which rows there are: the count must be of the rows of the select, not of the table.
-            // A `customizeQuery` on a plain (non-distinct, non-grouped) select must
-            // still decorate the count query, so route it through the same CTE
-            // wrapper the distinct/grouped/compound paths use: the copied data
-            // carries `__customization`, so `beforeQuery`/`afterQuery` (and the
-            // other statement-level hooks) ride on the wrapped inner query instead
-            // of being dropped from the plain `select count(*) from <table>` form.
-            const data = {...this.__asSelectData()} // Ensure any missing initialization and create a copy of the data
+            const data = {...this.__asSelectData()}
             this.__dropPaginationForCount(data)
 
             const withView = new WithViewImpl(this.__sqlBuilder, 'result_for_count', data)
@@ -609,7 +586,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             return this.__sqlBuilder._buildSelect(selectCountData, context)
         }
 
-        this.__asSelectData() // Ensure any missing initialization
+        this.__asSelectData() // See README.md, "Building the SQL"
         const selectCountData: PlainSelectData = {
             [isSelectQueryObject]: true,
             __type: 'plain',
@@ -708,7 +685,6 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         result.__having = this.__having ? this.__having.and(having) : having
         return result
     }
-    // Registers the columns it refers to in the having of a query just derived, which has its own copy of them
     __createSelectColumnReferences(columns: QueryColumns): any {
         // Each column of the select, referred to as a column of the select when it is written in the having (the
         // same SQL with the same parameters, or its alias where the database requires it)
@@ -789,7 +765,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 continue
             }
             if (__hasAggregation(valueSource, this.__sqlBuilder)) {
-                continue // a subquery that aggregates its own rows, as before
+                continue // a subquery that aggregates its own rows
             }
             const tablesOrViews = new Set<AnyTableOrView>()
             __registerTableOrView(valueSource, this.__sqlBuilder, tablesOrViews)
@@ -843,21 +819,13 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         result.__recursiveFn = fn
         result.__recursiveOn = on
         result.__recursiveUnionAll = unionAll
-        // The order by, limit and offset given before are of the first part; the ones given from now on, of the
-        // recursive query. A customization given before applies to the whole recursive query.
+        // See README.md, "Building the SQL" (the recursive select)
         result.__orderBy = undefined
         result.__orderingSiblingsOnly = undefined
         result.__limit = undefined
         result.__offset = undefined
         return result
     }
-    /**
-     * Makes the views and the selects that write this recursive select:
-     *   [beforeQuery] with recursive <cte> as [beforeWithQuery] (<first part> union[ all] <recursive part>) [afterWithQuery] select ... from <cte> [afterQuery]
-     * The customization of the recursive select applies to that whole statement, not to its first part: it is split
-     * between the cte body (beforeWithQuery / afterWithQuery) and the outer select (the remaining SQL hooks), and its
-     * queryExecutionName / queryExecutionMetadata stay on this builder, whose execute methods read them.
-     */
     private __buildRecursive(): { internalView: WithViewImpl, view: WithViewImpl, outer: SelectQueryBuilder } {
         const sqlBuilder = this.__sqlBuilder
         let anchor = this.__recursiveAnchor!
@@ -865,7 +833,6 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             anchor = anchor.__derive()
             anchor.__customization = undefined
         }
-        // Unique among every recursive select; each query writes it with a number of its own (generatedNameOf)
         const name = 'recursive_select_' + (++lastRecursiveSelect)
         const internalView = __inCreation(new WithViewImpl(sqlBuilder, name, anchor as any))
         internalView.__generatedName = true
@@ -916,7 +883,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             }
         }
 
-        outer.__asSelectData() // __asSelectData is important here to detect the required tables
+        outer.__asSelectData() // See README.md, "Building the SQL"
         return { internalView, view, outer }
     }
 
@@ -924,7 +891,6 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         if (!this.__recursiveAnchor) {
             return super.forUseInQueryAs(as)
         }
-        // Made for this use only: the views get the name `as`
         const { internalView: recursiveInternalView, view: recursiveView, outer: outerSelect } = this.__buildRecursive()
         const outerCustomization = outerSelect.__customization
         // The outer-select SQL hooks and the ORDER BY / LIMIT / OFFSET belong to the outer `select ... from <cte>`,
@@ -1229,8 +1195,6 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
                 if (typeof entry.expression !== 'string') {
-                    // expression is AnyValueSource | RawFragment<any>; the
-                    // generic `__isAllowed` helper duck-types both.
                     result = __isAllowed(entry.expression, sqlBuilder)
                     if (!result) {
                         return false
@@ -1297,10 +1261,6 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
             return false // a select used inside another one aggregates its own rows
         }
-        // Mirrors `__isAllowed`, skipping the tables/views (which never carry
-        // an aggregate). Walks join conditions, where, start with, connect by, having, group by, order
-        // by, projected columns, limit/offset and customization fragments,
-        // recursing into subqueries so an aggregate at any depth is reported.
         if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
             return true
         }
@@ -1445,7 +1405,7 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
     }
 
     __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
-        const data = {...this.__asSelectData()} // Ensure any missing initialization and create a copy of the data
+        const data = {...this.__asSelectData()}
         this.__dropPaginationForCount(data)
 
         const withView = new WithViewImpl(this.__sqlBuilder, 'result_for_count', data)
@@ -1534,8 +1494,6 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
                 if (typeof entry.expression !== 'string') {
-                    // expression is AnyValueSource | RawFragment<any>; the
-                    // generic `__isAllowed` helper duck-types both.
                     result = __isAllowed(entry.expression, sqlBuilder)
                     if (!result) {
                         return false
@@ -1596,8 +1554,6 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
         if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
             return false // a select used inside another one aggregates its own rows
         }
-        // Mirrors `__isAllowed`: a compound select aggregates when either
-        // member query (or an order-by / customization expression) does.
         if (__hasAggregation(this.__firstQuery, sqlBuilder) || __hasAggregation(this.__secondQuery, sqlBuilder)) {
             return true
         }

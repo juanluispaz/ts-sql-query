@@ -376,7 +376,13 @@ is set to `undefined` after the constructor of the base.
 
 ### Low-level and nested transactions
 
-`lowLevelTransactionManagementSupported` is true on every runner of the library. `nestedTransactionsSupported` is false
+`lowLevelTransactionManagementSupported` is true on every runner of the library: it is part of the public `QueryRunner`
+for a runner of the user that manages a transaction only with `transaction(fn)`, which answers `false` and makes
+`beginTransaction` reject with `LOW_LEVEL_TRANSACTION_NOT_SUPPORTED`
+([docs/api/error-management/library-raised-errors.md](../../docs/api/error-management/library-raised-errors.md)).
+`isMocked` is likewise for the code of the user, which the library doesn't read: whether the runner takes the place of
+the database ([docs/configuration/query-runners/index.md](../../docs/configuration/query-runners/index.md));
+`ChainedQueryRunner` answers what the runner it wraps answers. `nestedTransactionsSupported` is false
 by default; `PgQueryRunner`, `PgPoolQueryRunner` and `PgLiteQueryRunner` take `allowNestedTransactions`, and
 `MockQueryRunner` allows them unless `allowNestedTransactions: false` (`NoopQueryRunner` sets it false by default).
 

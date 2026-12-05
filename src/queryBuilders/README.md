@@ -80,10 +80,12 @@ It is a plain function called with `new` whose prototype is the one of the class
 is an instance of the class without running its constructor. It writes **every field of the class, those of the
 classes it extends included, by name, in the order a constructor of the class creates them**. Why:
 
-- The reason the JSDoc of `__derive` gives: a generic copy (`Object.assign`, a loop over the keys) of an object with
-  this many fields leaves it in dictionary mode on V8, which slows down the copy and every later read of a field;
-  written by name in the body of a constructor, the fields go inside the object. The order is the one of a query just
-  created, which the test below checks.
+- A generic copy (`Object.assign`, a loop over the keys) of an object with this many fields leaves it in dictionary
+  mode on V8, which slows down the copy and every later read of a field; written by name in the body of a constructor,
+  the fields go inside the object.
+- The order is the one of a query just created, which the test below checks: V8 gives two objects the same hidden
+  class when they get the same properties in the same order, so a copy and a query just created have one shape, and
+  the code that reads their fields (the SQL builder, the reading of the result) sees one shape instead of several.
 - The classes are compiled with the semantics of define for their fields (target `es2023`): a field declared without
   a value (`__where?: ... | undefined`) exists on the object, as `undefined`. So the copy writes it too, to keep the
   same fields in the same order.
@@ -170,7 +172,12 @@ the insert from a select) goes through it, so the `with`s and the required table
 reads it.
 
 A query builder is also a `ToSql`: `__toSql(sqlBuilder, context)` writes it inside another query, with the context of
-that query (its params, its position). That path doesn't use `__query`.
+that query (its params, its position). That path doesn't use `__query`. An insert, an update or a delete goes inside
+another query only as an argument of a `rawFragment` (`` connection.rawFragment`...${deleteQuery}...` ``,
+[docs/queries/sql-fragments.md](../../docs/queries/sql-fragments.md)): its `with`s go up to the query that contains it
+(`__addWiths` of `AbstractMutationQueryBuilder`), and nothing else does, because its tables, its old values and its
+values for insert are its own, not the containing query's (the other questions of `IQueryDataDiscovery` answer
+nothing there).
 
 The checks that don't build the SQL walk the same fields: `__isAllowed` (whether every `allowWhen` is open) and
 `__hasAggregation`. Each class walks its fields in `__isAllowed` and mirrors that walk in `__hasAggregation`, skipping
@@ -281,7 +288,18 @@ executions, the compound operators, the uses inside another query.
   `forUseAsInlineQueryValue()` a value source of the select; `forUseAsInlineAggregatedArrayValue()` an aggregate over a
   copy of the data marked `__asInlineAggregatedArrayValue`, so the select itself is still usable as it is. A recursive
   select used with `forUseInQueryAs` builds its views for that use, named as given; its order by, limit, offset and
-  customization go where they can be written (the body of the `with`, or a wrapping `with` when it orders or pages).
+  customization go where they can be written. The outer select that writes a recursive query when it is executed
+  doesn't exist inside another query, so its hooks are placed one by one, by a list of the hooks that have a place
+  (a hook not in it, also one added later, is dropped rather than written where its SQL can't go):
+  - `beforeQuery` and `afterQuery` go to the body of the `with` (the union of the first part and the recursive one), as
+    in a `with` of a select that isn't recursive;
+  - without an order by, a limit, an offset or the hooks of the order by, the recursive view itself is the `with`
+    named as given, and `afterSelectKeyword`, `beforeColumns` and `customWindow` are dropped: the body of the `with`
+    is a compound, with no select list of its own;
+  - with any of them, a second `with` named as given wraps the recursive one
+    (`<name> as (select ... from <recursive view> order by ... limit ...)`), because an order by or a limit can't go
+    on the recursive part; that wrapping select carries the order by, the limit, the offset, `beforeOrderByItems`,
+    `afterOrderByItems`, `afterSelectKeyword`, `beforeColumns` and `customWindow`.
 - **`executeSelectPage`.** It sends two queries, the page and the count, through the runner's `executeCombined`; with
   `count` already given in its argument it sends only the page, with `data` only the count. The count
   (`__buildSelectCount`) is the same query without the page: for a select without `distinct`, group by, customization,
@@ -307,6 +325,11 @@ The insert has one class for every form; which SQL it writes depends on its fiel
 | Default values | `defaultValues()` | `__sets` is the constant `DEFAULT_VALUES` of the module, compared by identity | `_buildInsertDefaultValues` |
 
 `values([row])` with one row is an insert of one row marked `__isMultiple`, so the id it returns is an array.
+
+`DEFAULT_VALUES` keeps its identity because nothing can change the sets after `defaultValues()`: it is offered only
+before any value is given, and its state (`CustomizableExecutableInsertDefaultValues` of
+[`expressions/insert.ts`](../expressions/insert.ts)) has only the returning, `customizeQuery` and the executions, no
+method about the values to set, so `__copySets` never copies it.
 
 - **The shape.** `shapedAs(shape)` maps the properties of the object given to `set` to the columns; `extendShape` adds
   to it without overriding a property already mapped (`INVALID_SHAPE_OVERRIDE`). Nested objects and their paths are

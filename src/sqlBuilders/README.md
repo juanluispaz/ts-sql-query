@@ -330,6 +330,8 @@ instead):
 | SQL Server | `select * from (<arm>) _t_N_` |
 
 `except` and `minus` are the same operator: the keyword is `_exceptKeyword`, `except` except on Oracle (`minus`).
+MariaDB writes `except` too: it reads `minus` only with `sql_mode=ORACLE`, a mode the library doesn't support (the
+header of [`mariaDBReservedWords.ts`](../utils/mySqlMariaDB/mariaDBReservedWords.ts), measured on the engines).
 SQL Server and MariaDB with a native uuid (10.7+, `uuidStrategy` `'uuid'`) answer `_uuidTextKeepsTheUuidType()`: the
 text of a uuid in a column whose other arm has another text is converted to a text (`uuidTextsAsText`), because the
 database gives the column the type of the uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)). SQLite
@@ -540,12 +542,17 @@ native UUID too; SQL Server's override converts both, as it is, the case doesn't
 - An order (`<`, `between`, ...) always: the order of the texts is the one of every database.
 - An equality only when the other operand may not be a uuid (`__isUuidOperand`): a text written in the query in the
   form of a uuid (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, in any case; another form the database accepts as a uuid,
-  with braces or without hyphens, isn't the text of the uuid), a null, a uuid or the text of another uuid, or a list
-  of them, compares the uuids: the same rows (the equality of two uuids ignores the case, as the collation of the
+  with braces or without hyphens, isn't the text of the uuid), a null, a uuid or the text of another uuid, a list
+  of them, or a select of one column that is one of them in every arm, compares the uuids: the same rows (the equality of two uuids ignores the case, as the collation of the
   database does by default), and the column is read by its index.
 - The text of a uuid on the other side of a text that isn't one (`title.equals(u.asString())`) is converted too.
 
 `like` and the affix predicates are left as they are: they accept the uuid and compare its text.
+
+On MariaDB with a native uuid, `valueWhenNull`, `nullIfValue`, `min` and `max` write each text of a uuid as a char
+(`cast(u as char(36))`): their result is a text, and a UUID neither orders as its text (MariaDB orders a uuid v1 by its
+time) nor compares with another text. The `order by` of the text of a uuid still orders by the uuid on SQL Server and
+MariaDB (pending).
 
 ### Oracle: `replaceAll` and null
 

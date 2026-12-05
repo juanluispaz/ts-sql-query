@@ -206,7 +206,8 @@ it. The query runner translates the level into the words of its database with `d
 [`transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts) (`snapshot` is `repeatable read` on PostgreSQL,
 MariaDB and MySQL, `serializable` on Oracle), which throws `TRANSACTION_LEVEL_NOT_SUPPORTED` for a level the table of
 that database doesn't have. The overloads of each connection and that table say the same; SQLite has no
-`isolationLevel`, and its row of the table is empty.
+`isolationLevel`, and its row of the table is empty: its transactions are always serializable, so there is no level to
+choose, nor an access mode to send ([docs/databases/sqlite](../../docs/databases/sqlite/index.md)).
 
 ## The conversion of the values
 

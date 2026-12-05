@@ -2,7 +2,9 @@
 
 The map of `src/`: its layers, the path of a query from the user's call to the rows it returns, where each rule of the
 library is applied, and where it is tested. Each folder has a document of its own that says how it is built; this one
-only says what is where and links to it. The rules themselves are in [`CLAUDE.md`](../CLAUDE.md).
+only says what is where and links to it. The rules themselves are in [`CLAUDE.md`](../CLAUDE.md). To add a database,
+an operation or a method, follow the checklists of [`GROWING.md`](./GROWING.md), which go through every folder in
+order.
 
 ## The layers
 

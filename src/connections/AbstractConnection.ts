@@ -1560,8 +1560,10 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     }
     /**
      * The identifier written in the SQL: as it is when it is already quoted the way the database quotes one (a table or a
-     * column declared `"plan"`, `` `plan` `` or `[plan]`); otherwise quoted when it is a reserved word or has a space, or,
-     * when `strict`, when it isn't made only of letters, digits and underscores. `allowReservedKeyword` keeps a reserved word as it is: the name
+     * column declared `"plan"`, `` `plan` `` or `[plan]`, or a name of several parts with one of them quoted, like
+     * `"s"."T"` or `dbo.[Order]`); otherwise quoted when it is a reserved word, or, when `strict`, when it isn't made only
+     * of letters, digits and underscores, or, when not `strict`, when it has a character the databases don't accept in a
+     * name without quotes (a space, a quote, a parenthesis...). `allowReservedKeyword` keeps a reserved word as it is: the name
      * of a function or a procedure called with executeFunction or executeProcedure, which quoted would no longer be the
      * built-in one of that name (SQL Server reads `[upper](@0)` as a function of the user without its schema)
      */
@@ -1570,10 +1572,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // Already quoted by the user, the way the database quotes one: written as it is
             return identifier
         }
-        if (strict && !plainIdentifier.test(identifier)) {
+        if (strict) {
+            if (!plainIdentifier.test(identifier)) {
+                return this.forceAsIdentifier(identifier)
+            }
+        } else if (!this.__sqlBuilder._isNameWrittenAsItIs(identifier)) {
             return this.forceAsIdentifier(identifier)
         }
-        if ((!allowReservedKeyword && this.isReservedKeyword(identifier)) || identifier.includes(' ')) {
+        if (!allowReservedKeyword && this.isReservedKeyword(identifier)) {
             return this.forceAsIdentifier(identifier)
         }
         return identifier

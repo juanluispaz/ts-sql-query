@@ -18,6 +18,28 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
+// A run of the characters of a name that the databases accept without quotes (Oracle's `$`, `#` and `@link`, SQL
+// Server's `#temp` and `@table`), with the dots between the parts of a name
+const unquotedNameRun = /[\p{L}\p{M}\p{N}_$#@.]+/uy
+
+/**
+ * Where the part of a name quoted with `open` and `close` that starts at `i` ends (the index after its closing quote,
+ * doubled inside), or -1 when no such part, with something inside, starts there
+ */
+export function __endOfQuotedNamePart(identifier: string, i: number, open: string, close: string): number {
+    if (identifier[i] !== open) {
+        return -1
+    }
+    let end = identifier.indexOf(close, i + 1)
+    while (end >= 0 && identifier[end + 1] === close) {
+        end = identifier.indexOf(close, end + 2)
+    }
+    if (end < 0 || end === i + 1) {
+        return -1
+    }
+    return end + 1
+}
+
 // Where a column or a table keeps its escaped name, per class of connection: see README.md, "Invariants and traps"
 const escapedNameKey: unique symbol = Symbol('escapedName')
 const escapedAliasKey: unique symbol = Symbol('escapedAlias')
@@ -146,23 +168,81 @@ export abstract class AbstractSqlBuilderCore {
     _isReservedKeyword(_word: string): boolean {
         return false
     }
-    _forceAsIdentifier(identifier: string): string {
-        return '"' + identifier + '"'
+    _identifierOpenQuote(): string {
+        return '"'
     }
-    /** The identifier is already quoted the way the database quotes one (`_forceAsIdentifier`): it is written as it is */
+    _identifierCloseQuote(): string {
+        return '"'
+    }
+    /** The identifier quoted the way the database quotes one, with the closing quote doubled inside */
+    _forceAsIdentifier(identifier: string): string {
+        const close = this._identifierCloseQuote()
+        if (identifier.includes(close)) {
+            identifier = identifier.replaceAll(close, close + close)
+        }
+        return this._identifierOpenQuote() + identifier + close
+    }
+    /**
+     * The identifier is already quoted the way the database quotes one (`"plan"`, or a name of several parts like
+     * `"s"."T"` or `dbo.[Order]`): it is written as it is
+     */
     _isQuotedIdentifier(identifier: string): boolean {
-        const quotes = this._forceAsIdentifier('')
-        return identifier.length > quotes.length && identifier.startsWith(quotes.slice(0, quotes.length / 2)) && identifier.endsWith(quotes.slice(quotes.length / 2))
+        if (!identifier.includes(this._identifierOpenQuote())) {
+            return false
+        }
+        return this._nameParts(identifier, false) === 2
+    }
+    /**
+     * The name (of a table, a function, a sequence...) can be written as it is: made of characters the databases accept
+     * without quotes, or of parts quoted well with any quotes the database reads as the quotes of a name
+     */
+    _isNameWrittenAsItIs(identifier: string): boolean {
+        return this._nameParts(identifier, true) !== 0
+    }
+    /**
+     * 0 when the identifier isn't a sequence of parts without quotes and parts quoted well; 1 when it is, without quoted
+     * parts; 2 with some. `alternativeQuotes` also takes the quotes of a name the database reads besides its own
+     */
+    _nameParts(identifier: string, alternativeQuotes: boolean): 0 | 1 | 2 {
+        let result: 0 | 1 | 2 = 0
+        let i = 0
+        const length = identifier.length
+        while (i < length) {
+            unquotedNameRun.lastIndex = i
+            if (unquotedNameRun.test(identifier)) {
+                i = unquotedNameRun.lastIndex
+                if (result === 0) {
+                    result = 1
+                }
+                continue
+            }
+            const end = this._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+            if (end < 0) {
+                return 0
+            }
+            result = 2
+            i = end
+        }
+        return result
+    }
+    /**
+     * The index after the part of a name quoted well that starts at `i`, or -1 when none starts there. Besides the quotes
+     * of `_forceAsIdentifier`, `alternativeQuotes` takes those the database also reads as the quotes of a name, where no
+     * text inside can be read otherwise (see README.md, "No text ends early")
+     */
+    _endOfQuotedNamePart(identifier: string, i: number, _alternativeQuotes: boolean): number {
+        return __endOfQuotedNamePart(identifier, i, this._identifierOpenQuote(), this._identifierCloseQuote())
     }
     /**
      * The name of an identifier without the quotes of the database, to compose another identifier with it (the alias
      * `<table>__<column>` of the old values of an update): `"plan"` is `plan`, `[s].[t]` is `s.t`
      */
     _identifierWithoutQuotes(identifier: string): string {
-        const quotes = this._forceAsIdentifier('')
-        let result = identifier
-        for (const quote of new Set(quotes)) {
-            result = result.split(quote).join('')
+        const open = this._identifierOpenQuote()
+        const close = this._identifierCloseQuote()
+        let result = identifier.replaceAll(open, '')
+        if (close !== open) {
+            result = result.replaceAll(close, '')
         }
         return result
     }
@@ -287,19 +367,15 @@ export abstract class AbstractSqlBuilderCore {
         const nodeColumn = __asDBColumnValueSource(column)
         return 'excluded.' + this._escapedColumnName(nodeColumn)
     }
-    /**
-     * Writes the value as a literal without escaping it: only for the values of the library or of the declaration (the
-     * values of a `CustomBooleanTypeAdapter`), which have no `'`; a value that comes from the user at run time (the
-     * separator of `stringConcat`) goes through `_appendUnsafeLiteralValue`
-     */
-    _appendLiteralValue(value: number | string, _context: SqlBuildContext) {
+    /** Writes a value of the declaration (the values of a `CustomBooleanTypeAdapter`) as a literal */
+    _appendLiteralValue(value: number | string, context: SqlBuildContext) {
         if (typeof value === 'number') {
             return '' + value
         } else {
-            return "'" + value + "'"
+            return this._appendUnsafeLiteralValue(value, context)
         }
     }
-    /** Writes the text as a literal with its quotes (and backslashes where they escape) doubled: for a value from the user */
+    /** Writes the text as a literal with its quotes (and backslashes where they escape) doubled */
     _appendUnsafeLiteralValue(value: string, _context: SqlBuildContext) {
         return "'" + value.replaceAll('\\', this._literalBackslash()).replaceAll("'", "''") + "'"
     }

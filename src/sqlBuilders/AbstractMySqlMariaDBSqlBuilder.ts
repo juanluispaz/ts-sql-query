@@ -5,6 +5,7 @@ import type { ToSql, SqlOperation, SelectData, InsertData, UpdateData, DeleteDat
 import { getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { __endOfQuotedNamePart } from './AbstractSqlBuilderCore.js'
 import { __uuidTextAsTextValue } from './uuidTextSql.js'
 import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
 import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
@@ -125,8 +126,24 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // expression refers to columns that aren't grouped as they are: unknown column)
         return this._appendColumnAlias(selectColumn.name, context)
     }
-    override _forceAsIdentifier(identifier: string): string {
-        return '`' + identifier + '`'
+    override _identifierOpenQuote(): string {
+        return '`'
+    }
+    override _identifierCloseQuote(): string {
+        return '`'
+    }
+    // With ANSI_QUOTES `"` quotes a name; without it, a text, where a backslash escapes: a part with one isn't taken
+    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+        const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+        if (end >= 0 || !alternativeQuotes) {
+            return end
+        }
+        const ansiEnd = __endOfQuotedNamePart(identifier, i, '"', '"')
+        if (ansiEnd < 0) {
+            return -1
+        }
+        const backslash = identifier.indexOf('\\', i)
+        return backslash >= 0 && backslash < ansiEnd ? -1 : ansiEnd
     }
     // MySQL and MariaDB accept both `lower(col)` and `col collate <name>` in the order by of a compound
     override _supportFunctionInCompoundOrderBy(): boolean {
@@ -240,9 +257,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 if (!column) {
                     throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
                 }
-                return this._appendSqlParenthesis(column, context, false) + ' collate ' + collation
+                return this._appendSqlParenthesis(column, context, false) + ' collate ' + this._collationName(collation)
             } else if (isValueSource(expression)) {
-                return this._appendSqlParenthesis(expression, context, false) + ' collate ' + collation
+                return this._appendSqlParenthesis(expression, context, false) + ' collate ' + this._collationName(collation)
             }
         }
         return this._appendOrderByColumnExpression(entry, query, context)
@@ -685,7 +702,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // (regex-escaped) search term. `REGEXP_REPLACE` needs MySQL 8.0+ / MariaDB 10.0.5+.
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return 'regexp_replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
+            return 'regexp_replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ' collate ' + this._collationName(collation) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
         }
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
     }
@@ -726,7 +743,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + ' like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%')"
         } else {
@@ -736,7 +753,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' not like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + ' not like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%')"
         } else {
@@ -746,7 +763,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         } else {
@@ -756,7 +773,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         } else {
@@ -766,7 +783,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _containsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%')"
         } else {
@@ -776,7 +793,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%')"
         } else {

@@ -409,7 +409,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _collationName(collation: string): string {
         // PostgreSQL folds an unquoted name to lowercase: the built-in `"C"` / `"POSIX"` / `"ucs_basic"` and any
         // mixed-case ICU name resolve only with the quotes, and `und-x-icu` isn't valid without them.
-        return '"' + collation + '"'
+        return this._forceAsIdentifier(collation)
     }
     override _supportILike(): boolean {
         return !this._connectionConfiguration.useLikeInsteadOfIlike

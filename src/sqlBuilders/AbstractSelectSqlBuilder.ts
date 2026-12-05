@@ -1651,7 +1651,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                     object += ', '
                 }
                 const column = columns[prop]!
-                object += "'" + prop + "'" + separator + this._appendAggregatedArrayValueProjection(column, this._appendAggregateArrayValue(column, aggregatedArrayDistinct, context), context)
+                object += this._appendUnsafeLiteralValue(prop, context) + separator + this._appendAggregatedArrayValueProjection(column, this._appendAggregateArrayValue(column, aggregatedArrayDistinct, context), context)
             }
 
             result += this._jsonObjectFunction(aggregatedArrayDistinct) + '(' + object + ')'
@@ -1672,7 +1672,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                     result += ', '
                 }
                 const column = columns[prop]!
-                result += "'" + prop + "'" + separator + this._appendAggregatedArrayValueProjection(column, this._aggregateArrayWrappedValue(column, 'a_' + aggregateId + '_.' + this._escape(prop, true)), context)
+                result += this._appendUnsafeLiteralValue(prop, context) + separator + this._appendAggregatedArrayValueProjection(column, this._aggregateArrayWrappedValue(column, 'a_' + aggregateId + '_.' + this._escape(prop, true)), context)
             }
 
             return this._jsonArrayAggregateFunction() + '(' + this._jsonObjectFunction(false) + '(' + result + '))'

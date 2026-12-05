@@ -6,6 +6,7 @@ import { hasToSql } from './queryData.js'
 import { flattenQueryColumns, getQueryColumn, isUsableValue } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { __endOfQuotedNamePart } from './AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from '../connections/SqliteConfiguration.js'
@@ -917,6 +918,18 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _isReservedKeyword(word: string): boolean {
         return isSqliteReservedWord(word)
+    }
+    // SQLite also reads `name` and [name] as the quotes of a name; a [name] ends at its first ], never doubled
+    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+        const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+        if (end >= 0 || !alternativeQuotes) {
+            return end
+        }
+        if (identifier[i] === '[') {
+            const close = identifier.indexOf(']', i + 1)
+            return close > i + 1 ? close + 1 : -1
+        }
+        return __endOfQuotedNamePart(identifier, i, '`', '`')
     }
     override _compoundIntersectHasPrecedence(): boolean {
         // Reads a chain of compound operators from left to right

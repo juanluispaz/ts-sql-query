@@ -16,6 +16,10 @@ import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.js'
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
 
+// The characters of the names of collations written without quotes (`utf8mb4_bin`, `Latin1_General_CI_AS`, `BINARY_CI`,
+// `NOCASE`)
+const collationName = /^[\p{L}\p{N}_$#]+$/u
+
 /** A character that a pattern of like reads as a wildcard (`%`, `_`) or as its escape (the backslash) */
 const likeWildcardOrEscape = /[\\%_]/
 
@@ -279,8 +283,15 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     _likeEscape(): string {
         return ''
     }
+    /**
+     * The name of a collation of the configuration or of `collate`: as it is when it is made of the characters of the
+     * names of collations of the database, otherwise quoted as an identifier (the database says if it exists)
+     */
     _collationName(collation: string): string {
-        return collation
+        if (collationName.test(collation)) {
+            return collation
+        }
+        return this._forceAsIdentifier(collation)
     }
     /** The `collate` the insensitive like predicates write after the pattern: none without the name of a collation */
     _insensitiveCollate(collation: string | undefined): string {

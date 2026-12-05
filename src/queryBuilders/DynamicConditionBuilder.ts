@@ -1,6 +1,7 @@
 import type { DynamicConditionExpression, DynamicFilter, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
 import { __createIfValueAlwaysNoop, __isIfValueAlwaysNoop, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import { isUsableValue } from '../sqlBuilders/queryColumns.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __isBooleanValueSource } from '../typeSystem/valueSource.js'
 import type { ValueSource } from '../typeSystem/base.js'
@@ -63,14 +64,14 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                     continue
                 }
                 condition = this.processFilter(value, definitionColumns, extension, prefix).negate()
-            } else if (extension && typeof extension[key] === 'function') {
+            } else if (isRuleOf(extension, key)) {
                 if (value === null || value === undefined) {
                     continue
                 }
                 condition = extensionConditionOf(extension[key](value), value, joinPath(prefix, key), key, false)
             } else {
-                const column = definitionColumns[key]
-                if (!column) {
+                const column = Object.hasOwn(definitionColumns, key) ? definitionColumns[key] : undefined
+                if (!column || !isUsableValue(key, column, definitionColumns)) {
                     throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_COLUMN', path: joinPath(prefix, key) }, 'Unknown column with name "' + joinPath(prefix, key) + '" provided as dynamic filter condition')
                 }
                 if (value === null || value === undefined) {
@@ -82,7 +83,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (isValueSource(column)) {
                     condition = this.processColumnFilter(value, column, extension, joinPath(prefix, key))
                 } else {
-                    condition = this.processFilter(value, column, extension ? extension[key] : undefined, joinPath(prefix, key))
+                    condition = this.processFilter(value, column, rulesOf(extension, key), joinPath(prefix, key))
                 }
             }
             result = result.and(condition)
@@ -95,7 +96,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         for (const key in filter) {
             const value = filter[key]
 
-            if (extension && typeof extension[key] === 'function') {
+            if (isRuleOf(extension, key)) {
                 if (value === null || value === undefined) {
                     continue
                 }
@@ -103,7 +104,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            if (extension && extension[key]) {
+            if (rulesOf(extension, key)) {
                 if (value === null || value === undefined) {
                     continue
                 }
@@ -162,7 +163,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         for (const key in filter) {
             const value = filter[key]
 
-            if (extension && typeof extension[key] === 'function') {
+            if (isRuleOf(extension, key)) {
                 if (value === null || value === undefined) {
                     continue
                 }
@@ -170,7 +171,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            if (extension && extension[key]) {
+            if (rulesOf(extension, key)) {
                 if (value === null || value === undefined) {
                     continue
                 }
@@ -184,6 +185,23 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         }
         return result
     }
+}
+
+/**
+ * Whether the extension has a rule with that name: of its own or of its class, never one every object inherits
+ * (`constructor`, `toString`…), so a key of a request can't call it
+ */
+function isRuleOf(extension: any, key: string): boolean {
+    return !!extension && isNotInheritedFromObject(extension, key) && typeof extension[key] === 'function'
+}
+
+/** The object of rules of the extension with that name, when it has one */
+function rulesOf(extension: any, key: string): any {
+    return extension && isNotInheritedFromObject(extension, key) ? extension[key] : undefined
+}
+
+function isNotInheritedFromObject(extension: object, key: string): boolean {
+    return Object.hasOwn(extension, key) || !(key in Object.prototype)
 }
 
 /** What the error of an extension that doesn't give a condition has as properties of its own, besides its reason */

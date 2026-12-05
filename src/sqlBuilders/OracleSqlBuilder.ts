@@ -275,7 +275,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!collation) {
             return super._replaceText(context, valueSource, value, value2, typeClass)
         }
-        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
+        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
     }
     override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // A CI collation is forced on the operands of the match: `insensitiveCollation`, or else
@@ -288,7 +288,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!collation) {
             return super._replaceText(context, valueSource, value, value2, typeClass)
         }
-        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
+        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
     }
     _appendReplaceFind(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {

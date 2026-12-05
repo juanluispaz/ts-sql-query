@@ -7,6 +7,7 @@ import { hasToSql } from './queryData.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import { type DataTypeClass, CustomBooleanTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { __endOfQuotedNamePart } from './AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
 import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
@@ -40,8 +41,19 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendRawColumnName(column, context)
     }
-    override _forceAsIdentifier(identifier: string): string {
-        return '[' + identifier + ']'
+    override _identifierOpenQuote(): string {
+        return '['
+    }
+    override _identifierCloseQuote(): string {
+        return ']'
+    }
+    // With QUOTED_IDENTIFIER on (the default) `"` quotes a name too
+    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+        const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+        if (end >= 0 || !alternativeQuotes) {
+            return end
+        }
+        return __endOfQuotedNamePart(identifier, i, '"', '"')
     }
     override _isReservedKeyword(word: string): boolean {
         return isSqlServerReservedWord(word)
@@ -612,7 +624,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (!collation) {
             return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
         }
-        return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
+        return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
     }
     override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // With `insensitiveCollation` it is forced (accents too with a `_CI_AI` one) and the result goes back to
@@ -620,7 +632,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // SQL Server
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
+            return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
         }
         return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
     }
@@ -677,12 +689,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
-                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
             }
             return this._appendSqlParenthesis(valueSource, context, false) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         } else {
@@ -693,12 +705,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
-                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
             }
             return this._appendSqlParenthesis(valueSource, context, false) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         } else {
@@ -709,12 +721,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
-                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
+                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
             }
             return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         } else {
@@ -725,12 +737,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
-                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
+                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
             }
             return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         } else {
@@ -741,12 +753,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
-                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
             }
             return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         } else {
@@ -757,12 +769,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
-                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+                return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
             }
             return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
         } else if (collation === '') {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         } else {
@@ -776,40 +788,40 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _equalsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + collation : '')
+            return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + this._collationName(collation) : '')
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + this._collationName(collation)
         }
         return super._equalsInsensitive(context, valueSource, value, typeClass)
     }
     override _notEqualsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + collation : '')
+            return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + this._collationName(collation) : '')
         }
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation
+            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + this._collationName(collation)
         }
         return super._notEqualsInsensitive(context, valueSource, value, typeClass)
     }
     override _likeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation + this._likeEscape()
+            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + this._collationName(collation) + this._likeEscape()
         }
         return super._likeInsensitive(context, valueSource, value, typeClass)
     }
     override _notLikeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation + this._likeEscape()
+            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + this._collationName(collation) + this._likeEscape()
         }
         return super._notLikeInsensitive(context, valueSource, value, typeClass)
     }
     // A uuid receiver of `collate` is converted first (`_appendSqlMaybeUuidParenthesis`, the base's parenthesis otherwise)
     override _collate(context: SqlBuildContext, valueSource: ToSql, collation: string): string {
-        return this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation
+        return this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + this._collationName(collation)
     }
     // The forced `collate` an insensitive `orderBy` applies to a projected `uuid.asString()`
     // alias hits the same rejection; convert the (already-rendered) receiver when the ordered
@@ -1675,7 +1687,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (jsonObject) {
                     jsonObject += ', '
                 }
-                jsonObject += "'" + prop + "':" + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
+                jsonObject += this._appendUnsafeLiteralValue(prop, context) + ':' + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
             }
             return 'json_arrayagg(json_object(' + jsonObject + '))'
         }
@@ -1691,9 +1703,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             let result = ''
             for (let prop in columns) {
                 if (result) {
-                    result += `, ', "`+ prop + `": ', ` + this._appendJsonValueForAggregate(columns[prop]!, context)
+                    result += ', ' + this._appendUnsafeLiteralValue(', ' + JSON.stringify(prop) + ': ', context) + ', ' + this._appendJsonValueForAggregate(columns[prop]!, context)
                 } else {
-                    result += `'"`+ prop + `": ', ` + this._appendJsonValueForAggregate(columns[prop]!, context)
+                    result += this._appendUnsafeLiteralValue(JSON.stringify(prop) + ': ', context) + ', ' + this._appendJsonValueForAggregate(columns[prop]!, context)
                 }
             }
 
@@ -1779,7 +1791,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (jsonObject) {
                     jsonObject += ', '
                 }
-                jsonObject += "'" + prop + "':" + this._appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
+                jsonObject += this._appendUnsafeLiteralValue(prop, context) + ':' + this._appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
             }
             return 'json_arrayagg(json_object(' + jsonObject + '))'
         }
@@ -1792,9 +1804,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             let result = ''
             for (let prop in columns) {
                 if (result) {
-                    result += `, ', "`+ prop + `": ', ` + this._appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, aggregateId)
+                    result += ', ' + this._appendUnsafeLiteralValue(', ' + JSON.stringify(prop) + ': ', context) + ', ' + this._appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, aggregateId)
                 } else {
-                    result += `'"`+ prop + `": ', ` + this._appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, aggregateId)
+                    result += this._appendUnsafeLiteralValue(JSON.stringify(prop) + ': ', context) + ', ' + this._appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, aggregateId)
                 }
             }
 

@@ -1213,10 +1213,11 @@ interface Connection {
     isReservedKeyword(word: string): boolean
     /** Protected method that returns the provided string as an identifier, always quoted */
     forceAsIdentifier(identifier: string): string
-    /** 
+    /**
      * Protected method that returns the provided identifier escaped.
-     * The default implementation quotes the identifier only if it is a reserved keyword.
-     * To quote all identifiers, reimplement this function returning the result of forceAsIdentifier.
+     * The default implementation keeps a name already quoted, and quotes a reserved word or a name with characters the
+     * database doesn't accept without quotes. To quote all identifiers, reimplement this function returning the result
+     * of forceAsIdentifier.
      */
     escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string
 }

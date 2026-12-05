@@ -313,7 +313,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     private __sqliteDateOfReceived(value: unknown, kind: SqliteDateTimeFormatType, typeName: string): Date {
         if (typeof value === 'string') {
             const valueAsNumber = +value
-            if (!isNaN(valueAsNumber)) {
+            if (value.trim() !== '' && !isNaN(valueAsNumber)) {
                 value = valueAsNumber
             }
         }
@@ -332,7 +332,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`)
             }
             // A time without date is the one of 1970-01-01
-            const text = kind === 'time' && !containsDate(value) ? '1970-01-01 ' + value : value
+            const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
             if (containsTimezone(text)) {
                 result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, false)) : sqliteDateOfText(text, false)
             } else if (this.__sqliteTextWithoutZoneIsUtc(dateTimeFormat)) {

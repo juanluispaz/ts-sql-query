@@ -85,6 +85,8 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the case-insensitive replace emits regexp_replace, which requires MySQL 8.0.4+; MySQL 5.7 has no regexp_replace function (ER_SP_DOES_NOT_EXIST 1305).
+    /*
     test('replace-all-with-an-empty-replacement-deletes-each-match', async () => {
         const expected = [{ id: 2, v1: 'Redesign nvbr', v2: 'Redesign nvbr' }]
         ctx.mockNext(expected)
@@ -107,6 +109,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ id: number; v1: string; v2: string }>>>()
         expect(result).toEqual(expected)
     })
+    */
 
     // NOT-SUPPORTED: MySQL before 8.0 has no regexp_replace: replace with an empty text to look for gives the text as it is
     /*

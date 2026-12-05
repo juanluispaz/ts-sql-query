@@ -129,7 +129,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
-    override _convertUuidTextInCompound(): boolean {
+    override _uuidTextKeepsTheUuidType(): boolean {
         return true
     }
     override _appendUuidTextAsText(sql: string): string {
@@ -790,11 +790,15 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     // non-affix insensitive comparisons below apply the `collate` to their RIGHT (value)
     // operand (`<left> = <value> collate <name>`, `<left> like <value> collate <name>`), so a
     // uuid VALUE (`uuid.asString()`) is routed through `_appendValueMaybeUuidParenthesis`. The
-    // left operand carries no `collate` (an implicit uniqueidentifier conversion handles the
-    // comparison), and the no-collation arms emit a bare comparison or `lower(...)` — both of
-    // which SQL Server accepts on a uniqueidentifier — so those are left to the base.
+    // left operand carries no `collate`: compared with another uuid, an implicit uniqueidentifier
+    // conversion handles the comparison; with a text that may not be a uuid, the equalities convert
+    // it (_uuidTextComparedAsText), as it is, because the case doesn't matter. `lower(...)` and like
+    // accept a uniqueidentifier, so the no-collation arms are left to the base.
     override _equalsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
+        if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
+            return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + collation : '')
+        }
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation
         }
@@ -802,6 +806,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _notEqualsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
+        if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
+            return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + collation : '')
+        }
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation
         }

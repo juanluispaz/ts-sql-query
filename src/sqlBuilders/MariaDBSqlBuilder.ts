@@ -53,7 +53,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
         return super._valueWhenNull(context, valueSource, value, typeClass)
     }
-    override _convertUuidTextInCompound(): boolean {
+    override _uuidTextKeepsTheUuidType(): boolean {
         return this._hasNativeUuid()
     }
     override _appendUuidTextAsText(sql: string): string {

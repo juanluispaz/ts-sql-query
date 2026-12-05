@@ -43,6 +43,7 @@ import type { ILogicalValueSource, IValueSource, ValueSource } from '../typeSyst
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { EqualableType } from '../typeSystem/equalable.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
+import { UuidTextAsTextOperand, __hasUuidText, __isUuidOperand, __uuidTextAsTextValue } from './uuidTextSql.js'
 import { __classOf, __adaptedTypeClassOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __isDurationClass, __isIntClass, __isPlainYearMonthClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __durationFieldsOf, __withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
@@ -1159,7 +1160,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     /** The two queries of a compound query joined by its operator, without its order by and its limit */
     _buildCompoundCore(query: CompoundSelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
-        if (this._convertUuidTextInCompound()) {
+        if (this._uuidTextKeepsTheUuidType()) {
             const uuidTexts = this._uuidTextsMixedWithOtherTexts(query)
             if (uuidTexts) {
                 const previous = context.uuidTextsAsText
@@ -1179,12 +1180,34 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return this._buildCompoundCoreArms(query, context, columnsForInsert, isOutermostQuery)
     }
     /**
-     * The text of a uuid (`asString()`) in a column of a compound query whose other arm has a text that isn't a uuid
-     * must be converted to a text: the database gives the column the type of the uuid (SQL Server rejects the other
-     * text, MariaDB's native UUID makes it NULL)
+     * The text of a uuid (`asString()`) keeps the type of the uuid of the database (SQL Server's uniqueidentifier,
+     * MariaDB's native UUID): where it meets a text that isn't a uuid it must be converted to a text, in a column of a
+     * compound query whose other arm has another text (the database gives the column the type of the uuid) and in a
+     * comparison (_uuidTextComparedAsText): SQL Server rejects the other text, MariaDB's native UUID makes it NULL
      */
-    _convertUuidTextInCompound(): boolean {
+    _uuidTextKeepsTheUuidType(): boolean {
         return false
+    }
+    /**
+     * A comparison where the text of a uuid in the database meets a text that may not be a uuid, or that orders: the
+     * text of the uuid is compared as a text. An equality with another uuid compares the uuids, as the column can be
+     * read by its index.
+     */
+    _uuidTextComparedAsText(valueSource: ToSql, value: unknown, orders: boolean): boolean {
+        if (!this._uuidTextKeepsTheUuidType()) {
+            return false
+        }
+        if (valueSource instanceof UuidTextType) {
+            return orders || !__isUuidOperand(value)
+        }
+        return __hasUuidText(value)
+    }
+    /** The receiver of a comparison of the text of a uuid as a text (_uuidTextComparedAsText) */
+    _uuidTextAsTextReceiver(valueSource: ToSql): ToSql {
+        if (valueSource instanceof UuidTextType) {
+            return new UuidTextAsTextOperand(valueSource)
+        }
+        return valueSource
     }
     /**
      * The text of a uuid received in a column of the result (`asString()`) is lowered by the library: the database
@@ -1193,7 +1216,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _lowerCaseUuidTextReceived(): boolean {
         return false
     }
-    /** The text of a uuid written as a text where it meets a text that isn't a uuid (_convertUuidTextInCompound) */
+    /** The text of a uuid written as a text where it meets a text that isn't a uuid (_uuidTextKeepsTheUuidType) */
     _appendUuidTextAsText(sql: string): string {
         return sql
     }
@@ -3277,6 +3300,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (this._isZonedTextComparison(typeClass)) {
             return this._equals(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
         }
+        if (this._uuidTextComparedAsText(valueSource, value, false)) {
+            return this._equals(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+        }
         if (__isColumn(valueSource) && __isColumn(value) && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource, context) + ' = ' + this._appendRawColumnName(value, context)
         }
@@ -3285,6 +3311,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _notEquals(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
             return this._notEquals(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+        }
+        if (this._uuidTextComparedAsText(valueSource, value, false)) {
+            return this._notEquals(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
         if (__isColumn(valueSource) && __isColumn(value) && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource, context) + ' <> ' + this._appendRawColumnName(value, context)
@@ -3312,8 +3341,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _equalsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation)
+            // The collate makes a text of the operand it follows (a native uuid too), not of the receiver
+            const receiver = this._uuidTextComparedAsText(valueSource, value, false) ? this._uuidTextAsTextReceiver(valueSource) : valueSource
+            return this._appendSqlParenthesis(receiver, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation)
         } else if (collation === '') {
+            if (this._uuidTextComparedAsText(valueSource, value, false)) {
+                return this._equalsInsensitive(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+            }
             return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false)
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') = lower(' + this._appendValue(value, context, typeClass, false) + ')'
@@ -3322,8 +3356,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _notEqualsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation)
+            // The collate makes a text of the operand it follows (a native uuid too), not of the receiver
+            const receiver = this._uuidTextComparedAsText(valueSource, value, false) ? this._uuidTextAsTextReceiver(valueSource) : valueSource
+            return this._appendSqlParenthesis(receiver, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + this._collationName(collation)
         } else if (collation === '') {
+            if (this._uuidTextComparedAsText(valueSource, value, false)) {
+                return this._notEqualsInsensitive(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+            }
             return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false)
         } else {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') <> lower(' + this._appendValue(value, context, typeClass, false) + ')'
@@ -3333,11 +3372,17 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (this._isZonedTextComparison(typeClass)) {
             return this._lessThan(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
         }
+        if (this._uuidTextComparedAsText(valueSource, value, true)) {
+            return this._lessThan(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' < ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _greaterThan(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
             return this._greaterThan(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+        }
+        if (this._uuidTextComparedAsText(valueSource, value, true)) {
+            return this._greaterThan(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' > ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
@@ -3345,17 +3390,26 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (this._isZonedTextComparison(typeClass)) {
             return this._lessOrEqual(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
         }
+        if (this._uuidTextComparedAsText(valueSource, value, true)) {
+            return this._lessOrEqual(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' <= ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _greaterOrEqual(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
             return this._greaterOrEqual(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
         }
+        if (this._uuidTextComparedAsText(valueSource, value, true)) {
+            return this._greaterOrEqual(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' >= ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _in(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
             return this._in(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+        }
+        if (this._uuidTextComparedAsText(valueSource, value, false)) {
+            return this._in(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
         // An empty array can never match, so short-circuit to the false constant.
         // `<x> in ()` is invalid SQL on every engine, so the guard lives here in the
@@ -3369,6 +3423,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _notIn(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
             return this._notIn(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+        }
+        if (this._uuidTextComparedAsText(valueSource, value, false)) {
+            return this._notIn(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
         // An empty array excludes nothing, so short-circuit to the true constant
         // (`<x> not in ()` is likewise invalid SQL everywhere). See `_in` above.
@@ -3602,6 +3659,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (this._isZonedTextComparison(typeClass)) {
             return this._between(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __zonedTextInstantValue(value2), __registeredDataType('instant'))
         }
+        if (this._uuidTextComparedAsText(valueSource, value, true) || this._uuidTextComparedAsText(valueSource, value2, true)) {
+            return this._between(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), __uuidTextAsTextValue(value2), typeClass)
+        }
         // Both bounds are compared against the SAME receiver, so they are widened together: one
         // fractional bound decides the data type of the pair.
         const bounds = [value, value2]
@@ -3612,6 +3672,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _notBetween(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
             return this._notBetween(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __zonedTextInstantValue(value2), __registeredDataType('instant'))
+        }
+        if (this._uuidTextComparedAsText(valueSource, value, true) || this._uuidTextComparedAsText(valueSource, value2, true)) {
+            return this._notBetween(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), __uuidTextAsTextValue(value2), typeClass)
         }
         // Both bounds are compared against the SAME receiver, so they are widened together: one
         // fractional bound decides the data type of the pair.

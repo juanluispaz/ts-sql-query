@@ -26,6 +26,7 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 | [`NoopDBSqlBuilder.ts`](./NoopDBSqlBuilder.ts) | The builder of `NoopDBConnection`: the base, with the type of each parameter written after its placeholder |
 | [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed |
 | [`temporalSql.ts`](./temporalSql.ts) | Pure helpers and types of the SQL of the temporal operations, shared by the base and the dialects |
+| [`uuidTextSql.ts`](./uuidTextSql.ts) | The operand `UuidTextAsTextOperand` and the questions of a comparison with the text of a uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)) |
 
 The state of the construction of one query is not here: it is
 [`SqlBuildContext`](../internal/SqlBuildContext.ts), in `src/internal/`, described below.
@@ -89,7 +90,7 @@ on them.
 | `resultingOperation` | The logical operation (`_and` / `_or`) a condition just written ends in, so the next one knows whether it needs parentheses | `_and`, `_or`; `_buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
 | `assigningValueToColumn` | The value being written is assigned to a column (the values of an insert, the set of an update): its parameter is marked `isValueForColumn` | `_appendValueForColumn`, only for a plain value (not a value source, nor a row of `values`) |
 | `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `_updateSetPropertiesInOrder` (cleared by `_buildUpdate` after the set), `_buildInsertOnConflictUpdateSetColumns` (restored at its end) |
-| `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `_buildCompoundCore`, when `_convertUuidTextInCompound()`; restored in a `finally` |
+| `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `_buildCompoundCore`, when `_uuidTextKeepsTheUuidType()`; restored in a `finally` |
 | `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `_appendOrderByColumnAlias` and `_appendOrderByEntryTerms` of `SqliteSqlBuilder` |
 | `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `_appendOrderByColumnAlias` |
 | `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
@@ -137,7 +138,7 @@ The hooks that shape a query, by topic:
 | Values and params | `_appendValue`, `_appendSql`, `_appendCondition…`, `_appendParam`, `_appendConditionParam`, `_addOutParam`, `_transformParamToDB`, `_typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `_appendLiteralValue` / `_appendUnsafeLiteralValue` |
 | The result columns | `_appendColumnValue`, `_appendResultColumnProjection`, `_finalizeAggregatedArrayResult`, `_appendSelectColumn` |
 | `with` | `_buildWith`, `_buildWithValues`, `_withValuesRowConstructorKeyword` (MySQL: `row(...)`), `_appendWithColumns`, `_appendWithKeyword`, `_useInsertSupportWith` |
-| Compound selects | `_appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_convertUuidTextInCompound` / `_appendUuidTextAsText` |
+| Compound selects | `_appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_uuidTextKeepsTheUuidType` / `_appendUuidTextAsText` |
 | Group by and having | `_buildSelectGroupBy`, `_appendGroupBySelectColumn`, `_appendGroupByPosition`, `_appendHavingCondition`, `_appendSelectColumnReference…` |
 | Order by | `_buildSelectOrderBy`, `_appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `_appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_needsCompound…OrderByWrap` |
 | Limit and offset | `_buildSelectLimitOffset`, `_supportFetchWithoutOffset`, `_needsOffsetToOrderSubquery` |
@@ -314,9 +315,9 @@ instead):
 | SQL Server | `select * from (<arm>) _t_N_` |
 
 `except` and `minus` are the same operator: the keyword is `_exceptKeyword`, `except` except on Oracle (`minus`).
-SQL Server and MariaDB with a native uuid (10.7+, `uuidStrategy` `'uuid'`) answer `_convertUuidTextInCompound()`: the
+SQL Server and MariaDB with a native uuid (10.7+, `uuidStrategy` `'uuid'`) answer `_uuidTextKeepsTheUuidType()`: the
 text of a uuid in a column whose other arm has another text is converted to a text (`uuidTextsAsText`), because the
-database gives the column the type of the uuid. SQLite
+database gives the column the type of the uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)). SQLite
 rewrites a duplicate-removing compound of exact decimals so that `1.5` and `1.50` are one row
 (`SqliteSqlBuilder._buildCompoundCore`).
 
@@ -504,6 +505,32 @@ The dialect writes the replace itself in `_replaceText` and `_replaceTextInsensi
   conjunction with 'binary'`). `_appendRegexpTextToEscape` writes such a parameter in `concat('', ?)`, which takes the
   character set of the text and keeps the collation of the other operands; a `cast(? as char)` takes the collation of
   the connection, and a column with another one fails (`Illegal mix of collations`).
+
+### The text of a uuid in a comparison
+
+The text of a uuid (`asString()`, `UuidTextType`) writes no conversion: its SQL is the uuid. Where the database keeps
+that type (`_uuidTextKeepsTheUuidType()`: SQL Server's `uniqueidentifier`, MariaDB 10.7+ with `uuidStrategy` `'uuid'`)
+a comparison with a text converts that text to a uuid: SQL Server fails for a text that isn't a uuid (`Conversion
+failed when converting from a character string to uniqueidentifier`), MariaDB makes it NULL and gives the wrong rows
+without an error (`notEquals('abc')` finds none). And SQL Server orders a `uniqueidentifier` by its last bytes first,
+not as its text.
+
+So `_uuidTextComparedAsText` decides, at the start of `_equals`, `_notEquals`, `_in`, `_notIn`, `_lessThan`,
+`_greaterThan`, `_lessOrEqual`, `_greaterOrEqual`, `_between`, `_notBetween`, the `_is` and `_isNot` of MariaDB (SQL
+Server's call `_equals`), and the branches of `_equalsInsensitive` and `_notEqualsInsensitive` that compare without
+`lower` (with a collation, only the receiver: on MariaDB the `collate` after the other operand makes a text of it, a
+native UUID too; SQL Server's override converts both, as it is, the case doesn't matter there), whether the text of the uuid is written as a text (`_appendUuidTextAsText`: `lower(convert(nvarchar(36), u))`,
+`cast(u as char(36))`), through the ToSql operand `UuidTextAsTextOperand`:
+
+- An order (`<`, `between`, ...) always: the order of the texts is the one of every database.
+- An equality only when the other operand may not be a uuid (`__isUuidOperand`): a text written in the query in the
+  form of a uuid (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, in any case; another form the database accepts as a uuid,
+  with braces or without hyphens, isn't the text of the uuid), a null, a uuid or the text of another uuid, or a list
+  of them, compares the uuids: the same rows (the equality of two uuids ignores the case, as the collation of the
+  database does by default), and the column is read by its index.
+- The text of a uuid on the other side of a text that isn't one (`title.equals(u.asString())`) is converted too.
+
+`like` and the affix predicates are left as they are: they accept the uuid and compare its text.
 
 ### Oracle: `replaceAll` and null
 

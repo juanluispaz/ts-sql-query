@@ -229,6 +229,222 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('uuid-asString-compared-with-a-text-that-is-not-a-uuid', async () => {
+        // The text of a uuid compared with a text that isn't a uuid compares the texts: 'none' equals no ref, the two
+        // refs are different from it, the null refs are distinct from it, and REF1 is in the list.
+        ctx.mockNext([])
+        const equal = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().equals('none'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = ?1 order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "none",
+          ]
+        `)
+        assertType<Exact<typeof equal, Array<{ id: number }>>>()
+        expect(equal).toEqual([])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const different = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().notEquals('none'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref <> ?1 order by id"`)
+        expect(different).toEqual([{ id: 1 }, { id: 2 }])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
+        const distinct = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().isNot('none'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref is not ?1 order by id"`)
+        expect(distinct).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
+
+        ctx.mockNext([{ id: 1 }])
+        const inTheList = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().in(['none', REF1]))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref in (?1, ?2) order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "none",
+            "0a8f9c1e-1111-4222-8333-444455556666",
+          ]
+        `)
+        expect(inTheList).toEqual([{ id: 1 }])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const notInTheList = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().notIn(['none']))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref not in (?1) order by id"`)
+        expect(notInTheList).toEqual([{ id: 1 }, { id: 2 }])
+    })
+
+    test('uuid-asString-ordered-as-a-text', async () => {
+        // As texts, REF1 (0a8f...) is before '5' and REF2 (7b3e...) after it; a uuid written in the query orders as a
+        // text too: REF1 is before 50000000-..., REF2 after it.
+        ctx.mockNext([{ id: 1 }])
+        const before = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().lessThan('5'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref < ?1 order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "5",
+          ]
+        `)
+        assertType<Exact<typeof before, Array<{ id: number }>>>()
+        expect(before).toEqual([{ id: 1 }])
+
+        ctx.mockNext([{ id: 2 }])
+        const after = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().greaterOrEqual('5'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref >= ?1 order by id"`)
+        expect(after).toEqual([{ id: 2 }])
+
+        ctx.mockNext([{ id: 1 }])
+        const between = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().between('0', '5'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref between ?1 and ?2 order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0",
+            "5",
+          ]
+        `)
+        expect(between).toEqual([{ id: 1 }])
+
+        ctx.mockNext([{ id: 2 }])
+        const notBetween = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().notBetween('0', '5'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref not between ?1 and ?2 order by id"`)
+        expect(notBetween).toEqual([{ id: 2 }])
+
+        ctx.mockNext([{ id: 1 }])
+        const beforeAUuid = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().lessThan('50000000-0000-0000-0000-000000000000'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref < ?1 order by id"`)
+        expect(beforeAUuid).toEqual([{ id: 1 }])
+    })
+
+    test('uuid-asString-compared-with-a-text-of-the-query', async () => {
+        // The titles aren't uuids: no ref equals its title, the two refs are different from it, and as texts each
+        // title ('Update hero copy', 'Redesign navbar') is after its ref (0a8f..., 7b3e...).
+        ctx.mockNext([])
+        const equal = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().equals(tIssue.title))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = title order by id"`)
+        assertType<Exact<typeof equal, Array<{ id: number }>>>()
+        expect(equal).toEqual([])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const different = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.title.notEquals(tIssue.externalRef.asString()))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where title <> external_ref order by id"`)
+        expect(different).toEqual([{ id: 1 }, { id: 2 }])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const after = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.title.greaterThan(tIssue.externalRef.asString()))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where title > external_ref order by id"`)
+        expect(after).toEqual([{ id: 1 }, { id: 2 }])
+    })
+
+    test('uuid-asString-equals-a-uuid', async () => {
+        // A text in the form of a uuid, or the text of another uuid: REF1 is issue 1's, REF1 and REF2 are the two refs,
+        // and each ref equals its own text.
+        ctx.mockNext([{ id: 1 }])
+        const equal = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().equals(REF1))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = ?1 order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0a8f9c1e-1111-4222-8333-444455556666",
+          ]
+        `)
+        assertType<Exact<typeof equal, Array<{ id: number }>>>()
+        expect(equal).toEqual([{ id: 1 }])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const inTheList = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().in([REF1, REF2]))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref in (?1, ?2) order by id"`)
+        expect(inTheList).toEqual([{ id: 1 }, { id: 2 }])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const itself = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().equals(tIssue.externalRef.asString()))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = external_ref order by id"`)
+        expect(itself).toEqual([{ id: 1 }, { id: 2 }])
+    })
+
+    test('uuid-asString-equalsInsensitive-with-a-text-that-is-not-a-uuid-and-a-collation', async () => {
+        // With insensitiveCollation set, and set to '': 'none' equals no ref ignoring case, the two refs are different
+        // from 'NONE'.
+        for (const collation of [ctx.exampleInsensitiveCollation, '']) {
+            const conn = ctx.withInsensitiveCollation(collation)
+            ctx.mockNext([])
+            const equal = await conn.selectFrom(tIssue)
+                .where(tIssue.externalRef.asString().equalsInsensitive('none'))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany()
+            assertType<Exact<typeof equal, Array<{ id: number }>>>()
+            expect(equal).toEqual([])
+
+            ctx.mockNext([{ id: 1 }, { id: 2 }])
+            const different = await conn.selectFrom(tIssue)
+                .where(tIssue.externalRef.asString().notEqualsInsensitive('NONE'))
+                .select({ id: tIssue.id })
+                .orderBy('id')
+                .executeSelectMany()
+            expect(different).toEqual([{ id: 1 }, { id: 2 }])
+        }
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref <> ?1 order by id"`)
+    })
+
     test('uuid-asString-replaceAll-and-replaceAllInsensitive', async () => {
         // The first 4 characters of issue 1's ref replaced: the rest keeps the case of the text of the uuid.
         const expected = [{ id: 1, sensitive: 'zz' + REF1.substring(4), insensitive: 'zz' + REF1.substring(4) }]

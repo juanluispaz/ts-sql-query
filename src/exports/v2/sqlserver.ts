@@ -2,4 +2,4 @@
 
 export {
     SqlServerConnection,
-} from '../../connections/SqlServerConnection.js'
+} from '../../connections/sqlServer/SqlServerConnection.js'

@@ -2,7 +2,7 @@
 
 export {
     OracleConnection,
-} from '../../connections/OracleConnection.js'
+} from '../../connections/oracle/OracleConnection.js'
 
 export {
     OracleDateAsTimestampTypeAdapter,

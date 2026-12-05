@@ -8,7 +8,7 @@ import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from './functions/sqliteFunctions.js'
-import type { SqliteFunctionsOptions } from '../../connections/SqliteConfiguration.js'
+import type { SqliteFunctionsOptions } from '../../connections/sqlite/SqliteConfiguration.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 

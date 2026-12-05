@@ -2,4 +2,4 @@
 
 export {
     MariaDBConnection,
-} from '../../connections/MariaDBConnection.js'
+} from '../../connections/mySqlMariaDB/MariaDBConnection.js'

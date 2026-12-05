@@ -2,11 +2,11 @@
 
 export {
     SqliteConnection,
-} from '../../connections/SqliteConnection.js'
+} from '../../connections/sqlite/SqliteConnection.js'
 
 export {
     type SqliteDateTimeFormat,
     type SqliteDateTimeFormatType,
     type SqliteDecimalStrategy,
     type SqliteFunctionsOptions,
-} from '../../connections/SqliteConfiguration.js'
+} from '../../connections/sqlite/SqliteConfiguration.js'

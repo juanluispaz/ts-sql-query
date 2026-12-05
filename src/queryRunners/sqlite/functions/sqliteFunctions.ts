@@ -64,7 +64,7 @@
  *   from the library's generator, which keeps it.
  */
 
-import type { SqliteFunctionsOptions } from '../../../connections/SqliteConfiguration.js'
+import type { SqliteFunctionsOptions } from '../../../connections/sqlite/SqliteConfiguration.js'
 import { decimalAbs, decimalAdd, decimalCeil, decimalChoiceResult, decimalCmp, decimalFloor, decimalKey, decimalMaxStep, decimalMinStep, decimalMod, decimalMul, decimalRound, decimalSub, decimalSumInverse, decimalSumResult, decimalSumStep } from './sqliteDecimalFunctions.js'
 import { uuidBlob, uuidStr, uuidV7 } from './sqliteUuidFunctions.js'
 import { dateTimePlusDuration, datePlusDuration, dateWith, dayInMonthOrError, durationAdd, durationNegated, durationPart, durationRound, durationRoundOf, durationSum, durationText, durationTotal, durationTotalOf, instantPlusDuration, roundTo, utcOfEpoch, zonedWall } from './sqliteTemporalFunctions.js'

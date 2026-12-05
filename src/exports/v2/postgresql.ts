@@ -2,4 +2,4 @@
 
 export {
     PostgreSqlConnection,
-} from '../../connections/PostgreSqlConnection.js'
+} from '../../connections/postgreSql/PostgreSqlConnection.js'

@@ -669,6 +669,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // operands' collation governs the match (case + accent). The default collation is already
         // case-insensitive; when `insensitiveCollation` names one, force it on the source and the
         // (regex-escaped) search term. `REGEXP_REPLACE` needs MySQL 8.0+ / MariaDB 10.0.5+.
+        // An empty pattern is rejected by MySQL; replace gives the text as it is
+        if (value === '') {
+            return this._replaceAll(context, valueSource, value, value2, typeClass)
+        }
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return 'regexp_replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'

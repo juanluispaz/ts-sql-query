@@ -288,6 +288,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // PostgreSQL's `REPLACE` ignores collation; fold case with `regexp_replace(..., 'gi')`.
         // The `'gi'` flag is **case-only** — it cannot honour `insensitiveCollation`, a language
         // collation, or accents (a documented per-engine limitation). `g` replaces every match.
+        // An empty pattern matches at every position; replace gives the text as it is
+        if (value === '') {
+            return this._replaceAll(context, valueSource, value, value2, typeClass)
+        }
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ", 'gi')"
     }
     override _finalizeAggregatedArrayResult(sql: string): string {

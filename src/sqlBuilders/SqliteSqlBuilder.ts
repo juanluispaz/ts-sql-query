@@ -42,8 +42,10 @@ export function canonicalDecimalText(text: string): string {
 }
 
 export class SqliteSqlBuilder extends AbstractSqlBuilder {
-    sqlite: true = true
-    override _operationsThatNeedParenthesis = sqliteOperationsThatNeedParenthesis
+    declare sqlite: true
+    override _operationsThatNeedParenthesis() {
+        return sqliteOperationsThatNeedParenthesis
+    }
     _getDateTimeFormat(type: SqliteDateTimeFormatType): SqliteDateTimeFormat {
         return this._connectionConfiguration.getDateTimeFormat!(type) as any
     }
@@ -673,7 +675,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return super._round(context, valueSource)
     }
     // SQLite truncates a fractional scale of round
-    override _roundnTruncatesTheScale = true
+    override _roundnTruncatesTheScale(): boolean {
+        return true
+    }
     override _roundn(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (__isExactDecimalSql(typeClass)) {
             if (!this._usesDecimalExtensionFunctions()) {
@@ -964,13 +968,23 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
-    override _trueValue = '1'
-    override _falseValue = '0'
-    override _trueValueForCondition = '1'
-    override _falseValueForCondition = '0'
+    override _trueValue(): string {
+        return '1'
+    }
+    override _falseValue(): string {
+        return '0'
+    }
+    override _trueValueForCondition(): string {
+        return '1'
+    }
+    override _falseValueForCondition(): string {
+        return '0'
+    }
     // SQLite's LIKE has no default escape character, so the `\`-escaped wildcards
     // produced by `_escapeLikeWildcard` need an explicit `escape '\'` clause.
-    override _likeEscape = " escape '\\'"
+    override _likeEscape(): string {
+        return " escape '\\'"
+    }
     override _appendUpdateOldValueForUpdate(_query: UpdateData, _updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
         return ''
     }

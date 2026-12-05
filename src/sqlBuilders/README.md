@@ -107,13 +107,11 @@ The base writes standard SQL. A dialect changes it only through hooks, not by co
 override would repeat a piece of the base, that piece becomes an overridable method of the base (CLAUDE.md, "Share,
 don't duplicate"). The naming says what a hook is:
 
-- `_support…` — a capability of the database: yes or no. It is a field when the answer is fixed for the class
-  (`_supportTableAliasWithAs`, `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`,
-  `_supportAggregateArrayOfOneRow`) and a method when it can depend on the connection (`_supportOrderByNullsFirstLast`,
-  which reads `compatibilityVersion` on SQLite). Both forms exist; a method also answers constants
-  (`_supportFetchWithoutOffset`, `_supportOrderByColumnAliasInExpression`, `_supportFunctionInCompoundOrderBy`,
-  `_supportCollateInCompoundOrderBy`, `_supportILike`, `_supportZonedDateTimes`, `_supportNativeDurations`,
-  `_supportDatabaseOutsideUtc`).
+- `_support…` — a capability of the database: yes or no. It is always a method, whether the answer is fixed for the
+  class (`_supportTableAliasWithAs`, `_supportOrderByWhenAggregateArray`, `_supportAggregateArrayOfOneRow`,
+  `_supportFetchWithoutOffset`, `_supportILike`, ...) or depends on the connection (`_supportOrderByNullsFirstLast`,
+  which reads `compatibilityVersion` on SQLite; `_supportCastAsDouble` on MySQL and MariaDB), so a dialect can turn
+  a fixed answer into one that reads the connection without changing the base nor the other dialects.
 - `_needs…` — a decision for one query: whether it needs a wrapper or an extra clause (`_needsSelectOrderByWrap`,
   `_needsCompoundOrderByWrap` and its four parts, `_needsResultConversionWrap`, `_needsDistinctConversionWrap`,
   `_needsOffsetToOrderSubquery`, `_needAggregateArrayWrapper`).
@@ -122,10 +120,11 @@ don't duplicate"). The naming says what a hook is:
   `_build…Output`).
 - `_append…` — a piece inside a clause, returned as a string (`_appendRawColumnName`, `_appendParam`,
   `_appendColumnAlias`, `_appendOrderByColumnAlias`, `_appendSetValue`, ...).
-- Fields with a fixed piece of SQL or a fixed answer: `_trueValue`, `_falseValue`, `_trueValueForCondition`,
+- Methods that return a fixed piece of SQL: `_trueValue`, `_falseValue`, `_trueValueForCondition`,
   `_falseValueForCondition`, `_likeEscape`, `_literalBackslash` (a backslash inside a literal: `\\` on MariaDB and MySQL, where `\` escapes),
-  `_exceptKeyword` (`minus` on Oracle), `_updateNewAlias`, `_quoteColumnAliasToKeepItsCase`,
-  `_operationsThatNeedParenthesis` (the table of [`src/utils/`](../utils/) per dialect).
+  `_exceptKeyword` (`minus` on Oracle), `_updateNewAlias`, `_quoteColumnAliasToKeepItsCase`, `_roundnTruncatesTheScale`,
+  `_regexpReplacementFirstGroup` (MySQL and MariaDB), `_operationsThatNeedParenthesis` (the table of
+  [`src/utils/`](../utils/) per dialect).
 - The operations of `SqlOperation` (`_equals`, `_concat`, `_add`, `_currentDate`, ...): one method each, called by the
   nodes by name.
 
@@ -146,6 +145,22 @@ The hooks that shape a query, by topic:
 | Update and delete | `_buildAfterUpdateTable`, `_updateSetPropertiesInOrder`, `_useUpdateOldValueInFrom`, `_buildUpdateFrom`, `_appendUpdateOldValueForUpdate`, `_buildDeleteUsing`, `_build…Output` / `_build…Returning`, `_buildQueryReturning` |
 | Aggregated arrays | `_needAggregateArrayWrapper`, `_isAggregateArrayOfOneRow`, `_jsonArrayAggregateFunction`, `_jsonArrayFunction`, `_jsonObjectFunction`, `_jsonObjectKeyValueSeparator`, `_appendAggregateArrayValue`, `_appendAggregateArrayClauses`, `_isSelectOfAggregatedArrayValues`, `_buildSelectAsAggregatedArray` |
 
+### Constants of a dialect, marks and state
+
+A builder keeps no constant of its class in the instance:
+
+- A constant of the class read from an instance is a method of the prototype, `_x(): T { return v }`, and a dialect
+  overrides it with another method. A field would be created again in each instance, and a dialect that needs to read
+  the connection could not override it (TypeScript doesn't let a method or an accessor override a property).
+- A constant read from the class itself is `static readonly` (as the data types of [`src/typeSystem/`](../typeSystem/)
+  do).
+- A field that exists only for TypeScript is `declare`: the marks `mySql`, `mariaDB`, `postgreSql`, `sqlite`,
+  `sqlServer`, `oracle` and `noopDB` make each builder a distinct type, so a connection doesn't accept the builder of
+  another database, and nothing reads them at run time.
+- State is a field created in the constructor, always in the same order: with its initial value, or with `!` when
+  another object assigns it right after (the connection wires `_queryRunner`, `_connectionConfiguration` and the
+  type adapters once).
+
 ## `compatibilityVersion`: one dialect, several versions
 
 A dialect writes the SQL of the oldest version the user declares in `compatibilityVersion` (a protected field of the
@@ -162,9 +177,9 @@ override _useUpdateOldValueInFrom(): boolean {
 }
 ```
 
-When a hook shared by two dialects branches at a different version in each, the version is a field the dialect sets
-and the hook compares (`_castAsDoubleMinCompatibilityVersion` of `AbstractMySqlMariaDBSqlBuilder`: `8_000_017` on MySQL,
-`10_004_000` on MariaDB).
+When a decision shared by two dialects branches at a different version in each, it is a capability hook that each
+dialect overrides with its own comparison (`_supportCastAsDouble` of `AbstractMySqlMariaDBSqlBuilder`: `8_000_017` on
+MySQL, `10_004_000` on MariaDB), like `_supportOldRowReadInOnDuplicateKeyUpdate`.
 
 The branches of the builders, to know what to expect (the connections have a few of their own, in their conversions
 and the native names of the types): PostgreSQL 18 (`old.` in the returning); MySQL 8.0 (`with`; before it each one

@@ -55,7 +55,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      *   Below this breakpoint, the FROM-subquery is used to capture pre-update
      *   values and the updated table is aliased as `_new_`.
      */
-    protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
+    protected declare compatibilityVersion: number
 
     /**
      * Converts a value sent to the database as the type requested for it in the context, as the connection of every

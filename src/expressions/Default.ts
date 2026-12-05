@@ -7,7 +7,7 @@ export interface Default {
 }
 
 export class DefaultImpl implements Default, ToSql {
-    [type]!: 'default'
+    declare [type]: 'default'
     __toSql(SqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return SqlBuilder._default(context)
     }

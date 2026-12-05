@@ -42,17 +42,20 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return super._buildSelectWithColumnsInfoForCompound(query, context, columnsForInsert, isOutermostQuery, needsGrouping)
     }
-    override _operationsThatNeedParenthesis = mySqlMariaDBOperationsThatNeedParenthesis
+    override _operationsThatNeedParenthesis() {
+        return mySqlMariaDBOperationsThatNeedParenthesis
+    }
     override _useInsertSupportWith(): boolean {
         // A leading `with ... insert into` is a parse error (ER_PARSE_ERROR); the with goes inside the select of the insert
         return false
     }
     /**
-     * Compatibility version from which the engine accepts DOUBLE as a cast target
-     * (MySQL 8.0.17, MariaDB 10.4.0). Below it, `_appendCastAsDouble` falls back to a
-     * multiplication by an approximate literal.
+     * Whether the engine accepts DOUBLE as a cast target (MySQL 8.0.17, MariaDB 10.4.0). Without it,
+     * `_appendCastAsDouble` falls back to a multiplication by an approximate literal.
      */
-    _castAsDoubleMinCompatibilityVersion: number = Number.POSITIVE_INFINITY
+    _supportCastAsDouble(): boolean {
+        return false
+    }
     override _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
         if (selectColumnsSql) {
             // In a having, MySQL and MariaDB resolve a name to a column of the group by written as a bare column
@@ -556,7 +559,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (__asDBColumnValueSource(column).__isPrimaryKey) {
             where += (where ? ' and ' : '') + oldAlias + '.' + name + ' = ' + outer + '.' + name
         }
-        return '(select ' + oldAlias + '.' + name + ' from (select ' + keys + name + ' from ' + tableName + ') ' + (this._supportTableAliasWithAs ? 'as ' : '') + oldAlias + ' where ' + where + ')'
+        return '(select ' + oldAlias + '.' + name + ' from (select ' + keys + name + ' from ' + tableName + ') ' + (this._supportTableAliasWithAs() ? 'as ' : '') + oldAlias + ' where ' + where + ')'
     }
     override _appendColumnNameForUpdate(column: DBColumn, context: SqlBuildContext): string {
         // The column assigned is the one of the table, not its value before the update
@@ -627,7 +630,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'not (' + this._appendSqlParenthesis(valueSource, context, false) + ' <=> ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _appendCastAsDouble(sql: string): string {
-        if (this._connectionConfiguration.compatibilityVersion >= this._castAsDoubleMinCompatibilityVersion) {
+        if (this._supportCastAsDouble()) {
             return 'cast(' + sql + ' as double)'
         }
         // Older engines have no DOUBLE cast target. Multiplying by an approximate literal
@@ -690,10 +693,12 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * skips the empty matches of a pattern
      */
     override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
-        return 'concat(' + this._appendReplaceOperand(value2, context, typeClass) + ', regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?s)(.)', concat('" + this._regexpReplacementFirstGroup + "', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')))'
+        return 'concat(' + this._appendReplaceOperand(value2, context, typeClass) + ', regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?s)(.)', concat('" + this._regexpReplacementFirstGroup() + "', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')))'
     }
     /** The first group in the replacement of regexp_replace, as it is written in a text of the SQL */
-    _regexpReplacementFirstGroup = '\\\\1'
+    _regexpReplacementFirstGroup(): string {
+        return '\\\\1'
+    }
     // A comparison with an empty text ignores the spaces at the end on a PAD SPACE collation
     override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
         return 'char_length(' + this._appendValue(value, context, typeClass, false) + ') = 0'
@@ -1217,7 +1222,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     // MySQL and MariaDB read a backslash inside a string literal as an escape character (unless `NO_BACKSLASH_ESCAPES`
     // is set, where a doubled backslash comes out doubled, never unescaped)
-    override _literalBackslash = '\\\\'
+    override _literalBackslash(): string {
+        return '\\\\'
+    }
     // GROUP_CONCAT only accepts a literal as SEPARATOR: a placeholder there is refused by a
     // server-side prepared statement (it only worked when the driver interpolated the
     // values on the client). The separator comes from a runtime API argument, so it is

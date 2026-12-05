@@ -205,7 +205,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      *   and `strftime('%s', ...)` / `julianday()` arithmetic is used to obtain
      *   Unix timestamps.
      */
-    protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
+    protected declare compatibilityVersion: number
 
     /**
      * How a date, a time or a date and time is stored (the argument says which): as a text, in the zone of the

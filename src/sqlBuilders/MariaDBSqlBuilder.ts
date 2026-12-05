@@ -16,9 +16,11 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
         return this._connectionConfiguration.compatibilityVersion >= 10_005_000
     }
-    mariaDB: true = true
+    declare mariaDB: true
     // MariaDB 10.4.0 added DOUBLE as a cast target.
-    override _castAsDoubleMinCompatibilityVersion: number = 10_004_000
+    override _supportCastAsDouble(): boolean {
+        return this._connectionConfiguration.compatibilityVersion >= 10_004_000
+    }
     override _isReservedKeyword(word: string): boolean {
         return isMariaDBReservedWord(word)
     }
@@ -72,8 +74,12 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
         return super._appendRawFragmentParam(value, context)
     }
-    override _supportOrderByWhenAggregateArray = true
-    override _supportLimitWhenAggregateArray = true
+    override _supportOrderByWhenAggregateArray(): boolean {
+        return true
+    }
+    override _supportLimitWhenAggregateArray(): boolean {
+        return true
+    }
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         // MariaDB 10.3 renamed the VALUES() function to VALUE() to avoid clashing
         // with the standard Table Value Constructors syntax introduced in the same
@@ -130,10 +136,10 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendAggregateArrayClauses(query: SelectData | undefined, context: SqlBuildContext): string {
         let result = ''
         if (query && query.__asInlineAggregatedArrayValue && !context.aggregateArrayWrapped) {
-            if (this._supportOrderByWhenAggregateArray) {
+            if (this._supportOrderByWhenAggregateArray()) {
                 result += this._buildAggregateArrayOrderBy(query, context, true)
             }
-            if (this._supportLimitWhenAggregateArray) {
+            if (this._supportLimitWhenAggregateArray()) {
                 result += this._buildSelectLimitOffset(query, context)
             }
         }

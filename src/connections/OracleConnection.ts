@@ -192,7 +192,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      * `LISTAGG(DISTINCT …)`, which requires Oracle Database 19c or later (the
      * `DISTINCT` keyword inside `LISTAGG` was added in 19c).
      */
-    protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
+    protected declare compatibilityVersion: number
 
     /** A connection to Oracle that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new OracleSqlBuilder()) {

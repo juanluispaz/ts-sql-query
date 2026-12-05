@@ -36,9 +36,13 @@ import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class OracleSqlBuilder extends AbstractSqlBuilder {
     // Oracle truncates a fractional scale of round
-    override _roundnTruncatesTheScale = true
-    oracle: true = true
-    override _operationsThatNeedParenthesis = oracleOperationsThatNeedParenthesis
+    override _roundnTruncatesTheScale(): boolean {
+        return true
+    }
+    declare oracle: true
+    override _operationsThatNeedParenthesis() {
+        return oracleOperationsThatNeedParenthesis
+    }
 
     override _cot(context: SqlBuildContext, valueSource: ToSql): string {
         // Oracle has no COT function (ORA-00904: "COT": invalid identifier).
@@ -436,14 +440,26 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _fromNoTable() {
         return ' from dual'
     }
-    override _supportTableAliasWithAs = false
-    override _trueValue = '1'
-    override _falseValue = '0'
-    override _trueValueForCondition = '(1=1)'
-    override _falseValueForCondition = '(0=1)'
+    override _supportTableAliasWithAs(): boolean {
+        return false
+    }
+    override _trueValue(): string {
+        return '1'
+    }
+    override _falseValue(): string {
+        return '0'
+    }
+    override _trueValueForCondition(): string {
+        return '(1=1)'
+    }
+    override _falseValueForCondition(): string {
+        return '(0=1)'
+    }
     // Oracle's LIKE has no default escape character, so the `\`-escaped wildcards
     // produced by `_escapeLikeWildcard` need an explicit `escape '\'` clause.
-    override _likeEscape = " escape '\\'"
+    override _likeEscape(): string {
+        return " escape '\\'"
+    }
     /**
      * The booleans are stored as Oracle's BOOLEAN (`booleanStorage: 'boolean'`, Oracle 23ai): they are written as in the
      * SQL standard, like the base builder does; otherwise a boolean is a number 1 / 0
@@ -499,10 +515,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 const sql = this._appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
-                } else if (sql === this._trueValue) {
-                    return this._trueValueForCondition
-                } else if (sql === this._falseValue) {
-                    return this._falseValueForCondition
+                } else if (sql === this._trueValue()) {
+                    return this._trueValueForCondition()
+                } else if (sql === this._falseValue()) {
+                    return this._falseValueForCondition()
                 } else {
                     return '(' + sql + ' = 1)'
                 }
@@ -680,7 +696,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         // Oracle doesn't uses the recursive keyword
         return 'with'
     }
-    override _quoteColumnAliasToKeepItsCase = true
+    override _quoteColumnAliasToKeepItsCase(): boolean {
+        return true
+    }
     override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (__sqlFamilyOf(typeClass) === 'uuid' && this._uuidUsesRawFunctions()) {
             return this._uuidToRawFunction() + '(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
@@ -701,7 +719,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return this._rawToUuidFunction() + '(' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _exceptKeyword = 'minus'
+    override _exceptKeyword(): string {
+        return 'minus'
+    }
     override _compoundIntersectHasPrecedence(): boolean {
         // Reads a chain of compound operators from left to right
         return false
@@ -886,7 +906,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource) && !this._nativeBoolean()) {
                 if (nodeValueSource.__optionalType === 'required') {
-                    return this._falseValueForCondition
+                    return this._falseValueForCondition()
                 } else {
                     // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 0 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 0 else 1 end = 1)'
@@ -902,7 +922,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource) && !this._nativeBoolean()) {
                 if (nodeValueSource.__optionalType === 'required') {
-                    return this._trueValueForCondition
+                    return this._trueValueForCondition()
                 } else {
                     // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 1 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 1 else 0 end = 1)'

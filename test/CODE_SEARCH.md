@@ -196,8 +196,7 @@ to hide it (`--chain none`).
 > missing, check whether the chain passes through one of them.
 
 > **`--version-gates` lists only literal comparisons** (`compatibilityVersion <op> <number>`). A breakpoint
-> kept in a field and compared elsewhere, like `_castAsDoubleMinCompatibilityVersion` of MySQL (8.0.17) and
-> MariaDB (10.4), isn't listed: grep the number literals too.
+> kept in a constant and compared elsewhere isn't listed: grep the number literals too.
 
 > **Caveats — five first-class categories, two scopes.** A disabled test (commented-out or `.skip`) still
 > counts for symmetry, so it carries one of **four distinct markers**, by cause and *future* — plus a

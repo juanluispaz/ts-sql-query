@@ -28,8 +28,10 @@ import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
-    sqlServer: true = true
-    override _operationsThatNeedParenthesis = sqlServerOperationsThatNeedParenthesis
+    declare sqlServer: true
+    override _operationsThatNeedParenthesis() {
+        return sqlServerOperationsThatNeedParenthesis
+    }
     override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
         // No alias nor position in a group by: the same SQL, with the same named parameters
         return selectColumn.sql
@@ -72,10 +74,18 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return 'bigint'
     }
-    override _trueValue = 'convert(bit, 1)'
-    override _falseValue = 'convert(bit, 0)'
-    override _trueValueForCondition = '(1=1)'
-    override _falseValueForCondition = '(0=1)'
+    override _trueValue(): string {
+        return 'convert(bit, 1)'
+    }
+    override _falseValue(): string {
+        return 'convert(bit, 0)'
+    }
+    override _trueValueForCondition(): string {
+        return '(1=1)'
+    }
+    override _falseValueForCondition(): string {
+        return '(0=1)'
+    }
     override _appendSql(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (isValueSource(value) && !__isColumn(value)) {
             const nodeValueSource = __asNodeValueSource(value)
@@ -109,10 +119,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 const sql = this._appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
-                } else if (sql === this._trueValue) {
-                    return this._trueValueForCondition
-                } else if (sql === this._falseValue) {
-                    return this._falseValueForCondition
+                } else if (sql === this._trueValue()) {
+                    return this._trueValueForCondition()
+                } else if (sql === this._falseValue()) {
+                    return this._falseValueForCondition()
                 } else {
                     return '(' + sql + ' = 1)'
                 }
@@ -476,7 +486,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource)) {
                 if (nodeValueSource.__optionalType === 'required') {
-                    return this._falseValueForCondition
+                    return this._falseValueForCondition()
                 } else {
                     // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 0 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 0 else 1 end = 1)'
@@ -498,7 +508,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource)) {
                 if (nodeValueSource.__optionalType === 'required') {
-                    return this._trueValueForCondition
+                    return this._trueValueForCondition()
                 } else {
                     // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 1 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 1 else 0 end = 1)'
@@ -817,14 +827,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _likeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation + this._likeEscape
+            return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation + this._likeEscape()
         }
         return super._likeInsensitive(context, valueSource, value, typeClass)
     }
     override _notLikeInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation + this._likeEscape
+            return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + collation + this._likeEscape()
         }
         return super._notLikeInsensitive(context, valueSource, value, typeClass)
     }
@@ -1619,7 +1629,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     // SQL Server truncates a fractional scale of round, and its round always takes the scale
-    override _roundnTruncatesTheScale = true
+    override _roundnTruncatesTheScale(): boolean {
+        return true
+    }
     override _appendRoundToInteger(sql: string): string {
         return 'round(' + sql + ', 0)'
     }
@@ -1669,7 +1681,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return !this._isForJsonPathAggregatedArray(query)
     }
     // Its object is already built with `for json path`, without a wrapping select
-    override _supportAggregateArrayOfOneRow = false
+    override _supportAggregateArrayOfOneRow(): boolean {
+        return false
+    }
     override _needAggregateArrayWrapper(query: SelectData, context: SqlBuildContext): boolean {
         if (this._isForJsonPathAggregatedArray(query)) {
             return false
@@ -1701,7 +1715,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         if (query.__type === 'compound' && !query.__oneColumn) {
             let result =  ')'
-            if (this._supportTableAliasWithAs) {
+            if (this._supportTableAliasWithAs()) {
                 result += ' as '
             } else {
                 result += ' '

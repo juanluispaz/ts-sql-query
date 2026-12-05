@@ -15,9 +15,11 @@ import { __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
-    mySql: true = true
+    declare mySql: true
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
-    override _castAsDoubleMinCompatibilityVersion: number = 8_000_017
+    override _supportCastAsDouble(): boolean {
+        return this._connectionConfiguration.compatibilityVersion >= 8_000_017
+    }
     _getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this._connectionConfiguration.uuidStrategy
@@ -42,7 +44,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // matching the convention used elsewhere in the library.
         if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
             const nodeColumn = __asDBColumnValueSource(column)
-            return this._escape(this._updateNewAlias, true) + '.' + this._escape(nodeColumn.__name, true)
+            return this._escape(this._updateNewAlias(), true) + '.' + this._escape(nodeColumn.__name, true)
         }
         return super._appendRawColumnNameForValuesForInsert(column, context)
     }
@@ -87,14 +89,14 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             return result // `_new_` is the derived table of _buildInsertSelectSource
         }
         // The row alias must sit between the VALUES clause and ON DUPLICATE KEY UPDATE
-        return ' as ' + this._escape(this._updateNewAlias, true) + result
+        return ' as ' + this._escape(this._updateNewAlias(), true) + result
     }
     override _buildInsertSelectSource(query: InsertData, from: SelectData, columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
         const select = super._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
         if (this._connectionConfiguration.compatibilityVersion < 8_000_019 || !query.__valuesForInsert) {
             return select
         }
-        return 'select * from (' + select + ') as ' + this._escape(this._updateNewAlias, true) + ' (' + columns + ')'
+        return 'select * from (' + select + ') as ' + this._escape(this._updateNewAlias(), true) + ' (' + columns + ')'
     }
     override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (__sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'binary') {
@@ -120,7 +122,9 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _supportReplaceAllEmptyFind(): boolean {
         return this._connectionConfiguration.compatibilityVersion >= 8_000_000
     }
-    override _regexpReplacementFirstGroup = '$1'
+    override _regexpReplacementFirstGroup(): string {
+        return '$1'
+    }
     /**
      * A parameter without a value has the character set binary: the replace that escapes it gives a binary text, and
      * regexp_replace rejects it with a text of another character set. In a concat with a text it takes the character
@@ -143,7 +147,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
         // The backslash first, so the backslash added for `$` is not doubled again
-        return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash + "$')"
+        return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash() + "$')"
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
         if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {

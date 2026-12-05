@@ -71,7 +71,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      *     the native `current_date` keyword instead of `cast(getdate() as
      *     date)`.
      */
-    protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
+    protected declare compatibilityVersion: number
 
     /**
      * Controls whether `.length()` counts trailing blanks on SQL Server.

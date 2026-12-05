@@ -59,7 +59,7 @@ function utf8LengthAtMost(text: string, maxBytes: number): boolean {
 }
 
 export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
-    postgreSql: true = true
+    declare postgreSql: true
     override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
         // The same SQL as the select list: a numbered placeholder ($1) can be repeated, and it is the same expression
         return selectColumn.sql
@@ -87,7 +87,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendRawColumnName(column, context)
     }
-    override _quoteColumnAliasToKeepItsCase = true
+    override _quoteColumnAliasToKeepItsCase(): boolean {
+        return true
+    }
     override _appendColumnAliasKeepingItsCase(name: string): string {
         name = this._resultColumnKey(name)
         if (changesInLowerCase(name)) {

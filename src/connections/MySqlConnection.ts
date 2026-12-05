@@ -61,7 +61,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      *   throw at query-build time, and the legacy `values(col)` reference is
      *   used inside `ON DUPLICATE KEY UPDATE`.
      */
-    protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
+    protected declare compatibilityVersion: number
 
     /**
      * Use MySQL's native, platform-dependent `round(<double>)` when applying

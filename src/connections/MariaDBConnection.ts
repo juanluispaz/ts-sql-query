@@ -82,7 +82,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractAdv
      * emit `NEXTVAL(seq)` / `LASTVAL(seq)`; both fail at the server on older
      * versions, so don't expose sequences when targeting MariaDB < 10.3.
      */
-    protected override compatibilityVersion: number = Number.POSITIVE_INFINITY
+    protected declare compatibilityVersion: number
 
     /**
      * Use MariaDB's native, platform-dependent `round(<double>)` when applying

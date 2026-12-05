@@ -78,8 +78,6 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof calls, { id: number; seconds: number }[]>>()
         expect(calls).toEqual([{ id: 1, seconds: 0.002 }, { id: 3, seconds: 0.003 }, { id: 4, seconds: 0.002 }])
-        // @ts-expect-error the fragments of a data type exist only inside its class
-        tIssueDuration.duration.fragmentWithType('int', 'required')
     })
 
     test('docs:methods-of-your-own/operations-of-your-own-in-a-dynamic-filter', async () => {

@@ -10,13 +10,39 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import type { DBConnection } from '../domain/connection.js'
-import { EnumType, type DynamicCondition } from '../../../../src/exports/v2/index.js'
+import { EnumType, IntegersType, exposeFilterOperations, filterOperation, type DynamicCondition } from '../../../../src/exports/v2/index.js'
 import { tIssue, tIssueWorklog, tProject, tProjectRelease } from '../domain/connection.js'
 
 // A data type of the user, given to a definition as its class
 abstract class StateType extends EnumType<'open' | 'closed', 'State'> {
     static override readonly type = 'State'
     static override readonly values = ['open', 'closed'] as const
+}
+
+// A data type of the user that exposes some of its methods to a dynamic filter, one of them also by an older name
+abstract class PriorityType extends IntegersType<number, 'Priority'> {
+    static override readonly type = 'Priority'
+    static override readonly [filterOperation] = exposeFilterOperations(this, IntegersType, ['isUrgent', 'atLeast'], { urgent: 'isUrgent' })
+    declare [filterOperation]: (typeof PriorityType)[typeof filterOperation]
+    isUrgent() {
+        return this.greaterOrEqual(3)
+    }
+    atLeast(value: number) {
+        return this.greaterOrEqual(value)
+    }
+    // Not exposed
+    isLow() {
+        return this.lessOrEqual(1)
+    }
+}
+
+// The same operation, exposed without declaring it on the instance
+abstract class UndeclaredPriorityType extends IntegersType<number, 'UndeclaredPriority'> {
+    static override readonly type = 'UndeclaredPriority'
+    static override readonly [filterOperation] = exposeFilterOperations(this, IntegersType, ['isUrgent'])
+    isUrgent() {
+        return this.greaterOrEqual(3)
+    }
 }
 
 declare const connection: DBConnection
@@ -241,6 +267,25 @@ function _typeNegatives() {
     // @ts-expect-error the `near` rule takes a number
     const e2: ExtendedFilter = { id: { near: 'x' } }
     void e0; void e1; void e2
+
+    // ---- The operations a data type of the user exposes --------------------
+
+    // Rule: the filter of a data type of the user offers the methods it exposes, by their names, and no other.
+    type PriorityFilter = DynamicCondition<{ priority: PriorityType }>
+    const p0: PriorityFilter = { priority: { isUrgent: true, atLeast: 2 } }
+    // @ts-expect-error a method the data type doesn't expose
+    const p1: PriorityFilter = { priority: { isLow: true } }
+    // Rule: an alias of a method applies at run time (a filter from JSON), but the types offer only the names of the
+    // methods.
+    // @ts-expect-error the types offer only the names of the methods, not their aliases
+    const p2: PriorityFilter = { priority: { urgent: true } }
+    // Rule: a class that exposes its operations without declaring them on its instance offers them only to a filter
+    // built at run time; the types offer the operations of its family.
+    type UndeclaredPriorityFilter = DynamicCondition<{ priority: UndeclaredPriorityType }>
+    const u0: UndeclaredPriorityFilter = { priority: { greaterOrEqual: 3 } }
+    // @ts-expect-error a class that doesn't declare its operations on its instance doesn't offer them to the types
+    const u1: UndeclaredPriorityFilter = { priority: { isUrgent: true } }
+    void p0; void p1; void p2; void u0; void u1
 
     // ---- How deep `and`, `or` and `not` go ---------------------------------
 

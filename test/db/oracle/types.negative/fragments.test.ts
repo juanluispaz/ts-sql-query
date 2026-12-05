@@ -8,7 +8,7 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Table } from '../../../../src/exports/v2/index.js'
+import { IntegersType, Table } from '../../../../src/exports/v2/index.js'
 import { DBConnection, tIssue, tProject } from '../domain/connection.js'
 
 // A connection subclass exposing a fragment whose `valueArg` is REQUIRED
@@ -67,6 +67,26 @@ class ConnWithNonValueSourceBody extends DBConnection {
     // @ts-expect-error the fragment body returns a number, not a value source
     bad = this.buildFragmentWithArgs(this.arg('int', 'required')).as((_a) => 1)
 }
+
+// A data type of the user with SQL of its own in a method (a positive control for the rule of
+// `this.fragmentWithType` below).
+abstract class MillisecondsType extends IntegersType<number, 'Milliseconds'> {
+    static override readonly type = 'Milliseconds'
+    inSeconds() {
+        return this.fragmentWithType('double', 'required').sql`${this} / 1000.0`
+    }
+    exceedsSeconds(seconds: number) {
+        return this.fragmentWithType('boolean', 'required').sql`${this} > ${this.const(seconds, 'double')} * 1000`
+    }
+}
+
+const tIssueDuration = new class TIssueDuration extends Table<DBConnection, 'TIssueDuration'> {
+    id       = this.primaryKey('id', 'int')
+    duration = this.column('priority', MillisecondsType)
+    constructor() {
+        super('issue')
+    }
+}()
 
 // The body of `_typeNegatives` is checked by tsc but never executed at
 // runtime, so the throw paths inside ts-sql-query are not triggered.
@@ -182,6 +202,17 @@ function _typeNegatives() {
     void connection.equalsStringIfValue(tIssue.title, 'x')
     // @ts-expect-error an int column where the string argument is declared
     void connection.equalsStringIfValue(tIssue.id, 'x')
+
+    // ---- The fragments of a data type of the user ---------------------------
+
+    // Rule: `fragmentWithType` and `const` of a data type exist only inside its class (they are protected): its
+    // methods use them, a column of the data type doesn't offer them.
+    void tIssueDuration.duration.inSeconds()
+    void tIssueDuration.duration.exceedsSeconds(1)
+    // @ts-expect-error the fragments of a data type exist only inside its class
+    void tIssueDuration.duration.fragmentWithType('int', 'required')
+    // @ts-expect-error the constants of a data type exist only inside its class
+    void tIssueDuration.duration.const(1, 'int')
 
     // ---- buildFragmentWithMaybeOptionalArgs --------------------------------
 

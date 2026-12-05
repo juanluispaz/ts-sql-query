@@ -70,7 +70,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // Not applicable on SQL Server: this dialect has no INSERT ... ON CONFLICT / ON DUPLICATE KEY UPDATE (SQL Server uses MERGE).
+    // NOT-APPLICABLE: this dialect has no INSERT ... ON CONFLICT / ON DUPLICATE KEY UPDATE (SQL Server uses MERGE).
     /*
 test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update-set', async () => {
         // ON CONFLICT … DO UPDATE … SET <col> = <fragment(excluded.col)>

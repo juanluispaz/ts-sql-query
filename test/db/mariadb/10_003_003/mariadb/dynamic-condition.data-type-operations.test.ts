@@ -82,11 +82,6 @@ describe(ctx.label, () => {
         assertType<Exact<FilterOf<PriorityType>['lessThan'], number | undefined>>()
         assertType<Exact<'isLow' extends keyof FilterOf<PriorityType> ? true : false, false>>()
         assertType<Exact<'isUrgent' extends keyof FilterOf<UndeclaredPriorityType> ? true : false, false>>()
-        // @ts-expect-error a method the data type doesn't expose
-        const isLow: PriorityFilter = { priority: { isLow: true } }
-        // @ts-expect-error a class that doesn't declare its operations on its instance doesn't offer them to the types
-        const undeclared: UndeclaredPriorityFilter = { priority: { isUrgent: true } }
-        expect([isLow, undeclared].length).toBe(2)
     })
 
     test('data-type-operations/an-operation-without-parameter-applies-with-true-and-negates-with-false', async () => {
@@ -210,9 +205,8 @@ describe(ctx.label, () => {
     })
 
     test('data-type-operations/an-alias-of-the-data-type-applies-the-method-it-stands-for', async () => {
-        // @ts-expect-error the types offer only the names of the methods, not their aliases
-        const typed: PriorityFilter = { priority: { urgent: true } }
-        expect(typed).toEqual({ priority: { urgent: true } })
+        // The types offer only the names of the methods, not their aliases
+        assertType<Exact<'urgent' extends keyof FilterOf<PriorityType> ? true : false, false>>()
         // A filter of a system that still sends the old name
         const fromJson: PriorityFilter = JSON.parse('{ "priority": { "urgent": true } }')
         const urgent = await idsWhere(fromJson, [{ id: 3 }])

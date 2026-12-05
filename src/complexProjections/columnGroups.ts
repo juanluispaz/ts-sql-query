@@ -23,7 +23,7 @@ type HasWritableColumn<T> = HasWritableColumnAt1<T>
 type HasWritableColumnAt1<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt2<T[K]> : never }[keyof T]
 type HasWritableColumnAt2<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt3<T[K]> : never }[keyof T]
 type HasWritableColumnAt3<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt4<T[K]> : never }[keyof T]
-type HasWritableColumnAt4<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? never : never }[keyof T]
+type HasWritableColumnAt4<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : never }[keyof T]
 
 export type ColumnsGroupKeyOf<T> = { [K in keyof T]-?: K extends string
     ? (IsColumnsGroupCandidate<T[K]> extends true ? ([HasWritableColumn<T[K]>] extends [never] ? never : K) : never)
@@ -34,11 +34,11 @@ export type ColumnsGroupKeyOf<T> = { [K in keyof T]-?: K extends string
 export type ColumnsKeyOf<T> = ({ [K in keyof T]-?: T[K] extends WritableDBColumn ? K : never })[keyof T] | ColumnsGroupKeyOf<T>
 
 // Has the object a column that must receive a value in an insert at any level?
-export type HasRequiredColumn<T> = HasRequiredColumnAt1<T>
+type HasRequiredColumn<T> = HasRequiredColumnAt1<T>
 type HasRequiredColumnAt1<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : HasRequiredColumnAt2<T[K]> }[ColumnsKeyOf<T>]
 type HasRequiredColumnAt2<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : HasRequiredColumnAt3<T[K]> }[ColumnsKeyOf<T>]
 type HasRequiredColumnAt3<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : HasRequiredColumnAt4<T[K]> }[ColumnsKeyOf<T>]
-type HasRequiredColumnAt4<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : never }[ColumnsKeyOf<T>]
+type HasRequiredColumnAt4<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : never }[ColumnsKeyOf<T>]
 
 export type RequiredColumnsForSetOf<T> = { [K in ColumnsKeyOf<T>]-?: 
     T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? K
@@ -88,7 +88,7 @@ type ShapeValuesAt1<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? S
 type ShapeValuesAt2<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : SHAPE[K] extends object ? ShapeValuesAt3<SHAPE[K]> : never }[keyof SHAPE]
 type ShapeValuesAt3<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : SHAPE[K] extends object ? ShapeValuesAt4<SHAPE[K]> : never }[keyof SHAPE]
 type ShapeValuesAt4<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : SHAPE[K] extends object ? ShapeValuesAt5<SHAPE[K]> : never }[keyof SHAPE]
-type ShapeValuesAt5<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : never }[keyof SHAPE]
+type ShapeValuesAt5<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : never }[keyof SHAPE]
 
 // The column named by a path
 type ColumnAtPath1<T, PATH extends string> = PATH extends keyof T ? T[PATH] : PATH extends `${infer GROUP}.${infer REST}` ? (GROUP extends keyof T ? ColumnAtPath2<T[GROUP], REST> : PATH) : PATH
@@ -141,7 +141,7 @@ type InsertInputOfGroupAt3<GROUP, ALLOWING extends NSource> = {
 type InsertInputOfGroupAt4<GROUP, ALLOWING extends NSource> = {
     [P in RequiredColumnsForSetOf<GROUP> | RequiredInGroupOf<GROUP>]: GROUP[P] extends AnyValueSource ? PartialInputOfColumn<GROUP[P], ALLOWING> : never
 } & {
-    [P in Exclude<OptionalColumnsForSetOf<GROUP>, RequiredInGroupOf<GROUP>>]?: GROUP[P] extends AnyValueSource ? InputOfOptionalColumn<GROUP[P], ALLOWING> : never | null | undefined
+    [P in Exclude<OptionalColumnsForSetOf<GROUP>, RequiredInGroupOf<GROUP>>]?: GROUP[P] extends AnyValueSource ? InputOfOptionalColumn<GROUP[P], ALLOWING> : null | undefined
 }
 
 // A group in an update or in the sets with if value: nothing is required in it. NO_VALUE is what its columns also accept

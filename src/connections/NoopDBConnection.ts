@@ -3,14 +3,13 @@ import { NoopDBSqlBuilder } from '../sqlBuilders/NoopDBSqlBuilder.js'
 import { NoopQueryRunner } from '../queryRunners/NoopQueryRunner.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
 import { ChainedQueryRunner } from '../queryRunners/ChainedQueryRunner.js'
-import type { AggregatedArrayColumns, SourceOfAggregatedArray, TransactionIsolationLevel } from './AbstractConnection.js'
+import type { AggregatedArrayColumns, SourceOfAggregatedArray } from './AbstractConnection.js'
+import type { TransactionIsolationLevel } from '../Connection.js'
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../utils/sourceName.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
-import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
-import { __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { Default } from '../expressions/Default.js'
 import { DefaultImpl } from '../expressions/Default.js'
@@ -34,11 +33,11 @@ export abstract class NoopDBConnection<NAME extends string> extends AbstractAdva
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'noopDB', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'noopDB', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'noopDB', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
-        return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
+        return __aggregateAsArrayDistinct(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'noopDB', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'noopDB', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
+        return __aggregateAsArrayOfOneColumnDistinct(value)
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given

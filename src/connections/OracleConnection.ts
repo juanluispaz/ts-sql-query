@@ -1,19 +1,19 @@
 import { dateOfStoredTimesOf } from '../utils/temporal/temporalReference.js'
 import { isKeptInADateClass } from '../utils/temporal/plainTemporalValues.js'
 import type { NAggregate, NConnection, NSource } from '../utils/sourceName.js'
-import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { OracleSqlBuilder, oracleZonedValueSql } from '../sqlBuilders/OracleSqlBuilder.js'
 import { oracleUtcOfInstantOfUtc } from '../utils/oracle/oracleInstantSql.js'
 import { oracleSqlMacrosInstalled } from '../utils/oracle/oracleSqlMacros.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
-import type { TransactionIsolationLevel } from './AbstractConnection.js'
+import type { TransactionIsolationLevel } from '../Connection.js'
 import type { source } from '../utils/symbols.js'
 import { __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { Default } from '../expressions/Default.js'
 import { DefaultImpl } from '../expressions/Default.js'
-import type { ProjectionOutput, SqlDataType, SqlDataTypeNative, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
+import type { ProjectionOutput, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
 import { __isBooleanClass, __isDurationClass, __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateTimeClass, __isPlainTimeClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __durationSqlDataTypeOf } from '../typeSystem/dataTypes.js'
 import { isDurationValue } from '../utils/temporal/durationValues.js'
@@ -29,10 +29,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
      */
     override sqlDataTypeFrom(nativeName: string): SqlDataType {
-        // A new object from the reading of the name: its native name is set on it, not on a copy
-        const sqlDataType = oracleFamilyOf(nativeName) as { native?: SqlDataTypeNative }
-        sqlDataType.native = { oracle: nativeName }
-        return sqlDataType as SqlDataType
+        return withNativeName(oracleFamilyOf(nativeName), 'oracle', nativeName)
     }
     /**
      * The type of Oracle for a SQL data type: its native name of Oracle when it has one, otherwise from its family and

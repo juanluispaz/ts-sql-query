@@ -424,7 +424,7 @@ extend them.
 | [`valueSourceFactory.ts`](./valueSourceFactory.ts) | the creation (`__create*`) and recognition (`__is*`) of the value sources, the main door to the nodes |
 | [`arguments.ts`](./arguments.ts) | `Argument`, the argument of a fragment built with arguments, and the helpers that type the fragment and its function (`MapArgumentToValueSource`, `ArgForFn`, ...) |
 | [`fragments.ts`](./fragments.ts) | `FragmentExpression`, the SQL of a fragment of the connection, and `DataTypeFragmentExpression`, the one of a method of a class of a data type; the builders of fragments with arguments are in `src/expressions/fragment.ts` |
-| [`filterOperations.ts`](./filterOperations.ts) | `filterOperation` and `exposeFilterOperations`: how a class says which of its methods a dynamic filter can call. `FilterOf` (in `src/expressions/dynamicConditionUsingFilters.ts`) reads the names from the instance and the value of each from the parameter of its method, and `DynamicConditionBuilder` asks the class at run time |
+| [`filterOperations.ts`](./filterOperations.ts) | `filterOperation` and `exposeFilterOperations`: how a class says which of its methods a dynamic filter can call. `FilterOf` (in `src/dynamic/condition.ts`) reads the names from the instance and the value of each from the parameter of its method, and `DynamicConditionBuilder` asks the class at run time |
 
 ## Checking a change
 

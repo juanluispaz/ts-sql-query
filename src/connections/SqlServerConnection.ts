@@ -1,12 +1,12 @@
 import type { NConnection } from '../utils/sourceName.js'
-import { argumentNumber, nativeNameFor, nativeTypeParts } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../sqlBuilders/SqlServerSqlBuilder.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
 import { __isolationLevel } from './connectionMembers.js'
-import type { TransactionIsolationLevel } from './AbstractConnection.js'
+import type { TransactionIsolationLevel } from '../Connection.js'
 import type { Default } from '../expressions/Default.js'
-import type { SqlDataType, SqlDataTypeNative, TypeAdapterProjectionContext } from '../TypeAdapter.js'
+import type { SqlDataType, TypeAdapterProjectionContext } from '../TypeAdapter.js'
 import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../typeSystem/dataTypes.js'
 import { DefaultImpl } from '../expressions/Default.js'
 
@@ -16,10 +16,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
      */
     override sqlDataTypeFrom(nativeName: string): SqlDataType {
-        // A new object from the reading of the name: its native name is set on it, not on a copy
-        const sqlDataType = sqlServerFamilyOf(nativeName) as { native?: SqlDataTypeNative }
-        sqlDataType.native = { sqlServer: nativeName }
-        return sqlDataType as SqlDataType
+        return withNativeName(sqlServerFamilyOf(nativeName), 'sqlServer', nativeName)
     }
     /**
      * The type of SQL Server for a SQL data type: its native name of SQL Server when it has one, otherwise from its family and

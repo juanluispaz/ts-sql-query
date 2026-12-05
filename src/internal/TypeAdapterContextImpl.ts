@@ -7,7 +7,7 @@ import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { __typeAdapterOf, __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
-export interface RequestedTypeOfProjection {
+interface RequestedTypeOfProjection {
     /** Writes in `into` the requested type of the value that leaves the database in `output` */
     _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamContextImpl): void
 }

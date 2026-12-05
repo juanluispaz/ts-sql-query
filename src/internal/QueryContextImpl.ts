@@ -80,7 +80,16 @@ export class QueryContextImpl implements QueryContext {
         return functionExecutingQueryOf(this.executionStack)
     }
     getResultColumn(name: string): QueryResultColumn | undefined {
-        return this.resultColumns?.find(column => column.name === name)
+        const resultColumns = this.resultColumns
+        if (resultColumns) {
+            for (let i = 0, length = resultColumns.length; i < length; i++) {
+                const column = resultColumns[i]!
+                if (column.name === name) {
+                    return column
+                }
+            }
+        }
+        return undefined
     }
     getParam(index: number): QueryParamContextImpl | undefined {
         return this.params[index]
@@ -135,12 +144,16 @@ export function queryParamContextOf(params: any[], index: number): QueryParamCon
     return queryContextOf(params).paramAt(index)
 }
 
+/** In a stack, the function and the place of the first frame below the library (the third line) */
+const lineRegex = /^.+?\n.+?\n\s+?at(?: async)? (.+?)(?: (?:\((.+?)\)))?$/m
+/** The file, line and position of a place of a frame of a stack */
+const fileRegex = /^(.+?)(?:\:(\d+?)(?:\:(\d+?))?)?$/
+
 /** The function, file, line and position of the first frame of the stack below the library, or undefined */
 function functionExecutingQueryOf(stack: string | undefined): FunctionExecutingQueryInformation | undefined {
     if (!stack) {
         return undefined
     }
-    const lineRegex = /^.+?\n.+?\n\s+?at(?: async)? (.+?)(?: (?:\((.+?)\)))?$/m
     const lineMatch = stack.match(lineRegex)
     if (!lineMatch) {
         return undefined
@@ -160,7 +173,6 @@ function functionExecutingQueryOf(stack: string | undefined): FunctionExecutingQ
     if (file === '<anonymous>') {
         return undefined
     }
-    const fileRegex = /^(.+?)(?:\:(\d+?)(?:\:(\d+?))?)?$/
     const fileMatch = file.match(fileRegex)
     if (!fileMatch) {
         return { functionName }

@@ -1,5 +1,5 @@
 import type { DatabaseType } from '../queryRunners/QueryRunner.js'
-import type { SqlDataType } from '../TypeAdapter.js'
+import type { SqlDataType, SqlDataTypeNative } from '../TypeAdapter.js'
 
 /**
  * The parts of the name of a type as a database writes it: `key`, the words in lower case and one space apart, without
@@ -11,6 +11,15 @@ export interface NativeTypeParts {
     readonly key: string
     readonly args: readonly string[]
     readonly arrayDimensions: number
+}
+
+/**
+ * The SQL data type a connection reads from the name of a type of its database, with that name as its native one: set
+ * on the object given, a new one from the reading of the name, not on a copy
+ */
+export function withNativeName(sqlDataType: SqlDataType, database: DatabaseType, nativeName: string): SqlDataType {
+    (sqlDataType as { native?: SqlDataTypeNative }).native = { [database]: nativeName }
+    return sqlDataType
 }
 
 export function nativeTypeParts(nativeName: string): NativeTypeParts {

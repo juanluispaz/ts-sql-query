@@ -5,8 +5,27 @@ import type { ScaledBigInt, ScaledBigIntsType, ScaledBigIntType } from '../typeS
 import type { DynamicCondition, DynamicConditionExtension } from '../expressions/dynamicConditionUsingFilters.js'
 import type { ComparableType } from '../typeSystem/comparable.js'
 import type { EnumType } from '../typeSystem/enum.js'
+import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
+import type { FilterOperationNamesOf } from '../typeSystem/filterOperations.js'
 
 export type { DynamicCondition }
+
+/** The parameter of each overload of a method of one parameter: up to 4 overloads, numbered, not recursive */
+type ParameterOfOverloads<METHOD> =
+    METHOD extends { (value: infer A1): any; (value: infer A2): any; (value: infer A3): any; (value: infer A4): any } ? A1 | A2 | A3 | A4 : never
+
+/**
+ * The value a filter gives to an operation: without parameters, a boolean (true, the condition; false, its negation);
+ * with one, what the method accepts that is not a value source nor a select
+ */
+type FilterValueOf<METHOD> =
+    METHOD extends () => any ? boolean :
+    Exclude<ParameterOfOverloads<METHOD>, AnyValueSource | IExecutableSelectQuery<any, any, any>>
+
+/** The filter of a data type: an optional property for each operation it exposes, with the value its method takes */
+export type FilterOf<TYPE> = {
+    [K in FilterOperationNamesOf<TYPE>]?: FilterValueOf<K extends keyof TYPE ? TYPE[K] : never>
+}
 
 /*
  * Building a dynamic condition from a business model (instead of from the value-source

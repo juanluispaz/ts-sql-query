@@ -32,28 +32,16 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         const columns = selectData.__columns
         createColumnsFrom(sqlBuilder, columns, this as any, this, true)
     }
-    // [type]: 'with' is declared in IWithView
 
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        const result = __inCreation(new WithViewImpl(this.__sqlBuilder, this.__name, this.__selectData))
-        if (this.__generatedName !== undefined) {
-            result.__generatedName = this.__generatedName
-        }
-        result.__as = as
-        result.__originalWith = this as any
-        return result as any
+        return copyOf(this, as) as any
     }
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
         return this.forUseInLeftJoinAs('') as any
     }
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        const result = __inCreation(new WithViewImpl(this.__sqlBuilder, this.__name, this.__selectData))
-        if (this.__generatedName !== undefined) {
-            result.__generatedName = this.__generatedName
-        }
-        result.__as = as
+        const result = copyOf(this, as)
         result.__forUseInLeftJoin = true
-        result.__originalWith = this as any
         __setColumnsForLeftJoin(result as any)
         return result as any
     }
@@ -75,16 +63,24 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         super.__addWiths(sqlBuilder, withs)
     }
     override __isAllowed(sqlBuilder: HasIsValue): boolean {
-        // Mirror `__toSql` rendering: the WITH clause emits the CTE's
-        // inner select via `_buildSelect(this.__selectData, ...)`, so
-        // a gate inside the CTE body must propagate up. `SelectData`
-        // does not declare `__isAllowed` on the interface, but the
-        // runtime instance is always a PlainSelectQueryBuilder /
-        // CompoundSelectQueryBuilder, which do.
+        // The with writes its select, so a gate inside it applies to the with. SelectData doesn't declare this method:
+        // the select of a with is a select query builder, except the with of the count of executeSelectPage, which
+        // gets a copy of the data, without methods, and that nothing asks this.
         return (this.__selectData as unknown as { __isAllowed(sqlBuilder: HasIsValue): boolean }).__isAllowed(sqlBuilder)
     }
     override __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        // Mirror `__isAllowed`: an aggregate inside the CTE body propagates up.
+        // As __isAllowed: an aggregate inside the select of the with is one of the with.
         return (this.__selectData as unknown as { __hasAggregation(sqlBuilder: HasIsValue): boolean }).__hasAggregation(sqlBuilder)
     }
+}
+
+/** A copy of a with view under another alias; the query writes the with of the original */
+function copyOf(withView: WithViewImpl, as: string) {
+    const result = __inCreation(new WithViewImpl(withView.__sqlBuilder, withView.__name, withView.__selectData))
+    if (withView.__generatedName !== undefined) {
+        result.__generatedName = withView.__generatedName
+    }
+    result.__as = as
+    result.__originalWith = withView
+    return result
 }

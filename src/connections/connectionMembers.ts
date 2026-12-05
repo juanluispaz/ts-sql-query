@@ -1,7 +1,8 @@
-import { __asNodeValueSource, __createAggregateFunction1, __createAggregateFunction1or2, __typeClassOf } from '../typeSystem/valueSourceFactory.js'
+import { __asNodeValueSource, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __typeClassOf } from '../typeSystem/valueSourceFactory.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
+import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 
 /*
  * The bodies of the members that only the connections of some databases have. Each of those connections declares the
@@ -16,6 +17,16 @@ import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
  */
 export function __stringConcatDistinct(value: AnyValueSource | ILogicalValue | AnyType, separator: string | undefined): any {
     return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __typeClassOf(__asNodeValueSource(value)), 'optional')
+}
+
+/** The body of `aggregateAsArrayDistinct`: `aggregateAsArray` with each different object once */
+export function __aggregateAsArrayDistinct(columns: object): any {
+    return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
+}
+
+/** The body of `aggregateAsArrayOfOneColumnDistinct`: `aggregateAsArrayOfOneColumn` with each different value once */
+export function __aggregateAsArrayOfOneColumnDistinct(value: AnyValueSource): any {
+    return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
 }
 
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */

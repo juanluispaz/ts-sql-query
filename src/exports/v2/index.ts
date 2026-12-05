@@ -3,11 +3,8 @@
 
 export {
     type Connection,
-} from '../../Connection.js'
-
-export {
     type TransactionIsolationLevel,
-} from '../../connections/AbstractConnection.js'
+} from '../../Connection.js'
 
 export {
     Table,
@@ -225,11 +222,8 @@ export {
 } from '../../dynamic/pick.js'
 
 export {
-    type FilterOf,
-} from '../../expressions/dynamicConditionUsingFilters.js'
-
-export {
     type DynamicCondition,
+    type FilterOf,
     type DynamicConditionForModel,
     type DynamicDefinitionForModel,
 } from '../../dynamic/condition.js'

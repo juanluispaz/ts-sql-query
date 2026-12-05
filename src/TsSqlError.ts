@@ -425,21 +425,15 @@ export class TsSqlError extends Error {
             super(message.message, { cause: errorCause })
         } else if (message instanceof Error) {
             super(errorReason.reason + ': ' + message.message, { cause: errorCause })
-        }   else if (typeof message === 'string') {
+        } else if (typeof message === 'string') {
             super(errorReason.reason + ': ' + message, { cause: errorCause })
         } else {
-            super(errorReason.reason, { cause: errorCause });
+            super(errorReason.reason, { cause: errorCause })
         }
 
         this.name = "TsSqlError"
 
-        Object.defineProperty(this, 'errorReason', {
-            value: errorReason,
-            writable: true,
-            enumerable: false,
-            configurable: true
-        })
-        this.errorReason = errorReason
+        defineHiddenProperty(this, 'errorReason', errorReason)
     }
 }
 
@@ -466,13 +460,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string | unknown, cause?: unknown) {
         super(errorReason, message as any, cause)
 
-        Object.defineProperty(this, 'source', {
-            value: source,
-            writable: true,
-            enumerable: false,
-            configurable: true
-        })
-        this.source = source
+        defineHiddenProperty(this, 'source', source)
         this.stack = this.stack + '\nSource: ' + source.stack
 
         this.name = "TsSqlQueryExecutionError"
@@ -486,48 +474,22 @@ export class TsSqlQueryExecutionError extends TsSqlError {
             // The error is on its way out of the transaction where it was first seen
             return this
         }
-        Object.defineProperty(this, 'transactionSource', {
-            value: source,
-            writable: true,
-            enumerable: false,
-            configurable: true
-        })
-        this.transactionSource = source
+        defineHiddenProperty(this, 'transactionSource', source)
         this.stack = this.stack + '\nTransaction source: ' + source.stack
         return this
     }
 
     /** Adds the error of a rollback that failed after this error, in `rollbackError` and in the stack */
     attachRollbackError(error: unknown): this {
-        Object.defineProperty(this, 'rollbackError', {
-            value: error,
-            writable: true,
-            enumerable: false,
-            configurable: true
-        })
-        this.rollbackError = error
-        if (error instanceof Error) {
-            this.stack = this.stack + '\nRollback error: ' + error.stack
-        } else {
-            this.stack = this.stack + '\nRollback error: ' + error
-        }
+        defineHiddenProperty(this, 'rollbackError', error)
+        this.stack = this.stack + '\nRollback error: ' + (error instanceof Error ? error.stack : error)
         return this
     }
 
     /** Adds the error that ended the transaction, in `transactionError` and in the stack */
     attachTransactionError(error: unknown): this {
-        Object.defineProperty(this, 'transactionError', {
-            value: error,
-            writable: true,
-            enumerable: false,
-            configurable: true
-        })
-        this.transactionError = error
-        if (error instanceof Error) {
-            this.stack = this.stack + '\nTransaction error: ' + error.stack
-        } else {
-            this.stack = this.stack + '\nTransaction error: ' + error
-        }
+        defineHiddenProperty(this, 'transactionError', error)
+        this.stack = this.stack + '\nTransaction error: ' + (error instanceof Error ? error.stack : error)
         return this
     }
 
@@ -536,24 +498,12 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         let additionalErrors: Array<unknown> | undefined = this.additionalErrors
         if (!additionalErrors) {
             additionalErrors = []
-            Object.defineProperty(this, 'additionalErrors', {
-                value: additionalErrors,
-                writable: true,
-                enumerable: false,
-                configurable: true
-            })
-            this.additionalErrors = additionalErrors
+            defineHiddenProperty(this, 'additionalErrors', additionalErrors)
         }
         additionalErrors.push(additional)
-        if (additional instanceof Error) {
-            this.stack = this.stack + '\n-------------------------------------------------------------\n'
-                + 'An additional error happens during the ' + name +  ' processing in another handler.\n'
-                + 'Additional error: ' + additional.stack
-        } else {
-            this.stack = this.stack + '\n-------------------------------------------------------------\n'
-                + 'An additional error happens during the ' + name +  ' processing in another handler.\n'
-                + 'Additional error: ' + additional
-        }
+        this.stack = this.stack + '\n-------------------------------------------------------------\n'
+            + 'An additional error happens during the ' + name + ' processing in another handler.\n'
+            + 'Additional error: ' + (additional instanceof Error ? additional.stack : additional)
         return this
     }
 }
@@ -587,4 +537,14 @@ export class TsSqlProcessingError extends TsSqlError {
         super(errorReason, message as any, cause)
         this.name = "TsSqlProcessingError"
     }
+}
+
+/** Sets a property that isn't enumerable, so it isn't shown when the error is logged or serialised */
+function defineHiddenProperty(target: object, name: string, value: unknown): void {
+    Object.defineProperty(target, name, {
+        value,
+        writable: true,
+        enumerable: false,
+        configurable: true
+    })
 }

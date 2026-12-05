@@ -1,5 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../utils/sourceName.js'
-import { argumentNumber, nativeNameFor, nativeTypeParts } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { SqliteSqlBuilder } from '../sqlBuilders/SqliteSqlBuilder.js'
 import type { AggregatedArrayColumns, SourceOfAggregatedArray } from './AbstractConnection.js'
@@ -9,18 +9,16 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
-import { yearText } from '../utils/calendar.js'
-import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
-import { __anyValue, __stringConcatDistinct } from './connectionMembers.js'
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import { pad, setTheHourOfALocalDate, yearText } from '../utils/calendar.js'
+import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
-import type { ProjectionOutput, SqlDataType, SqlDataTypeNative, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
+import type { ProjectionOutput, SqlDataType, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
 import { __isBigintClass, __isInstantClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { isKeptInADateClass, isPlainTemporalClass } from '../utils/temporal/plainTemporalValues.js'
 import { parseInstantText, plainDateText } from '../utils/temporal/plainDateTimeText.js'
 import { __temporal, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime } from '../typeSystem/temporal.js'
 import { __isExactDecimalSql } from '../typeSystem/dataTypes.js'
-import { isDateTimeTextOutOfCalendar } from '../utils/utcDateTimeText.js'
+import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../utils/utcDateTimeText.js'
 import type { TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
@@ -35,10 +33,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * to read a name of your own); no name, a value of any type
      */
     override sqlDataTypeFrom(nativeName: string): SqlDataType {
-        // A new object from the reading of the name: its native name is set on it, not on a copy
-        const sqlDataType = sqliteFamilyOf(nativeName) as { native?: SqlDataTypeNative }
-        sqlDataType.native = { sqlite: nativeName }
-        return sqlDataType as SqlDataType
+        return withNativeName(sqliteFamilyOf(nativeName), 'sqlite', nativeName)
     }
     /**
      * The type of a STRICT table of SQLite for a SQL data type: its native name of SQLite when it has one, otherwise
@@ -162,11 +157,11 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'sqlite', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'sqlite', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
-        return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
+        return __aggregateAsArrayDistinct(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
+        return __aggregateAsArrayOfOneColumnDistinct(value)
     }
     /**
      * As `stringConcat`, with each different text once, joined with the default separator `','`, in any order: SQLite
@@ -252,14 +247,14 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * `unexpectedUnixDateTimeAreMilliseconds` say
      */
     protected override transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
-        if (value === undefined || value == null || (value === '' && !this.allowEmptyString)) {
+        if (value == null || (value === '' && !this.allowEmptyString)) {
             return super.transformValueFromDB(value, context)
         }
         if (isPlainTemporalClass(context.requestedType)) {
             // A Temporal value without zone kept as a number (a Julian day, a Unix time) is read as the digits of the
             // UTC instant it gives; a text is read by the connection, with all its digits
             const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : __isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
-            const number = typeof value === 'number' || typeof value === 'bigint' ? Number(value) : typeof value === 'string' && value.trim() !== '' && !isNaN(+value) ? +value : undefined
+            const number = numberReceived(value)
             if (number !== undefined) {
                 return super.transformValueFromDB(new Date(this.__sqliteMillisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))), context)
             }
@@ -272,7 +267,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (value instanceof temporal.Instant) {
                 return value
             }
-            const number = typeof value === 'number' || typeof value === 'bigint' ? Number(value) : typeof value === 'string' && value.trim() !== '' && !isNaN(+value) ? +value : undefined
+            const number = numberReceived(value)
             if (number !== undefined) {
                 const milliseconds = this.__sqliteMillisecondsOfNumber(number, 'dateTime', this.getDateTimeFormat('dateTime'))
                 if (!isNaN(milliseconds)) {
@@ -290,8 +285,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         }
         if (__isLocalDateClass(context.requestedType)) {
             const result = this.__sqliteDateOfReceived(value, 'date', context.requestedType.type)
-            // date-stability offset (see the note on AbstractConnection's 'localDate' decode)
-            result.setUTCMinutes(600)
+            setTheHourOfALocalDate(result)
             return result
         }
         if (__isLocalTimeClass(context.requestedType)) {
@@ -311,11 +305,9 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * text of a number is that number
      */
     private __sqliteDateOfReceived(value: unknown, kind: SqliteDateTimeFormatType, typeName: string): Date {
-        if (typeof value === 'string') {
-            const valueAsNumber = +value
-            if (value.trim() !== '' && !isNaN(valueAsNumber)) {
-                value = valueAsNumber
-            }
+        const number = numberReceived(value)
+        if (number !== undefined && typeof value === 'string') {
+            value = number
         }
         const dateTimeFormat = this.getDateTimeFormat(kind)
         let result: Date
@@ -333,16 +325,26 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             // A time without date is the one of 1970-01-01
             const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
-            if (containsTimezone(text)) {
-                result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, false)) : sqliteDateOfText(text, false)
+            const match = sqliteDateTextPattern.exec(text.trim())
+            // An offset at its end (`Z`, `+09:00`): read with the pattern, so the day of a date without time
+            // (`2024-01-15`) isn't taken for an offset; a text of another form, by its end
+            if (match ? match[8] !== undefined : timezoneAtEnd.test(text)) {
+                result = kind === 'date' ? utcDateOnly(sqliteDateOfMatch(match, text, false)) : sqliteDateOfMatch(match, text, false)
             } else if (this.__sqliteTextWithoutZoneIsUtc(dateTimeFormat)) {
-                result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, true)) : sqliteDateOfText(text, true)
+                result = kind === 'date' ? utcDateOnly(sqliteDateOfMatch(match, text, true)) : sqliteDateOfMatch(match, text, true)
             } else if (kind === 'date') {
-                // If time is omitted, UTC timezone will be used instead the local one
-                const local = sqliteDateOfText(value.length <= 10 ? value + ' 00:00' : value, false)
+                // A date without time is its 00:00 in the zone of the process, not in UTC as a Date reads it: the match
+                // of one without spaces at its end already gives that time, another short text gets ' 00:00'
+                let local: Date
+                if (value.length > 10 || (match && match[4] === undefined && !whitespaceAtEnd.test(value))) {
+                    local = sqliteDateOfMatch(match, value, false)
+                } else {
+                    const withTime = value + ' 00:00'
+                    local = sqliteDateOfMatch(sqliteDateTextPattern.exec(withTime.trim()), withTime, false)
+                }
                 result = new Date(utcDayOf(local.getFullYear(), local.getMonth(), local.getDate()))
             } else {
-                result = sqliteDateOfText(text, false)
+                result = sqliteDateOfMatch(match, text, false)
             }
         } else if (typeof value === 'number' || typeof value === 'bigint') {
             result = new Date(this.__sqliteMillisecondsOfNumber(Number(value), kind, dateTimeFormat))
@@ -394,7 +396,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * whose SQL data type is wider than the 64 bits of SQLite as its text
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if (value === undefined || value == null || (value === '' && !this.allowEmptyString)) {
+        if (value == null || (value === '' && !this.allowEmptyString)) {
             return super.transformValueToDB(value, context)
         }
         if (__isBigintClass(context.requestedType) && __isExactDecimalSql(context.requestedType)) {
@@ -530,22 +532,21 @@ function sqliteDateTimeText(value: Date, kind: SqliteDateTimeFormatType, flags: 
     let text = ''
     if (kind !== 'time') {
         text = inUtc
-            ? yearText(value.getUTCFullYear()) + '-' + doubleDigit(value.getUTCMonth() + 1) + '-' + doubleDigit(value.getUTCDate())
-            : yearText(value.getFullYear()) + '-' + doubleDigit(value.getMonth() + 1) + '-' + doubleDigit(value.getDate())
+            ? utcDateText(value)
+            : yearText(value.getFullYear()) + '-' + pad(value.getMonth() + 1, 2) + '-' + pad(value.getDate(), 2)
         if (kind === 'date') {
             return text
         }
         text += (flags & textWithTSeparator) !== 0 ? 'T' : ' '
     }
     if (inUtc) {
-        text += doubleDigit(value.getUTCHours()) + ':' + doubleDigit(value.getUTCMinutes()) + ':' + doubleDigit(value.getUTCSeconds())
-        if ((flags & textWithMilliseconds) !== 0) {
-            text += '.' + tripleDigit(value.getUTCMilliseconds())
-        }
+        text += (flags & textWithMilliseconds) !== 0
+            ? utcTimeText(value)
+            : pad(value.getUTCHours(), 2) + ':' + pad(value.getUTCMinutes(), 2) + ':' + pad(value.getUTCSeconds(), 2)
     } else {
-        text += doubleDigit(value.getHours()) + ':' + doubleDigit(value.getMinutes()) + ':' + doubleDigit(value.getSeconds())
+        text += pad(value.getHours(), 2) + ':' + pad(value.getMinutes(), 2) + ':' + pad(value.getSeconds(), 2)
         if ((flags & textWithMilliseconds) !== 0) {
-            text += '.' + tripleDigit(value.getMilliseconds())
+            text += '.' + pad(value.getMilliseconds(), 3)
         }
     }
     if ((flags & textWithZ) !== 0) {
@@ -554,24 +555,16 @@ function sqliteDateTimeText(value: Date, kind: SqliteDateTimeFormatType, flags: 
     return text
 }
 
-function doubleDigit(value: number): string {
-    if (value > 9) {
-        return '' + value
-    } else {
-        return '0' + value
+/**
+ * The number of a value received where a date kept as a number can come: a number, a bigint, or the text of a number;
+ * undefined for anything else
+ */
+function numberReceived(value: unknown): number | undefined {
+    if (typeof value === 'number' || typeof value === 'bigint') {
+        return Number(value)
     }
+    return typeof value === 'string' && value.trim() !== '' && !isNaN(+value) ? +value : undefined
 }
-
-function tripleDigit(value: number): string {
-    if (value > 99) {
-        return '' + value
-    } else if (value > 9) {
-        return '0' + value
-    } else {
-        return '00' + value
-    }
-}
-
 
 /** The milliseconds of 00:00 UTC of a day, also of the years 0 to 99, which Date.UTC takes as 1900 to 1999 */
 function utcDayOf(year: number, month: number, day: number): number {
@@ -584,13 +577,12 @@ function utcDayOf(year: number, month: number, day: number): number {
 const sqliteDateTextPattern = /^([+-]?\d{1,6})-(\d\d?)-(\d\d?)(?:[T ](\d\d?):(\d\d?)(?::(\d\d?)(?:\.(\d+))?)?)?\s*(Z|[+-]\d\d?(?::?\d\d)?)?$/i
 
 /**
- * The Date of a text of a date of SQLite: with an offset (`Z`, `+09:00`), that instant; without one, of its digits in
- * UTC (inUtc) or in the zone of the process. The year is read as it is written: a Date reads the text of the years 0
- * to 99 as 1900 to 1999 or 2000 to 2049. The fraction of a second is cut to the millisecond. A text of another form
- * is read as a Date reads it.
+ * The Date of a text of a date of SQLite, with the match of sqliteDateTextPattern on it trimmed: with an offset (`Z`,
+ * `+09:00`), that instant; without one, of its digits in UTC (inUtc) or in the zone of the process. The year is read as
+ * it is written: a Date reads the text of the years 0 to 99 as 1900 to 1999 or 2000 to 2049. The fraction of a second
+ * is cut to the millisecond. A text of another form (no match) is read as a Date reads it.
  */
-function sqliteDateOfText(text: string, inUtc: boolean): Date {
-    const match = sqliteDateTextPattern.exec(text.trim())
+function sqliteDateOfMatch(match: RegExpExecArray | null, text: string, inUtc: boolean): Date {
     if (!match) {
         return new Date(inUtc ? text + 'Z' : text)
     }
@@ -633,15 +625,7 @@ function utcDateOnly(value: Date): Date {
 
 const timezoneAtEnd = /(([\+\-]\d\d?(:\d\d?)?)|Z)$/
 const dateAtStart = /^\d+-\d\d?-\d\d?(\s|T)/
-
-/**
- * Whether the text of a date ends with an offset (`Z`, `+09:00`): read with the pattern of the text of a date, so the
- * day of a date without time (`2024-01-15`) isn't taken for an offset; a text of another form, by its end
- */
-function containsTimezone(text: string): boolean {
-    const match = sqliteDateTextPattern.exec(text.trim())
-    return match ? match[8] !== undefined : timezoneAtEnd.test(text)
-}
+const whitespaceAtEnd = /\s$/
 
 function containsDate(value: string): boolean {
     return dateAtStart.test(value)
@@ -700,7 +684,7 @@ function sqlitePlainTemporalValue(value: TemporalPlainDate | TemporalPlainTime |
         default:
     }
     const withMilliseconds = dateTimeFormat.includes('milliseconds')
-    const time = doubleDigit(dateTime.hour) + ':' + doubleDigit(dateTime.minute) + ':' + doubleDigit(dateTime.second) + (withMilliseconds ? '.' + tripleDigit(dateTime.millisecond) : '')
+    const time = pad(dateTime.hour, 2) + ':' + pad(dateTime.minute, 2) + ':' + pad(dateTime.second, 2) + (withMilliseconds ? '.' + pad(dateTime.millisecond, 3) : '')
     const zone = dateTimeFormat.includes('Z timezone') ? 'Z' : ''
     if (kind === 'date') {
         return plainDateText(dateTime)

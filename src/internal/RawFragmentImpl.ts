@@ -8,10 +8,10 @@ import { source, type } from '../utils/symbols.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
 
 export class RawFragmentImpl implements RawFragment<any>, IQueryDataDiscovery, ToSql {
-    [type]!: "rawFragment"
-    [source]: any
+    declare [type]: "rawFragment"
+    declare [source]: any
 
-    __template: TemplateStringsArray
+    private __template: TemplateStringsArray
     __params: Array<AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>>
 
     constructor(template: TemplateStringsArray, params: Array<AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>>) {

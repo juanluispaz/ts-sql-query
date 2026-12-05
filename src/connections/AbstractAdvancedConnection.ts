@@ -1,6 +1,4 @@
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../TypeAdapter.js'
-import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { Sequence } from '../expressions/sequence.js'
 import { AbstractConnection } from './AbstractConnection.js'
 import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'
@@ -11,12 +9,6 @@ import type { NullableType } from '../typeSystem/nullable.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 
 export abstract class AbstractAdvancedConnection<DB extends NDB> extends AbstractConnection<DB> {
-
-    /** A connection that sends its queries through the query runner given, written by the SQL builder given */
-    constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder) {
-        super(queryRunner, sqlBuilder)
-    }
-
     /**
      * A sequence of the database, with its name and the data type of its values, declared as a property of the
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an

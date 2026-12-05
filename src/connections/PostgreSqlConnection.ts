@@ -1,17 +1,16 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../utils/sourceName.js'
-import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts } from '../utils/sqlDataTypeNames.js'
+import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../sqlBuilders/PostgreSqlSqlBuilder.js'
-import type { IntervalSqlDataTypeFields, SqlDataType, SqlDataTypeNative, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
+import type { IntervalSqlDataTypeFields, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
 import { __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
-import type { AggregatedArrayColumns, SourceOfAggregatedArray, TransactionIsolationLevel } from './AbstractConnection.js'
+import type { AggregatedArrayColumns, SourceOfAggregatedArray } from './AbstractConnection.js'
+import type { TransactionIsolationLevel } from '../Connection.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../utils/symbols.js'
-import { __createAggregateValueAsArray } from '../typeSystem/valueSourceFactory.js'
-import { __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
 import type { Default } from '../expressions/Default.js'
 import { DefaultImpl } from '../expressions/Default.js'
@@ -28,10 +27,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
      */
     override sqlDataTypeFrom(nativeName: string): SqlDataType {
-        // A new object from the reading of the name: its native name is set on it, not on a copy
-        const sqlDataType = postgreSqlFamilyOf(nativeName) as { native?: SqlDataTypeNative }
-        sqlDataType.native = { postgreSql: nativeName }
-        return sqlDataType as SqlDataType
+        return withNativeName(postgreSqlFamilyOf(nativeName), 'postgreSql', nativeName)
     }
     /**
      * The type of PostgreSQL for a SQL data type: its native name of PostgreSQL when it has one, otherwise from its family and
@@ -195,11 +191,11 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'postgreSql', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'postgreSql', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
-        return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
+        return __aggregateAsArrayDistinct(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'postgreSql', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
+        return __aggregateAsArrayOfOneColumnDistinct(value)
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given

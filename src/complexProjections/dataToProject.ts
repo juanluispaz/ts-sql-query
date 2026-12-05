@@ -46,7 +46,7 @@ type DataToProject5<SOURCE extends NSource> = {
 
 export type DataToProjectOfAny = DataToProjectOfAny1 | AnyTableOrView | AnyForUseInLeftJoin
 
-export type DataToProjectOfAny1 = {
+type DataToProjectOfAny1 = {
     [P: string]: AnyValueSource | DataToProjectOfAny2 | AnyTableOrView | AnyForUseInLeftJoin
 }
 

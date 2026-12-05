@@ -17,7 +17,8 @@ import { __createAggregateFunction0, __createAggregateFunction1, __createAggrega
 import { SelectQueryBuilder } from '../queryBuilders/SelectQueryBuilder.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
 import { FragmentQueryBuilder, FragmentFunctionBuilder, FragmentFunctionBuilderIfValue, FragmentFunctionBuilderMaybeOptional } from '../queryBuilders/FragmentQueryBuilder.js'
-import { connection, source, transactionIsolationLevel, valueType } from '../utils/symbols.js'
+import { connection, source, valueType } from '../utils/symbols.js'
+import type { TransactionIsolationLevel } from '../Connection.js'
 import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise } from '../utils/transactionDeferredFunctions.js'
 import type { DynamicConditionExtension, DynamicConditionExpression, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
@@ -31,6 +32,7 @@ import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '..
 import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDoubleClass, __isDnumDecimalClass, __isEnumClass, __valuesOfEnumClass, __isExactDecimalClass, __isScaledBigIntClass, __scaleOfScaledBigIntClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainMonthDayClass, __isPlainYearMonthClass, __isPlainDateTimeClass, __isPlainTimeClass, __isStringClass, __isDurationClass, __isInstantClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __durationSqlDataTypeOf } from '../typeSystem/dataTypes.js'
 import { parseUtcDateTimeText } from '../utils/utcDateTimeText.js'
+import { setTheHourOfALocalDate } from '../utils/calendar.js'
 import type { CombinedOptionalityOfUnion, OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
@@ -76,8 +78,19 @@ const doubleText = /^(-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?|NaN|-?Infinity)$/
 const decimalText = /^-?(\d+(\.\d+)?|\.\d+)$/
 const plainIdentifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/
 
+/** The text of a decimal with the zero before its point that a database can leave out (`.5`, `-.5`) */
+function withZeroBeforeThePoint(value: string): string {
+    if (value.startsWith('.')) {
+        return '0' + value
+    }
+    if (value.startsWith('-.')) {
+        return '-0' + value.substring(1)
+    }
+    return value
+}
+
 export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
-    [connection]!: DB
+    declare [connection]: DB
 
     protected __sqlBuilder: SqlBuilder
     /**
@@ -468,7 +481,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                     return this.__rollbackAfterFailedBeforeCommit(e)
                 }
                 if (isPromise(result)) {
-                    return result.catch((e) => this.__rollbackAfterFailedBeforeCommit(e)).then(() => {
+                    return result.then(undefined, (e) => this.__rollbackAfterFailedBeforeCommit(e)).then(() => {
                         try {
                             return this.queryRunner.executeCommit(executionParams).then(() => {
                                 committed = true
@@ -1666,10 +1679,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
         const type = context.requestedType.type
-        if (value === undefined) {
-            return null
-        }
-        if (value === null) {
+        if (value == null) {
             return null
         }
         if (value === '' && !this.allowEmptyString) {
@@ -1795,8 +1805,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 if (!doubleText.test(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid double value received from the db: ' + String(value))
                 }
-                const result = +value
-                return result
+                return +value
             }
             if (typeof value === 'bigint') {
                 return Number(value)
@@ -1809,7 +1818,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // the database gives don't matter, only that the value keeps every digit
             let text: string
             if (typeof value === 'string' && decimalText.test(value)) {
-                text = value.startsWith('.') ? '0' + value : value.startsWith('-.') ? '-0' + value.substring(1) : value
+                text = withZeroBeforeThePoint(value)
             } else if (typeof value === 'bigint') {
                 text = '' + value
             } else if (isDnumValue(value)) {
@@ -1834,13 +1843,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 if (!decimalText.test(value)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid decimal value received from the db: ' + String(value))
                 }
-                if (value.startsWith('.')) {
-                    text = '0' + value
-                } else if (value.startsWith('-.')) {
-                    text = '-0' + value.substring(1)
-                } else {
-                    text = value
-                }
+                text = withZeroBeforeThePoint(value)
             } else if (typeof value === 'number') {
                 // The driver gave a JavaScript number: the digits beyond its precision, and the scale, are already
                 // lost, and nothing tells which
@@ -1882,18 +1885,15 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             // Every value in the database is in UTC: the day of a Date received is the one of its UTC getters, and
             // a text is read as UTC (or as its instant, when it has an offset). Some engines write a date with a
             // time (Oracle's DATE inside a JSON aggregate is "2024-01-15T00:00:00"): only its day is kept.
-            // A localDate has no time-of-day. If it were pinned at UTC midnight the CALENDAR DATE would shift when
-            // the value is read in another timezone (00:00Z is the previous day everywhere west of UTC), so the
-            // decoded Date is at 10:00 UTC: a buffer that preserves the intended day across every inhabited offset
-            // (UTC-10..+13; only the effectively-uninhabited +14/-11/-12 would still roll over). The plainDate data
-            // type, which has no time of day, needs no such offset.
+            // The Date is at 10:00 UTC (see setTheHourOfALocalDate); the plainDate data type, which has no time of
+            // day, needs no such hour.
             const received = this.__receivedDate(value)
             if (!received) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localDate value received from the db: ' + String(value))
             }
             const result: any = new Date(0)
             result.setUTCFullYear(received.getUTCFullYear(), received.getUTCMonth(), received.getUTCDate())
-            result.setUTCHours(10) // date-stability offset (see the note above)
+            setTheHourOfALocalDate(result)
             result.___type___ = 'localDate'
             return result
         }
@@ -2071,10 +2071,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         const type = context.requestedType.type
-        if (value === undefined) {
-            return null
-        }
-        if (value === null) {
+        if (value == null) {
             return null
         }
         if (value === '' && !this.allowEmptyString) {
@@ -2319,11 +2316,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
 
 /** What a `${...}` of `rawFragment` takes: a value source, or a query, of the database of the connection */
 export type RawFragmentArg<T extends NSource, DB extends NDB> = HasSource<T> & SameDB<DB> & (AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>)
-
-/** An isolation level built by a connection: only that connection accepts it */
-export interface TransactionIsolationLevel<DB extends NDB = NDB> {
-    [transactionIsolationLevel]: DB
-}
 
 // Exposed for use by the concrete connection subclasses whose dialect
 // accepts DISTINCT inside JSON-array aggregates (PG, MariaDB, SQLite,

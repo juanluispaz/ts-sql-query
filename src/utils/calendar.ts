@@ -33,3 +33,12 @@ export const dateTimeTextPattern = new RegExp(dateTimeTextSource + '( BC)?$', 'i
 
 /** A date, a time or both (see above), with an optional era `BC` or `AD`: `0044-03-15 BC`, `2024-01-14 AD` */
 export const dateTimeTextWithEraPattern = new RegExp(dateTimeTextSource + '( BC| AD)?$', 'i')
+
+/**
+ * Puts the Date of a localDate, at 00:00 UTC of its day, at 10:00 UTC. A localDate has no time of day, and at 00:00 UTC
+ * its day would be the previous one when it is read in a zone west of UTC: 10:00 UTC is the same day in every inhabited
+ * offset (UTC-10 to UTC+13; only the practically uninhabited +14, -11 and -12 would change the day)
+ */
+export function setTheHourOfALocalDate(value: Date): void {
+    value.setUTCHours(10)
+}

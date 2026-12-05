@@ -412,13 +412,13 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             const checked = super.transformValueToDB(value, context) as { toZonedDateTimeISO(zone: string): { toPlainDateTime(): TemporalPlainDateTime } }
             const format = this.getDateTimeFormat('dateTime')
             const zone = format.startsWith('localdate') ? __temporal(context.requestedType.type).Now.timeZoneId() : 'UTC'
-            return sqlitePlainTemporalValue(checked.toZonedDateTimeISO(zone).toPlainDateTime(), 'dateTime', format)
+            return sqlitePlainTemporalValue(checked.toZonedDateTimeISO(zone).toPlainDateTime(), 'dateTime', format, context.requestedType.type)
         }
         if (isPlainTemporalClass(context.requestedType)) {
             // Checked by the connection: a Temporal value of the type, kept in the format of its type (getDateTimeFormat)
             const checked = super.transformValueToDB(value, context)
             const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : __isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
-            return sqlitePlainTemporalValue(checked as TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind, this.getDateTimeFormat(kind))
+            return sqlitePlainTemporalValue(checked as TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind, this.getDateTimeFormat(kind), context.requestedType.type)
         }
         if (__isLocalDateClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -668,33 +668,30 @@ function sqliteFamilyOf(nativeName: string): SqlDataType {
  * A Temporal value without zone in the format SQLite keeps its type in (getDateTimeFormat): its digits as text, with
  * the seconds or the milliseconds the format says (the digits below are dropped), the `T` separator and the `Z` of the
  * format (a value without zone has the same digits in every zone); or the number of the instant its digits give in UTC:
- * a Julian day (of a time, the fraction of a day since midnight), or a Unix time in seconds or milliseconds
+ * a Julian day (of a time, the fraction of a day since midnight), or a Unix time in seconds or milliseconds. A value
+ * whose digits in UTC are no instant (the ends of the range of a Temporal value without zone) can't be a number.
  */
-function sqlitePlainTemporalValue(value: TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind: SqliteDateTimeFormatType, dateTimeFormat: SqliteDateTimeFormat): string | number {
-    const dateTime: TemporalPlainDateTime = kind === 'date' ? (value as TemporalPlainDate).toPlainDateTime() : kind === 'time' ? onTheEpochDay(value as TemporalPlainTime) : value as TemporalPlainDateTime
-    const milliseconds = dateTime.toZonedDateTime('UTC').epochMilliseconds
-    switch (dateTimeFormat) {
-        case 'Julian day as real number':
+function sqlitePlainTemporalValue(value: TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind: SqliteDateTimeFormatType, dateTimeFormat: SqliteDateTimeFormat, typeName: string): string | number {
+    const date = kind === 'time' ? undefined : value as TemporalPlainDate | TemporalPlainDateTime
+    const time = kind === 'date' ? undefined : value as TemporalPlainTime | TemporalPlainDateTime
+    const flags = sqliteFormatFlagsOf(dateTimeFormat)
+    if ((flags & numberFormat) !== 0) {
+        // A time counts from 1970-01-01
+        const milliseconds = (date ? utcDayOf(date.year, date.month - 1, date.day) : 0) + (time ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.millisecond : 0)
+        if (!(milliseconds >= -8.64e15 && milliseconds <= 8.64e15)) {
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName }, `Invalid ${typeName} value to send to the db: ${String(value)} (no instant in UTC to keep as ${dateTimeFormat})`)
+        }
+        if (dateTimeFormat === 'Julian day as real number') {
             return kind === 'time' ? millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */ : millisecondsToJulian(milliseconds)
-        case 'Unix time seconds as integer':
-            return Math.trunc(milliseconds / 1000)
-        case 'Unix time milliseconds as integer':
-            return milliseconds
-        default:
+        }
+        return dateTimeFormat === 'Unix time seconds as integer' ? Math.trunc(milliseconds / 1000) : milliseconds
     }
-    const withMilliseconds = dateTimeFormat.includes('milliseconds')
-    const time = pad(dateTime.hour, 2) + ':' + pad(dateTime.minute, 2) + ':' + pad(dateTime.second, 2) + (withMilliseconds ? '.' + pad(dateTime.millisecond, 3) : '')
-    const zone = dateTimeFormat.includes('Z timezone') ? 'Z' : ''
-    if (kind === 'date') {
-        return plainDateText(dateTime)
+    if (!time) {
+        return plainDateText(date!)
     }
-    if (kind === 'time') {
-        return time + zone
+    const timeText = pad(time.hour, 2) + ':' + pad(time.minute, 2) + ':' + pad(time.second, 2) + ((flags & textWithMilliseconds) !== 0 ? '.' + pad(time.millisecond, 3) : '') + ((flags & textWithZ) !== 0 ? 'Z' : '')
+    if (!date) {
+        return timeText
     }
-    return plainDateText(dateTime) + (dateTimeFormat.includes('T separator') ? 'T' : ' ') + time + zone
-}
-
-/** The time of the day on 1970-01-01, the day a time kept as a number counts from */
-function onTheEpochDay(value: TemporalPlainTime): TemporalPlainDateTime {
-    return (__temporal('plainTime').PlainDate.from({ year: 1970, month: 1, day: 1 })).toPlainDateTime(value)
+    return plainDateText(date) + ((flags & textWithTSeparator) !== 0 ? 'T' : ' ') + timeText
 }

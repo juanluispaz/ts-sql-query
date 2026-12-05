@@ -449,6 +449,37 @@ hooks `_toTemporalValue` and `_toDateValue`, the SQL as it is in every dialect) 
 declared with the other data type. So it adds no cast that changes the value: a SQL Server `datetime` keeps its steps
 of 1/300 s (`.007`), and a cast to `datetimeoffset(7)` there would give another value than the column.
 
+### `replaceAll` with an empty text to look for
+
+`replaceAll` and `replaceAllInsensitive` give what `String.prototype.replaceAll` gives: with an empty text to look for
+(`'aBcb'.replaceAll('', 'X')` is `'XaXBXcXbX'`), the replacement at every position, also at the start and at the end.
+The `replace` of every database gives the text as it is, so the base (`_replaceAllOrEmptyFind`) writes another way when
+the connection allows the empty string (`allowEmptyString`; otherwise an empty text is sent as null, and the result is
+null). The dialect writes the replace itself in `_replaceText` and `_replaceTextInsensitive`.
+
+- An empty text known when the query is built writes only `_replaceAllEmptyFind`; a text to look for that is a value
+  of the query (a parameter, a column) writes `case when <_emptyTextCondition> then <_replaceAllEmptyFind> else
+  <replace> end`. A text that isn't empty writes the replace alone, as always.
+- `_replaceAllEmptyFind` per database: PostgreSQL `regexp_replace(t, '', r, 'g')`; MariaDB and MySQL
+  `concat(r, regexp_replace(t, '(?s)(.)', concat('<group 1>', r)))`, because MySQL rejects an empty pattern and MariaDB
+  skips empty matches (and `(?:)` on MySQL gives `''` for an empty text, where JavaScript gives `r`); Oracle
+  `regexp_replace(t, '()', r)`; SQL Server 2025 `regexp_replace(t, '(?:)', r)` (an empty pattern gives the text);
+  SQLite `tsq_ci_replace(t, '', r)` with the functions of the library, otherwise a recursive query in a subquery. The
+  replacement goes through `_escapeRegexpReplacement`, so it stays literal.
+- `_emptyTextCondition` doesn't compare with `''`: on MariaDB, MySQL (a `PAD SPACE` collation) and SQL Server `' ' = ''`
+  is true. It is `char_length(x) = 0` on MariaDB and MySQL, `datalength(x) = 0` on SQL Server, `x = ''` on PostgreSQL
+  and `length(x) = 0` on SQLite. Oracle has none: an empty text is null there, so a value of the query can't be told
+  from null and writes the replace (which gives the text for a null text to look for).
+- Where the insensitive replace already gives the result (`_replaceTextInsensitivePutsEmptyFind`: PostgreSQL's
+  `regexp_replace(..., 'gi')`, SQLite's `tsq_ci_replace`), it is written as it is.
+- `_supportReplaceAllEmptyFind` is false where there is no way: MySQL before 8.0 and SQL Server before 2025, without
+  `regexp_replace`; they keep the replace.
+- MySQL gives a parameter without a value the character set binary, and the `replace` that escapes a text of the query
+  for `regexp_replace` then gives a binary text, which `regexp_replace` rejects (`Character set … cannot be used in
+  conjunction with 'binary'`). `_appendRegexpTextToEscape` writes such a parameter in `concat('', ?)`, which takes the
+  character set of the text and keeps the collation of the other operands; a `cast(? as char)` takes the collation of
+  the connection, and a column with another one fails (`Illegal mix of collations`).
+
 ## Invariants and traps
 
 - **Params are pushed in the order of the text.** A placeholder is the next param. Never write a piece of SQL with

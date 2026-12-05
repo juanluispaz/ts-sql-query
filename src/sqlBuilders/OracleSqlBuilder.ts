@@ -335,7 +335,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         const sql = 'case when ' + check + ' is null then null else ' + before + term + after + ' end'
         return fold ? 'lower(' + sql + ')' : '(' + sql + ')'
     }
-    override _replaceAll(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _replaceText(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // Oracle's `REPLACE` honours the session collation, so on a database configured
         // case-insensitive (`NLS_COMP=LINGUISTIC` + a CI sort) `replaceAll('abc', 'X')` on
         // `'ABCabc'` matches both cases and corrupts the value. Force `replaceCollation` (the
@@ -344,11 +344,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         // downstream. An empty (or unset) `replaceCollation` opts out to the native `replace`.
         const collation = this._connectionConfiguration.replaceCollation
         if (!collation) {
-            return super._replaceAll(context, valueSource, value, value2, typeClass)
+            return super._replaceText(context, valueSource, value, value2, typeClass)
         }
         return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate USING_NLS_COMP'
     }
-    override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // Oracle's `REPLACE` folds case under a case-insensitive collation. Force a CI collation on
         // the match operands: `insensitiveCollation` when it names one (so a shared language
         // collation carries over), otherwise the configurable `replaceInsensitiveCollation` (which
@@ -360,9 +360,20 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             collation = this._connectionConfiguration.replaceInsensitiveCollation
         }
         if (!collation) {
-            return super._replaceAll(context, valueSource, value, value2, typeClass)
+            return super._replaceText(context, valueSource, value, value2, typeClass)
         }
         return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate USING_NLS_COMP'
+    }
+    override _supportReplaceAllEmptyFind(): boolean {
+        return true
+    }
+    // An empty pattern is null, as an empty text; `()` matches at every position, also at the start and at the end
+    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
+        return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ", '()', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
+    }
+    // An empty text is null: a text of the query that is empty can't be told from a null one
+    override _emptyTextCondition(_context: SqlBuildContext, _value: any, _typeClass: DataTypeClass): string | undefined {
+        return undefined
     }
     override _isReservedKeyword(word: string): boolean {
         return isOracleReservedWord(word)

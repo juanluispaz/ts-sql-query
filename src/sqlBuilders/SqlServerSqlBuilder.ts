@@ -597,7 +597,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return "replace(replace(replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '[', '[[]'), '%', '[%]'), '_', '[_]')"
         }
     }
-    override _replaceAll(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _replaceText(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // SQL Server's `REPLACE` honours the column/database collation, so on the default
         // case-insensitive collation `replaceAll('abc', 'X')` on `'ABCabc'` matches both cases
         // and corrupts the value. Force `replaceCollation` (the binary/code-point collation the
@@ -606,11 +606,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // `replaceCollation` opts out to the native `replace`.
         const collation = this._connectionConfiguration.replaceCollation
         if (!collation) {
-            return super._replaceAll(context, valueSource, value, value2, typeClass)
+            return super._replaceText(context, valueSource, value, value2, typeClass)
         }
         return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendValueMaybeUuidTextParenthesis(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate DATABASE_DEFAULT'
     }
-    override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // SQL Server's `REPLACE` folds case under a case-insensitive collation. With
         // `insensitiveCollation` set, force it (accent support via a `..._CI_AI` name) and reset
         // to `DATABASE_DEFAULT`. Unset (or ''), emit the bare `replace(...)` and lean on the DB
@@ -620,6 +620,17 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendValueMaybeUuidTextParenthesis(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate DATABASE_DEFAULT'
         }
         return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ', ' + this._appendValue(value2, context, typeClass, false) + ')'
+    }
+    // regexp_replace came with SQL Server 2025; an empty pattern gives the text as it is, `(?:)` matches at every position
+    override _supportReplaceAllEmptyFind(): boolean {
+        return this._connectionConfiguration.compatibilityVersion >= 17_000_000
+    }
+    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
+        return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?:)', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
+    }
+    // len and a comparison with an empty text ignore the spaces at the end
+    override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+        return 'datalength(' + this._appendValue(value, context, typeClass, false) + ') = 0'
     }
     // T-SQL concatenates with `+`, not `||`. That is the only thing the affix patterns
     // needed from this dialect, so the predicates themselves ride the base's shapes; only

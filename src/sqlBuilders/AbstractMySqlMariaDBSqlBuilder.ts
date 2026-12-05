@@ -664,20 +664,32 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
-    override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // MySQL/MariaDB `REPLACE` ignores collation, so fold case with `REGEXP_REPLACE`, whose
         // operands' collation governs the match (case + accent). The default collation is already
         // case-insensitive; when `insensitiveCollation` names one, force it on the source and the
         // (regex-escaped) search term. `REGEXP_REPLACE` needs MySQL 8.0+ / MariaDB 10.0.5+.
-        // An empty pattern is rejected by MySQL; replace gives the text as it is
-        if (value === '') {
-            return this._replaceAll(context, valueSource, value, value2, typeClass)
-        }
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return 'regexp_replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
         }
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
+    }
+    override _supportReplaceAllEmptyFind(): boolean {
+        return true
+    }
+    /**
+     * The replacement after each character, and once more at the start: MySQL rejects an empty pattern, and MariaDB
+     * skips the empty matches of a pattern
+     */
+    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
+        return 'concat(' + this._appendValue(value2, context, typeClass, false) + ', regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?s)(.)', concat('" + this._regexpReplacementFirstGroup + "', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')))'
+    }
+    /** The first group in the replacement of regexp_replace, as it is written in a text of the SQL */
+    _regexpReplacementFirstGroup = '\\\\1'
+    // A comparison with an empty text ignores the spaces at the end on a PAD SPACE collation
+    override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+        return 'char_length(' + this._appendValue(value, context, typeClass, false) + ') = 0'
     }
     // This dialect family has no `||` operator by default (`PIPES_AS_CONCAT` is not
     // assumed): concatenation is the n-ary `concat(...)` function. It stands alone, so the

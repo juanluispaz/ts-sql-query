@@ -1397,6 +1397,23 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     override _replaceAllInsensitiveFunction(): string | undefined {
         return this._libraryFunctionsInstalled() ? 'tsq_ci_replace' : undefined
     }
+    override _supportReplaceAllEmptyFind(): boolean {
+        return true
+    }
+    // tsq_ci_replace puts the replacement at every position for an empty text to look for
+    override _replaceTextInsensitivePutsEmptyFind(): boolean {
+        return this._libraryFunctionsInstalled()
+    }
+    /**
+     * tsq_ci_replace, or without the functions of the library, a recursive query that adds each character followed by
+     * the replacement; its names can't take the place of a column of the query written without its table
+     */
+    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
+        if (this._libraryFunctionsInstalled()) {
+            return "tsq_ci_replace(" + this._appendSql(valueSource, context, false) + ", '', " + this._appendValue(value2, context, typeClass, false) + ')'
+        }
+        return '(with recursive tsq_replace_all(tsq_i, tsq_r) as (select 0, ' + this._appendValue(value2, context, typeClass, false) + ' union all select tsq_i + 1, tsq_r || substr(' + this._appendSql(valueSource, context, false) + ', tsq_i + 1, 1) || ' + this._appendValue(value2, context, typeClass, false) + ' from tsq_replace_all where tsq_i < length(' + this._appendSql(valueSource, context, false) + ')) select tsq_r from tsq_replace_all where tsq_i = length(' + this._appendSql(valueSource, context, false) + '))'
+    }
     /** The date and time with its offset of the text of a zoned date and time, as the date functions take it */
     _sqliteZonedTextDateTime(context: SqlBuildContext, valueSource: ToSql): string {
         return "substr(" + this._appendSql(valueSource, context, false) + ", 1, instr(" + this._appendSql(valueSource, context, false) + ", '[') - 1)"

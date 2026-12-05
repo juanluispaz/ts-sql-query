@@ -6414,6 +6414,51 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return s > e ? [e, s] : [s, e]
     }
     _replaceAll(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+        return this._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, false)
+    }
+    _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+        return this._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, true)
+    }
+    /**
+     * replaceAll and replaceAllInsensitive with a text to look for that is an empty text (`allowEmptyString`) put the
+     * replacement at every position, as `String.prototype.replaceAll` does, where the database has a way
+     * (`_replaceAllEmptyFind`); the replace of every database gives the text as it is. An empty text known when the query
+     * is built writes that way alone; a value of the query writes it in a case, when the database tells an empty text
+     * (`_emptyTextCondition`). See the README of this folder.
+     */
+    _replaceAllOrEmptyFind(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass, insensitive: boolean): string {
+        if (this._connectionConfiguration.allowEmptyString && !(insensitive && this._replaceTextInsensitivePutsEmptyFind()) && this._supportReplaceAllEmptyFind()) {
+            if (value === '') {
+                return this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
+            }
+            if (isValueSource(value)) {
+                const condition = this._emptyTextCondition(context, value, typeClass)
+                if (condition !== undefined) {
+                    const emptyFind = this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
+                    const replace = insensitive ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass) : this._replaceText(context, valueSource, value, value2, typeClass)
+                    return 'case when ' + condition + ' then ' + emptyFind + ' else ' + replace + ' end'
+                }
+            }
+        }
+        return insensitive ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass) : this._replaceText(context, valueSource, value, value2, typeClass)
+    }
+    /** Whether the database can put the replacement at every position of a text (`_replaceAllEmptyFind`) */
+    _supportReplaceAllEmptyFind(): boolean {
+        return false
+    }
+    /** The text with the replacement at every position, also at the start and at the end: `'aBcb'` and `'X'` give `'XaXBXcXbX'` */
+    _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
+        return this._replaceText(context, valueSource, '', value2, typeClass)
+    }
+    /** The condition true when a text of the query is empty, or undefined when the database doesn't tell it from null */
+    _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+        return 'length(' + this._appendValue(value, context, typeClass, false) + ') = 0'
+    }
+    /** Whether the case-insensitive replace already puts the replacement at every position for an empty text to look for */
+    _replaceTextInsensitivePutsEmptyFind(): boolean {
+        return false
+    }
+    _replaceText(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ', ' + this._appendValue(value2, context, typeClass, false) + ')'
     }
     /**
@@ -6423,12 +6468,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * error. The engines whose `REPLACE`/`REGEXP_REPLACE` can fold case override this:
      * SQL Server / Oracle (collation-driven), MySQL / MariaDB / PostgreSQL (regex-driven).
      */
-    _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         const fn = this._replaceAllInsensitiveFunction()
         if (fn) {
             return fn + '(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ', ' + this._appendValue(value2, context, typeClass, false) + ')'
         }
-        return this._replaceAll(context, valueSource, value, value2, typeClass)
+        return this._replaceText(context, valueSource, value, value2, typeClass)
     }
     /**
      * Escape a search term for use as a regular-expression pattern in the regex-driven
@@ -6443,7 +6488,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return this._appendValue(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
         const backslash = this._literalBackslash
-        let sql = this._appendValue(value, context, typeClass, forceTypeCast)
+        let sql = this._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast)
         sql = "replace(" + sql + ", '" + backslash + "', '" + backslash + backslash + "')"
         const metachars = '.*+?^${}()|[]'
         for (let i = 0, length = metachars.length; i < length; i++) {
@@ -6470,7 +6515,11 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return this._appendValue(value.replace(/\\/g, '\\\\'), context, typeClass, forceTypeCast)
         }
         const backslash = this._literalBackslash
-        return "replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "')"
+        return "replace(" + this._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "')"
+    }
+    /** A text of the query escaped in the SQL for regexp_replace, as it is written inside the replace that escapes it */
+    _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        return this._appendValue(value, context, typeClass, forceTypeCast)
     }
     _typedConst(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
         // A const that must carry its type (see _typedOperand)

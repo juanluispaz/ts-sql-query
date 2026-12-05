@@ -1,10 +1,14 @@
 // tsq_ci_replace, the case-insensitive replace registerSqliteFunctions registers for replaceAllInsensitive, gives what
-// SQLite's replace gives but for the case: a null operand gives null, an empty text to look for leaves the text as it
-// is, and the replacement and the text looked for are literal.
+// SQLite's replace gives but for the case: a null operand gives null, and the replacement and the text looked for are
+// literal. An empty text to look for puts the replacement at every position, as String.prototype.replaceAll does
+// (between the characters, as the other databases do), where replace gives the text as it is; replaceAll with an empty
+// text writes the same with tsq_ci_replace, or without the functions of the library, with a recursive query.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
+import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { MockQueryRunner } from '../../../src/exports/v2/index.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -13,7 +17,6 @@ const ciReplace = sqliteScalarFunctions.find(fn => fn.name === 'tsq_ci_replace')
 // Each case: the operands, what tsq_ci_replace gives with them, and what replace gives
 const cases: { source: string | null, find: string | null, replacement: string | null, expected: string | null, sensitive: string | null }[] = [
     { source: 'aBcb', find: 'b', replacement: 'X', expected: 'aXcX', sensitive: 'aBcX' },
-    { source: 'abc', find: '', replacement: 'X', expected: 'abc', sensitive: 'abc' },
     { source: 'abc', find: null, replacement: 'X', expected: null, sensitive: null },
     { source: 'abc', find: 'b', replacement: null, expected: null, sensitive: null },
     { source: null, find: 'b', replacement: 'X', expected: null, sensitive: null },
@@ -21,11 +24,49 @@ const cases: { source: string | null, find: string | null, replacement: string |
     { source: 'A.C abc', find: 'a.c', replacement: '$&', expected: '$& abc', sensitive: 'A.C abc' },
 ]
 
+// Each case: the text, the replacement, and the text with the replacement at every position
+const emptyFindCases: { source: string | null, replacement: string, expected: string | null }[] = [
+    { source: 'aBcb', replacement: 'X', expected: 'XaXBXcXbX' },
+    { source: '', replacement: 'X', expected: 'X' },
+    { source: 'a\nb', replacement: '$&\\', expected: '$&\\a$&\\\n$&\\b$&\\' },
+    { source: 'a\u{1F600}b', replacement: '-', expected: '-a-\u{1F600}-b-' },
+    { source: null, replacement: 'X', expected: null },
+]
+
+class SqliteDB extends SqliteConnection<'SqliteDB'> { protected override allowEmptyString = true }
+class SqliteFunctionsDB extends SqliteConnection<'SqliteFunctionsDB'> {
+    protected override allowEmptyString = true
+    protected override libraryFunctions = 'installed' as const
+}
+
 describe('SqliteCiReplace', () => {
     test('the-function-gives-what-replace-gives-but-for-the-case', () => {
         expect(cases.map(c => ciReplace(c.source, c.find, c.replacement))).toEqual(cases.map(c => c.expected))
         // The same text to look for in the next call, after another one
         expect([ciReplace('xYx', 'y', '-'), ciReplace('xYx', 'x', '-'), ciReplace('xYx', 'y', '-')]).toEqual(['x-x', '-Y-', 'x-x'])
+    })
+
+    test('an-empty-text-to-look-for-puts-the-replacement-at-every-position', () => {
+        expect(emptyFindCases.map(c => ciReplace(c.source, '', c.replacement))).toEqual(emptyFindCases.map(c => c.expected))
+    })
+
+    test.skipIf(!(isBun && isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite')))('on-bun-sqlite-replace-all-with-an-empty-text-to-look-for', async () => {
+        const { Database } = await import('bun:sqlite')
+        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
+        const db = new Database(':memory:')
+        try {
+            registerSqliteFunctions(db)
+            const withFunctions = new SqliteFunctionsDB(new MockQueryRunner(() => []))
+            const withoutFunctions = new SqliteDB(new MockQueryRunner(() => []))
+            const rows = emptyFindCases.map(c => {
+                const functions = withFunctions.selectFromNoTable().select({ v: withFunctions.optionalConst(c.source, 'string').replaceAll('', c.replacement) })
+                const inline = withoutFunctions.selectFromNoTable().select({ v: withoutFunctions.optionalConst(c.source, 'string').replaceAll('', c.replacement) })
+                return [db.query(functions.query()).get(...functions.params()), db.query(inline.query()).get(...inline.params())]
+            })
+            expect(rows).toEqual(emptyFindCases.map(c => [{ v: c.expected }, { v: c.expected }]))
+        } finally {
+            db.close()
+        }
     })
 
     test.skipIf(!(isBun && isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite')))('on-bun-sqlite-as-replace', async () => {

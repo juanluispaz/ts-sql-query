@@ -284,15 +284,24 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // "column does not exist"
         return false
     }
-    override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // PostgreSQL's `REPLACE` ignores collation; fold case with `regexp_replace(..., 'gi')`.
         // The `'gi'` flag is **case-only** — it cannot honour `insensitiveCollation`, a language
         // collation, or accents (a documented per-engine limitation). `g` replaces every match.
-        // An empty pattern matches at every position; replace gives the text as it is
-        if (value === '') {
-            return this._replaceAll(context, valueSource, value, value2, typeClass)
-        }
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ", 'gi')"
+    }
+    // An empty pattern of regexp_replace matches at every position, also at the start and at the end
+    override _replaceTextInsensitivePutsEmptyFind(): boolean {
+        return true
+    }
+    override _supportReplaceAllEmptyFind(): boolean {
+        return true
+    }
+    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
+        return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ", '', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ", 'g')"
+    }
+    override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+        return this._appendValue(value, context, typeClass, false) + " = ''"
     }
     override _finalizeAggregatedArrayResult(sql: string): string {
         // node-postgres / postgres / pglite decode a `json` column with `JSON.parse`, rounding

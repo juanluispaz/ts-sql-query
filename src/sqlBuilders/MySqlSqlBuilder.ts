@@ -11,7 +11,7 @@ import { isMySqlReservedWord } from '../utils/mySqlMariaDB/mySqlReservedWords.js
 import { __sqlFamilyOf } from '../typeSystem/dataTypes.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __isUuidValueSource } from '../typeSystem/valueSource.js'
-import { __asDBColumnValueSource, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
@@ -115,6 +115,24 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             return this._appendSql(valueSource, context, false)
         }
         return 'bin_to_uuid(' + this._appendSql(valueSource, context, false) + ')'
+    }
+    // regexp_replace came with MySQL 8.0
+    override _supportReplaceAllEmptyFind(): boolean {
+        return this._connectionConfiguration.compatibilityVersion >= 8_000_000
+    }
+    override _regexpReplacementFirstGroup = '$1'
+    /**
+     * A parameter without a value has the character set binary: the replace that escapes it gives a binary text, and
+     * regexp_replace rejects it with a text of another character set. In a concat with a text it takes the character
+     * set of that text, keeping the collation of the other operands (a cast to char takes the one of the connection,
+     * which another collation of the text rejects).
+     */
+    override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        const sql = this._appendValue(value, context, typeClass, forceTypeCast)
+        if (isValueSource(value) && __asNodeValueSource(value).isConstValue() && !this._isValue(__asNodeValueSource(value).getConstValue())) {
+            return "concat('', " + sql + ')'
+        }
+        return sql
     }
     override _escapeRegexpReplacement(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // MySQL's `REGEXP_REPLACE` uses the ICU engine, whose replacement treats BOTH `$`

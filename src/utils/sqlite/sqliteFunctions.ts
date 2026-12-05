@@ -97,14 +97,18 @@ export interface SqliteAggregateFunction {
 let ciReplaceFind = ''
 let ciReplacePattern: RegExp | undefined
 
-/** As SQLite's replace, ignoring the case: a null operand gives null, and an empty text to look for, the text as it is */
+/**
+ * As SQLite's replace, ignoring the case: a null operand gives null. An empty text to look for puts the replacement at
+ * every position, as String.prototype.replaceAll does, between the characters as the other databases do (a character
+ * of two UTF-16 code units isn't split)
+ */
 function ciReplace(source: unknown, find: unknown, replacement: unknown): unknown {
     if (source === null || source === undefined || find === null || find === undefined || replacement === null || replacement === undefined) {
         return null
     }
     const findText = String(find)
     if (findText === '') {
-        return source
+        return replacementAtEveryPosition(String(source), String(replacement))
     }
     if (ciReplacePattern === undefined || findText !== ciReplaceFind) {
         ciReplacePattern = new RegExp(findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
@@ -113,6 +117,23 @@ function ciReplace(source: unknown, find: unknown, replacement: unknown): unknow
     const replacementText = String(replacement)
     // In the replacement of a pattern, $ starts a substitution; $$ is a literal $
     return String(source).replace(ciReplacePattern, replacementText.includes('$') ? replacementText.replaceAll('$', '$$$$') : replacementText)
+}
+
+function replacementAtEveryPosition(source: string, replacement: string): string {
+    let result = replacement
+    for (let i = 0, length = source.length; i < length; i++) {
+        const code = source.charCodeAt(i)
+        if (code >= 0xd800 && code <= 0xdbff && i + 1 < length) {
+            const next = source.charCodeAt(i + 1)
+            if (next >= 0xdc00 && next <= 0xdfff) {
+                result += source[i]! + source[i + 1]! + replacement
+                i++
+                continue
+            }
+        }
+        result += source[i]! + replacement
+    }
+    return result
 }
 
 // The functions

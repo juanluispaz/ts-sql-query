@@ -1,0 +1,499 @@
+# The SQL builders
+
+This folder writes the SQL text of every query and fills its params. A query builder (in
+[`src/queryBuilders/`](../queryBuilders/README.md)) keeps what the user asked for, and is itself the data the SQL
+builder reads: it implements the data interfaces of [`SqlBuilder.ts`](./SqlBuilder.ts) (`SelectData`, `InsertData`,
+`UpdateData`, `DeleteData`). When the query is built, the SQL builder of the connection turns that data into one string
+and pushes each value, in order, into the params the query runner receives. Each value source writes
+itself by calling back into the SQL builder: the node of the value source decides which method
+([`src/nodes/README.md`](../nodes/README.md)), and the SQL builder decides the text of that method for its database.
+
+Read [`CLAUDE.md`](../../CLAUDE.md) first: its rules on the cleanest SQL, on capability hooks and context fields
+instead of special cases, on never throwing to pre-empt an error of the database, and on the code that runs on each
+query apply to every line here. The map of `src/` is [`../README.md`](../README.md). What the query runner does with
+the params and the context of the query is in [`src/queryRunners/CONTRACT.md`](../queryRunners/CONTRACT.md); how a
+value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md).
+
+## The files
+
+| File | What it has |
+|---|---|
+| [`SqlBuilder.ts`](./SqlBuilder.ts) | The data of the queries (`SelectData` = `PlainSelectData` \| `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, `WithData`, `JoinData`, `OrderByEntry`, `QueryColumns`), the interface `SqlBuilder` (what the rest of the library calls) and `SqlOperation` (one method per operation a node can name) |
+| [`AbstractSqlBuilder.ts`](./AbstractSqlBuilder.ts) | The SQL of every query and operation for a standard database; every hook a dialect overrides, with its default |
+| [`AbstractMySqlMariaDBSqlBuilder.ts`](./AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
+| [`MariaDBSqlBuilder.ts`](./MariaDBSqlBuilder.ts), [`MySqlSqlBuilder.ts`](./MySqlSqlBuilder.ts) | What only one of them does |
+| [`OracleSqlBuilder.ts`](./OracleSqlBuilder.ts), [`PostgreSqlSqlBuilder.ts`](./PostgreSqlSqlBuilder.ts), [`SqlServerSqlBuilder.ts`](./SqlServerSqlBuilder.ts), [`SqliteSqlBuilder.ts`](./SqliteSqlBuilder.ts) | One dialect each |
+| [`NoopDBSqlBuilder.ts`](./NoopDBSqlBuilder.ts) | The builder of `NoopDBConnection`: the base, with the type of each parameter written after its placeholder |
+| [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed |
+| [`temporalSql.ts`](./temporalSql.ts) | Pure helpers and types of the SQL of the temporal operations, shared by the base and the dialects |
+
+The state of the construction of one query is not here: it is
+[`SqlBuildContext`](../internal/SqlBuildContext.ts), in `src/internal/`, described below.
+
+## The hierarchy, and how a connection gets its builder
+
+```
+AbstractSqlBuilder
+├── AbstractMySqlMariaDBSqlBuilder
+│   ├── MariaDBSqlBuilder
+│   └── MySqlSqlBuilder
+├── OracleSqlBuilder
+├── PostgreSqlSqlBuilder
+├── SqlServerSqlBuilder
+├── SqliteSqlBuilder
+└── NoopDBSqlBuilder
+```
+
+Each connection class takes its builder as the second argument of its constructor, with a new instance of its own
+dialect as the default (`new PostgreSqlConnection(queryRunner)` creates a `PostgreSqlSqlBuilder`). The constructor of
+[`AbstractConnection`](../connections/AbstractConnection.ts) then wires the builder to the connection, once:
+
+- `_queryRunner`: the query runner of the connection, which `_appendParam` asks for each placeholder (`addParam`) and
+  `_addOutParam` for each out bind;
+- `_connectionConfiguration`: the connection itself, seen through the interface `ConnectionConfiguration` of
+  [`QueryRunner.ts`](../queryRunners/QueryRunner.ts): `compatibilityVersion`, `insensitiveCollation`,
+  `allowEmptyString`, `uuidStrategy`, `escape`, ... Everything a dialect reads of the configuration comes from here;
+- `_defaultTypeAdapter` and `_nextTypeAdapter`: the conversions of the connection, and the chain a type adapter
+  delegates to.
+
+So a builder belongs to one connection object, and it holds no state of a query: everything of the query being
+written is in its `SqlBuildContext`. The only state a builder keeps across queries are two `TypeAdapterContextImpl`
+reused for what isn't part of a construction (a value only looked at, a projection, a value read).
+
+The interface `SqlBuilder` is what expressions, nodes, query builders and connections call; it is not the full shape of
+`AbstractSqlBuilder`: most hooks, the ones only the builder calls or a dialect overrides, are only on the class.
+
+## `SqlBuildContext`: the state of one construction
+
+[`SqlBuildContext`](../internal/SqlBuildContext.ts) is created by whoever builds a query: the query builders
+(`new SqlBuildContext(this.__params)` in the select, insert, update and delete builders) and the connection, for a
+procedure or a function call. One context lives for one rendering of one query, subqueries included. Only the
+SQL builders read or write its fields; nothing of it reaches the query runner but `params` and the `queryContext` hung
+on them.
+
+| Field | What it holds | Who sets it, who restores it |
+|---|---|---|
+| `params` | The values of the query, in placeholder order | `_appendParam` pushes through `queryRunner.addParam`; never removed |
+| `queryContext` | The context of the query hung on `params` (`QueryContextImpl`): per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilder`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
+| `typeAdapterContext` | The context the type adapters receive while this query is written, created on first use | `_typeAdapterContextOf` |
+| `rootQuery` | The outermost query | `_ensureRootQuery` (only when unset) at the start of `_buildSelect`, `_buildInsert*`, `_buildUpdate`, `_buildDelete`; `_resetRootQuery` at their end |
+| `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `_setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
+| `orderBySafeTableOrView` | The safe table of the select clause, kept while the order by is written: a term that wraps a column of the select in an expression writes it as the select list does | `_buildSelectWithColumnsInfo`, around `_buildSelectOrderBy` |
+| `selectColumnsSql` | The SQL of each column of the select being written, with the range of params it consumed | Set around the having and the order by of the select that wrote them |
+| `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
+| `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `_buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
+| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
+| `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `_buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `subSelectUsing` |
+| `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `_buildWith`, `_buildInlineSelect`, saved and restored by each select |
+| `aggregateArrayWrapped` | The select being written is inside the wrapper of an aggregated array | `_buildSelectWithColumnsInfo` |
+| `resultingOperation` | The logical operation (`_and` / `_or`) a condition just written ends in, so the next one knows whether it needs parentheses | `_and`, `_or`; `_buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
+| `assigningValueToColumn` | The value being written is assigned to a column (the values of an insert, the set of an update): its parameter is marked `isValueForColumn` | `_appendValueForColumn`, only for a plain value (not a value source, nor a row of `values`) |
+| `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `_updateSetPropertiesInOrder` (cleared by `_buildUpdate` after the set), `_buildInsertOnConflictUpdateSetColumns` (restored at its end) |
+| `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `_buildCompoundCore`, when `_convertUuidTextInCompound()`; restored in a `finally` |
+| `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `_appendOrderByColumnAlias` and `_appendOrderByEntryTerms` of `SqliteSqlBuilder` |
+| `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `_appendOrderByColumnAlias` |
+| `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
+
+The discipline is the same for every field: **save the old value, set it, write the part, restore it**, even when
+the restore looks unnecessary. A context is shared by a query and all of its subqueries, so a field left set leaks
+into whatever is written next: a select used as a value inside the order by of a wrapper would read the outer
+`orderByOnWrapper` as its own
+([`OrderByOfWrapper.test.ts`](../../test/runners/general/OrderByOfWrapper.test.ts)).
+
+## The hooks, by topic
+
+The base writes standard SQL. A dialect changes it only through hooks, not by copying a whole method: when an
+override would repeat a piece of the base, that piece becomes an overridable method of the base (CLAUDE.md, "Share,
+don't duplicate"). The naming says what a hook is:
+
+- `_support…` — a capability of the database: yes or no. It is a field when the answer is fixed for the class
+  (`_supportTableAliasWithAs`, `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`,
+  `_supportAggregateArrayOfOneRow`) and a method when it can depend on the connection (`_supportOrderByNullsFirstLast`,
+  which reads `compatibilityVersion` on SQLite). Both forms exist; a method also answers constants
+  (`_supportFetchWithoutOffset`, `_supportOrderByColumnAliasInExpression`, `_supportFunctionInCompoundOrderBy`,
+  `_supportCollateInCompoundOrderBy`, `_supportILike`, `_supportZonedDateTimes`, `_supportNativeDurations`,
+  `_supportDatabaseOutsideUtc`).
+- `_needs…` — a decision for one query: whether it needs a wrapper or an extra clause (`_needsSelectOrderByWrap`,
+  `_needsCompoundOrderByWrap` and its four parts, `_needsResultConversionWrap`, `_needsDistinctConversionWrap`,
+  `_needsOffsetToOrderSubquery`, `_needAggregateArrayWrapper`).
+- `_build…` — a whole clause or query (`_buildSelect`, `_buildWith`, `_buildFromJoins`, `_buildSelectOrderBy`,
+  `_buildSelectLimitOffset`, `_buildInsert…`, `_buildUpdateFrom`, `_buildDeleteUsing`, `_build…Returning`,
+  `_build…Output`).
+- `_append…` — a piece inside a clause, returned as a string (`_appendRawColumnName`, `_appendParam`,
+  `_appendColumnAlias`, `_appendOrderByColumnAlias`, `_appendSetValue`, ...).
+- Fields with a fixed piece of SQL or a fixed answer: `_trueValue`, `_falseValue`, `_trueValueForCondition`,
+  `_falseValueForCondition`, `_likeEscape`, `_literalBackslash` (a backslash inside a literal: `\\` on MariaDB and MySQL, where `\` escapes),
+  `_exceptKeyword` (`minus` on Oracle), `_updateNewAlias`, `_quoteColumnAliasToKeepItsCase`,
+  `_operationsThatNeedParenthesis` (the table of [`src/utils/`](../utils/) per dialect).
+- The operations of `SqlOperation` (`_equals`, `_concat`, `_add`, `_currentDate`, ...): one method each, called by the
+  nodes by name.
+
+The hooks that shape a query, by topic:
+
+| Topic | Hooks |
+|---|---|
+| Identifiers and aliases | `_escape` (delegates to the connection), `_forceAsIdentifier`, `_isQuotedIdentifier`, `_identifierWithoutQuotes`, `_isReservedKeyword`, `_supportTableAliasWithAs` (Oracle: no `as` before a table alias), `_quoteColumnAliasToKeepItsCase` / `_appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `_resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
+| Columns | `_appendColumnName`, `_appendColumnNameForCondition`, `_appendRawColumnName` (aliases, `forceAliasFor`, `fakeNamesOf`, `safeTableOrView`, old values), `_appendRawColumnNameForValuesForInsert` (`excluded.`, `values()`, `value()`, `_new_.`), `_appendColumnNameForUpdate` |
+| Values and params | `_appendValue`, `_appendSql`, `_appendCondition…`, `_appendParam`, `_appendConditionParam`, `_addOutParam`, `_transformParamToDB`, `_typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `_appendLiteralValue` / `_appendUnsafeLiteralValue` |
+| The result columns | `_appendColumnValue`, `_appendResultColumnProjection`, `_finalizeAggregatedArrayResult`, `_appendSelectColumn` |
+| `with` | `_buildWith`, `_buildWithValues`, `_withValuesRowConstructorKeyword` (MySQL: `row(...)`), `_appendWithColumns`, `_appendWithKeyword`, `_useInsertSupportWith` |
+| Compound selects | `_appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_convertUuidTextInCompound` / `_appendUuidTextAsText` |
+| Group by and having | `_buildSelectGroupBy`, `_appendGroupBySelectColumn`, `_appendGroupByPosition`, `_appendHavingCondition`, `_appendSelectColumnReference…` |
+| Order by | `_buildSelectOrderBy`, `_appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `_appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_needsCompound…OrderByWrap` |
+| Limit and offset | `_buildSelectLimitOffset`, `_supportFetchWithoutOffset`, `_needsOffsetToOrderSubquery` |
+| Insert | `_buildInsertStart` / `_buildInsertInto` / `_buildInsertEnd`, `_buildInsertColumnsAndValues`, `_appendInsertSequenceColumns`, `_buildInsertSelectSource`, `_buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `_buildInsertOnConflictUpdateSetColumns`, `_buildInsertOutput` / `_buildInsertReturning`, `_nextSequenceValue` |
+| Update and delete | `_buildAfterUpdateTable`, `_updateSetPropertiesInOrder`, `_useUpdateOldValueInFrom`, `_buildUpdateFrom`, `_appendUpdateOldValueForUpdate`, `_buildDeleteUsing`, `_build…Output` / `_build…Returning`, `_buildQueryReturning` |
+| Aggregated arrays | `_needAggregateArrayWrapper`, `_isAggregateArrayOfOneRow`, `_jsonArrayAggregateFunction`, `_jsonArrayFunction`, `_jsonObjectFunction`, `_jsonObjectKeyValueSeparator`, `_appendAggregateArrayValue`, `_appendAggregateArrayClauses`, `_isSelectOfAggregatedArrayValues`, `_buildSelectAsAggregatedArray` |
+
+## `compatibilityVersion`: one dialect, several versions
+
+A dialect writes the SQL of the oldest version the user declares in `compatibilityVersion` (a protected field of the
+connection, `Number.POSITIVE_INFINITY` by default, so the newest SQL). The number is
+`major * 1_000_000 + minor * 1_000 + patch`: `8_000_019` is MySQL 8.0.19, `10_003_003` MariaDB 10.3.3, `3_035_000`
+SQLite 3.35.
+
+A dialect branches on it **inside a hook**, with one comparison against `this._connectionConfiguration.compatibilityVersion`:
+
+```ts
+override _useUpdateOldValueInFrom(): boolean {
+    // From PostgreSQL 18 the returning reads the values before the update with `old.`
+    return this._connectionConfiguration.compatibilityVersion < 18_000_000
+}
+```
+
+The branches of the builders, to know what to expect (the connections have a few of their own, in their conversions
+and the native names of the types): PostgreSQL 18 (`old.` in the returning); MySQL 8.0 (`with`; before it each one
+is written inline as a derived table), 8.0.17 (cast as double), 8.0.19 (the row alias `_new_` of
+`on duplicate key update`); MariaDB 10.3.3 (`value()`), 10.4 (cast as double), 10.5 (insert returning, reading the old
+row in `on duplicate key update`), 10.7 (native uuid, with `uuidStrategy` `'uuid'`), 13.0.1 (`old_value()`); SQLite 3.30
+(`nulls first/last`), 3.35 (insert returning), 3.38 and 3.42 (`unixepoch`, and its `'subsec'`); Oracle 23.4 (`values`
+as a table); SQL Server 16 (`greatest`/`least`) and 17 (some string and date functions, `json_arrayagg`). Engine and
+version limits beyond what a branch handles are in [`test/ENGINE_SUPPORT.md`](../../test/ENGINE_SUPPORT.md).
+
+A branch is tested by the version folders of the matrix (`test/db/<db>/<version>/`, plus `oldest/`), each with its
+connection's `compatibilityVersion`; see [`test/PER_DATABASE_LAYOUT.md`](../../test/PER_DATABASE_LAYOUT.md) and
+[`test/NEW_DATABASE.md` § Adding a compatibility version](../../test/NEW_DATABASE.md#adding-a-compatibility-version).
+
+## How a select is written
+
+`_buildSelect(query, context)` marks the root query and calls `_buildSelectWithColumnsInfo(query, context,
+columnsForInsert, isOutermostQuery)`, which writes both a plain and a compound select. An inline select (a subquery used
+as a value or in `exists`/`in`) goes through `_buildInlineSelect`, which is never the outermost query and saves the
+`with` state and `resultingOperation` around it. `isOutermostQuery` decides whether the columns are converted for the
+result (see below) and whether an aggregated array is finalized to text.
+
+### A plain select
+
+In order:
+
+1. Save the context fields this select changes (`safeTableOrView`, the `with` state, `aggregateArrayWrapped`,
+   `orderByOnWrapper`, which it resets to `false`) and narrow `fakeNamesOf` to `subSelectUsing`.
+2. The safe table: the only table of the from when no join is written (an optional join is written only when something
+   uses its table: `__requiredTablesOrViews`).
+3. The wrapper of an aggregated array, if needed (see below); `customization.beforeQuery`; the `with`.
+4. `select`, `customization.afterSelectKeyword`, `distinct`, `customization.beforeColumns`, the columns. Each column
+   is recorded in `selectColumnsSql` with its SQL and its range of params, for the group by, the having and the order
+   by that refer to it. A column of an insert from a select goes through `columnsForInsert` (a custom boolean is
+   remapped to the column's values).
+5. `from` with the joins (`_buildFromJoins`: a join whose `on` ends up empty is written with
+   `_trueValueForCondition`; on the join with a recursive select that is an error, `MISSING_RECURSIVE_CONDITION`), or
+   `_fromNoTable()` (Oracle: ` from dual`).
+6. `where`; Oracle's `start with` and `connect by` (an empty `connect by` is `MISSING_RECURSIVE_CONDITION` too);
+   `group by`; `having` (with `selectColumnsSql` set); `customization.customWindow`. A distinct aggregated array whose
+   values are converted is then written over the select of its distinct values (`_getDistinctAggregatedArrayToWrap`).
+7. The order by, with the safe table unset (it qualifies every column) and `orderBySafeTableOrView` set; written over a
+   wrapper when it must be (below).
+8. Limit and offset; `for json path` on SQL Server; `customization.afterQuery`; the end of the aggregated array
+   wrapper; restore the context.
+
+The group by and the having refer to a column of the select by its SQL, not by its alias: a name in a group by is
+resolved against the columns of the from first. When the column's SQL has parameters, the base writes its position
+(each placeholder is a different parameter), which is what MariaDB and MySQL get; PostgreSQL, Oracle, SQL Server and
+SQLite repeat the SQL (`_appendGroupBySelectColumn`: their placeholders are numbered or named, and can be repeated).
+MariaDB and MySQL write a column of the select as its expression in the having when a group by column with the same
+name would shadow its alias (`_buildSelectGroupBy` of `AbstractMySqlMariaDBSqlBuilder`).
+
+### The order by and its wrappers
+
+An entry of the order by is a name of a column of the select, a value source, or a raw fragment. A bare alias works on
+every database. The difficulty is an alias **inside an expression** (`lower(alias)`, `alias collate x`, the
+`alias is null` that emulates `nulls last`):
+
+- PostgreSQL and SQL Server resolve a name inside an expression of the order by against the columns of the from,
+  never an alias; MariaDB, MySQL and SQLite take a column of the from with the same name before the alias. Their
+  `_supportOrderByColumnAliasInExpression()` is `false`, and `_appendOrderByColumnForExpression` writes the column as
+  the select list writes it. When the column's SQL has parameters (`_getOrderBySelectColumnWithParams`),
+  `_appendOrderBySelectColumnWithParams` repeats that SQL with the same parameters, except on MariaDB and MySQL, which
+  write it again with new ones. Oracle keeps the alias (`true`, the default).
+- MariaDB, MySQL and SQL Server have no `nulls first/last`, nor SQLite before 3.30 (`_supportOrderByNullsFirstLast()`):
+  the order is emulated with a term before the column (`<col> is null`; `iif(<col> is null, 1, 0)` on SQL Server).
+- An insensitive order writes `lower(...)`, or `... collate <insensitiveCollation>`, or nothing when
+  `insensitiveCollation` is `''`. SQL Server rejects a `collate` on a `uniqueidentifier`:
+  `_appendInsensitiveOrderByCollateReceiver` converts it to `nvarchar(36)` first.
+
+The order by is written over a select that wraps the query (`select * from (<query>) o_N_ order by ...`) when no way of
+writing it on the query itself is right:
+
+- **A compound select** can only order by its columns on the strict databases. It is wrapped
+  (`_needsCompoundOrderByWrap`) when the order by has an insensitive term written as a function
+  (`_supportFunctionInCompoundOrderBy`: only MariaDB and MySQL accept one) or as a `collate`
+  (`_supportCollateInCompoundOrderBy`: MariaDB, MySQL, SQLite), a value source or a raw fragment with parameters (not
+  on MariaDB and MySQL), a nulls emulation (SQL Server, SQLite before 3.30), a zoned date and time kept as text, or
+  (SQLite) an exact decimal.
+- **A distinct select** whose order by names a converted result column (see below) whose conversion doesn't order like
+  the value (`_needsSelectOrderByWrap`): the order by works on the values, the wrapper converts them.
+- **MySQL**: an order by of a column of the select that is grouped by its position, whose SQL has parameters, used
+  inside an expression (`MySqlSqlBuilder._needsSelectOrderByWrap`).
+
+On the wrapper, `orderByOnWrapper` is `true`: a name is a column of the wrapper, so it is written as a bare alias.
+
+**Oracle orders a compound select by position** (`order by 2`), not by alias, unless a customization adds columns
+(they move every position) or the order by is written over a wrapper (`OracleSqlBuilder._appendOrderByColumnAlias`,
+with `queryColumnPosition` of [`queryColumns.ts`](./queryColumns.ts)).
+
+### Limit, offset and the order by of a subquery
+
+The base writes the standard `offset N rows fetch next M rows only` (Oracle, SQL Server); PostgreSQL, SQLite, MariaDB
+and MySQL write `limit … offset …` (SQLite, MariaDB and MySQL need a limit before an offset: `limit 2147483647`).
+
+Two hooks of the base handle the rest:
+
+- `_supportFetchWithoutOffset()`: SQL Server requires an `offset` before `fetch next`, so `offset 0 rows` is written.
+- `_needsOffsetToOrderSubquery()`: an order by in a query that isn't the root is honoured only with a row-limiting
+  clause, so a no-op `offset 0 rows` is written. Oracle ignores the order by of a CTE or a derived table without one,
+  and gives ORA-00907 for a bare order by in a scalar subquery of the select list; SQL Server rejects an order by in a
+  derived table, a subquery or a CTE without top, offset or for xml (error 1033). Both answer `true`.
+
+MariaDB and MySQL ignore the order by of a derived table without a limit too: inside the wrapper of an aggregated
+array they write `limit 2147483647`. SQL Server also adds `order by <position of the primary key, or 1>` to a select
+with a limit or an offset and no order by.
+
+### The conversion of the result columns
+
+A column of the outermost query (or of the returning of a mutation) leaves the database through
+`_appendResultColumnProjection`: the `transformProjection` of its type adapter or of the connection, which may wrap
+its SQL. The conversion is written in the select list, except where the query compares or orders the column: the
+group by, the having and the order by use the column's own SQL. When that is not enough, the query is wrapped and the
+wrapper converts:
+
+- a compound select whose converted column doesn't compare like the value across arms, or whose order by names a
+  converted column that doesn't order like the value (`_needsResultConversionWrap`): the arms are written with
+  `resultConversionDeferred`, and the wrapper converts;
+- a distinct select whose converted column doesn't compare like the value, or whose order by names one that doesn't
+  order like it (`_needsDistinctConversionWrap`);
+- a select whose order by is written over a wrapper anyway (`_needsSelectOrderByWrap`).
+
+In a plain select without distinct, an order by that names such a column writes the column's own SQL, not its alias.
+
+How a conversion compares (`'value'`, `'columnEquality'`, `'none'`) is what its `transformProjection` says in its
+context (`_projectionComparison`). When a customization adds columns, the wrapper passes on `wrapper.*` and the
+converted columns get the inner alias `<name>_tsq_raw` (`resultConversionWithAllColumns`).
+
+### Compound selects
+
+`_buildCompoundCore` writes `<first arm> <operator> <second arm>`. The operators compose as the code reads, left to
+right: `a.union(b).intersect(c)` is `(a union b) intersect c` everywhere. The SQL makes that explicit
+(`_compoundOperandNeedsGrouping`): a compound second operand is always grouped; a compound first operand is grouped
+when `intersect` follows another operator on a database where `intersect` has precedence
+(`_compoundIntersectHasPrecedence`: `true` by default, `false` on Oracle and SQLite, which read a chain from left to
+right). An arm is also grouped when it orders, limits or offsets.
+
+How an arm is grouped (`_wrapCompoundArm`; MariaDB and MySQL override `_buildSelectWithColumnsInfoForCompound`
+instead):
+
+| Database | An arm that must be read apart |
+|---|---|
+| PostgreSQL (the base) | `(<arm>)` |
+| MariaDB, MySQL | `(<arm>)`; an operand that is itself a compound: `select * from (<arm>) as _t_N_` (MySQL 5.7 and MariaDB 10.3 don't accept a compound in parentheses as an operand) |
+| Oracle, SQLite | `select * from (<arm>)` |
+| SQL Server | `select * from (<arm>) _t_N_` |
+
+`except` and `minus` are the same operator: the keyword is `_exceptKeyword`, `except` except on Oracle (`minus`).
+SQL Server and MariaDB with a native uuid (10.7+, `uuidStrategy` `'uuid'`) answer `_convertUuidTextInCompound()`: the
+text of a uuid in a column whose other arm has another text is converted to a text (`uuidTextsAsText`), because the
+database gives the column the type of the uuid. SQLite
+rewrites a duplicate-removing compound of exact decimals so that `1.5` and `1.50` are one row
+(`SqliteSqlBuilder._buildCompoundCore`).
+
+### `with`
+
+`_buildWith` writes the `with`s of the outermost query once (`withGenerated`); an inline select then writes only the
+ones with external dependencies (`generateExternalWith`). A `with` is written `name [(columns)] as (<select>)`, with
+`recursive` where the database wants it (not on Oracle nor SQL Server); values are `name(columns) as (values (...),
+...)`: MySQL needs `row(...)` for each row, PostgreSQL types each value, Oracle before 23.4 writes
+`select ... from dual union all ...`, SQL Server `name as (select * from (values ...) as name(columns))`. MySQL before
+8.0 has no `with`: each one is written inline as a derived table where it is used, and a recursive one or `values` is
+`UNSUPPORTED_QUERY`.
+
+MariaDB, MySQL and Oracle answer `_useInsertSupportWith()` with `false` (on MariaDB and MySQL a leading
+`with … insert into` is a syntax error): the `with` is written by the select of the insert.
+
+### Aggregated arrays
+
+An inline select used as an aggregated array (`__asInlineAggregatedArrayValue`) is written as the JSON aggregate over
+its rows: `json_agg` and `json_build_object` (PostgreSQL; `jsonb_build_object` with `distinct`, since `json` has no
+equality), `json_arrayagg` and `json_object` (MariaDB, MySQL, Oracle with ` value ` between key and value),
+`json_group_array` and `json_object` (SQLite). SQL Server writes a plain select of objects as the select itself with
+`for json path`; the other forms use `json_arrayagg` from SQL Server 17 (without distinct), and otherwise the JSON
+text built with `string_agg`.
+
+When the aggregate can't go around the select's own clauses, the select is wrapped
+(`select <aggregate of a_N_.col> from (<select>) a_N_`, `_needAggregateArrayWrapper`): a compound, a distinct, a group
+by, a having, a select of aggregates (unless it gives one row as it is: then the array of one value,
+`_isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
+inside the aggregate: `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`). A value inside the JSON
+is converted by `_appendAggregatedArrayValueProjection`; the outermost aggregated array is finalized to text on
+PostgreSQL, MariaDB and MySQL (`_finalizeAggregatedArrayResult`), whose drivers parse a JSON column and round big
+integers.
+
+## Insert, update, delete
+
+### Insert
+
+`_buildInsert` (one row), `_buildInsertMultiple`, `_buildInsertFromSelect` and `_buildInsertDefaultValues` share the
+start (`_buildInsertStart`: customization, `with`, `insert … into <table>`) and the end (`_buildInsertEnd`: on conflict,
+returning, customization). A shape (`__shape`) maps the properties of the values to columns; a property that isn't a
+column of the table is skipped. A column with a sequence that the insert doesn't set gets `_nextSequenceValue`.
+
+**`_nextSequenceValue` must not write parameters.** In a multi-row insert, the SQL of the sequences that no row sets
+is computed once (`_appendInsertSequenceColumns(..., true, ...)`) and repeated in every row: a parameter would be
+pushed once and placed many times. Each dialect writes it as text (`nextval('<seq>')`, `next value for <seq>`,
+`nextval(<seq>)`, `<seq>.nextval`).
+
+Oracle writes a multi-row insert as a PL/SQL block (`begin insert …; insert …; end;`) and records the count of rows
+for the runner (`_setForcedAffectedRowCount`).
+
+In an insert from a select (`_buildInsertFromSelect`), the sequences the select doesn't give are added to the
+`__columns` of the select while it is written and removed in a `finally`: the builder changes, for that time, an
+object of the query builder.
+
+The on conflict:
+
+| Database | Shape |
+|---|---|
+| PostgreSQL, SQLite (the base) | `on conflict [(cols) [where …]] [on constraint …] do nothing \| do update set … [where …]`; the row proposed is `excluded.` |
+| MariaDB, MySQL | `insert ignore` for do nothing; `on duplicate key update …` for the update; the row proposed is `values(col)`, `value(col)` on MariaDB 10.3.3+, `_new_.col` on MySQL 8.0.19+ (row alias `as _new_`; for an insert from a select, the select becomes a derived table `_new_` only when the update reads that row) |
+
+A `do update set` whose assignments all resolved to nothing becomes `do nothing` / `insert ignore`, never an empty set.
+
+Returning: the base writes ` returning …`; SQL Server writes ` output inserted.…` after the columns; Oracle writes
+` returning … into <out binds>`; MySQL writes none. MariaDB before 10.5 and SQLite before 3.35 don't write the
+returning of the id of a single-row insert (`containsInsertReturningClause` is `false`, and the runner reads the id of
+the inserted row); any other returning is written as asked.
+
+### Update
+
+`_buildUpdate` writes `update <table> set …`, the from or joins, the where (a missing where is `MISSING_WHERE` unless
+allowed) and the returning. MariaDB and MySQL write the other tables after the target (`_buildAfterUpdateTable`), the
+others `from …`.
+
+**The order of the assignments on MariaDB and MySQL.** Every other database computes each value of the set with the row
+as it was before the update; MariaDB and MySQL compute them from left to right, and each one reads the value an earlier
+assignment already wrote. `_updateSetPropertiesInOrder` (and the same analysis for `on duplicate key update`) reorders
+the assignments when that is enough (one table, no cycle); otherwise the columns involved are read with their value
+before the update through a subquery correlated by the primary key (`updateOldRowColumns`,
+`_appendUpdateOldRowColumn`). Nothing changes with `useSimultaneousAssignment` (MariaDB's `SIMULTANEOUS_ASSIGNMENT`).
+When it can't be done (no primary key; an update with returning, which MariaDB answers without its rows; in
+`on duplicate key update`, MySQL and MariaDB before 10.5, `_supportOldRowReadInOnDuplicateKeyUpdate`) it is
+`UNSUPPORTED_QUERY`.
+
+**The old values of an update** (`oldValues()`, a table whose alias is `_old_`):
+
+| Database | How the returning reads the value before the update |
+|---|---|
+| PostgreSQL 18+ | `old.<col>` |
+| PostgreSQL before 18 (the base, `_useUpdateOldValueInFrom()`) | The target is aliased `_new_`, and the from is a subquery `(select _old_.*, <other columns as <alias or name of their table>__<col>> from <table> as _old_, <other tables> where … for no key update of _old_) as _old_`, joined to the target by its primary key (`NO_PRIMARY_KEY_FOUND` without one; `for update of _old_` when the set writes the key); the columns of the other tables are read from it (`fakeNamesOf`) |
+| SQL Server | `deleted.<col>` in the `output` |
+| MariaDB 13.0.1+ | `old_value(<col>)` |
+
+MySQL, Oracle and SQLite don't offer `oldValues()` (a compile error on their connections), so the base path isn't
+reached there, though SQLite overrides `_appendUpdateOldValueForUpdate` to write no lock.
+
+### Delete
+
+`_buildDelete` writes `delete from <table>`, the other tables (`using …` by default; `from …` on SQL Server; MariaDB and
+MySQL `using <table>, …`), the where and the returning (or SQL Server's `output deleted.…`).
+
+## The other files
+
+**[`queryColumns.ts`](./queryColumns.ts)**: the columns of a query are a tree of value sources (`QueryColumns`); a
+nested object is a dotted name (`a.b`). `flattenQueryColumns` gives the flat map in select-list order and throws when
+two paths give the same name (`{ 'a.b': … }` and `{ a: { b: … } }`); `getQueryColumn` finds one by dotted name;
+`queryColumnPosition` gives its position from 1 in that order; `isUsableValue` says which properties are columns
+(not `__…`, a value source, a table or a plain object). `hasAggregationOfThisQueryColumns` answers whether a column is an
+aggregate of this select, not of a subquery inside it.
+
+**[`temporalSql.ts`](./temporalSql.ts)**: functions without state and types for the SQL of the temporal operations,
+imported by the base and the dialects: `groupedSql` and `negatedSql` (parentheses only where needed; never `--`), the
+fields of a duration in order and their nanoseconds, the ToSql operand `ZonedTextInstantOperand` (the instant of a
+zoned date and time kept as text), the shapes of a difference. The temporal hooks themselves are methods of
+`AbstractSqlBuilder` (`_addDuration`, `_until`, `_zoned…`, `_duration…`) overridden per dialect. What the values mean,
+and the rules on zones, are in [CONTRACT.md § 7](../queryRunners/CONTRACT.md#7-dates-and-times).
+
+## Invariants and traps
+
+- **Params are pushed in the order of the text.** A placeholder is the next param. Never write a piece of SQL with
+  params and then drop it, and never compute a piece once and place it twice (`_nextSequenceValue`); to repeat a
+  column with params, reuse its SQL only on databases whose placeholders can repeat (`_appendGroupBySelectColumn`,
+  `_appendOrderBySelectColumnWithParams`); otherwise write it again with new params, write its position or wrap the
+  query.
+- **Context fields are saved and restored.** Every select resets `orderByOnWrapper`; every `_build…` restores
+  `safeTableOrView`, `fakeNamesOf` and the root query; `_buildInlineSelect` restores `resultingOperation`.
+- **The root query decides the outermost conversions.** `_ensureRootQuery` sets it only when unset, so a `with`, a
+  subquery or the select of an insert is never the outermost query; `isOutermostQuery` and `_isCurrentRootQuery` must
+  agree.
+- **Same rows everywhere.** A wrapper exists to keep that (the order of compound operators, the order by of a
+  subquery, the order of the assignments): don't remove one because one engine accepts the SQL without it.
+- **Only the query the user asked for**: a builder writes one statement (Oracle's PL/SQL block of a multi-row insert
+  is one statement). No probe, no second query to learn something.
+- **Never throw to pre-empt the database**: an error here is for a query that would silently give wrong rows and has no
+  correct SQL (`MISSING_RECURSIVE_CONDITION`, `MISSING_WHERE`, the assignment cases above), or a query the library
+  can't write at all (`UNSUPPORTED_QUERY`).
+- **The hot path**: a builder runs on every query, so CLAUDE.md, "The code the library runs on each query", applies to
+  it. What a construction keeps lives in its context, not in the builder (beyond the two reused type adapter contexts
+  above).
+- **A builder doesn't change the data it reads**, except `_buildInsertFromSelect` (see "Insert"): keep its `finally`.
+- **`_appendLiteralValue` doesn't escape**: only for values of the library or of the declaration (the values of a
+  custom boolean); anything from the user goes through a parameter or `_appendUnsafeLiteralValue`.
+
+## How it is tested
+
+- **The cell matrix** ([`test/db/`](../../test/db/), [`test/DESIGN.md`](../../test/DESIGN.md)): each cell asserts the
+  SQL, the params and the result of each query, per database, version and connector. The mock mode pins the SQL text;
+  the real engines (`--docker`, `--wasm`, the native SQLite cells) prove the database accepts it and gives the rows. A
+  change of emission shows up as a snapshot diff across the cells: read it, and run the affected cells on real engines,
+  oldest and newest tier. The files are named by topic: `select.compound*`, `select.order-by*`,
+  `select.order-by-limit-offset`, `select.group-by-alias`, `select.having-select-columns`, `select.distinct`,
+  `select.aggregate-as-array*`, `select.type-adapter.transform-projection*`, `with-values*`, `cte.*`,
+  `insert.multi-row*`, `insert.on-conflict*`, `update.set-reads-the-row-before-the-update`,
+  `insert.on-conflict-set-reads-the-row-before`, `update.with-old-values*`, `update.from-with-old-values*`,
+  `sequence.next-current-value`, `customize-query.*`.
+- **The version folders** test each `compatibilityVersion` branch (see above).
+- **[`test/runners/general/`](../../test/runners/general/)**: focused tests of the builder over a `MockQueryRunner`,
+  such as `OrderByOfWrapper` (a select inside the order by of a wrapper), `RecursiveSelectNames`
+  (`generatedNameOf`), `WithNames`, `QuotedIdentifiers`, `ProjectionPropertyNames`, `UpdateDeleteJoins`.
+- **The benchmark** ([`test/bench/README.md`](../../test/bench/README.md)): a change to the code that builds each
+  query is measured before and after.
+
+## Extending it
+
+**A new operation.** Add its method to the right group of `SqlOperation` in [`SqlBuilder.ts`](./SqlBuilder.ts), its
+standard SQL in `AbstractSqlBuilder`, and an override only in the dialects that differ. The node that calls it and the
+method of the data type are in [`src/nodes/`](../nodes/README.md) and [`src/typeSystem/`](../typeSystem/README.md).
+Write each operand with `_appendSqlParenthesis` / `_appendValueParenthesis` so precedence comes from
+`_operationsThatNeedParenthesis`.
+
+**A dialect difference.** Find the hook of the base that writes that piece. If there is none, extract the piece of the
+base into a new overridable method that keeps the base output byte for byte (the matrix proves no snapshot changes), and
+override it. A yes/no of the database is a `_support…`; a per-query decision is a `_needs…`; a state the inner part
+must know is a field of `SqlBuildContext`, saved and restored by whoever sets it. Don't test the class of the builder
+or the name of the database in the base.
+
+**A version branch.** One comparison with `compatibilityVersion` inside the hook, newest behaviour on the `>=` side;
+a version folder in the matrix with its `compatibilityVersion` and an image in the test infrastructure.
+
+**A new database.** A subclass of `AbstractSqlBuilder` (or of `AbstractMySqlMariaDBSqlBuilder` for a sibling of
+those two), with its identifiers, reserved words, booleans, limit/offset, compound grouping, sequences, returning and
+on conflict, plus its connection in [`src/connections/`](../connections/) passing it to `AbstractConnection`, its
+module of parameter types in `src/utils/<database>/`, and its cells: see
+[`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).

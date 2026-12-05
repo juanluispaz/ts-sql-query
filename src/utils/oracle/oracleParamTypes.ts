@@ -3,6 +3,7 @@ import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../exactDecimalPa
 import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
+import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
 import { dateOfStoredTimesOf } from '../temporal/temporalReference.js'
 import { pad } from '../calendar.js'
 import { isDurationValue } from '../temporal/durationValues.js'
@@ -99,9 +100,28 @@ export function oracleTemporalBind(value: unknown, requestedType: DataTypeClass 
     return undefined
 }
 
-/** Whether the parameter at that index is an OUT bind of a RETURNING that the library added (oracleOutBindParam) */
+/**
+ * Whether the parameter at that index is an OUT bind: one of a RETURNING that the library added (oracleOutBindParam),
+ * or, for a parameter that isn't a value of a data type of the user without a conversion (isUnconvertedValueOfUser), a
+ * bind descriptor of oracledb with `dir: BIND_OUT` (3003), as oracledb reads it: one written by hand, or one of the
+ * library in params a wrapper copied without their context
+ */
 export function isOracleOutBindParam(params: any[], index: number): boolean {
-    return existingParamContextOf(params, index)?.getMetadata(oracleOutBindParam) === true
+    if (existingParamContextOf(params, index)?.getMetadata(oracleOutBindParam) === true) {
+        return true
+    }
+    const value = params[index]
+    return value !== null && typeof value === 'object' && value.dir === 3003 /*oracledb.BIND_OUT*/ && !isUnconvertedValueOfUser(params, index)
+}
+
+/**
+ * Whether the parameter at that index goes to oracledb inside a bind descriptor of its own (`{ val: value }`): an object
+ * that oracledb doesn't bind as a value by itself (all but a `Date` and a binary) and that is a value of a data type of
+ * the user without a conversion (isUnconvertedValueOfUser), so oracledb never reads it (a JSON with `val`, `dir` or
+ * `type`) as a descriptor. Any other object goes as it is, as oracledb reads it
+ */
+export function isOracleObjectValueParam(params: any[], index: number, value: unknown): boolean {
+    return value !== null && typeof value === 'object' && !(value instanceof Date) && !(value instanceof Uint8Array) && isUnconvertedValueOfUser(params, index)
 }
 
 /** Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (oracleZonedParam) */

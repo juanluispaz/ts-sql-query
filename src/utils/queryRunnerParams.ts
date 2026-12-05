@@ -4,6 +4,7 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
+import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDnumDecimalClass, __isDoubleClass, __isDurationClass, __isEnumClass, __isExactDecimalClass, __isInstantClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isScaledBigIntClass, __isStringClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { checkOracleParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
 import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
@@ -32,6 +33,28 @@ function paramContextWithType(params: any[], index: number, type: DataTypeName |
     const result = queryParamContextOf(params, index)
     result.setOriginalType(__dataTypeClassFrom(type))
     return result
+}
+
+/**
+ * Whether the parameter at that index is a value of a data type of the user without a conversion, in a query the
+ * library builds: its context has a requested type of no family the connection converts (the ones
+ * transformValueToDB of AbstractConnection converts). A parameter without that context (one of SQL written by hand
+ * with the query runner, or of params a wrapper copied) is not, whatever its value. Only such a value is kept by the
+ * query runners from being read by the driver as something else than a value (CONTRACT.md §2.4); any other parameter
+ * goes as it always went
+ */
+export function isUnconvertedValueOfUser(params: any[], index: number): boolean {
+    const requestedType = existingParamContextOf(params, index)?.requestedType
+    if (requestedType === undefined) {
+        return false
+    }
+    return !(__isEnumClass(requestedType) || __isBooleanClass(requestedType) || __isIntClass(requestedType) || __isBigintClass(requestedType)
+        || __isDoubleClass(requestedType) || __isScaledBigIntClass(requestedType) || __isDnumDecimalClass(requestedType)
+        || __isExactDecimalClass(requestedType) || __isStringClass(requestedType) || __isUuidClass(requestedType)
+        || __isLocalDateClass(requestedType) || __isLocalTimeClass(requestedType) || __isLocalDateTimeClass(requestedType)
+        || __isPlainDateClass(requestedType) || __isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)
+        || __isPlainTimeClass(requestedType) || __isPlainDateTimeClass(requestedType) || __isInstantClass(requestedType)
+        || __isZonedDateTimeClass(requestedType) || __isDurationClass(requestedType) || __isAggregatedArrayClass(requestedType))
 }
 
 function add(params: any[], value: unknown): number {

@@ -85,7 +85,7 @@ How the deferred functions run and what the isolation levels are is in the
 
 | File | What it has | Who reads it |
 |---|---|---|
-| [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each query runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), and `oracleOutParam` | the query runners, `MockQueryRunner` |
+| [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each query runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) | the query runners, `MockQueryRunner` |
 | [`sqlDataTypeNames.ts`](./sqlDataTypeNames.ts) | Reading the name of a type of a database (`nativeTypeParts`, `argumentNumber`, `unquotedArgument`, `withNativeName`), and the caches kept in a SQL data type for each class of connection | the connections, the PostgreSQL parameter types, the MySQL/MariaDB SQL data types |
 | [`exactDecimalValues.ts`](./exactDecimalValues.ts) | The forms of an exact decimal (its text, a dnum, a scaled bigint) and the conversions between them | `AbstractConnection`, `OracleDBQueryRunner` |
 | [`exactDecimalParams.ts`](./exactDecimalParams.ts) | The precision and scale of the text of a decimal sent (`exactDecimalDigitsOf`), and its rejection (`rejectExactDecimalParam`) | the parameter types of MySQL/MariaDB, SQL Server and Oracle |

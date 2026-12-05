@@ -5,6 +5,7 @@ import { utcDateText, utcTimeText } from '../utcDateTimeText.js'
 import { plainTemporalText } from '../temporal/plainTemporalValues.js'
 import { instantUtcDateTime } from '../temporal/instantValues.js'
 import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
+import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
 
 /**
  * The placeholder of a parameter on MySQL and MariaDB, for every query runner of them. An exact number sent as its
@@ -57,19 +58,23 @@ function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | u
 }
 
 /**
- * Whether the value is an array or a plain object (of a type of the user without a conversion, like a JSON), sent as its
- * JSON text: the drivers would write an array as a list of values (`'a', 'b'`, which changes the shape of the SQL) and an
- * object as `'[object Object]'` (mysql2), or read it as GeoJSON (mariadb)
+ * Whether the parameter at that index is sent as its JSON text: an array or a plain object that is a value of a data
+ * type of the user without a conversion in a query the library builds (isUnconvertedValueOfUser), like a JSON. The
+ * drivers would write an array as a list of values (`'a', 'b'`, which changes the shape of the SQL) and an object as
+ * `'[object Object]'` (mysql2), or read it as GeoJSON (mariadb). A parameter of SQL written by hand goes as it is: there
+ * a list is the way of these drivers to write the values of an `in (?)`
  */
-function isSentAsJson(value: unknown): value is object {
+function isSentAsJson(params: any[], index: number, value: unknown): value is object {
     if (value === null || typeof value !== 'object') {
         return false
     }
-    if (Array.isArray(value)) {
-        return true
+    if (!Array.isArray(value)) {
+        const prototype = Object.getPrototypeOf(value)
+        if (prototype !== Object.prototype && prototype !== null) {
+            return false
+        }
     }
-    const prototype = Object.getPrototypeOf(value)
-    return prototype === Object.prototype || prototype === null
+    return isUnconvertedValueOfUser(params, index)
 }
 
 /**
@@ -81,7 +86,7 @@ export function mySqlMariaDBDriverParams(params: any[]): any[] {
     let result: any[] | undefined = undefined
     for (let i = 0, length = params.length; i < length; i++) {
         const value = params[i]
-        if (isSentAsJson(value)) {
+        if (isSentAsJson(params, i, value)) {
             if (!result) {
                 result = params.slice()
             }

@@ -2,8 +2,10 @@
 // type of the user without a conversion that is an object, like one taken from the JSON of a request, is given to
 // oracledb inside a descriptor of its own (`{ val: value }`): `{"val":"x"}` isn't sent as 'x', `{"dir":3003}` isn't an
 // OUT bind, and the `type` of the object never reaches the comment of the types of the binds the statement is executed
-// with (`/* binds: … */`), which only has letters and numbers. The OUT binds of a RETURNING the library adds stay
-// descriptors. Nothing connects: the connection of oracledb is a fake that keeps what it receives.
+// with (`/* binds: … */`), which only has letters, numbers, names of Oracle and hashes. The OUT binds of a RETURNING the
+// library adds stay descriptors. A parameter of SQL written by hand, or of params a wrapper copied without the context of
+// the library, goes as it is, as oracledb reads it. Nothing connects: the connection of oracledb is a fake that keeps
+// what it receives.
 
 import oracledb, { type Connection, type DbType } from 'oracledb'
 import { describe, expect, test } from '../../lib/testRunner.js'
@@ -122,7 +124,8 @@ describe('OracleDBQueryRunner: an object of a type of the user is a value, not a
 
 describe('OracleDBQueryRunner: the comment of the types of the binds', () => {
     // driverTypeOf of a caller in JavaScript, whose types aren't checked, can give anything: of a type the comment has
-    // no letter for, only its number reaches the text of the statement, and `?` when it has none
+    // no letter for, only its number reaches the text of the statement, or its name when it is a valid name of Oracle,
+    // or else a hash of its text
     function selectWithDriverType(type: unknown): Promise<Received[]> {
         const received: Received[] = []
         const { conn } = connectionOver(received, { driverTypeOf: () => type as DbType })
@@ -133,9 +136,68 @@ describe('OracleDBQueryRunner: the comment of the types of the binds', () => {
         expect((await selectWithDriverType(oracledb.DB_TYPE_NCHAR))[0]!.sql).toBe(`select id as "id" from users where token = :0 /* binds: [${oracledb.DB_TYPE_NCHAR.num}] */`)
     })
 
-    test('a-type-that-is-a-text-or-has-no-number-is-a-question-mark', async () => {
-        expect((await selectWithDriverType('*/ or 1=1 --'))[0]!.sql).toBe('select id as "id" from users where token = :0 /* binds: ? */')
-        expect((await selectWithDriverType({ num: '*/ or 1=1 --' }))[0]!.sql).toBe('select id as "id" from users where token = :0 /* binds: ? */')
-        expect((await selectWithDriverType({ num: 1.5 }))[0]!.sql).toBe('select id as "id" from users where token = :0 /* binds: ? */')
+    test('a-type-that-is-a-name-of-oracle-is-its-name', async () => {
+        expect((await selectWithDriverType('HR.ADDRESS_T'))[0]!.sql).toBe('select id as "id" from users where token = :0 /* binds: [HR.ADDRESS_T] */')
+    })
+
+    test('a-type-that-is-not-a-number-nor-a-name-is-a-hash-of-its-text', async () => {
+        const withHash = /^select id as "id" from users where token = :0 \/\* binds: \[~[0-9a-z]+\] \*\/$/
+        expect((await selectWithDriverType('*/ or 1=1 --'))[0]!.sql).toMatch(withHash)
+        expect((await selectWithDriverType({ num: '*/ or 1=1 --' }))[0]!.sql).toMatch(withHash)
+        expect((await selectWithDriverType({ num: 1.5 }))[0]!.sql).toMatch(withHash)
+    })
+
+    test('two-classes-of-objects-of-oracledb-are-two-statements', async () => {
+        // A class of oracledb for a type of object (connection.getDbObjectClass) says its name in its text
+        function dbObjectClass(name: string): unknown {
+            const result = class DbObject { }
+            result.toString = () => 'DbObjectClass [' + name + ']'
+            return result
+        }
+        const address = (await selectWithDriverType(dbObjectClass('HR.ADDRESS_T')))[0]!.sql
+        const phone = (await selectWithDriverType(dbObjectClass('HR.PHONE_T')))[0]!.sql
+        const withHash = /^select id as "id" from users where token = :0 \/\* binds: \[~[0-9a-z]+\] \*\/$/
+        expect(address).toMatch(withHash)
+        expect(phone).toMatch(withHash)
+        expect(address).not.toBe(phone)
+        expect((await selectWithDriverType(dbObjectClass('HR.ADDRESS_T')))[0]!.sql).toBe(address)
+    })
+})
+
+describe('OracleDBQueryRunner: a parameter without the context of the library goes as before', () => {
+    test('an-out-bind-written-by-hand-is-an-out-bind', async () => {
+        const received: Received[] = []
+        const runner = new OracleDBQueryRunner(oracleConnection(received, { 1: [7] }))
+        const id = await runner.executeQuery('insertReturningLastInsertedId', 'insert into users (token) values (:0) returning id into :1', ['x', { dir: oracledb.BIND_OUT, type: 2010, as: 'id' }])
+        expect(id).toBe(7)
+        expect(received).toEqual([{
+            sql: 'insert into users (token) values (:0) returning id into :1 /* binds: t */',
+            binds: { 0: 'x', 1: { dir: oracledb.BIND_OUT, type: 2010, as: 'id', maxSize: 32767 } },
+        }])
+    })
+
+    test('a-wrapper-that-copies-the-params-keeps-the-returning', async () => {
+        /** A wrapper that gives the query runner a copy of the params, without the context the library keeps in them */
+        class CopyingParams extends InterceptorQueryRunner<undefined> {
+            override executeQuery(queryType: Parameters<OracleDBQueryRunner['executeQuery']>[0], query: string, params: any[]): Promise<any> {
+                return super.executeQuery(queryType, query, [...params])
+            }
+            onQuery(): undefined {
+                return undefined
+            }
+            onQueryResult(): void { }
+            onQueryError(): void { }
+        }
+        const received: Received[] = []
+        const conn = new DBConnection(new CopyingParams(new OracleDBQueryRunner(oracleConnection(received, { 1: [7] }))))
+        const id = await conn.insertInto(tUsers)
+            .set({ token: 'x' })
+            .returningLastInsertedId()
+            .executeInsert()
+        expect(id).toBe(7)
+        expect(received).toEqual([{
+            sql: 'insert into users (token) values (:0) returning id into :1 /* binds: t */',
+            binds: { 0: 'x', 1: { dir: oracledb.BIND_OUT, maxSize: 32767 } },
+        }])
     })
 })

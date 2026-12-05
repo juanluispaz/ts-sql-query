@@ -1,8 +1,9 @@
 // A value of a data type of the user without a conversion that is an array or a plain object, like one taken from the
 // JSON of a request, reaches the drivers of MySQL as its JSON text: mysql2 writes the values in the text of the query,
 // and would write an array as a list of values (`token = 'a', 'b'`, which changes the shape of the SQL) and an object as
-// `'[object Object]'`. The params that logs and interceptors see keep the value the connection handed. Nothing connects:
-// the connection of the driver is a fake that keeps what it receives.
+// `'[object Object]'`. The params that logs and interceptors see keep the value the connection handed. A parameter of
+// SQL written by hand goes as it is: there a list is how mysql2 writes the values of an `in (?)`. Nothing connects: the
+// connection of the driver is a fake that keeps what it receives.
 
 import mysql2, { type Connection, type SqlValue } from 'mysql2'
 import type { SQL } from 'bun'
@@ -95,6 +96,14 @@ describe('MySql2QueryRunner: an array or an object of a type of the user', () =>
         await selectWithTokens(new MySql2QueryRunner(mySql2Connection(received)), '{"token":{"in":[["a","b"],"c"]}}')
         expect(received[0]!.values).toEqual(['["a","b"]', 'c'])
         expect(mysql2.format(received[0]!.sql, received[0]!.values)).toBe(`select id as id from users where token in ('[\\"a\\",\\"b\\"]', 'c')`)
+    })
+
+    test('a-list-in-sql-written-by-hand-is-written-as-a-list', async () => {
+        const received: Received[] = []
+        const runner = new MySql2QueryRunner(mySql2Connection(received))
+        await runner.executeQuery('selectManyRows', 'select * from users where id in (?)', [[1, 2, 3]])
+        expect(received[0]!.values).toEqual([[1, 2, 3]])
+        expect(mysql2.format(received[0]!.sql, received[0]!.values)).toBe('select * from users where id in (1, 2, 3)')
     })
 
     test('a-date-a-buffer-and-a-text-are-sent-as-they-are', async () => {

@@ -10,7 +10,7 @@ import { oracleSessionTimeZone } from '../../utils/oracle/oracleSessionTimeZone.
 import { oracleOutParam, queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import type { DataTypeClass, SqlDataType } from '../../TypeAdapter.js'
 import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
-import { isOracleDoubleBeyondNumber, isOracleOutBindParam, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from '../../utils/oracle/oracleParamTypes.js'
+import { isOracleDoubleBeyondNumber, isOracleObjectValueParam, isOracleOutBindParam, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from '../../utils/oracle/oracleParamTypes.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../utils/temporal/durationValues.js'
 import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../utils/exactDecimalValues.js'
 import { isPlainTemporalClass } from '../../utils/temporal/plainTemporalValues.js'
@@ -48,6 +48,8 @@ export interface OracleDBBindType {
 
 /** The longest VARCHAR2, in bytes, the maxSize of a RETURNING OUT bind of a text by default */
 const defaultReturningMaxSize = 32767
+/** A name of a type of oracledb written in the comment of the binds (dbTypeCode) */
+const typeNamePattern = /^[A-Za-z0-9_$#.]+$/
 
 /**
  * The query runner of Oracle through `oracledb`, over a `Connection`. Oracle runs every statement in a transaction:
@@ -199,9 +201,10 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * value (`:0`, `:1`, …), and binding by name gives every occurrence of a placeholder the same value, so the same
      * placeholder can be repeated in the query (an array binds one value per occurrence, in the order of the text).
      * A parameter driverTypeOf gives a DbType is bound with it. With resolveOutBinds, a
-     * RETURNING OUT bind also gets the DbType of its column. Only the OUT binds the library added are bind descriptors:
-     * any other object is a value, given as `{ val: value }`, so oracledb never reads one (a JSON with `dir` or `type`)
-     * as a descriptor. The params of the query are not changed.
+     * RETURNING OUT bind also gets the DbType of its column. An object that is a value of a data type of the user
+     * without a conversion is given as `{ val: value }`, so oracledb never reads one (a JSON with `dir` or `type`) as a
+     * descriptor (isOracleObjectValueParam); any other parameter, like one of SQL written by hand, goes as it is, also a
+     * descriptor of oracledb. The params of the query are not changed.
      */
     protected bindParams(params: any[], resolveOutBinds: boolean = false, procedure: boolean = false): Record<string, any> {
         const driverTypeOf = this.config?.driverTypeOf
@@ -295,7 +298,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                     continue
                 }
             }
-            result[i] = value !== null && typeof value === 'object' && !(value instanceof Date) && !(value instanceof Uint8Array) && !isOracleOutBindParam(params, i) ? { val: value } : value
+            result[i] = isOracleObjectValueParam(params, i, value) ? { val: value } : value
         }
         return result
     }
@@ -479,10 +482,11 @@ function repeated(code: string, times: number): string {
 
 /**
  * The letter of a bind, by the type oracledb binds it with: the one it is given, or the one it infers from the value
- * (see valueCode); empty for an OUT bind. An object other than a Date or a binary is a bind descriptor bindParams made
+ * (see valueCode); empty for an OUT bind. An object with `val` or `dir` is a bind descriptor, one bindParams made or one
+ * of SQL written by hand
  */
 function bindCode(bind: any): string {
-    if (bind === null || typeof bind !== 'object' || bind instanceof Date || bind instanceof Uint8Array) {
+    if (bind === null || typeof bind !== 'object' || bind instanceof Date || bind instanceof Uint8Array || !('val' in bind || 'dir' in bind)) {
         return valueCode(bind)
     }
     if (bind.dir === oracleDb.BIND_OUT) {
@@ -518,10 +522,12 @@ function valueCode(value: unknown): string {
 }
 
 /**
- * The letter of a type a bind is given with: one for each type the library gives, and for any other its number, or `?`
- * when it has none: nothing of the type that isn't an integer reaches the text of the statement
+ * The code of a type a bind is given with: a letter for each type the library gives; for any other, in brackets, its
+ * number, or its name when it is a text of the letters, digits and `_$#.` of a name of Oracle (a type of object,
+ * `HR.ADDRESS`), or else `~` and a hash of its text (a class of an object of oracledb, whose text has its name), so two
+ * types are two statements in the cache: nothing of the type that isn't validated reaches the text of the statement
  */
-function dbTypeCode(type: DbType | number | string): string {
+function dbTypeCode(type: unknown): string {
     switch (type) {
         case oracleDb.DB_TYPE_NUMBER: return 'n'
         case oracleDb.DB_TYPE_BINARY_DOUBLE: return 'f'
@@ -539,7 +545,28 @@ function dbTypeCode(type: DbType | number | string): string {
         case oracleDb.DB_TYPE_BLOB: return 'B'
     }
     const num: unknown = typeof type === 'object' && type !== null ? (type as { num?: unknown }).num : type
-    return typeof num === 'number' && Number.isInteger(num) ? '[' + num + ']' : '?'
+    if (typeof num === 'number' && Number.isInteger(num)) {
+        return '[' + num + ']'
+    }
+    if (typeof type === 'string' && typeNamePattern.test(type)) {
+        return '[' + type + ']'
+    }
+    let text: string
+    try {
+        text = String(type)
+    } catch {
+        return '?'
+    }
+    return '[~' + textHash(text) + ']'
+}
+
+/** A short hash of a text (FNV-1a of 32 bits of its UTF-16 code units), the same in every process */
+function textHash(text: string): string {
+    let hash = 0x811c9dc5
+    for (let i = 0, length = text.length; i < length; i++) {
+        hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+    }
+    return (hash >>> 0).toString(36)
 }
 
 /** Whether what driverTypeOf gives is a DbType with a maxSize, and not a DbType alone */

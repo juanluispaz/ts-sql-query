@@ -2,7 +2,8 @@
 // JSON of a request, reaches mariadb as its JSON text: mariadb writes the values in the text of the query, and would
 // write an array as a list of values (`token = 'a','b'`, which changes the shape of the SQL) and an object with a GeoJSON
 // `type` as a geometry (`ST_PointFromText(...)`). The params that logs and interceptors see keep the value the
-// connection handed. Nothing connects: the connection of the driver is a fake that keeps what it receives.
+// connection handed. A parameter of SQL written by hand goes as it is, as mariadb reads it. Nothing connects: the
+// connection of the driver is a fake that keeps what it receives.
 
 import type { Connection } from 'mariadb'
 import { describe, expect, test } from '../../lib/testRunner.js'
@@ -65,6 +66,13 @@ describe('MariaDBQueryRunner: an array or an object of a type of the user', () =
         await selectWithTokens(log, '{"token":{"equals":{"type":"Point","coordinates":[1,2]}}}')
         expect(received).toEqual([['{"type":"Point","coordinates":[1,2]}']])
         expect(log.seen).toEqual([[{ type: 'Point', coordinates: [1, 2] }]])
+    })
+
+    test('a-list-in-sql-written-by-hand-is-sent-as-it-is', async () => {
+        const received: unknown[][] = []
+        const runner = new MariaDBQueryRunner(mariaDBConnection(received))
+        await runner.executeQuery('selectManyRows', 'select * from users where id in (?)', [[1, 2, 3]])
+        expect(received).toEqual([[[1, 2, 3]]])
     })
 
     test('a-date-a-buffer-and-a-text-are-sent-as-they-are', async () => {

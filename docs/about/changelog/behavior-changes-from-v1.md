@@ -82,7 +82,7 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 
 **A `double` inside an aggregated array (SQLite, SQL Server) and a `double` parameter of Oracle beyond the range of NUMBER:** an aggregated array keeps every digit of a `double` (SQLite wrote 15 significant digits, SQL Server 16), and Oracle sends a `double` that a NUMBER can't hold as a `BINARY_DOUBLE` instead of failing.
 
-**An object or an array as the value of a data type of yours without a conversion (MySQL, MariaDB, Oracle):** on MySQL and MariaDB it is sent as its JSON text; mysql2 sent an object as `'[object Object]'`, an array was written as a list of values, and the mariadb driver turned an object with the shape of GeoJSON into a geometry. On Oracle it is sent as a value, never read as a bind descriptor of oracledb (`{ val, dir, type }`): bind a type of oracledb with `driverTypeOf`.
+**An object or an array as the value of a data type of yours without a conversion (MySQL, MariaDB, Oracle):** in a query the library builds, on MySQL and MariaDB it is sent as its JSON text; mysql2 sent an object as `'[object Object]'`, an array was written as a list of values, and the mariadb driver turned an object with the shape of GeoJSON into a geometry. On Oracle it is sent as a value, never read as a bind descriptor of oracledb (`{ val, dir, type }`): bind a type of oracledb with `driverTypeOf`. The params of SQL you write by hand with the query runner go to the driver as in v1.
 
 **The stack of the execution source:** `executionStack`, `QueryExecutionSource.stack` and the `Source:` part of the stack of a `TsSqlQueryExecutionError` start with `QueryExecutionSource: Query executed at` instead of `Query executed at`.
 

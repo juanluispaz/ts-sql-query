@@ -93,12 +93,26 @@ export interface SqliteAggregateFunction {
 
 // Texts
 
+// The pattern of the last text looked for: the rows of a query usually look for the same one
+let ciReplaceFind = ''
+let ciReplacePattern: RegExp | undefined
+
+/** As SQLite's replace, ignoring the case: a null operand gives null, and an empty text to look for, the text as it is */
 function ciReplace(source: unknown, find: unknown, replacement: unknown): unknown {
     if (source === null || source === undefined || find === null || find === undefined || replacement === null || replacement === undefined) {
+        return null
+    }
+    const findText = String(find)
+    if (findText === '') {
         return source
     }
-    const escaped = String(find).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return String(source).replace(new RegExp(escaped, 'gi'), () => String(replacement))
+    if (ciReplacePattern === undefined || findText !== ciReplaceFind) {
+        ciReplacePattern = new RegExp(findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
+        ciReplaceFind = findText
+    }
+    const replacementText = String(replacement)
+    // In the replacement of a pattern, $ starts a substitution; $$ is a literal $
+    return String(source).replace(ciReplacePattern, replacementText.includes('$') ? replacementText.replaceAll('$', '$$$$') : replacementText)
 }
 
 // The functions

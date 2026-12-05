@@ -119,6 +119,10 @@ database. The body is the same on every database: one call to a function of
 | `default` | every connection but SQLite | its own (`new DefaultImpl()`) |
 | `isolationLevel` | every connection but SQLite, each with the levels its database offers | `__isolationLevel` |
 
+SQL Server has no `stringConcatDistinct` because its `string_agg` rejects `distinct`, and SQLite no `default` because
+its grammar accepts `default` only in the definition of a column, not as a value of an insert or an update (a column
+left out takes its default there).
+
 A signature can differ per database: SQLite's `stringConcatDistinct` has no separator, SQL Server's `isolationLevel`
 no access mode, and Oracle's takes a level or an access mode, never both. What is the same on every database
 (`stringConcat`, `aggregateAsArray`, `count`, ...) is a public method of `AbstractConnection`, written once. The

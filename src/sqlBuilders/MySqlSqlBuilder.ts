@@ -108,14 +108,10 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
                 return 'bin_to_uuid(' + this._appendSql(value, context, false) + ')'
             }
         }
-        // Delegate to the base so an outermost aggregated-array column is finalised to text
-        // (`cast(... as char)`) — mysql2 pre-parses a JSON column and rounds bigints otherwise.
         return super._appendColumnValue(value, context, isOutermostQuery)
     }
     override _asString(context: SqlBuildContext, valueSource: ToSql): string {
-        // Transform an uuid to string
         if (this._getUuidStrategy() === 'string') {
-            // No conversion required
             return this._appendSql(valueSource, context, false)
         }
         return 'bin_to_uuid(' + this._appendSql(valueSource, context, false) + ')'

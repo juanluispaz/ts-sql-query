@@ -238,8 +238,9 @@ writing it on the query itself is right:
   (`_needsCompoundOrderByWrap`) when the order by has an insensitive term written as a function
   (`_supportFunctionInCompoundOrderBy`: only MariaDB and MySQL accept one) or as a `collate`
   (`_supportCollateInCompoundOrderBy`: MariaDB, MySQL, SQLite), a value source or a raw fragment with parameters (not
-  on MariaDB and MySQL), a nulls emulation (SQL Server, SQLite before 3.30), a zoned date and time kept as text, or
-  (SQLite) an exact decimal.
+  on MariaDB and MySQL; a raw fragment without parameters is the user's own term, such as `1`, and stays), a nulls
+  emulation (SQL Server, SQLite before 3.30), a zoned date and time kept as text, or (SQLite) an exact decimal. The
+  compound inside the wrapper is written as it is.
 - **A distinct select** whose order by names a converted result column (see below) whose conversion doesn't order like
   the value (`_needsSelectOrderByWrap`): the order by works on the values, the wrapper converts them.
 - **MySQL**: an order by of a column of the select that is grouped by its position, whose SQL has parameters, used
@@ -343,8 +344,10 @@ by, a having, a select of aggregates (unless it gives one row as it is: then the
 `_isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
 inside the aggregate: `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`). A value inside the JSON
 is converted by `_appendAggregatedArrayValueProjection`; the outermost aggregated array is finalized to text on
-PostgreSQL, MariaDB and MySQL (`_finalizeAggregatedArrayResult`), whose drivers parse a JSON column and round big
-integers.
+PostgreSQL, MariaDB and MySQL (`_finalizeAggregatedArrayResult`, called by `_appendColumnValue`), whose drivers parse a
+JSON column and round big integers, so the library reads the text without loss. Only the outermost one: a nested
+aggregated array is inside the JSON of its parent and stays an array. Oracle, SQL Server and SQLite give it as text
+already.
 
 ## Insert, update, delete
 
@@ -361,7 +364,9 @@ pushed once and placed many times. Each dialect writes it as text (`nextval('<se
 `nextval(<seq>)`, `<seq>.nextval`).
 
 Oracle writes a multi-row insert as a PL/SQL block (`begin insert …; insert …; end;`) and records the count of rows
-for the runner (`_setForcedAffectedRowCount`).
+for the runner (`_setForcedAffectedRowCount`): the driver gives no count of rows for a PL/SQL block, and the block
+inserts one row per value (Oracle has no on conflict). Only an insert without returning reads it; with returning, the
+count is the rows returned.
 
 In an insert from a select (`_buildInsertFromSelect`), the sequences the select doesn't give are added to the
 `__columns` of the select while it is written and removed in a `finally`: the builder changes, for that time, an
@@ -374,7 +379,11 @@ The on conflict:
 | PostgreSQL, SQLite (the base) | `on conflict [(cols) [where …]] [on constraint …] do nothing \| do update set … [where …]`; the row proposed is `excluded.` |
 | MariaDB, MySQL | `insert ignore` for do nothing; `on duplicate key update …` for the update; the row proposed is `values(col)`, `value(col)` on MariaDB 10.3.3+, `_new_.col` on MySQL 8.0.19+ (row alias `as _new_`; for an insert from a select, the select becomes a derived table `_new_` only when the update reads that row) |
 
-A `do update set` whose assignments all resolved to nothing becomes `do nothing` / `insert ignore`, never an empty set.
+A `do update set` whose assignments all resolved to nothing (every value dropped by `ignoreAnySetWithNoValue()` or a
+`*IfValue`, or no property that is a column) becomes `do nothing` / `insert ignore`, keeping the conflict target and
+without the where of the update: an empty set is a syntax error, and dropping the clause would make the insert fail on
+the conflict (`_isInsertOnConflictUpdateSetEmpty`). The assignments are resolved
+(`_resolveInsertOnConflictUpdateSetColumns`, with the shape) without writing SQL, so that can be asked first.
 
 Returning: the base writes ` returning …`; SQL Server writes ` output inserted.…` after the columns; Oracle writes
 ` returning … into <out binds>`; MySQL writes none. MariaDB before 10.5 and SQLite before 3.35 don't write the

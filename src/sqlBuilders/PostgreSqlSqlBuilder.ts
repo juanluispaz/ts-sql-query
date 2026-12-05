@@ -324,7 +324,6 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return sql + '::bigint'
     }
     override _asString(context: SqlBuildContext, valueSource: ToSql): string {
-        // Transform an uuid to string
         return this._appendSqlParenthesis(valueSource, context, false) + '::text'
     }
     override _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {

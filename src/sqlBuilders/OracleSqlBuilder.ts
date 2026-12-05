@@ -57,20 +57,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _useInsertSupportWith(): boolean {
         return false
     }
-    // Oracle Database 23ai added support for the ANSI `UPDATE … FROM`
-    // form (and `DELETE … USING`). Earlier versions reject the clause
-    // at the parser. When the library emits the FROM clause and the
-    // LHS of a SET assignment refers to a column whose name also
-    // exists in one of the FROM-side tables, Oracle raises
-    // `ORA-00918: column ambiguously specified` — PostgreSQL / SQL
-    // Server / SQLite / MariaDB / MySQL all resolve the bare LHS to
-    // the target table, but Oracle requires it to be explicitly
-    // qualified. The override below qualifies the SET LHS with the
-    // target table (or its alias) whenever a FROM/JOIN is present,
-    // matching the `_setSafeTableOrView(params, undefined)` branch in
-    // `_buildUpdate`. Plain `UPDATE … SET col = … WHERE …` (no FROM,
-    // no JOIN) keeps the unqualified form for backwards compatibility
-    // with existing snapshots and to stay close to what users write.
+    // In an `update … from` (Oracle 23ai), a column of the set whose name is also a column of another table of the from
+    // is `ORA-00918: column ambiguously specified`, where the other databases take the target: with a from or joins
+    // (no safe table) it is qualified with the target or its alias
     override _appendColumnNameForUpdate(column: DBColumn, context: SqlBuildContext) {
         const nodeColumn = __asDBColumnValueSource(column)
         if (context.safeTableOrView === undefined) {
@@ -647,9 +636,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return this._appendSql(value, context, false)
     }
     override _asString(context: SqlBuildContext, valueSource: ToSql): string {
-        // Transform an uuid to string
         if (this._getUuidStrategy() === 'string') {
-            // No conversion required
             return this._appendSql(valueSource, context, false)
         }
         return this._rawToUuidFunction() + '(' + this._appendSql(valueSource, context, false) + ')'
@@ -718,13 +705,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
 
         insertQuery += 'end;'
 
-        // The multi-row INSERT is emitted as an anonymous PL/SQL block (one
-        // INSERT per provided row), and Oracle drivers don't report rowsAffected
-        // for PL/SQL blocks. Record the affected-row count for the query runner:
-        // the block inserts exactly one row per provided value (Oracle has no
-        // INSERT … ON CONFLICT, so no row is skipped). Only consumed on the
-        // non-returning execution route (executeMutation); the returning routes
-        // derive the count from the rows they return.
+        // See README.md, "Insert"
         this._setForcedAffectedRowCount(context, multiple.length)
 
         return insertQuery

@@ -1605,9 +1605,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return this._appendSql(value, context, false)
     }
     override _asString(context: SqlBuildContext, valueSource: ToSql): string {
-        // Transform an uuid to string
         if (this._getUuidStrategy() === 'string') {
-            // No conversion required
             return this._appendSql(valueSource, context, false)
         }
         return 'uuid_str(' + this._appendSql(valueSource, context, false) + ')'

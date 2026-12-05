@@ -201,13 +201,13 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
 
     /** A connection that sends its queries through the query runner given, written by the SQL builder given */
     constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder) {
-        this.defaultTypeAdapter = this as any // transform protected methods to public
+        this.defaultTypeAdapter = this as any
         sqlBuilder._defaultTypeAdapter = this.defaultTypeAdapter
         sqlBuilder._nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)
         this.__sqlBuilder = sqlBuilder
         this.queryRunner = queryRunner
         sqlBuilder._queryRunner = queryRunner
-        sqlBuilder._connectionConfiguration = this as any // transform protected methods to public
+        sqlBuilder._connectionConfiguration = this as any
     }
 
     private beforeCommit?: Array<() => void | Promise<void>> | null | undefined
@@ -217,8 +217,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     private transactionStack?: Array<TransactionLists> | undefined
 
     private pushTransactionStack() {
-        // A null list is the one being executed (its functions are running): a transaction begun from one of them
-        // saves it too, so it gets its own lists and the null is restored when it ends
         if (this.onCommit !== undefined || this.onRollback !== undefined || this.beforeCommit !== undefined || this.transactionMetadata || this.transactionStack) {
             if (!this.transactionStack) {
                 this.transactionStack = []
@@ -388,16 +386,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                         throw this.__executionErrorOf(source, e, true)
                     })
                 } catch (e) {
-                    // A body that throws SYNCHRONOUSLY (a non-async callback) must still
-                    // leave through a REJECTED PROMISE, never through a synchronous throw:
-                    // `executeInTransaction`'s contract is `fn: () => Promise<T>` and every
-                    // query runner calls `fn()` bare, so a synchronous throw escapes past
-                    // the rollback (managed runners) or past the cleanup that clears the
-                    // driver's transaction handle (postgres.js / bun), leaving the
-                    // transaction open — the next one then fails as a nested transaction.
-                    // Rejecting instead routes this body through the very same path an
-                    // async body's rejection takes, including `popTransactionStack()` at
-                    // the tail of the chain below.
+                    // Rejects, never throws: see README.md, "`transaction(fn, isolationLevel?)`"
                     return this.queryRunner.createRejectedPromise<T>(this.__executionErrorOf(source, e, true))
                 }
             }, this.queryRunner, executionParams).then((result) => {
@@ -462,7 +451,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         }
         const opts: any = []
         const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
-        // A commit that fails leaves the transaction open, but once it's done the transaction has ended, even when a function of after next commit fails
+        // See README.md, "`beginTransaction`, `commit`, `rollback`"
         let committed = false
         const popWhenCommitted = (e: unknown) => {
             if (committed) {
@@ -489,8 +478,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                                 this.onCommit = null
                                 return callDeferredFunctions('after next commit', onCommit, undefined, source)
                             }, (e) => {
-                                // Transaction only closed when commit successful, in case of error there is still an open transaction
-                                // No rollback yet, then no executeAfterNextRollback will be executed
                                 throw this.__executionErrorOf(source, e, false)
                             })
                         } catch (e) {
@@ -507,8 +494,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 this.onCommit = null
                 return callDeferredFunctions('after next commit', onCommit, undefined, source)
             }, (e) => {
-                // Transaction only closed when commit successful, in case of error there is still an open transaction
-                // No rollback yet, then no executeAfterNextRollback will be executed
                 throw this.__executionErrorOf(source, e, false)
             }).then(() => {
                 this.popTransactionStack()
@@ -706,19 +691,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         return result as any // cast to any to improve typescript performace
     }
 
-    // `default()` is declared on each concrete connection whose dialect
-    // accepts the DEFAULT keyword as a value expression in INSERT VALUES /
-    // UPDATE SET / ON CONFLICT DO UPDATE SET (PostgreSQL, MariaDB, MySQL,
-    // Oracle, SQL Server, NoopDB). It is absent on SqliteConnection:
-    // SQLite's grammar rejects DEFAULT in those positions (it is only
-    // allowed in CREATE TABLE / ALTER TABLE column definitions — see
-    // https://www.sqlite.org/lang_insert.html). Omit the column from the
-    // insert/update instead; SQLite will apply the DDL default
-    // automatically. The implementation is duplicated rather than declared
-    // here as `protected` so that on SqliteConnection callers get a clean
-    // "Property 'default' does not exist on type ..." TS error instead of
-    // the confusing "Property 'default' is protected ..." that a
-    // visibility-narrowed inherited method would produce.
+    // `default`: see README.md, "The members only some databases offer"
 
     /** The number π, a double */
     pi(): ValueSource<NNoTableOrViewRequired<DB>, DoubleType, 'required'>
@@ -1480,7 +1453,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         return __createIfValueAlwaysNoop('required')
     }
 
-    // Agregate functions
     /** `count(*)`: the number of rows, the ones with nulls too. An int, 0 without rows */
     countAll(): ValueSource<NNoTableOrViewRequired<DB> | NAggregate<DB>, IntType, 'required'> {
         return __createAggregateFunction0('_countAll', IntType, 'required')
@@ -1604,12 +1576,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         const nodeValue = __asNodeValueSource(value)
         return __createAggregateFunction1or2('_stringConcat', separator, value, __typeClassOf(nodeValue), 'optional')
     }
-    // `stringConcatDistinct` is declared on each concrete connection whose
-    // dialect accepts DISTINCT inside its string-aggregation function (PG,
-    // MariaDB, MySQL, SQLite, Oracle, NoopDB) so the property is absent on
-    // SqlServerConnection, whose STRING_AGG rejects DISTINCT entirely. See
-    // each `<DB>Connection.ts` for the per-dialect declaration; the body they
-    // share is in `connectionMembers.ts`.
+    // `stringConcatDistinct`: see README.md, "The members only some databases offer"
 
     /**
      * An array of objects for each group, one for each row, with the properties given: the database builds it as JSON
@@ -2319,11 +2286,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
 /** What a `${...}` of `rawFragment` takes: a value source, or a query, of the database of the connection */
 export type RawFragmentArg<T extends NSource, DB extends NDB> = HasSource<T> & SameDB<DB> & (AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>)
 
-// Exposed for use by the concrete connection subclasses whose dialect
-// accepts DISTINCT inside JSON-array aggregates (PG, MariaDB, SQLite,
-// NoopDB) — they declare `aggregateAsArrayDistinct` /
-// `aggregateAsArrayOfOneColumnDistinct` themselves so the property is
-// absent on MySQL / Oracle / SQL Server connections.
 /** The properties of the objects of `aggregateAsArray`: value sources, nested objects of them, or tables and views */
 export type AggregatedArrayColumns<DB extends NDB> = DataToProject<NWithDB<DB>>
 /** The tables and views the properties of `aggregateAsArray` use */

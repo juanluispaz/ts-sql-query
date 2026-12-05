@@ -331,14 +331,6 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
-    // MySQL/MariaDB use comma-separated joins after the target table (emitted via
-    // `_buildAfterUpdateTable`), not the standard `FROM <joins>` clause; neither
-    // engine supports the PostgreSQL-style `FROM (subquery)` trick used by the
-    // abstract builder to capture old values. Return `false` so the abstract
-    // skips the `_new_` aliasing of the target table (which only makes sense when
-    // paired with that subquery) and the unused `requiredTables`/`requiredColumns`
-    // computation. MariaDB 13.0.1+ uses the native `OLD_VALUE(col)` function for
-    // old-value references instead, handled in `MariaDBSqlBuilder`.
     /**
      * MySQL and MariaDB compute the assignments of the set of an update from left to right, and each one reads the value
      * an earlier assignment already wrote (with several tables, in no order MySQL promises); every other database reads
@@ -591,6 +583,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
+    // No subquery of the old values in a from: the other tables go after the target, and the old values are
+    // `old_value(<col>)` of MariaDB (see README.md, "Update")
     override _useUpdateOldValueInFrom(): boolean {
         return false
     }

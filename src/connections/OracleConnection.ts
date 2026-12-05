@@ -275,7 +275,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
             }
         }
         if (__isBooleanClass(context.requestedType) && typeof value === 'boolean' && this.booleanStorage !== 'boolean') {
-            // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number#number_coercion
             return Number(value);
         }
         const result = super.transformValueToDB(value, context)

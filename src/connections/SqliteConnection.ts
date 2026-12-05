@@ -323,7 +323,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (isDateTimeTextOutOfCalendar(value)) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`)
             }
-            // A time without date is the one of 1970-01-01
             const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
             const match = sqliteDateTextPattern.exec(text.trim())
             // An offset at its end (`Z`, `+09:00`): read with the pattern, so the day of a date without time
@@ -573,7 +572,7 @@ function utcDayOf(year: number, month: number, day: number): number {
     return result.getTime()
 }
 
-// A date of SQLite as text: its date, its time and its offset (see sqliteDateOfText)
+// A date of SQLite as text: its date, its time and its offset (see sqliteDateOfMatch)
 const sqliteDateTextPattern = /^([+-]?\d{1,6})-(\d\d?)-(\d\d?)(?:[T ](\d\d?):(\d\d?)(?::(\d\d?)(?:\.(\d+))?)?)?\s*(Z|[+-]\d\d?(?::?\d\d)?)?$/i
 
 /**

@@ -140,11 +140,7 @@ export interface InsertData extends WithQueryData {
     __onConflictUpdateShape?: { [property: string] : string } | undefined
     __onConflictUpdateSets?: { [property: string]: any } | undefined
     __onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
-    // The `valuesForInsert()` pseudo-table (the `excluded` / `_new_` / `VALUES()` row) when the
-    // `on conflict do update` set/where references it; set by `InsertQueryBuilder` walking those
-    // clauses through `__getValuesForInsert`. The SQL of a column of it comes from the table itself
-    // (`_appendRawColumnName`); MySQL 8.0.19+ reads this field in an insert from a select, which
-    // becomes a derived table named `_new_` only when the on conflict clause reads that row.
+    // The `valuesForInsert()` table, when the on conflict reads it (see README.md, "Insert")
     __valuesForInsert?: AnyTableOrView | undefined
 }
 
@@ -156,12 +152,7 @@ export interface UpdateData extends WithQueryData {
     __allowNoWhere: boolean
     __customization?: UpdateCustomization<any, any> | undefined
     __columns?: QueryColumns | undefined
-    // The twin of `InsertData.__valuesForInsert`.
-    // Holds the `oldValues()` pseudo-table referenced by this update, so the builder
-    // can EXCLUDE it from any table listing it derives from the query. Consumed by
-    // `_extractAdditionalRequiredTablesForUpdate`, which collects the real tables the
-    // set/columns reference to add to the emulated `update ... from` and then drops
-    // both the target (`__table`) and this pseudo-table (`result.delete(query.__oldValues)`).
+    // The `oldValues()` table the update reads: never one of the other tables of its from
     __oldValues?: AnyTableOrView | undefined
     __froms?: Array<AnyTableOrView> | undefined
     __joins?: Array<JoinData> | undefined
@@ -494,9 +485,6 @@ export interface SqlFunction1 {
     _zonedSubtractDurationRejecting(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string
     _zonedRoundToDay(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string
 }
-// avg, count, max, median, min,
-// greatest, least
-// regexp_count, remainder
 export interface SqlFunction2 {
     // String
     _substr(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string

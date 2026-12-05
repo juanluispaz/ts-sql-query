@@ -296,7 +296,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'select * from (' + arm + ') _t_' + context.generateUnique() + '_'
     }
     override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
-        // How to index it: http://www.sqlines.com/oracle/function_based_indexes
         const result = super._buildSelectOrderBy(query, context)
         if (result || query.__orderBy) {
             return result

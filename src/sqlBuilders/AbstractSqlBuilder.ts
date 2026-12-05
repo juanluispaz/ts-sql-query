@@ -617,22 +617,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         const sql = this._appendSql(value, context, false)
-        // An aggregated-array column is a JSON document. On the dialects whose connector
-        // decodes a `json` column into a JS value (rounding every integer past 2^53) before
-        // the library ever sees it, finalise the OUTERMOST such column to text — so the raw
-        // JSON string reaches the lossless parser (`parseJsonPreservingNumbers`) instead of a
-        // pre-rounded object. Only the outermost column is finalised: a nested aggregate lives
-        // *inside* its parent's JSON and must stay a JSON array, not become a quoted string.
-        // On the connectors that already hand the aggregate back as text (Oracle, SQL Server,
-        // SQLite) `_finalizeAggregatedArrayResult` is the identity, so their SQL is untouched.
+        // See README.md, "Aggregated arrays"
         if (isOutermostQuery && isValueSource(value) && __isJsonDocumentSql(__classOf(__asNodeValueSource(value)))) {
             return this._finalizeAggregatedArrayResult(sql)
         }
         return sql
     }
-    // See `_appendColumnValue`. Identity by default (Oracle / SQL Server / SQLite connectors
-    // return the aggregate as a raw string already); overridden on PostgreSQL and MySQL/MariaDB,
-    // whose connectors pre-parse a JSON column.
     _finalizeAggregatedArrayResult(sql: string): string {
         return sql
     }
@@ -961,10 +951,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return result
     }
     _withValuesRowConstructorKeyword(): string {
-        // The SQL-standard table value constructor inside a `WITH name AS
-        // (VALUES (a, b), (c, d))` uses bare row parentheses. MySQL is the
-        // exception — it requires the `ROW(...)` row constructor — so it
-        // overrides this hook to return 'row'.
         return ''
     }
     _appendWithColumns(_withData: WithSelectData, _context: SqlBuildContext): string {
@@ -1280,11 +1266,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
             selectQuery += this._buildWith(query, context)
 
             const emitOrderBy = !query.__asInlineAggregatedArrayValue || !this._supportOrderByWhenAggregateArray || context.aggregateArrayWrapped
-            // A case-insensitive ordering, or an ordering by a value-source
-            // expression, can't live in the compound ORDER BY itself on the
-            // strict engines; wrap the whole compound in a plain
-            // `select * from (...)` and order there. The inner compound is
-            // emitted verbatim so its set semantics and collations survive.
             // The columns of the outermost compound are converted over a query that wraps it, never in its arms
             const conversionWrap = isOutermostQuery && !context.resultConversionDeferred && this._needsResultConversionWrap(query, context)
             const wrapCompoundOrderBy = (emitOrderBy && this._needsCompoundOrderByWrap(query)) || conversionWrap
@@ -1873,12 +1854,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return 'lower(' + wrapped + ')'
     }
-    /**
-     * The receiver a forced `collate` is applied to by `_appendOrderByColumnAliasInsensitive`.
-     * The base returns the already-rendered expression unchanged; SQL Server overrides it to
-     * convert a `uniqueidentifier` order-by column to `nvarchar(36)` first, since `collate` on a
-     * bare `uniqueidentifier` is rejected there — the same treatment its string API applies.
-     */
+    /** What the `collate` of an insensitive order by is applied to (see README.md, "The order by and its wrappers") */
     _appendInsensitiveOrderByCollateReceiver(wrapped: string, _entry: OrderByEntry, _query: SelectData): string {
         return wrapped
     }
@@ -1942,15 +1918,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         return this._appendCondition(having, context)
     }
-    /**
-     * Render the order-by entry's underlying source expression as it appears in
-     * the SELECT clause (a bare column name on a single-table select, qualified
-     * across a join), independent of the qualified-everything mode the ORDER BY
-     * build uses for value-source terms. Used where the ordering wraps a column
-     * of the select in an expression (see `_appendOrderByColumnForExpression`),
-     * so `lower(<src>)` / `<src> collate <name>` / `<src> is null` reads like the
-     * projected column. See `_getOrderBySafeTableOrView`.
-     */
+    /** The column an order-by entry names, written as the select list writes it (see `orderBySafeTableOrView` in README.md) */
     _appendOrderByColumnSourceAsInSelect(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const oldSafeTableOrView = context.safeTableOrView
         this._setSafeTableOrView(context, context.orderBySafeTableOrView)
@@ -1959,13 +1927,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return result
     }
     _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        // Resolve the order-by entry to its underlying source expression.
-        // Unlike `_appendOrderByColumnAlias`, a string entry is resolved to the
-        // SELECT column it names and rendered as that column's expression (not
-        // the output alias). Required wherever the ordering term is wrapped in
-        // an expression (`lower(...)`, `collate`, a null check), because the
-        // strict engines don't resolve a SELECT alias inside an ORDER BY
-        // expression.
         const expression = entry.expression
         if (typeof expression === 'string') {
             const column = getQueryColumn(query.__columns, expression)
@@ -1994,58 +1955,18 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return false
         }
     }
-    /**
-     * Whether this dialect resolves a SELECT output alias when it appears
-     * *inside an expression* in the ORDER BY clause (e.g. `order by
-     * lower(<alias>)` / `order by <alias> collate <name>`). A bare `order by
-     * <alias>` reference works everywhere; the question is only about an alias
-     * wrapped in an expression. Oracle
-     * resolves it, also when a column of the from has the same name (the alias
-     * is quoted); PostgreSQL and SQL Server do not (they resolve any name inside
-     * an expression against the input columns and fail with "column does not
-     * exist" / error 207); MySQL, MariaDB and SQLite resolve it only when no
-     * column of the from has the same name. When `false`, the ordering
-     * references the alias' underlying expression instead — see
-     * `_appendOrderByColumnForExpression`.
-     */
+    /** The database takes an alias of the select inside an expression of the order by (see README.md, "The order by and its wrappers") */
     _supportOrderByColumnAliasInExpression(): boolean {
         return true
     }
-    /**
-     * Whether this dialect accepts a function call (e.g. `lower(col)`) as an
-     * ORDER BY term of a compound query (`UNION` / `INTERSECT` / `EXCEPT`).
-     * The SQL standard restricts a compound ORDER BY to result-column names
-     * and ordinal positions; only the lenient engines (MySQL / MariaDB) also
-     * accept expressions there. When `false`, a case-insensitive ordering
-     * that renders as `lower(col)` cannot be emitted inline and is applied on
-     * a wrapping `select * from (<compound>)` instead — see
-     * `_needsCompoundInsensitiveOrderByWrap`.
-     */
+    /** The database accepts a function or an expression in the order by of a compound select */
     _supportFunctionInCompoundOrderBy(): boolean {
         return false
     }
-    /**
-     * Whether this dialect accepts a `<col> collate <name>` term as an ORDER
-     * BY term of a compound query. SQLite accepts it (COLLATE is a modifier on
-     * the result column, not a free expression) together with MySQL / MariaDB;
-     * PostgreSQL / SQL Server / Oracle reject any expression there. When
-     * `false`, a collation-based case-insensitive ordering is applied on a
-     * wrapping select instead — see `_needsCompoundInsensitiveOrderByWrap`.
-     */
+    /** The database accepts `<column> collate <name>` in the order by of a compound select */
     _supportCollateInCompoundOrderBy(): boolean {
         return false
     }
-    /**
-     * A compound query's ORDER BY may reference only result-column names /
-     * ordinal positions on the strict engines, so a case-insensitive ordering
-     * that renders as `lower(col)` (no `insensitiveCollation` configured) or
-     * `col collate <name>` (configured) is illegal inline there. This reports
-     * whether such an entry is present and this dialect can't render it inline,
-     * in which case the compound is wrapped as `select * from (<compound>)` and
-     * the ordering is applied on the (plain) wrapper, where it is legal. The
-     * inner compound is emitted untouched so its set semantics (UNION DISTINCT
-     * dedup, INTERSECT / EXCEPT matching) and column collations are preserved.
-     */
     _needsCompoundInsensitiveOrderByWrap(query: SelectData): boolean {
         if (query.__type !== 'compound') {
             return false
@@ -2077,22 +1998,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return false
     }
-    /**
-     * Whether the compound query's ORDER BY contains a value-source term that
-     * this dialect can't render inline. A compound ORDER BY may reference only
-     * result-column names / ordinal positions on the strict engines, so a
-     * value source (the only thing the `orderBy(valueSource)` overload accepts —
-     * always a no-table expression like a constant) is illegal inline there and
-     * the compound must be wrapped as `select * from (<compound>)` so the
-     * expression becomes a legal ORDER BY term on the plain wrapper. MySQL /
-     * MariaDB accept expressions inline (`_supportFunctionInCompoundOrderBy`),
-     * so they render it without the wrapper. A raw fragment that embeds an
-     * interpolated value source / subquery renders as an expression or bound
-     * parameter (e.g. `` rawFragment`${const(1, 'int')}` `` → `$1`) and slips
-     * past the `isValueSource` gate, so it is treated the same way. A raw
-     * fragment with no interpolations is a literal the caller owns (an ordinal
-     * `order by 1`, an output-column name) and stays inline untouched.
-     */
     _needsCompoundExpressionOrderByWrap(query: SelectData): boolean {
         if (query.__type !== 'compound') {
             return false
@@ -2111,34 +2016,15 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 return true
             }
             if (expression instanceof RawFragmentImpl && expression.__params.length > 0) {
-                // A raw fragment embedding a value source / subquery renders as
-                // an expression or bound parameter, illegal inline here on the
-                // strict engines just like a bare value source.
                 return true
             }
         }
         return false
     }
-    /**
-     * Whether the compound query's ORDER BY contains a NULLs-ordering term this
-     * dialect emulates with an expression (e.g. `iif(col is null, …)`) instead
-     * of a native `nulls first` / `nulls last`. Such an expression is illegal
-     * inside a compound ORDER BY on the strict engines, so the compound must be
-     * wrapped as `select * from (<compound>)` and the ordering applied on the
-     * plain wrapper. Defaults to `false`: the engines with native NULLS ordering
-     * emit nothing that needs the wrapper here. Overridden by
-     * `SqlServerSqlBuilder`, whose emulation renders an `iif(...)` term.
-     */
     _needsCompoundNullsEmulationOrderByWrap(_query: SelectData): boolean {
         return false
     }
-    /**
-     * Whether the compound query's ORDER BY needs the `select * from (<compound>)`
-     * wrapper for any reason — a case-insensitive term that renders as an
-     * expression, an ordering by a value-source expression, or a NULLs-ordering
-     * term emulated as an expression. Each kind is illegal inside a compound
-     * ORDER BY on the strict engines and becomes legal on the plain wrapper.
-     */
+    /** See README.md, "The order by and its wrappers" */
     _needsCompoundOrderByWrap(query: SelectData): boolean {
         return this._needsCompoundInsensitiveOrderByWrap(query) || this._needsCompoundExpressionOrderByWrap(query) || this._needsCompoundNullsEmulationOrderByWrap(query) || this._needsCompoundZonedOrderByWrap(query)
     }
@@ -2751,14 +2637,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _buildInsertOnConflictBeforeInto(_query: InsertData, _context: SqlBuildContext): string {
         return ''
     }
-    /*
-     * Resolves the on-conflict update-set into the list of `{ column, value }`
-     * pairs that will be assigned, honouring shape-renamed keys and skipping
-     * properties that don't map to a real table column (the value object is
-     * allowed to carry extra properties for more complex usages). Does not touch
-     * `params`, so it can be called to inspect the assignment list — e.g. to
-     * detect that it resolves to zero columns — before emitting any SQL.
-     */
+    /** Writes no SQL and pushes no params: it is asked before the clause is written */
     _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string, column: DBColumn, value: any }> {
         const result: Array<{ property: string, column: DBColumn, value: any }> = []
         const table = query.__table
@@ -2778,28 +2657,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return result
     }
-    /*
-     * True when an on-conflict `do update set` was requested but resolves to no
-     * columns to assign — e.g. every staged value was dropped by
-     * `ignoreAnySetWithNoValue()` / `doUpdateSetIfValue({ x: undefined })`, or
-     * the value object carried only properties that don't map to a table column.
-     * The caller degrades the clause to a conflict-ignoring no-op (`do nothing`
-     * on PostgreSQL/SQLite, `insert ignore` on MariaDB/MySQL) instead of dropping
-     * the whole on-conflict clause. Returns `false` when no update-set was
-     * requested at all.
-     */
     _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean {
         if (!query.__onConflictUpdateSets) {
             return false
         }
         return this._resolveInsertOnConflictUpdateSetColumns(query).length <= 0
     }
-    /*
-     * Builds the `<col> = <value>, ...` assignment list shared by the
-     * `do update set` (PostgreSQL/SQLite) and `on duplicate key update`
-     * (MariaDB/MySQL) clauses. Resolves shape-renamed keys back to their real
-     * column when an on-conflict shape is present, so every dialect honours it.
-     */
     _buildInsertOnConflictUpdateSetColumns(query: InsertData, context: SqlBuildContext): string {
         const resolved = this._resolveInsertOnConflictUpdateSetColumns(query)
         let columns = ''
@@ -2860,14 +2723,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const columns = this._buildInsertOnConflictUpdateSetColumns(query, context)
         if (query.__onConflictUpdateSets) {
             if (!columns) {
-                // The `do update set` resolved to no columns (every staged value
-                // was dropped by `ignoreAnySetWithNoValue()` /
-                // `doUpdateSetIfValue({ x: undefined })`). An empty assignment
-                // list is a syntax error, and dropping the whole clause would
-                // turn the upsert back into a plain insert that throws on
-                // conflict. Degrade to the conflict-ignoring no-op, keeping the
-                // requested conflict target; the update `where` is irrelevant
-                // when nothing is updated, so it is omitted.
+                // See README.md, "Insert"
                 result += ' do nothing'
             } else {
                 result += ' do update set ' + columns
@@ -6112,8 +5968,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return this._appendSql(valueSource, context, false)
     }
+    /** The text of a uuid */
     _asString(context: SqlBuildContext, valueSource: ToSql): string {
-        // Transform an uuid to string
         return this._appendSqlParenthesis(valueSource, context, false)
     }
     _asNullValue(context: SqlBuildContext, typeClass: DataTypeClass): string {

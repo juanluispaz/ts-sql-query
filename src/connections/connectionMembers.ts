@@ -4,12 +4,7 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 
-/*
- * The bodies of the members that only the connections of some databases have. Each of those connections declares the
- * member itself, with its signatures and its JSDoc, so the member doesn't exist on a connection whose database doesn't
- * offer it (a call is a "Property ... does not exist" error, not a "Property ... is protected" one); the
- * implementation, which is the same on every database that offers it, is here.
- */
+// The bodies of the members only some connections have: see README.md, "The members only some databases offer"
 
 /**
  * The body of `stringConcatDistinct`: a text made of texts, so its data type is the one of the value without its type

@@ -204,6 +204,9 @@ function _typeNegatives() {
     void t.mStr.replaceAll('a', 'x')
     // @ts-expect-error replaceAll's search value is a string, not a number
     void t.mStr.replaceAll(1, 'x')
+    void t.mStr.replaceAllInsensitive('a', 'x')
+    // @ts-expect-error replaceAllInsensitive's search value is a string, not a number
+    void t.mStr.replaceAllInsensitive(1, 'x')
     void t.mStr.collate('C')
     // @ts-expect-error the collation name is a string
     void t.mStr.collate(1)

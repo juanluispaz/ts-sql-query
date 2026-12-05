@@ -198,14 +198,17 @@ add(value: any): any {
 With two operands the receiver decides; the type adapter of the other one is never taken. A value given to an operation
 is converted with the class of the result when the result is of the data type of the receiver, and with the one of the
 receiver otherwise (a value compared with a column takes the column's); a number without a unit (the factor of
-`multiply`, the divisor of `divide`, the decimals of `roundn`, the exponent of `power`) with the data type of the
-receiver, without its type adapter.
+`multiply`, the divisor of `divide`, the decimals of `roundn`, the exponent of `power`, the base of `logn`, the
+argument of `atan2`) with the data type of the receiver, without its type adapter. Those operations are the Set
+`scalarOperations` of [`operations.ts`](./operations.ts): a new operation whose operand is such a number goes in it, or
+its operand is converted by the rule above, with the type adapter of the result or of the receiver.
 
 - **The creations** (`__newSqlOperation1ValueSource`, `__newSqlOperation1ValueSourceIfValueOrNoop`, `__newSqlOperationInValueSource`,
   `__newNoopValueSource`, ...) take the value source they apply to as `AnyType | NodeValueSource`: a class
   passes `this`, a node or the factory another value source.
 - **The operands** ([`operands.ts`](./operands.ts): `getOptionalType2`, `getOptionalType3`, `getRequiredType2`,
-  `getOptionalTypeOfIn`, `getOptionalTypeN`) take the receiver the same way.
+  `getOptionalTypeOfIn`, `getOptionalTypeN`) take the receiver the same way. `__intOperandIsDouble` there answers
+  whether an int with an operand gives a double, for the operations of the numbers and `valueWhenNull`.
 - **The class of the result**: `__typeClassOf` and `__sameTypeClassOf` ([`dataTypeClassOf.ts`](./dataTypeClassOf.ts)) take a
   data type (`this`) or a `NodeValueSource`; the class of a data type that
   extends the receiver's (the boolean of a condition, the int of `sign`) comes from the registry of the data types

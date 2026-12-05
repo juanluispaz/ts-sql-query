@@ -261,6 +261,21 @@ describe('The operations of the data types', () => {
         aString.concat(anInt)
         // @ts-expect-error a bigint is not a position
         aString.substr(aBigint, 2)
+        const replaced = aString.replaceAll('a', optionalString)
+        assertType<Exact<typeof replaced, ValueSource<S1 | S2, StringType, 'optional'>>>()
+        const replacedInsensitive = aString.replaceAllInsensitive(optionalString, 'x')
+        assertType<Exact<typeof replacedInsensitive, ValueSource<S1 | S2, StringType, 'optional'>>>()
+        const maybeFind: string | undefined = undefined as string | undefined
+        const replacedIfValue = aString.replaceAllIfValue(maybeFind, 'x')
+        assertType<Exact<typeof replacedIfValue, ValueSource<S1, StringType, 'required'>>>()
+        const replacedInsensitiveIfValue = optionalString.replaceAllInsensitiveIfValue(maybeFind, aString)
+        assertType<Exact<typeof replacedInsensitiveIfValue, ValueSource<S2 | S1, StringType, 'optional'>>>()
+        // @ts-expect-error a number is not a text to look for
+        aString.replaceAll(anInt, 'x')
+        // @ts-expect-error a number is not a text to look for
+        aString.replaceAllInsensitive(anInt, 'x')
+        // @ts-expect-error a number is not a text to put in its place
+        aString.replaceAllInsensitive('a', 1)
         const uuidText = aUuid.asString()
         assertType<Exact<typeof uuidText, ValueSource<S1, StringType, 'required'>>>()
         // @ts-expect-error a uuid is not a text

@@ -231,10 +231,18 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
    filter offers it. See [typeSystem, "The classes"](./typeSystem/README.md#the-classes) and
    ["The operations that disappear without a value"](./typeSystem/README.md#the-operations-that-disappear-without-a-value-ifvalue).
    - Checked by `test/runners/general/DataTypeOperations.test.ts`: `assertType<Exact<…>>` on the result of a call, and
-     `@ts-expect-error` for each operand rejected; `bun run validate:tests runners`.
+     `@ts-expect-error` for each operand rejected; `bun run validate:tests runners`. Each rejected form also goes, with
+     a positive control before it and a comment that says the rule, to `test/db/<db>/types.negative/expressions.test.ts`
+     of the six databases (the same lines in each); `bun run validate:tests '*/types.negative'`.
 2. **Its body, with the nodes.** The body creates the result with a function of [`nodes/`](./nodes/README.md): an
-   operation of the receiver (`__operation0`, `__operation1`), of two operands or of a list, the `*IfValue` forms; the
-   class of the result decides its type adapter
+   operation of the receiver (`__operation0`, `__operation1`); of two operands, `__newSqlOperation2ValueSource` of
+   [`nodes/operations.ts`](./nodes/operations.ts), with the optionality of the three from `getOptionalType3` of
+   [`nodes/operands.ts`](./nodes/operands.ts) (`replaceAll`, `substr`); of a list; and the `*IfValue` forms of
+   [`nodes/ifValue.ts`](./nodes/ifValue.ts): `__newSqlOperation1ValueSourceIfValueOrNoop` /
+   `__newSqlOperationInValueSourceIfValueOrNoop` for a condition that disappears (`equalsIfValue`, `inIfValue`),
+   `__newSqlOperation1ValueSourceIfValueOrIgnore` / `__newSqlOperation2ValueSourceIfValueOrIgnore` for an operation that
+   gives its receiver unchanged without a value (`concatIfValue`, `replaceAllIfValue`). The class of the result decides
+   its type adapter
    ([nodes, "How a method of a data type creates its result"](./nodes/README.md#how-a-method-of-a-data-type-creates-its-result)).
    A new kind of node only when none of them says how it is written or what it reaches
    ([nodes, "Adding a kind of node"](./nodes/README.md#adding-a-kind-of-node)).
@@ -245,8 +253,21 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
    SQLite calls a function of the library for an exact decimal); its operands with `_appendSqlParenthesis` /
    `_appendValueParenthesis`, and its entry in the lists of `_operationsThatNeedParenthesis` when its SQL is an
    operator. A version difference is a comparison with `compatibilityVersion` in the override; an emulation that needs
-   a function of the library goes behind `libraryFunctions`, and the function in `docs/databases/<db>/functions/`.
-   See [sqlBuilders, "Extending it"](./sqlBuilders/README.md#extending-it).
+   a function of the library goes behind `libraryFunctions`. See [sqlBuilders, "Extending it"](./sqlBuilders/README.md#extending-it).
+   - **Finding the base method and every override.** `AbstractSqlBuilder` has some 7 000 lines, and the overrides are
+     spread through the builders of the dialects: `bun run tests:where-is --search <hook> --declared full` (`_replaceAll`,
+     `_concat`, …) lists the declaration in `SqlBuilder.ts`, the base and each override, file and line
+     ([`test/CODE_SEARCH.md`](../test/CODE_SEARCH.md)).
+   - **A text operation** follows the rule of the empty text: an empty text known when the query is built (`''`, a
+     constant `''`) is written as what it means, the result JavaScript gives, whatever `allowEmptyString` says
+     ([sqlBuilders, "An empty text as an operand"](./sqlBuilders/README.md#an-empty-text-as-an-operand)).
+   - **The functions of the library.** On MariaDB, MySQL, Oracle, PostgreSQL and SQL Server a function the library
+     writes is SQL in `docs/databases/<db>/functions/*.sql` (`tsq-functions.sql`, and the uuid ones apart), which the
+     user installs, listed in `docs/databases/<db>/functions.md`. On SQLite it is JavaScript in
+     [`utils/sqlite/sqliteFunctions.ts`](./utils/sqlite/sqliteFunctions.ts) (with `sqliteDecimalFunctions.ts`,
+     `sqliteTemporalFunctions.ts`, `sqliteUuidFunctions.ts` next to it), which the `registerSqliteFunctions` of each
+     runner of an embedded driver registers on its database; it is listed in `docs/databases/sqlite/functions.md` and
+     tested in `test/runners/sqlite/` (`RegisterSqliteFunctions.test.ts`, `SqliteCiReplace.test.ts`, …).
    - Checked by the snapshots of each database, and the rows on each engine, oldest and newest version.
 4. **The conversion of its values**, only when a value of a new kind reaches the database or comes back: the arm of
    its family in `transformValueToDB` / `transformValueFromDB` of the connection and its rows in
@@ -276,12 +297,20 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
 1. **The documentation.** The page that explains it (`docs/queries/` for the usual scenario, `docs/dynamic/` for what
    is dynamic), with its SQL and its parameters in the tab of each database; its line in the API pages
    (`docs/api/value-expressions.md`, `docs/api/select.md`, …) and in `docs/keywords/functions-operators.md` when it
-   writes a function or an operator of SQL. Each new block of code has its test in
+   writes a function or an operator of SQL. The page may also be a page of configuration, when an option of the
+   connection governs what it does (`allowEmptyString` in `docs/configuration/connection.md`, the collations and
+   `libraryFunctions` in `docs/configuration/collations.md` for the insensitive operations). An `*IfValue` form also
+   goes in the table "Everything on offer" of `docs/dynamic/building-blocks.md` and in "All the IfValue methods" of
+   `docs/queries/dynamic-queries.md`. Each new block of code has its test in
    `test/db/postgres/newest/pg/docs.<page>.test.ts` between `// doc-start` and `// doc-end`; `bun run codegen:doc-code`
    compiles every block, and `bun run docs:sql-tabs` writes the SQL tabs. See
    [`CLAUDE.md`](../CLAUDE.md#writing-and-validating-documentation).
-2. **The tests of the matrix.** Write them in the reference cell, `postgres/newest/pg`, asserting the rows on a real
-   engine, not only the SQL. Then `bun run tests:propagate seed <file>` to the reference cell of each database, adapt
+2. **The tests of the matrix.** First find the file of its topic: `bun run tests postgres/newest/pg --list-files`
+   lists the files of the cell, `--list-tests` the names of their tests, and `bun run tests:where-is --search <method>
+   --tests detail` the tests that already call a near method ([`test/CLI.md`](../test/CLI.md#listing-cells-or-tests-without-running));
+   a text operation goes in `select.string-ops*.test.ts` (`select.string-ops.empty-text-operand.test.ts` for the empty
+   text), an insensitive one also in `select.collation.test.ts`. Write them in the reference cell, `postgres/newest/pg`,
+   asserting the rows on a real engine, not only the SQL. Then `bun run tests:propagate seed <file>` to the reference cell of each database, adapt
    and bake each one, and `bun run tests:propagate all <file>` to every other cell (the `-sync` cells get `sync(…)` in
    place of `await`). Read the diff of the declarations it carries: a mock run passes over a declaration that changed by
    mistake. A test that doesn't apply keeps its body inside `/* */` with its marker (`NOT-APPLICABLE`, `NOT-SUPPORTED`,

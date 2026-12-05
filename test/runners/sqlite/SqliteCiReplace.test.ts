@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { sqliteScalarFunctions } from '../../../src/utils/sqlite/sqliteFunctions.js'
+import { sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 

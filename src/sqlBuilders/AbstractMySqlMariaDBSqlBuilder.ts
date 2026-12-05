@@ -21,7 +21,7 @@ import { isZeroDuration } from '../utils/temporal/durationValues.js'
 import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
-import { type ToSql, __registerRequiredColumn } from '../nodes/queryPart.js'
+import { type ToSql, LibraryObject, __registerRequiredColumn } from '../nodes/queryPart.js'
 
 interface UpdateAssignment {
     readonly property: string
@@ -108,14 +108,14 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return this._appendSelectColumnReferenceSql(selectColumn, context)
     }
     override _needParenthesis(value: any): boolean {
-        if (value && value.__selectColumnReference) {
+        if (isValueSource(value) && (value as { __selectColumnReference?: unknown }).__selectColumnReference) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
         return super._needParenthesis(value)
     }
     override _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
-        if (value && value.__selectColumnReference) {
+        if (isValueSource(value) && (value as { __selectColumnReference?: unknown }).__selectColumnReference) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
@@ -1277,9 +1277,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
 }
 
-/** Whether the value can read a column: a value source, a query, a fragment; a value given as it is reads none */
+/** Whether the value can read a column: an object of the library (a value source, a query, a fragment); a value reads none */
 function readsColumns(value: unknown): boolean {
-    return value !== null && typeof value === 'object' && typeof (value as { __registerRequiredColumn?: unknown }).__registerRequiredColumn === 'function'
+    return value instanceof LibraryObject
 }
 
 function someValueReadsColumns(sets: { readonly [property: string]: unknown }): boolean {

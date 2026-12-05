@@ -28,7 +28,7 @@ import { isZonedDateTimeValue } from '../utils/temporal/instantValues.js'
 import { zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
-import { type ToSql, type HasOperation, hasToSql, operationOf } from '../nodes/queryPart.js'
+import { type ToSql, type HasOperation, operationOf } from '../nodes/queryPart.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -419,7 +419,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return '(' + this._appendSelectColumnReference(column, context) + ' = 1)'
     }
     override _appendConditionSql(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (!this._nativeBoolean() && isValueSource(value) && !__isColumn(value) && hasToSql(value)) {
+        if (!this._nativeBoolean() && isValueSource(value) && !__isColumn(value)) {
             const nodeValueSource = __asNodeValueSource(value)
             if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
                 // A boolean used as a condition is a 1 / 0 number: it gets its `= 1` once here, over its value form

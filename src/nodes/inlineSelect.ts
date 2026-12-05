@@ -8,7 +8,7 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
-import { type HasOperation, type IQueryDataDiscovery, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
+import { type HasOperation, type IQueryDataDiscovery, type Discovery, SqlPart, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
 export type InlineSelectData = SelectData & IQueryDataDiscovery
@@ -88,15 +88,12 @@ export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any
     }
 }
 
-/** Whether a value is a select (the data of one): the operand of an `in` can be one */
-export function isSelectQuery(value: any): value is InlineSelectData {
-    if (value == null) {
-        return false
-    }
-    if (typeof value === 'object') {
-        return !!value[isSelectQueryObject]
-    }
-    return false
+/**
+ * Whether a value is a select (the data of one): the operand of an `in` can be one. Only an object of the library is
+ * asked for its mark: SqlPart and not the class of the queries, whose module loads the data types, which load this one
+ */
+export function isSelectQuery(value: unknown): value is InlineSelectData {
+    return value instanceof SqlPart && (value as { readonly [isSelectQueryObject]?: true })[isSelectQueryObject] === true
 }
 
 function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {

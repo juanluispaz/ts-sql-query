@@ -5,7 +5,7 @@ import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __isUuidTextClass } from '../typeSystem/dataTypeQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SelectData, SqlBuilder } from './SqlBuilder.js'
-import { isSelectQueryObject } from '../utils/symbols.js'
+import { isSelectQuery } from '../nodes/inlineSelect.js'
 import { type ToSql, SqlPart } from '../nodes/queryPart.js'
 
 /** The text of a uuid written as a text, as an operand of a comparison (see _uuidTextComparedAsText) */
@@ -40,8 +40,8 @@ export function __isUuidOperand(value: unknown): boolean {
     if (typeof value === 'string') {
         return uuidText.test(value)
     }
-    if ((value as { [isSelectQueryObject]?: true })[isSelectQueryObject]) {
-        return isSelectOfUuid(value as SelectData)
+    if (isSelectQuery(value)) {
+        return isSelectOfUuid(value)
     }
     if (Array.isArray(value)) {
         for (let i = 0, length = value.length; i < length; i++) {

@@ -159,7 +159,8 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   methods. The operands the SQL builder wraps while it writes (`ZonedTextInstantOperand`, `UuidTextAsTextOperand`,
   `OrderByEntryOperand`) extend it too, without being anything the user holds.
 - **The questions that decide** look at the class, never at a property of the value: `hasToSql(value)` is
-  `value instanceof SqlPart`, `operationOf(value)` reads `__operation` only on a `SqlPart`, and the walks of the
+  `value instanceof SqlPart`, `operationOf(value)` reads `__operation` only on a `SqlPart`, `isSelectQuery(value)`
+  ([`inlineSelect.ts`](./inlineSelect.ts)) reads the mark of a select only on a `SqlPart`, and the walks of the
   discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask the value only when it is a
   `LibraryObject`; any other value reaches nothing. A value of the user is never taken for an object of the library,
   whatever methods or keys it has: a `__toSql` of its own, a JSON with `__operation`, a `Proxy` that throws on an

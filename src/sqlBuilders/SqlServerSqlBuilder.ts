@@ -123,7 +123,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return '(' + this._appendSelectColumnReference(column, context) + ' = 1)'
     }
     override _appendConditionSql(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (isValueSource(value) && !__isColumn(value) && hasToSql(value)) {
+        if (isValueSource(value) && !__isColumn(value)) {
             const nodeValueSource = __asNodeValueSource(value)
             if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
                 // A bit used as a condition gets its `= 1` once here, over its value form (`_appendSql`): the condition

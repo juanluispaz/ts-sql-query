@@ -1,5 +1,5 @@
 // Run by LocalDateInAnyZone.test.ts in a process of its own, because the zone must be set when the process starts. For
-// every date and time format it writes a localDate, reads it back, reads the text of a day written by another program,
+// every date and time format it writes a localDate, reads it back, reads the texts of a day written by another program,
 // and prints as JSON what isn't the day written. An empty list means every format keeps the day.
 
 import { Table, type QueryRunner } from '../../../../src/exports/v2/index.js'
@@ -72,6 +72,14 @@ const tDayValue = new TDayValue()
 // A day in winter and one in summer, as the library reads a localDate: 10:00 UTC of the day
 const days = [{ text: '2024-01-15', read: Date.UTC(2024, 0, 15, 10) }, { text: '2024-07-15', read: Date.UTC(2024, 6, 15, 10) }]
 
+// Texts of a day another program may write: without the zeros of the month and the day, with spaces around it
+const otherTexts = [
+    { text: '2024-1-5', read: Date.UTC(2024, 0, 5, 10) },
+    { text: '2024-7-5', read: Date.UTC(2024, 6, 5, 10) },
+    { text: '2024-01-15 ', read: Date.UTC(2024, 0, 15, 10) },
+    { text: ' 2024-07-15', read: Date.UTC(2024, 6, 15, 10) },
+]
+
 const mismatches: string[] = []
 function check(what: string, read: Date, expected: number) {
     if (read.getTime() !== expected) {
@@ -93,6 +101,11 @@ for (const format of formats) {
         driver.exec(`update day_value set on_date = '${day.text}'`)
         const text = await connection.selectFrom(tDayValue).selectOneColumn(tDayValue.onDate).executeSelectOne()
         check(`${format} ${day.text} read from its text`, text, day.read)
+    }
+    for (const other of otherTexts) {
+        driver.exec(`update day_value set on_date = '${other.text}'`)
+        const text = await connection.selectFrom(tDayValue).selectOneColumn(tDayValue.onDate).executeSelectOne()
+        check(`${format} '${other.text}' read from its text`, text, other.read)
     }
 }
 

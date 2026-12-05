@@ -1,7 +1,7 @@
 import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
 import type { Pool, PoolClient } from 'pg'
 import { PgQueryRunner } from './PgQueryRunner.js'
-import { requirePgTextMode } from '../../utils/postgreSql/pgConfiguration.js'
+import { requirePgTextMode } from './pgConfiguration.js'
 import { AbstractPoolQueryRunner, keepQueryRunnerOn, queryRunnerKeptOn } from '../AbstractPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'

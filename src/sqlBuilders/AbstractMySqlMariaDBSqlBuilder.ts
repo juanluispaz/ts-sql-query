@@ -1,6 +1,6 @@
 import { __withFieldsOf } from '../nodes/durationOfFields.js'
 import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
-import { mySqlMariaDBOperationsThatNeedParenthesis } from '../utils/mySqlMariaDB/mySqlMariaDBOperationsThatNeedParenthesis.js'
+import { mySqlMariaDBOperationsThatNeedParenthesis } from './mySqlMariaDB/mySqlMariaDBOperationsThatNeedParenthesis.js'
 import type { SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
 import { getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'

@@ -1,4 +1,4 @@
-import { isReservedWord, reservedWordsOf } from '../../sqlBuilders/reservedWords.js'
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
 // Measured on real engines, word by word: MySQL 5.7.44, 8.0.46 and 26.10.0, each with the sql_mode IGNORE_SPACE (mysql2
 // turns it on) and without it. Candidates: the keywords of information_schema.KEYWORDS of 8.0 and 26.10, the keyword

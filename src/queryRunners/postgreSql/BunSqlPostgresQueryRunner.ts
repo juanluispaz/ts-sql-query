@@ -3,10 +3,10 @@
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import type { SQL } from 'bun'
-import { PostgresTransactionOutcome } from '../../utils/postgreSql/postgresTransactionOutcome.js'
+import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'
 import { getBunSqlPostgresErrorReason, isBunSqlPostgresError } from './errorMappers/BunSqlPostgresErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
-import { postgreSqlDriverParams } from '../../utils/postgreSql/postgreSqlParamTypes.js'
+import { postgreSqlDriverParams } from './postgreSqlParamTypes.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 

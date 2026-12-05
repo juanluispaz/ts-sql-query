@@ -2,11 +2,11 @@ import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { connectionClassIdOf, keepDerivedOfSqlDataType, keptDerivedOfSqlDataType } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
-import { plainTemporalText } from '../../queryRunners/plainTemporalValues.js'
+import { plainTemporalText } from '../plainTemporalValues.js'
 import { postgreSqlInstantText } from './postgreSqlDateTimeText.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../values/temporal/durationValues.js'
 import { postgreSqlZonedParam } from './postgreSqlParamMetadata.js'
-import { existingParamContextOf, existingQueryContextOf } from '../../queryRunners/QueryContextImpl.js'
+import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 
 /**
  * The PostgreSQL type a parameter is given where the position it is written in doesn't give it one (forceTypeCast):

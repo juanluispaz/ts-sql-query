@@ -1,4 +1,4 @@
-import { isReservedWord, reservedWordsOf } from '../../sqlBuilders/reservedWords.js'
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
 // Measured, word by word, on SQL Server 2025 (17.0 RTM-CU8), 2022 (16.0 RTM-CU27) and 2019 (15.0 RTM-CU32), with
 // QUOTED_IDENTIFIER on: a word is here when it fails unquoted, and works quoted, in a position where the library writes an

@@ -2,10 +2,10 @@ import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
 import { __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
-import { plainTemporalText } from '../../queryRunners/plainTemporalValues.js'
+import { plainTemporalText } from '../plainTemporalValues.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
-import { existingParamContextOf } from '../../queryRunners/QueryContextImpl.js'
-import { isUnconvertedValueOfUser } from '../../queryRunners/queryRunnerParams.js'
+import { existingParamContextOf } from '../QueryContextImpl.js'
+import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
 
 /**
  * The placeholder of a parameter on MySQL and MariaDB, for every query runner of them. An exact number sent as its

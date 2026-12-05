@@ -6,11 +6,11 @@ import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDnumDecimalClass, __isDoubleClass, __isDurationClass, __isEnumClass, __isExactDecimalClass, __isInstantClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isScaledBigIntClass, __isStringClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { checkOracleParam, oraclePlaceholder } from '../utils/oracle/oracleParamTypes.js'
-import { oracleOutBindParam } from '../utils/oracle/oracleParamMetadata.js'
-import { bunSqlMySqlSendsAsText, mySqlMariaDBPlaceholder } from '../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
-import { isPostgreSqlZonedParam, postgreSqlParamTypeOfSqlDataType, postgreSqlPlaceholder, postgreSqlZonedTimeCast } from '../utils/postgreSql/postgreSqlParamTypes.js'
-import { sqlServerPlaceholder } from '../utils/sqlServer/sqlServerParamTypes.js'
+import { checkOracleParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
+import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
+import { bunSqlMySqlSendsAsText, mySqlMariaDBPlaceholder } from './mySqlMariaDB/mySqlMariaDBParamTypes.js'
+import { isPostgreSqlZonedParam, postgreSqlParamTypeOfSqlDataType, postgreSqlPlaceholder, postgreSqlZonedTimeCast } from './postgreSql/postgreSqlParamTypes.js'
+import { sqlServerPlaceholder } from './sqlServer/sqlServerParamTypes.js'
 
 /**
  * Adds the parameter to the params and returns its placeholder, as a query runner does in addParam: the type it is

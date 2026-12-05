@@ -1,6 +1,6 @@
 // The functions of the library for the dates, the times and the durations (see sqliteFunctions.ts)
 
-import { daysInMonth, pad } from '../../values/calendar.js'
+import { daysInMonth, pad } from '../../../values/calendar.js'
 
 /**
  * tsq_round_to: an integer, given as its text (a function would read an integer of more than 53 bits as a rounded

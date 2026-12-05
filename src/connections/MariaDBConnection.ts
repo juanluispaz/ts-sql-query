@@ -1,6 +1,6 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../vocabulary/sourceName.js'
 import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
-import { mySqlMariaDBSqlDataTypeFrom, mySqlMariaDBNativeSqlDataTypeOf } from '../utils/mySqlMariaDB/mySqlMariaDBSqlDataTypes.js'
+import { mySqlMariaDBSqlDataTypeFrom, mySqlMariaDBNativeSqlDataTypeOf } from './mySqlMariaDB/mySqlMariaDBSqlDataTypes.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { MariaDBSqlBuilder } from '../sqlBuilders/MariaDBSqlBuilder.js'
 import type { AggregatedArrayColumns, SourceOfAggregatedArray } from './AbstractConnection.js'

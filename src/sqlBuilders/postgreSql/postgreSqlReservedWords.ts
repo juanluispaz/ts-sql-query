@@ -1,4 +1,4 @@
-import { isReservedWord, reservedWordsOf } from '../../sqlBuilders/reservedWords.js'
+import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
 // Source: the keywords PostgreSQL itself classifies as reserved (R) or reserved, can be function or type (T) in
 // `pg_get_keywords()`, the list behind https://www.postgresql.org/docs/current/sql-keywords-appendix.html. Each keyword

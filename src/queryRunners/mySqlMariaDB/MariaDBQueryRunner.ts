@@ -4,9 +4,9 @@ import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQu
 import { TsSqlError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErrorMapper.js'
-import { isTransactionOpenAfterMySqlMariaDBError } from '../../utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.js'
+import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
-import { mySqlMariaDBDriverParams } from '../../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
+import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 

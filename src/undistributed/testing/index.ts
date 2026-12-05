@@ -128,11 +128,11 @@ export {
 
 export {
     mySqlMariaDBDriverParams,
-} from '../../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
+} from '../../queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.js'
 
 export {
     oraclePlainTemporalForm,
-} from '../../utils/oracle/oracleParamTypes.js'
+} from '../../queryRunners/oracle/oracleParamTypes.js'
 
 export {
     parseZonedDateTimeText,
@@ -152,7 +152,7 @@ export {
 
 export {
     postgreSqlDriverParams,
-} from '../../utils/postgreSql/postgreSqlParamTypes.js'
+} from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
 
 export {
     isProcessInUtc,
@@ -162,11 +162,11 @@ export {
 
 export {
     sqlServerTemporalDate,
-} from '../../utils/sqlServer/sqlServerParamTypes.js'
+} from '../../queryRunners/sqlServer/sqlServerParamTypes.js'
 
 export {
     sqliteScalarFunctions,
-} from '../../utils/sqlite/sqliteFunctions.js'
+} from '../../queryRunners/sqlite/functions/sqliteFunctions.js'
 
 export {
     typeName,

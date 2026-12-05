@@ -45,14 +45,14 @@ one idea rejected for noise (a combined `--tests` detail+gaps shape, P2a) is fla
 ## The setup (the real repo)
 
 I'm the agent. The human ran `bun run coverage:for-discover-tests`; I have no memory beyond the
-repo. The discovery report hands me one red line — `src/sqlBuilders/AbstractSqlBuilder.ts:1329`,
+repo. The discovery report hands me one red line — `src/sqlBuilders/AbstractSelectSqlBuilder.ts:1103`,
 the last branch of `_appendOrderByColumnAliasInsensitive`:
 
 ```ts
 if (collation) {
-    return this._appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + collation
+    return this._appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + this._collationName(collation)
 }
-return 'lower(' + wrapped + ')'   // ← 1329
+return 'lower(' + wrapped + ')'   // ← 1103
 ```
 
 Problems, all public-API-only: **(1)** what is this internal method, and what public input makes
@@ -66,18 +66,18 @@ existing test I half-remember. **(7)** which other dbs still miss it?
 The biggest lesson up front: **combine sections**. One call answers what/route/feature/signature:
 
 ```bash
-bun run tests:where-is --search-location src/sqlBuilders/AbstractSqlBuilder.ts:1329 \
+bun run tests:where-is --search-location src/sqlBuilders/AbstractSelectSqlBuilder.ts:1103 \
     --classification full --chain full --docs full --signature public-interface --simplified full \
     --ref-implements summary --tests summary
 ```
 
 ```markdown
 # where-is: `_appendOrderByColumnAliasInsensitive`
-> resolved …:1329 → method `AbstractSqlBuilder._appendOrderByColumnAliasInsensitive` (1315–1330)
+> resolved …:1103 → method `AbstractSelectSqlBuilder._appendOrderByColumnAliasInsensitive` (1081–1104)
 
 ## Classification
-internal method on `AbstractSqlBuilder` — reachable only through the public fluent API.
-(The line-1329 branch is the `lower(<col>)` fallback: insensitive mode, a string column, and
+internal method on `AbstractSelectSqlBuilder` (a link of `AbstractSqlBuilder`) — reachable only through the public fluent API.
+(The line-1103 branch is the `lower(<col>)` fallback: insensitive mode, a string column, and
 `insensitiveCollation` undefined. The index gives the verdict; you read the precondition off the
 docs / branch — there is no auto "fires when …".)
 
@@ -88,7 +88,7 @@ is **data-flow, not a call** — `orderBy` stores the `'insensitive'` mode; the 
 build time. The chain connects the builder side; the user side is the `OrderByMode` literal.
 
 ## Referenced in implements/extends (implemented by)
-`AbstractSqlBuilder` (base) only: no dialect overrides it (`--ref-implements full` to list).
+`AbstractSelectSqlBuilder` (base) only: no dialect overrides it (`--ref-implements full` to list).
 
 ## Explained in docs (full)
 docs/api/select.md ("Order by", the `OrderByMode` modes) · docs/queries/select.md · dynamic-queries
@@ -174,11 +174,11 @@ separate is the tighter design. Merging them would trade tightness for noise.
 ## Now built: location targeting the *callees on the line*
 
 A asked a "to design" question — sometimes the line *is* a call and you want the callee, not the
-enclosing function. Line 1322, in the same function, calls `_appendOrderByColumnAlias` (the shared
+enclosing function. Line 1088, in the same function, calls `_appendOrderByColumnAlias` (the shared
 *sensitive* emitter, a different symbol). **This shipped** as `--location-target callees`:
 
 ```bash
-bun run tests:where-is --search-location src/sqlBuilders/AbstractSqlBuilder.ts:1322 --location-target callees
+bun run tests:where-is --search-location src/sqlBuilders/AbstractSelectSqlBuilder.ts:1088 --location-target callees
 ```
 
 → resolves to `_appendOrderByColumnAlias`; ≥1 callee on a line → a report per callee. It confirms
@@ -385,7 +385,7 @@ bun run tests:where-is --search _useUpdateOldValueInFrom --ref-implements full -
 
 ```markdown
 ## Signature
-- base `AbstractSqlBuilder._useUpdateOldValueInFrom()` (…:2143) + overrides in
+- base `AbstractSqlBuilder._useUpdateOldValueInFrom()` (…:778) + overrides in
   PostgreSqlSqlBuilder / SqlServerSqlBuilder / the MySQL-Maria builder
   ⚠️ **SqliteSqlBuilder does NOT override it** → inherits the `old.` strategy real sqlite3 rejects.
 ## Version gates

@@ -90,7 +90,8 @@ A data type of the user for a specific use (a column) is made by its family with
 `IntegersType.of<Units, 'Units'>('Units')`. `EqualableType.of` implements it for every family
 ([`dataTypeOfName.ts`](./dataTypeOfName.ts)): it makes a subclass of the family it's called on with the type name and
 the statics the family gives for its options (`[ofStatics]`: the values of `EnumType`, the SQL data type of the scale
-of `ScaledBigIntsType`), once for each type name, kept on the family under a symbol. Each family redeclares `of` only
+of `ScaledBigIntsType`), once for each type name, kept on the family under a symbol, so a data type for a specific
+use written in several places is one; another call with the same type name and other options is an error. Each family redeclares `of` only
 for TypeScript (`declare static readonly of`), so that it gives its own data type; a data type of the library declares
 it `never`, and a class with a type name of its own is rejected at run time. The one other `of` is
 `ScaledBigIntType.of(scale)`: the data type of the library of a scale (type name `'ScaledBigInt<2>'`), made once for
@@ -143,7 +144,10 @@ result, the base declares it through a type that asks the data type, like `Coale
   `src/internal/TypeAdapterContextImpl.ts`). Every method of a type adapter is optional: where the adapter of the
   value, or the one of a requested type, doesn't have one, `NextTypeAdapter` goes on to the next step without calling
   anything, so an adapter that only says its `sqlDataType`, or only converts in one direction, has no method that only
-  calls `next`. The statics of the class always exist (`BaseType` declares them). Its static `sqlDataType` is the type in the database of its values when
+  calls `next`. A class converts its values as another type by requesting it: an integer read as a bigint says
+  `context.setRequestedType('bigint')` in `transformValueFromDB` and `transformValueToDB`, and, so that the query
+  runner reads it without loss when the SQL doesn't change, its SQL data type with `context.setRequestedSqlDataType(...)`
+  in `transformProjection` (whose requested type counts only when it changes the SQL). The statics of the class always exist (`BaseType` declares them). Its static `sqlDataType` is the type in the database of its values when
   the column doesn't say a more precise one: the SQL builders, the query runners and the connections decide by it
   what the value is (`__sqlFamilyOf`, `__temporalFieldsOf`, `__isExactDecimalSql`, ... of
   [`dataTypes.ts`](./dataTypes.ts)); how a database that emulates a type keeps it is the strategy of the connection.

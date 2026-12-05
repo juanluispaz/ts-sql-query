@@ -22,7 +22,6 @@ import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } f
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
-/** One assignment of the set of an update: the property of the values, the column of the table and its value */
 interface UpdateAssignment {
     readonly property: string
     readonly column: DBColumn
@@ -129,9 +128,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _forceAsIdentifier(identifier: string): string {
         return '`' + identifier + '`'
     }
-    // MySQL / MariaDB accept both `lower(col)` and `col collate <name>` as
-    // ORDER BY terms of a compound query, so the insensitive ordering is
-    // emitted inline and never needs the `select * from (...)` wrapper.
+    // MySQL and MariaDB accept both `lower(col)` and `col collate <name>` in the order by of a compound
     override _supportFunctionInCompoundOrderBy(): boolean {
         return true
     }
@@ -261,7 +258,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const offset = query.__offset
         if (offset !== null && offset !== undefined) {
             if (!result) {
-                // MySQL/MariaDB don't accept an offset without a limit, so put the max value of an int
+                // MySQL and MariaDB need a limit before an offset
                 result += ' limit 2147483647'
             }
             result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false)
@@ -296,13 +293,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return insertQuery
     }
     override _buildInsertOnConflictBeforeInto(query: InsertData, _context: SqlBuildContext): string {
-        // `insert ignore` covers both an explicit `onConflictDoNothing()` and an
-        // on-conflict `do update` whose assignment list resolved to no columns:
-        // MariaDB/MySQL have no empty `on duplicate key update`, and `insert
-        // ignore` is the same conflict-skipping no-op. The matching
-        // `on duplicate key update` clause is then omitted (see
-        // `_buildInsertOnConflictBeforeReturning` below, which returns '' when
-        // the assignment list is empty).
+        // An on duplicate key update can't be empty: a do update whose set resolved to nothing is `insert ignore` too
+        // (README.md, "Insert")
         if (query.__onConflictDoNothing || this._isInsertOnConflictUpdateSetEmpty(query)) {
             return 'ignore '
         }
@@ -310,9 +302,6 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
-        // MariaDB/MySQL emit the same shape-aware assignment list as the base
-        // `do update set`, just under a different keyword and with no conflict
-        // target or `where` clause.
         const columns = this._buildInsertOnConflictUpdateSetColumns(query, context)
         if (columns) {
             return ' on duplicate key update ' + columns
@@ -334,18 +323,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
-    /**
-     * MySQL and MariaDB compute the assignments of the set of an update from left to right, and each one reads the value
-     * an earlier assignment already wrote (with several tables, in no order MySQL promises); every other database reads
-     * the row as it was before the update. So that the same update gives the same rows everywhere, when a value of the
-     * set reads a column of the table that another assignment writes before it:
-     * - with one table and no cycle, the assignments are reordered: one that reads a column goes before the one that
-     *   writes it, and the SQL is otherwise the same;
-     * - with a cycle (set a = b, b = a), or with several tables, those columns are read with their value before the
-     *   update (_appendUpdateOldRowColumn), which needs the primary key of the table.
-     * Nothing changes when the session already computes them with the row before the update
-     * (useSimultaneousAssignment, MariaDB's SIMULTANEOUS_ASSIGNMENT).
-     */
+    /** See README.md, "Update": the order of the assignments on MariaDB and MySQL */
     override _updateSetPropertiesInOrder(query: UpdateData, context: SqlBuildContext): string[] | undefined {
         if (this._connectionConfiguration.useSimultaneousAssignment) {
             return undefined
@@ -897,15 +875,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'dayofmonth(' + this._appendSql(valueSource, context, false) + ')'
     }
     override _epochMilliseconds(context: SqlBuildContext, valueSource: ToSql): string {
-        // `unix_timestamp()` is documented over 1970-01-01 onwards only: outside that range
-        // it answers 0 on MySQL and NULL on MariaDB — silently, with no error — so a
-        // pre-epoch or year-3002 instant came back wrong. `timestampdiff` has no such range.
-        //
-        // It is also independent of the session time zone, where `unix_timestamp()` resolved
-        // its argument against it: the digits are counted as UTC, as the library reads a value
-        // without zone, so `getTime()` agrees with the Date read in any zone of the process. A
-        // TIMESTAMP column still depends on the session zone, which converts it on delivery
-        // (see docs/advanced/dates-and-times/column-kinds-and-session.md).
+        // `unix_timestamp()` covers only 1970-01-01 onwards (outside it 0 on MySQL, NULL on MariaDB, without an error)
+        // and reads its argument in the zone of the session; `timestampdiff` has no such range and counts the digits as
+        // UTC, as the library reads a value without zone.
         // The digits below a millisecond are dropped, as the Date read drops them (floor, also before 1970)
         return "floor(timestampdiff(microsecond, '1970-01-01 00:00:00', " + this._appendSql(valueSource, context, false) + ') / 1000)'
     }
@@ -1061,7 +1033,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return result
     }
     /**
-     * The value with the fields given (see AbstractSqlBuilder._withFields). The parameters are positional: each part of
+     * The value with the fields given (see AbstractTemporalSqlBuilder._withFields). The parameters are positional: each part of
      * the value is written again, with its parameters, each time it appears, in the order of the text
      */
     override _appendWithFields(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass, reject: boolean, inYear?: number): string {
@@ -1170,7 +1142,6 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
         return 'date_add(' + date + ', interval ' + ticks + ' microsecond)'
     }
-    /** The day of the value, or the one given */
     _mySqlDayWith(context: SqlBuildContext, valueSource: ToSql, given: PlainTemporalFields, reject: boolean): string {
         return given.day === undefined ? 'day(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.day, 'day', reject)
     }
@@ -1237,10 +1208,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'second(' + this._appendSql(valueSource, context, false) + ')'
     }
     override _millisecond(context: SqlBuildContext, valueSource: ToSql): string {
-        // `microsecond()` is an int, so `/ 1000` is an exact division and `round` breaks
-        // its tie away from zero: 999600 µs reported 1000 ms, a value this method's
-        // declared type (and the JavaScript accessor it mirrors) cannot hold, and 123500 µs
-        // reported 124. The sub-millisecond part is truncated, not rounded, everywhere else.
+        // `microsecond()` is an int: `/ 1000` is exact, and `round` would break a tie away from zero (999600 µs would be
+        // 1000 ms); the part below the millisecond is truncated, as everywhere else
         return 'floor(microsecond(' + this._appendSql(valueSource, context, false) + ') / 1000)'
     }
     // MySQL and MariaDB read a backslash inside a string literal as an escape character (unless `NO_BACKSLASH_ESCAPES`
@@ -1248,10 +1217,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _literalBackslash(): string {
         return '\\\\'
     }
-    // GROUP_CONCAT only accepts a literal as SEPARATOR: a placeholder there is refused by a
-    // server-side prepared statement (it only worked when the driver interpolated the
-    // values on the client). The separator comes from a runtime API argument, so it is
-    // inlined through `_appendUnsafeLiteralValue`.
+    // GROUP_CONCAT takes only a literal as SEPARATOR: a server-side prepared statement rejects a placeholder there
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
         if (separator === undefined || separator === null) {
             return 'group_concat(' + this._appendSql(value, context, false) + ')'
@@ -1274,9 +1240,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'rand()'
     }
     override _finalizeAggregatedArrayResult(sql: string): string {
-        // mysql2 / mariadb decode a JSON column into a JS value, rounding every integer past
-        // 2^53, before the library sees it. Casting the aggregate to `char` makes the driver
-        // hand back the raw JSON string, which `parseJsonPreservingNumbers` decodes losslessly.
+        // mysql2 and mariadb parse a JSON column and round every integer past 2^53: as char the driver gives the text
         return 'cast(' + sql + ' as char)'
     }
     override _jsonArrayAggregateFunction(): string {
@@ -1298,7 +1262,6 @@ function readsColumns(value: unknown): boolean {
     return value !== null && typeof value === 'object' && typeof (value as { __registerRequiredColumn?: unknown }).__registerRequiredColumn === 'function'
 }
 
-/** Whether a value of the set can read a column (readsColumns) */
 function someValueReadsColumns(sets: { readonly [property: string]: unknown }): boolean {
     for (const property in sets) {
         if (readsColumns(sets[property])) {

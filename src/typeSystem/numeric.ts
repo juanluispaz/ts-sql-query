@@ -11,24 +11,6 @@ import { __operation0, __operation1 } from '../nodes/operations.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
 
-/*
- * The numbers, by what they can do: each level adds operations, and a data type works only with itself (outside the
- * group number of number.ts, which combines an int and a double): what it takes and what it gives is its data type.
- *
- * ArithmeticType
- * ├── NumberType (number.ts)        the numbers of JavaScript: int and double work together
- * └── AdditiveType                  added and subtracted (a sum of money)
- *     ├── ScaledBigIntsType         the exact decimals kept as a bigint with its scale (scaledBigInts.ts)
- *     └── MultipliableType          multiplied
- *         ├── IntegersType          the integers: BigintType (bigint.ts)
- *         ├── DecimalsType          the exact decimals (decimals.ts): StringDecimalType, DnumDecimalsType (DnumDecimalType)
- *         └── DivisibleType         divided
- *             └── RealsType         the floating point numbers, with their functions
- *
- * A data type of the user extends the level of what it can do, with its type name; IntegersType, DecimalsType and
- * RealsType send and read it as an int, an exact decimal and a double, the others convert nothing.
- */
-
 /** What a position that takes a value source of any number that works only with itself accepts (sum, average) */
 export interface IAnyAdditiveValueSource<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
     [additiveValueSource]: 'AdditiveValueSource'

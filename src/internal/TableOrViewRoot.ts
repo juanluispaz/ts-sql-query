@@ -4,12 +4,7 @@ import type { DBColumn } from '../utils/Column.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { isTableOrViewObject } from '../utils/symbols.js'
 
-/**
- * A table, a view, values or a `with` at run time: the class each of them extends (Table, View and Values through a cast
- * TypeScript doesn't see, so their public types have only what they declare). It has what they share: the name, the
- * alias, the customization, and what the query reaches through them. A field that only some of them have exists only
- * when it is given (`declare`, no initial value).
- */
+/** A table, a view, values or a `with` at run time: see README.md, "Tables, views, values and `with`s" */
 export abstract class TableOrViewRoot implements IQueryDataDiscovery {
     /** The mark of a table or view for TypeScript (AnyTableOrView); nothing at run time */
     declare readonly [isTableOrViewObject]: true
@@ -60,12 +55,10 @@ export abstract class TableOrViewRoot implements IQueryDataDiscovery {
     }
 }
 
-/** A table, view, values or `with` of the public types as it is at run time */
 export function __asTableOrViewRoot(tableOrView: AnyTableOrView | object): TableOrViewRoot {
     return tableOrView as TableOrViewRoot
 }
 
-/** Whether the value is a table, a view, values or a `with` */
 export function __isTableOrView(value: unknown): value is TableOrViewRoot {
     return value instanceof TableOrViewRoot
 }

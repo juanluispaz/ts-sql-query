@@ -451,8 +451,10 @@ others `from …`.
 
 **The order of the assignments on MariaDB and MySQL.** Every other database computes each value of the set with the row
 as it was before the update; MariaDB and MySQL compute them from left to right, and each one reads the value an earlier
-assignment already wrote. `_updateSetPropertiesInOrder` (and the same analysis for `on duplicate key update`) reorders
-the assignments when that is enough (one table, no cycle); otherwise the columns involved are read with their value
+assignment already wrote (with several tables, in no order MySQL promises). `_updateSetPropertiesInOrder` (and the same
+analysis for `on duplicate key update`, `_analyzeAssignments`) reorders the assignments when that is enough (one table,
+no cycle: one that reads a column goes before the one that writes it, the SQL otherwise the same); otherwise (a cycle
+such as `set a = b, b = a`, or several tables) the columns involved are read with their value
 before the update through a subquery correlated by the primary key (`updateOldRowColumns`,
 `_appendUpdateOldRowColumn`). Nothing changes with `useSimultaneousAssignment` (MariaDB's `SIMULTANEOUS_ASSIGNMENT`).
 When it can't be done (no primary key; an update with returning, which MariaDB answers without its rows; in
@@ -593,6 +595,34 @@ the text or already give it. On SQL Server a compound select is ordered over a w
 (`_needsCompoundUuidTextOrderByWrap`), and so is a distinct select (see the order by and its wrappers). In a distinct
 select that orders only by what it selects, an `asString()` expression that isn't ordered over a wrapper is left as it
 is, because only then is it the expression of the select.
+
+### Oracle: `concat` and null
+
+Oracle's `||` reads a null as an empty text: `'x' || null` is `'x'`, where every other database gives null. That shows
+twice: a `concat` that gives a text where its type says it can be null, and an affix predicate (`startsWith`,
+`contains`, ...) over a null term that becomes `like '%'` and finds every row instead of none. `_concat` and the affix
+patterns are one seam on purpose: a `startsWith` that gives null while `concat` doesn't would only move the
+difference. Each call picks one of three ways (per call, because the connection gives the builder its configuration
+after its constructor):
+
+- with `libraryFunctions`, the function of the library that gives null for a null operand
+  (`_oracleConcatFunction`, written by `_concatSql`; the affix patterns nest it): it writes each operand once, and
+  needs no parenthesis around it (`_needParenthesis`);
+- with `ignoreNullInConcat`, the native `||`, Oracle's own meaning;
+- otherwise, null is given as on the other databases: `case when <a> is null or <b> is null … then null else a || b
+  || … end`, one flat `case` over the whole chain. `_appendConcatNullCheck` writes the check over the operands that
+  can be null when the query runs, with their params, before the ones of the value; `_concatChainSql` writes the
+  value with no null handling. Both walk the operands of the chain directly, descending into a `_concat` operand: an
+  operand that is any other operation (a concat inside `valueWhenNull`) is one leaf, with its own `case`. Without an
+  operand that can be null the check is empty, no param has been pushed, and the bare `||` is written; a chain that
+  already holds a null (`_concatChainIsNull`) is null. The affix patterns wrap their pattern the same way
+  (`_poisonAffixPattern`), with the term written twice.
+
+The `case` writes each operand that can be null twice, with its own params each time (the library never reuses a
+placeholder): free for a column; the function of the library is there for an expensive operand. A `.concatIfValue()`
+is a link of the chain even without a value, when only its operand goes (`_concatChainDropsValue`): as a leaf, a
+receiver that is a concat would come back with its own `case`, which this level then writes twice, once per branch.
+`concatIgnoringNull` is the native `||` whatever the configuration: it never gives null for a null operand.
 
 ### Oracle: `replaceAll` and null
 

@@ -7,8 +7,6 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeStrategy, valueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
 
-// The nodes of the aggregate functions: each one marks the query as an aggregation.
-
 /** An aggregate function without a value: `count(*)` */
 export interface AggregateFunctions0ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof AggregateFunctions0
@@ -16,7 +14,6 @@ export interface AggregateFunctions0ValueSource extends NodeValueSource, HasOper
 
 export const aggregateFunctions0ValueSourceNode: NodeStrategy<AggregateFunctions0ValueSource> = {
     ...valueSourceNode,
-    // An aggregate function
     __hasAggregation() {
         return true
     },
@@ -40,7 +37,6 @@ export interface AggregateFunctions1ValueSource extends NodeValueSource, HasOper
 
 export const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions1ValueSource> = {
     ...valueSourceNode,
-    // An aggregate function
     __hasAggregation() {
         return true
     },
@@ -87,7 +83,6 @@ export interface AggregateFunctions1or2ValueSource extends NodeValueSource, HasO
 
 export const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFunctions1or2ValueSource> = {
     ...valueSourceNode,
-    // An aggregate function
     __hasAggregation() {
         return true
     },

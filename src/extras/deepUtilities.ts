@@ -1,38 +1,4 @@
-/*
- * Deep pick / omit utilities over plain objects.
- *
- * These mirror the ergonomics of the built-in `Pick<T, K>` / `Omit<T, K>` but for nested
- * objects selected through dotted paths (`'a.b.c'`):
- *
- *  - `DeepPickPaths<Model>` is the analogue of `keyof Model` — the union of every
- *    legal dotted path of `Model` (shared by both pick and omit).
- *  - `DeepPick<Model, Paths>` is the analogue of `Pick<Model, Keys>` — the nested
- *    shape that keeps only the selected paths (top-level optionality is preserved,
- *    just like `Pick`).
- *  - `DeepOmit<Model, Paths>` is the analogue of `Omit<Model, Keys>` — the nested
- *    shape with the selected paths removed.
- *  - `deepPick(obj, paths)` / `deepOmit(obj, paths)` are the runtime
- *    companions that produce such an object from any plain object.
- *
- * `DeepPick` is intentionally a plain path-driven mapped type, written level by level up to 5
- * levels (no recursion) with the same mapped shape at every level and no conditional on the
- * model: that shape is covariant in its first type argument over a generic path union, which is what lets a
- * generic helper returning `DeepPick<ResultModel, FIELDS>` be assignable to a caller's
- * hand-written `DeepPick<BusinessModel, FIELDS>` (see how `expandTypeFromDynamicPickPaths`
- * uses it as a bridge). More elaborate community deep-pick types (built on
- * `UnionToIntersection` / deep-simplify helpers) lose that covariance and cannot be used
- * this way.
- */
-
 import type { TerminalValue } from '../utils/objectUtils.js'
-
-// Types treated as leaves: never recursed into when computing paths or picking. Beyond
-// primitives, `TerminalValue` covers the built-in object types that represent a single
-// value (a date, a binary buffer, a collection, …), so they are leaves, not nested
-// projections — see its definition in `objectUtils` (the one place to register new
-// terminals, e.g. the `Temporal` types). A plain custom object value (a JSON column typed
-// as `{ … }`) is indistinguishable from a nested projection at the type level, so it is
-// NOT treated as terminal — same as every structural deep-pick type.
 
 /**
  * Union of every legal dotted path of `MODEL` (the deep analogue of `keyof MODEL`).
@@ -143,7 +109,6 @@ type DeepPick5<MODEL, PATHS extends string> = {
             : MODEL[K]
 }
 
-// Bare (non-dotted) paths — the top-level keys to drop entirely.
 type DeepOmitWholeKeys<PATHS extends string> = PATHS extends `${string}.${string}` ? never : PATHS
 
 /**

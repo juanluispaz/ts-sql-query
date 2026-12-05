@@ -13,10 +13,7 @@ import { InstantType } from './instants.js'
 import { ZonedDateTimeType } from './zonedDateTimes.js'
 import { ScaledBigIntType } from './scaledBigInts.js'
 
-// THE ONLY MODULE OF THE LIBRARY WITH SIDE EFFECTS (declared in `sideEffects` of package.json): it registers the data
-// types of the library in dataTypeRegistry.ts when it is loaded, the same way the user registers its own ones. The
-// modules a user always starts from import it (the connection, Table, View and Values), so the registry is filled
-// before any value source is created.
+// The only module of the library with side effects (README.md, "The registry"): don't add another
 
 __registerDataType('boolean', BooleanType)
 // The boolean of a condition (only for the run time): what the comparisons give

@@ -10,11 +10,6 @@ import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'
 
-/*
- * What the methods of Table, View and Values do, shared: each class declares its methods, because their overloads and
- * types are its own, and calls these functions.
- */
-
 /**
  * A new instance of the class of the table or view, with no alias: its constructor, the user's, declares the columns
  * again, now of the copy

@@ -264,15 +264,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid compound operator', operator: compoundOperator }, 'Invalid compound operator: ' + compoundOperator)
         }
     }
-    /** The keyword of `except` (and of `minus`) */
     _exceptKeyword(): string {
         return 'except'
     }
-    /*
-     * The operators compose as they are written in the code: a.union(b).intersect(c) is (a union b) intersect c, and
-     * a.except(b.union(c)) is a except (b union c). The SQL must say the same, because the database doesn't read a chain
-     * that way: most of them do intersect first, and all of them read it from left to right after that.
-     */
+    // The operators compose as the code reads, which no database does: README.md, "Compound selects"
     _compoundOperandNeedsGrouping(operand: SelectData, position: 'first' | 'second', operator: CompoundOperator): boolean {
         if (operand.__type !== 'compound') {
             return false
@@ -360,12 +355,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return fromJoins
     }
     _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
-        // A group by entry the user named by its column of the select list (`groupBy('level')`). The alias is not
-        // safe: a name in a group by is resolved against the columns of the from first, so it can end up grouping by
-        // a column the query doesn't know about. The select list's SQL is the same expression while it has no
-        // parameters; with parameters, these databases take each placeholder as a different parameter
-        // (`priority + ?` / `priority + ?`), so the position in the select list is used. The databases whose
-        // placeholders can be repeated override it to reuse the select list's SQL with the same parameters.
+        // A group by entry named by its column of the select (`groupBy('level')`): not by its alias, which the database
+        // resolves against the columns of the from first (README.md, "A plain select"). The databases whose placeholders
+        // can be repeated override it
         if (selectColumn.paramsStart === selectColumn.paramsEnd) {
             return selectColumn.sql
         }
@@ -901,7 +893,6 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return ' order by ' + orderByColumns
         }
     }
-    /** The terms of the order by for one entry, with its ordering */
     _appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const entryExpression = entry.expression
         if (context.orderByOnWrapper && query.__type === 'plain' && isValueSource(entryExpression)) {
@@ -947,7 +938,6 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
         }
     }
-    /** The database writes `nulls first` / `nulls last` in the order by */
     _supportOrderByNullsFirstLast(): boolean {
         return true
     }
@@ -1117,13 +1107,8 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return wrapped
     }
     /**
-     * The column an order-by entry names, written where the ordering wraps it in an expression: `lower(...)`, a
-     * `collate`, or the null check that emulates `nulls first` / `nulls last`. A bare alias is resolved to the column
-     * of the select everywhere, but inside an expression it isn't on every database: PostgreSQL and SQL Server don't
-     * see the aliases there, and MySQL, MariaDB and SQLite take a column of the from with the same name before the
-     * alias. On those databases the column of the select is written as the select list writes it: the names in it are
-     * columns of the from, which these databases resolve first. The library doesn't know every column of the tables
-     * (only the declared ones), so it is written that way even when no declared column has the name of the alias.
+     * See README.md, "The order by and its wrappers". The column of the select is written so even when no declared
+     * column has the name of the alias: the library doesn't know every column of the tables
      */
     _appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const expression = entry.expression
@@ -1161,10 +1146,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // The same SQL as the select list, with the same parameters: the same expression for the database
         return selectColumn.sql
     }
-    /**
-     * Whether the order by must be written over a query that wraps the select (`select * from (<select>) order by
-     * ...`), because no way of writing it over the select itself is right
-     */
+    /** See README.md, "The order by and its wrappers" */
     _needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
         if (query.__type !== 'plain' || !query.__distinct || !query.__orderBy) {
             return false
@@ -1283,11 +1265,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     _supportOrderByColumnAliasInExpression(): boolean {
         return true
     }
-    /** The database accepts a function or an expression in the order by of a compound select */
     _supportFunctionInCompoundOrderBy(): boolean {
         return false
     }
-    /** The database accepts `<column> collate <name>` in the order by of a compound select */
     _supportCollateInCompoundOrderBy(): boolean {
         return false
     }
@@ -1427,11 +1407,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return result
     }
-    /** The database accepts `fetch next` without an `offset` before it */
     _supportFetchWithoutOffset(): boolean {
         return true
     }
-    /** An order by in a select that isn't the root query is honoured only with a row-limiting clause: a noop `offset 0 rows` is written */
     _needsOffsetToOrderSubquery(): boolean {
         return false
     }
@@ -1462,45 +1440,34 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                     }
 
                     if (nodeColumn.__optionalType === 'required') {
-                        // remapped
                         return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
-                        // remapped
                         // A value that is neither its true nor its false value is false, as a where sees it; null stays null
                         return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value, context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     }
                 } else {
                     if (nodeColumn.__optionalType === 'required') {
-                        // remapped
                         return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
-                        // remapped
                         return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                     }
                 }
             } else if (isValueSource(value)) {
-                // There are some boolean expressions involved
                 if (nodeColumn.__optionalType === 'required') {
-                    // remapped
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                 } else {
-                    // remapped
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when not ' + this._appendConditionValueParenthesis(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                 }
             } else {
                 const literalForceTypeCast = forceTypeCast || this._forceTypeCastOfCustomBooleanLiteral()
                 if (nodeColumn.__optionalType === 'required') {
-                    // remapped
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                 } else {
-                    // remapped
                     return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                 }
             }
         }
 
-        // if value is column and its type adapter is CustomBooleanTypeAdapter append value will be required to normalize value
-        // if not it is same boolean, nothing to transform here
         return null
     }
     /** The boolean compared in `case <boolean> when true then … when false then … else null end`, which remaps it to an optional custom boolean column */
@@ -1711,11 +1678,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return this._jsonArrayAggregateFunction() + '(' + this._jsonObjectFunction(false) + '(' + result + '))'
         }
     }
-    /** The aggregate function that builds a JSON array with a value of each row */
     _jsonArrayAggregateFunction(): string {
         return 'json_agg'
     }
-    /** The function that builds a JSON array with the values given */
     _jsonArrayFunction(): string {
         return 'json_build_array'
     }
@@ -1723,7 +1688,6 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     _jsonObjectFunction(_distinct: boolean): string {
         return 'json_build_object'
     }
-    /** What goes between a key and its value in the arguments of the function that builds a JSON object */
     _jsonObjectKeyValueSeparator(): string {
         return ', '
     }

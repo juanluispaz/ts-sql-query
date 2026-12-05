@@ -26,7 +26,8 @@ They are only types, plus the run time of the picks. The filters themselves (`Dy
   `Date` → `'localDateTime'`, a `Dnum` → `'dnumDecimal'`, a Temporal value its type, a `ScaledBigInt<S>` →
   `ScaledBigIntType<S>`. A union of literals is an `EnumType`; a branded text or number (a brand adds keys the base
   type doesn't have, `IsBrandOf`) is a `ComparableType`, because the model doesn't say which type of the user the
-  column has. A nested object is the next level; an array, a `Map`, a `Set` or a binary value is `never` (no filter).
+  column has: it has the operators that fit all of them, and keeps the brand in the values; a `ScaledBigInt` with a
+  brand of the user is the family `ScaledBigIntsType`, without its type name. A nested object is the next level; an array, a `Map`, a `Set` or a binary value is `never` (no filter).
   The model says nothing about how the column is defined: for the exact filter of a column the user writes the
   definition by hand. `DynamicConditionForModel<MODEL, EXTENSION>` is `DynamicCondition<DynamicDefinitionForModel<MODEL>,
   EXTENSION>`.
@@ -43,7 +44,8 @@ function, the structural result of a pick is computed through mapped and conditi
 reduce, so it isn't assignable to a `Pick<Model, K>` or a `DeepPick<Model, PATHS>` the function declares. Each
 overload intersects the result with two terms that are: `FlatPickValues` (keyed directly on the names picked, what
 TypeScript relates to `Pick`) and `DeepPick` of [`extras/`](../extras/README.md) (covariant in its model, what it
-relates to `DeepPick`). Both stay outside `Expand`, which would re-key them on a deferred `keyof`. The documented
+relates to `DeepPick`). They aren't interchangeable (`FlatPickValues` iterates the names picked, `DeepPick` the keys
+of the source), so both are needed. Both stay outside `Expand`, which would re-key them on a deferred `keyof`. The documented
 `PickValuesPath…` types stay structural; only the return of the function carries the bridges. At run time the function
 returns the result it receives. `expandTypeProjectedAsNullableFromDynamicPickPaths` is the same with the other projector.
 

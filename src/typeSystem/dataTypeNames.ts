@@ -16,10 +16,6 @@ import type { ScaledBigInt, ScaledBigIntsType, ScaledBigIntType } from './scaled
 import type { AnyType, IValueSource, ValueSource, ValueTypeOf } from './base.js'
 import type { FragmentExpression } from './fragments.js'
 
-// The data types known by name: the ones of the library and the ones the user registers (registerDataType, with its
-// entry in DataTypes), named by the type given to a column, a constant, a fragment or an argument, and what each one is
-// in each position: its value source, what a position that takes it accepts, and its fragment expression.
-
 /**
  * The data type of each type name a column, a constant, a fragment or an argument can be given: the built-in ones, and
  * the ones of yours you register with `registerDataType` and declare here, by the type name of their class:

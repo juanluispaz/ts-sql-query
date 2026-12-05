@@ -309,6 +309,9 @@ Two kinds of names changed, and both keep working:
   the member would be unusable.
 - **The compound mark is a mapped type in place.** Written through the alias, an arm with an extra column compiles
   again.
+- **The result of the execute methods is written out in place** (`{ [P in keyof RESULT]: RESULT[P] }`), not through a
+  named type: so the hover of the variable that receives it shows the properties of the row. Don't move it into a
+  type declaration.
 - **The numbered levels of one walk change together**: the 5 levels of the fields in `DynamicDefinition`, both
   `…Fields`, `DynamicConditionColumnExtension` and the definitions of version 1; the 10 `LogicalFilter`; the 5 levels of
   `SelectColumnsKinds`. They are listed in

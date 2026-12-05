@@ -12,10 +12,6 @@ import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
 
-// The nodes of an operation of a value source (its receiver) with zero, one or two operands, of `in`, `collate`,
-// `isNull`, and the no-op that keeps the SQL of its receiver with another optionality or class. Each one reaches what
-// its receiver and its operands reach.
-
 /**
  * The class the values given to an operation are converted with: the one of its result when it is of the data type of
  * the receiver (a value computed from it, or one of its values: the result says whether it keeps the type adapter and

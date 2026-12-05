@@ -228,15 +228,8 @@ export interface SqlOperationValueSourceIfValueAlwaysNoop extends NodeValueSourc
 export const sqlOperationValueSourceIfValueAlwaysNoopNode: NodeStrategy<SqlOperationValueSourceIfValueAlwaysNoop> = {
     ...valueSourceNode,
     valueWhenNoValue(vs: SqlOperationValueSourceIfValueAlwaysNoop, value: any): any {
-        // The neutral element of the four-valued dynamic-boolean system
-        // (true / false / null / neutral): the "ignore" value produced by
-        // `dynamicBooleanExpressionUsing(...)`, `onlyWhen(false)` and
-        // `ignoreWhen(true)`. It carries no value of its own, so
-        // `valueWhenNoValue(value)` — which substitutes a value wherever one is
-        // missing — always resolves to `value`, the expression placed in its
-        // stead. A bare `true` / `false` is not an expression, so it becomes
-        // the constant true / false condition.
-        // The neutral is a BooleanConditionType, which has them
+        // The neutral has no value of its own, so valueWhenNoValue gives the value placed in its stead; a bare true or false
+        // is not an expression, and becomes the constant condition (the neutral is a BooleanConditionType, which has them)
         if (value === true) return (vs as any).trueWhenNoValue()
         if (value === false) return (vs as any).falseWhenNoValue()
         return value

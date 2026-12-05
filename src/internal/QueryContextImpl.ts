@@ -3,7 +3,6 @@ import type { QueryExecutionSource } from '../TsSqlError.js'
 import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from '../queryRunners/QueryRunner.js'
 
-/** The key of the context of the query on its params */
 const queryContextKey: unique symbol = Symbol('queryContext')
 
 /** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
@@ -107,7 +106,6 @@ export class QueryContextImpl implements QueryContext {
             context.params[i] = this.params[i]
         }
     }
-    /** The context of the parameter at that index, created when it has none */
     paramAt(index: number): QueryParamContextImpl {
         let result = this.params[index]
         if (!result) {
@@ -118,18 +116,12 @@ export class QueryContextImpl implements QueryContext {
     }
 }
 
-/** The context of a query the library didn't build */
 export const emptyQueryContext: QueryContext = new QueryContextImpl()
 
-/** The context of the query with these params, or undefined when it has none */
 export function existingQueryContextOf(params: any[] | null | undefined): QueryContextImpl | undefined {
     return params ? (params as { [queryContextKey]?: QueryContextImpl })[queryContextKey] : undefined
 }
 
-/**
- * The context of the query with these params, hung on them, out of a listing, a spread and JSON.stringify, when they
- * have none
- */
 export function queryContextOf(params: any[]): QueryContextImpl {
     let result = existingQueryContextOf(params)
     if (!result) {
@@ -139,7 +131,6 @@ export function queryContextOf(params: any[]): QueryContextImpl {
     return result
 }
 
-/** The context of the parameter at that index of these params, created when it has none */
 export function queryParamContextOf(params: any[], index: number): QueryParamContextImpl {
     return queryContextOf(params).paramAt(index)
 }
@@ -185,7 +176,6 @@ function functionExecutingQueryOf(stack: string | undefined): FunctionExecutingQ
     }
 }
 
-/** The context of the parameter at that index of these params, or undefined when it has none */
 export function existingParamContextOf(params: any[] | null | undefined, index: number): QueryParamContextImpl | undefined {
     return existingQueryContextOf(params)?.getParam(index)
 }

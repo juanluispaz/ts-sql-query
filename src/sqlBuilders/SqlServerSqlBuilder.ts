@@ -51,11 +51,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'next value for ' + this._escape(sequenceName, false)
     }
     override _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, typeClass: DataTypeClass): string {
-        // SQL Server has no `currval`; the current value is read from the catalog, where it is
-        // typed `sql_variant`. SQL Server refuses to convert that implicitly, so anything doing
-        // arithmetic over it (or handing it to a numeric function) is rejected with "Implicit
-        // conversion from data type sql_variant to int is not allowed" — the cast is what makes
-        // the value composable, and it asks for the data type the sequence was declared with.
+        // SQL Server has no `currval`: the catalog gives the current value as a `sql_variant`, which SQL Server doesn't
+        // convert implicitly ("Implicit conversion from data type sql_variant to int is not allowed"): it is cast to the
+        // data type the sequence was declared with
         return 'cast((select current_value from sys.sequences where name = \'' + sequenceName + '\') as ' + this._sqlServerSequenceValueType(typeClass) + ')'
     }
     private _sqlServerSequenceValueType(typeClass: DataTypeClass): string {
@@ -106,13 +104,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (isValueSource(value) && !__isColumn(value) && hasToSql(value)) {
             const nodeValueSource = __asNodeValueSource(value)
             if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
-                // A boolean value used as a condition is a `bit`; coerce it to a
-                // predicate by appending `= 1` exactly once here. Source the bit
-                // VALUE form (`_appendSql`), not the condition form: a const or
-                // param boolean already renders its condition form as `(@0 = 1)`,
-                // so reusing it would double-wrap to `((@0 = 1) = 1)`, which SQL
-                // Server rejects. A literal `true`/`false` keeps the canonical
-                // `(1=1)`/`(0=1)`.
+                // A bit used as a condition gets its `= 1` once here, over its value form (`_appendSql`): the condition
+                // form of a const or a param is already `(@0 = 1)`, and `((@0 = 1) = 1)` is rejected
                 const sql = this._appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
@@ -183,12 +176,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     _appendSqlMaybeUuidParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext): string {
-        // Parenthesis-aware variant of `_appendSqlMaybeUuid` for the operands a forced
-        // `collate` is applied to (the `replaceAll` / `replaceAllInsensitive` match operands).
-        // SQL Server rejects `collate` on a `uniqueidentifier` ("Expression type
-        // uniqueidentifier is invalid for COLLATE clause"), so a uuid receiver must be
-        // converted to nvarchar(36) FIRST, like the rest of the string API. The `convert(...)`
-        // call is self-delimiting, so it needs no extra parenthesis before the trailing collate.
+        // SQL Server rejects `collate` on a `uniqueidentifier` ("Expression type uniqueidentifier is invalid for COLLATE
+        // clause"): a uuid receiver is converted to nvarchar(36) first; `convert(...)` needs no parenthesis before it
         if (this._isUuid(value)) {
             return 'convert(nvarchar(36), ' + this._appendSql(value, context, false) + ')'
         }
@@ -244,15 +233,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         return this._appendRawColumnName(column, context)
     }
-    // No `_inlineSelectAsValueForCondition` override: a boolean one-column
-    // inline select is a `bit`, and the `... = 1` bit-to-condition coercion is
-    // added exactly once by `_appendConditionSql` (the path every boolean value
-    // used as a condition flows through). Coercing here too produced
-    // `((<select>) = 1) = 1`, which SQL Server rejects (`Incorrect syntax near
-    // '='`, error 102), so we inherit the abstract emitter's parenthesised
-    // `(<select>)` and let `_appendConditionSql` apply the single coercion.
+    // No `_inlineSelectAsValueForCondition` override: `_appendConditionSql` adds the `= 1` of a boolean select once, and
+    // another one here gives `((<select>) = 1) = 1`, which SQL Server rejects (error 102)
     override _appendWithKeyword(_recursive: boolean): string {
-        // Sql Server doesn't uses the recursive keyword
+        // SQL Server doesn't take the recursive keyword
         return 'with'
     }
     override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
@@ -370,15 +354,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return false
     }
     /**
-     * The operand for the `iif(<operand> is null, …)` NULLs-emulation term. On a
-     * plain select it is the alias' underlying source column (a scalar function
-     * in ORDER BY can't reference a SELECT output alias — see
-     * `_appendOrderByColumnExpression`). On a compound the ORDER BY is emitted on
-     * the wrapping `select * from (<compound>)` (see
-     * `_needsCompoundNullsEmulationOrderByWrap`), whose input columns ARE the
-     * output aliases and where the source column is out of scope, so the bare
-     * alias is both legal and the only thing that resolves; the same over the
-     * query that wraps a plain select (`_needsSelectOrderByWrap`).
+     * The operand of the `iif(<operand> is null, …)` term of the nulls emulation: on a plain select the column of the
+     * alias (a function in the order by can't refer to an alias of the select); over a wrapper (a compound, or
+     * `_needsSelectOrderByWrap`) the alias, the only name there
      */
     private _appendOrderByNullCheckOperand(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         if (query.__type === 'compound' || context.orderByOnWrapper) {
@@ -391,12 +369,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendOrderByColumnExpression(entry, query, context)
     }
     override _needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
-        // The `asc nulls last` / `desc nulls first` modes (and their insensitive
-        // variants) render as an `iif(<col> is null, …)` term, which is illegal
-        // inside a compound ORDER BY — SQL Server rejects it with Msg 104. Report
-        // that the compound must be wrapped as `select * from (<compound>)` so the
-        // `iif(...)` becomes a legal ORDER BY term on the plain wrapper. The other
-        // NULLs modes render as a plain `asc` / `desc` and need no wrapper.
+        // The `iif(<col> is null, …)` of the nulls emulation is rejected in the order by of a compound (Msg 104): the
+        // compound goes over a wrapper
         if (query.__type !== 'compound') {
             return false
         }
@@ -495,7 +469,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (nodeValueSource.__optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
-                    // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
+                    // A boolean value (0 or 1 of a column) used as a condition
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 0 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 0 else 1 end = 1)'
                 }
             }
@@ -517,7 +491,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (nodeValueSource.__optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
-                    // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
+                    // A boolean value (0 or 1 of a column) used as a condition
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 1 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 1 else 0 end = 1)'
                 }
             }
@@ -543,7 +517,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return this._isNull(context, valueSource)
         }
         if (valueSourceIsNull) {
-            // We know value is null or undefined, then, whe need to ensure the value source is null as well
+            // The value is null: the value source must be null too
             return this._generalIsNull(context, value, typeClass)
         }
 
@@ -568,7 +542,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return this._isNotNull(context, valueSource)
         }
         if (valueSourceIsNull) {
-            // We know value is null or undefined, then, whe need to ensure the value source is null as well
+            // The value is null: the value source must be null too
             return this._generalIsNotNull(context, value, typeClass)
         }
 
@@ -581,14 +555,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // Emit `coalesce`, not T-SQL's `isnull`. `isnull(a, b)` types its result as its
-        // FIRST argument and coerces the fallback to it (the same first-arg-type rule as
-        // POWER — see _power / _cbrtRadicand), so a wider/longer fallback is silently
-        // truncated: `isnull(varchar(3) null, 'abcdef')` = 'abc', `isnull(tinyint, 100000)`
-        // narrows the numeric fallback. `coalesce` types the result as the WIDEST operand,
-        // matching every other dialect and the library's declared type. `coalesce` expands
-        // to a CASE that double-evaluates its first argument; accepted, because that
-        // argument is the receiver — almost always a column, so repeating it is free.
+        // `coalesce`, not `isnull`: `isnull(a, b)` has the type of its first argument and truncates the fallback to it
+        // (`isnull(varchar(3) null, 'abcdef')` is 'abc'); `coalesce` has the type of the widest operand, as on the other
+        // databases. It evaluates its first argument twice, the receiver, almost always a column
         let result = 'coalesce('
         if (valueSource instanceof UuidTextType) {
             result += this._uuidAsText(this._appendSql(valueSource, context, false))
@@ -637,12 +606,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override _replaceText(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
-        // SQL Server's `REPLACE` honours the column/database collation, so on the default
-        // case-insensitive collation `replaceAll('abc', 'X')` on `'ABCabc'` matches both cases
-        // and corrupts the value. Force `replaceCollation` (the binary/code-point collation the
-        // `SqlServerConnection` defaults to) on the match operands and reset the result to
-        // `DATABASE_DEFAULT` so the forced collation does not leak downstream. An empty (or unset)
-        // `replaceCollation` opts out to the native `replace`.
+        // SQL Server's `REPLACE` follows the collation, so on a case-insensitive one `replaceAll` would replace the other
+        // case too: `replaceCollation` (binary by default) is forced on the operands of the match, and the result goes
+        // back to `DATABASE_DEFAULT` so it doesn't leak. An empty `replaceCollation` writes the native `replace`
         const collation = this._connectionConfiguration.replaceCollation
         if (!collation) {
             return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
@@ -650,10 +616,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
     }
     override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
-        // SQL Server's `REPLACE` folds case under a case-insensitive collation. With
-        // `insensitiveCollation` set, force it (accent support via a `..._CI_AI` name) and reset
-        // to `DATABASE_DEFAULT`. Unset (or ''), emit the bare `replace(...)` and lean on the DB
-        // default collation, which is case-insensitive on a standard SQL Server.
+        // With `insensitiveCollation` it is forced (accents too with a `_CI_AI` one) and the result goes back to
+        // `DATABASE_DEFAULT`; without it the bare `replace` takes the default collation, case-insensitive on a standard
+        // SQL Server
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
@@ -686,9 +651,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
         return 'datalength(' + this._appendValue(value, context, typeClass, false) + ') = 0'
     }
-    // T-SQL concatenates with `+`, not `||`. That is the only thing the affix patterns
-    // needed from this dialect, so the predicates themselves ride the base's shapes; only
-    // the insensitive ones stay overridden below, for their uuid receiver arm.
+    // T-SQL concatenates with `+`, not `||`; the insensitive affix predicates are overridden below for a uuid receiver
     override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? 'lower(' + term + " + '%')" : '(' + term + " + '%')"
@@ -800,17 +763,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") not like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    // A forced `collate` on a bare `uniqueidentifier` is rejected ("Expression type
-    // uniqueidentifier is invalid for COLLATE clause"), so every SQL Server path that applies
-    // one to a possibly-uuid operand must convert it to nvarchar(36) FIRST — the same treatment
-    // `_replaceAll`/`_replaceAllInsensitive` already give their match operands. The four
-    // non-affix insensitive comparisons below apply the `collate` to their RIGHT (value)
-    // operand (`<left> = <value> collate <name>`, `<left> like <value> collate <name>`), so a
-    // uuid VALUE (`uuid.asString()`) is routed through `_appendValueMaybeUuidParenthesis`. The
-    // left operand carries no `collate`: compared with another uuid, an implicit uniqueidentifier
-    // conversion handles the comparison; with a text that may not be a uuid, the equalities convert
-    // it (_uuidTextComparedAsText), as it is, because the case doesn't matter. `lower(...)` and like
-    // accept a uniqueidentifier, so the no-collation arms are left to the base.
+    // A forced `collate` on a `uniqueidentifier` is rejected, so a possible uuid operand is converted to nvarchar(36)
+    // first. The four insensitive comparisons below put the `collate` on their value, so a uuid value
+    // (`uuid.asString()`) goes through `_appendValueMaybeUuidParenthesis`; the left operand has none. `lower(...)` and
+    // like accept a uniqueidentifier, so the arms without a collation are the base's
     override _equalsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
@@ -845,10 +801,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._notLikeInsensitive(context, valueSource, value, typeClass)
     }
-    // `<expr> collate <name>`: the base has no SQL Server override, so a uuid receiver
-    // (`uuid.asString().collate(...)`) would emit `<uniqueidentifier> collate <name>` and be
-    // rejected. Convert it first via `_appendSqlMaybeUuidParenthesis`, which reproduces the
-    // base's `_appendSqlParenthesis` for a non-uuid receiver (so only the uuid case changes).
+    // A uuid receiver of `collate` is converted first (`_appendSqlMaybeUuidParenthesis`, the base's parenthesis otherwise)
     override _collate(context: SqlBuildContext, valueSource: ToSql, collation: string): string {
         return this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation
     }
@@ -885,10 +838,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'rtrim(' + this._appendSqlMaybeUuidText(valueSource, context) + ')'
     }
     override _toLowerCase(context: SqlBuildContext, valueSource: ToSql): string {
-        // A `uuid.asString()` receiver is still a `uniqueidentifier` column, which T-SQL
-        // refuses to feed to a string function ("The data types uniqueidentifier and
-        // varchar are incompatible in the add operator" once it flows into an operator);
-        // convert it to nvarchar first, exactly as `trim`/`substring`/`stringConcat` do.
+        // A uuid receiver is a `uniqueidentifier`, which a string function rejects: converted to nvarchar first, as in
+        // `trim`, `substring` and `stringConcat`
         return 'lower(' + this._appendSqlMaybeUuid(valueSource, context) + ')'
     }
     override _toUpperCase(context: SqlBuildContext, valueSource: ToSql): string {
@@ -921,12 +872,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _modulo(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._moduloRequiresFloatHandling(typeClass, value)) {
-            // T-SQL's `%` operator rejects float operands ("The data types float
-            // and int are incompatible in the modulo operator"); SQL Server has
-            // no `mod(...)` function either. Cast both operands to numeric — the
-            // only type family `%` accepts for fractional values — so the
-            // operator resolves regardless of which side is the double. The
-            // integer / bigint receivers and operands keep the plain `%` form below.
+            // T-SQL's `%` rejects float operands, and there is no `mod(...)`: both operands are cast to numeric.
+            // Integer operands keep the plain `%` below
             return 'cast(' + this._appendSql(valueSource, context, false) + ' as numeric(38, 16)) % cast(' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ' as numeric(38, 16))'
         }
         return super._modulo(context, valueSource, value, typeClass)
@@ -976,21 +923,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _length(context: SqlBuildContext, valueSource: ToSql): string {
         if (this._connectionConfiguration.excludeTrailingBlanksInLength) {
-            // Opt-in (`excludeTrailingBlanksInLength`): emit T-SQL's native `len(x)`, which
-            // EXCLUDES trailing blanks (`len('Draft  ')` = 5) — diverging from JS
-            // `String.length`. This also removes the max-length edge of the sentinel form
-            // below (a value exactly at its column's declared maximum). A genuine trade,
-            // not a strict improvement; see the flag's JSDoc on SqlServerConnection.
+            // `excludeTrailingBlanksInLength`: the native `len(x)`, which excludes the trailing blanks (see the flag on
+            // SqlServerConnection), without the edge of the form below at the maximum length of the column
             return 'len(' + this._appendSqlMaybeUuid(valueSource, context) + ')'
         }
-        // T-SQL's `len()` EXCLUDES trailing blanks — `len('Draft  ')` is 5, not 7 — while
-        // `.length()` mirrors JS's `String.length`, which counts them. Appending a non-blank
-        // character makes the trailing blanks interior, and the `- 1` takes it back off.
-        // `datalength()` is not an option: it answers bytes, so it doubles under `nvarchar`.
-        // NULL propagates through the concat, so a NULL receiver still answers NULL.
-        // Edge (documented in LIMITATIONS.md, opt-out above): for a value exactly at its
-        // column's declared maximum, T-SQL string `+` on two non-`max` char types caps the
-        // concat at the maximum and drops the sentinel, so this returns maximum − 1.
+        // `len()` excludes the trailing blanks (`len('Draft  ')` is 5), where `.length()` counts them as JavaScript: a
+        // character appended makes them interior, and `- 1` takes it off (`datalength()` counts bytes). A null stays
+        // null. For a value at the maximum length of its column, `+` of two non-`max` types drops the character and
+        // this gives the length minus 1 (LIMITATIONS.md)
         return "len(" + this._appendSqlMaybeUuid(valueSource, context) + " + '.') - 1"
     }
     override _ceil(context: SqlBuildContext, valueSource: ToSql): string {
@@ -1009,15 +949,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendCastAsDouble('abs(' + this._appendSql(valueSource, context, false) + ')')
     }
     override _power(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // `power()` declares its result `double`, but T-SQL's POWER returns the data type
-        // of its FIRST argument (the same first-arg-type rule as ISNULL — see _valueWhenNull),
-        // so `power(<int>, 0.5)` computes and truncates in int (`power(2, 0.5)` = 1, not
-        // 1.4142…) and even an integer exponent overflows the int type where every other
-        // engine widens (`power(50000, 2)` -> arithmetic overflow). Cast an integer base to
-        // float so the fractional/large result is honoured — the same fix _cbrtRadicand
-        // applies. A base that is already floating (`double`, `RealsType`, e.g. a
-        // `.asDouble()` receiver whose SQL is itself `cast(... as float)`) keeps the
-        // fraction natively and is left uncast to avoid a redundant double cast.
+        // T-SQL's POWER has the type of its first argument: `power(2, 0.5)` is 1 and `power(50000, 2)` overflows. An
+        // integer base is cast to float, as in _cbrtRadicand; a floating base needs no cast
         let base = this._appendSql(valueSource, context, false)
         if (__sqlFamilyOf(typeClass) !== 'approximate numeric') {
             base = this._appendCastAsDouble(base)
@@ -1038,23 +971,18 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'atn2(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // maxValue(x) — the SMALLER of the two. Native `least` / `greatest` and the `iif`
-        // emulation (the `_minAndMaxValueSelection` override below) both IGNORE a NULL
-        // operand, contradicting the optional type the library declares; the poison CASE
-        // built by the base wraps the version-appropriate inner so a NULL operand poisons
-        // the result (it also fixes the `<2022` iif's operand-order asymmetry).
-        // With libraryFunctions installed it calls tsq_least_strict.
+        // maxValue(x), the smaller of the two: `least` and the `iif` emulation ignore a null operand, against the type
+        // the library declares, so the base wraps them to give null (also fixing the order of the operands of the iif).
+        // With libraryFunctions, tsq_least_strict
         return this._minAndMaxValueBetweenTwoValuesPoisoningNull(context, valueSource, value, typeClass, (this._libraryFunctionsInstalled() ? 'dbo.tsq_least_strict' : undefined), 'least')
     }
     override _maximumBetweenTwoValues(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // minValue(x) — the LARGER of the two. Native `greatest` / the `iif` emulation IGNORE
-        // a NULL operand; the base's poison CASE wraps the version-appropriate inner so a NULL
-        // operand poisons the result. With libraryFunctions installed it calls tsq_greatest_strict.
+        // minValue(x), the larger of the two: as _maxValue. With libraryFunctions, tsq_greatest_strict
         return this._minAndMaxValueBetweenTwoValuesPoisoningNull(context, valueSource, value, typeClass, (this._libraryFunctionsInstalled() ? 'dbo.tsq_greatest_strict' : undefined), 'greatest')
     }
     override _minAndMaxValueSelection(context: SqlBuildContext, valueSource: ToSql, value: any, argumentClass: DataTypeClass, functionName: string, argumentNeedsTypeCast: boolean): string {
         if (this._connectionConfiguration.compatibilityVersion >= 16_000_000) {
-            // SQL Server 2022+ has native LEAST / GREATEST — the coherent base form.
+            // SQL Server 2022+ has least and greatest
             return super._minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
         }
         // Below SQL Server 2022 `least` / `greatest` do not exist, so emulate them with
@@ -1202,7 +1130,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else {
             const duration = __asNodeValueSource(value)
             if (__durationFieldsOf(duration)) {
-                // Only the parts its fields give
                 const hasSeconds = this._durationHasPart(duration, 'S')
                 if (fields !== 'time') {
                     months = this._durationHasPart(duration, 'M') ? this._signedDurationTextPart(context, duration, 'M', sign) : undefined
@@ -1256,7 +1183,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * A zoned date and time is kept as its RFC 9557 text (see _zonedKeptAsText): the text before its zone is a
      * datetimeoffset (style 127, with an offset or a Z; its fraction kept to 7 digits)
      */
-    /** The total of a difference is long here: halfEven writes it once (see AbstractSqlBuilder) */
+    /** The total of a difference is long here: halfEven writes it once (see AbstractTemporalSqlBuilder) */
     override _differenceHalfEvenOverTotalOnce(): boolean {
         return true
     }
@@ -1463,13 +1390,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'datepart(month, ' + this._appendDateTimeInUtc(context, valueSource) + ') - 1'
     }
     override _dayOfWeekFromSunday(context: SqlBuildContext, valueSource: ToSql): string {
-        // `getDay()` mirrors JavaScript's `Date.getDay()`, where 0 is always Sunday. T-SQL
-        // is the only supported dialect whose day-of-week is session-dependent:
-        // `DATEPART(weekday, …)` counts from whatever `SET DATEFIRST` says the week starts
-        // on, and `SET LANGUAGE` changes DATEFIRST implicitly (7 for us_english, 1 for most
-        // European languages). A bare `- 1` is only correct under DATEFIRST 7, and silently
-        // shifts every day otherwise. Rebasing on `@@DATEFIRST` pins Sunday to 0 whatever
-        // the session says.
+        // `getDay()` gives 0 for Sunday as JavaScript; `datepart(weekday, …)` counts from `SET DATEFIRST`, which `SET
+        // LANGUAGE` changes: rebased on `@@DATEFIRST`
         return '(datepart(weekday, ' + this._appendDateTimeInUtc(context, valueSource) + ') + @@datefirst - 1) % 7'
     }
     override _hour(context: SqlBuildContext, valueSource: ToSql): string {
@@ -1533,12 +1455,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._min(context, value)
     }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
-        // SQL Server's STRING_AGG rejects NVARCHAR(MAX) for the separator
-        // argument, and the mssql driver sends string parameters as
-        // NVARCHAR(MAX) by default. Inlining the separator as a SQL literal
-        // sidesteps the issue: SQL Server sees a bounded-length string and
-        // accepts it. The separator comes from a runtime API argument, so
-        // `_appendUnsafeLiteralValue` is used to escape embedded `'`.
+        // STRING_AGG rejects an NVARCHAR(MAX) separator, the type mssql sends a string with: the separator is a literal
         if (separator === undefined || separator === null) {
             return 'string_agg(' + this._appendSqlMaybeUuidText(value, context) + ", ',')"
         } else if (separator === '') {
@@ -1570,12 +1487,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1)'
             }
         }
-        // Pre-2025 `substring()` has no 2-argument form, so "to the end" is spelled with a
-        // max-int length. `len(x) - value` would be wrong twice over: `len()` drops trailing
-        // blanks (amputating them from the result), and it goes negative once the start index
-        // runs past the end, which SQL Server rejects outright instead of answering ''.
-        // Both arms must agree with the >= 17_000_000 arm above on the VALUE, not just be
-        // valid SQL.
+        // Before 2025 `substring()` has no form of 2 arguments: "to the end" is a max-int length. `len(x) - value` would
+        // drop the trailing blanks (len ignores them) and go negative past the end, which SQL Server rejects
         if (typeof value === 'number') {
             return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ', 2147483647)'
         } else {
@@ -1595,12 +1508,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1)'
             }
         }
-        // Pre-2025 `substring()` has no 2-argument form, so "to the end" is spelled with a
-        // max-int length. `len(x) - value` would be wrong twice over: `len()` drops trailing
-        // blanks (amputating them from the result), and it goes negative once the start index
-        // runs past the end, which SQL Server rejects outright instead of answering ''.
-        // Both arms must agree with the >= 17_000_000 arm above on the VALUE, not just be
-        // valid SQL.
+        // Before 2025 `substring()` has no form of 2 arguments: "to the end" is a max-int length. `len(x) - value` would
+        // drop the trailing blanks (len ignores them) and go negative past the end, which SQL Server rejects
         if (typeof value === 'number') {
             return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ', 2147483647)'
         } else {
@@ -1764,15 +1673,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             }
             return 'json_arrayagg(json_object(' + jsonObject + '))'
         }
-        // T-SQL's STRING_AGG and JSON_ARRAYAGG do not accept the DISTINCT
-        // quantifier in any version, so the SQL emitted below for the
-        // distinct branch (`string_agg(distinct ...)` / `json_arrayagg(distinct ...)`)
-        // is rejected by the engine at execution time. We deliberately
-        // keep emitting it and let the database surface the error rather
-        // than failing in the builder: the library does not perform
-        // dialect-specific syntactic validation. Consumers needing
-        // distinct aggregation on SQL Server should pre-deduplicate via
-        // a subquery (`subSelectUsing(...).distinct().select(...).forUseAsInlineAggregatedArrayValue()`).
+        // STRING_AGG and JSON_ARRAYAGG take no DISTINCT on SQL Server: it is written anyway, and the database gives the
+        // error (the library doesn't pre-empt it)
         const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         if (isValueSource(aggregatedArrayColumns)) {
             return "concat('[', string_agg(" + distinct + this._appendJsonValueForAggregate(aggregatedArrayColumns, context) + ", ','), ']')"
@@ -1822,11 +1724,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else if (family === 'boolean' || (family === 'exact numeric' && sqlDataType!.scale === 0 && sqlDataType!.bytes !== undefined && sqlDataType!.bytes <= 4)) {
             result = 'convert(nvarchar(41), ' + sql + ')'
         } else if (family === 'approximate numeric') {
-            // FINDING B: this manual `string_agg` JSON builder (SQL Server compat < 17M) is the
-            // one path where the DB itself truncates a `float` before the JSON is even formed —
-            // a styleless convert keeps only ≤6 significant figures. Style 3 is the only convert
-            // style that round-trips a float exactly. It emits scientific notation, a valid
-            // (unquoted) JSON number, so the lossless number parser preserves the digits.
+            // A convert of a float without a style keeps 6 significant digits; style 3 gives it back exactly, in
+            // scientific notation, a valid JSON number
             result = 'convert(nvarchar(41), ' + sql + ', 3)'
         } else if (family === 'exact numeric') {
             // An exact number wider than a number of JavaScript (a bigint, a decimal) goes as its text, every digit

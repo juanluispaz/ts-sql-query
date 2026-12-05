@@ -1252,18 +1252,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         const nodeValue = __asNodeValueSource(value)
         return __createAggregateFunction1('_sumDistinct', value, __computedTypeClassOf(nodeValue), 'optional')
     }
-    // `AVG` is conceptually a fractional operation: averaging any set of
-    // numerics may yield a non-integer scalar. Every supported engine
-    // except SQL Server reflects that (PostgreSQL → numeric, MariaDB /
-    // MySQL → decimal, Oracle → NUMBER, SQLite → real); SQL Server is
-    // the lone outlier and truncates `AVG(int)` back to int by
-    // historical SQL convention. The library exposes the conceptual
-    // semantics: `average(...)` / `averageDistinct(...)` always return
-    // `ValueSource<..., NumberType, 'optional'>` (TS `number`, runtime
-    // `'double'`) regardless of the input value-type, and SQL Server
-    // emits a cast inside `_average` / `_averageDistinct` so the engine
-    // also returns a fractional scalar — homogenising behaviour across
-    // every dialect.
     /**
      * `avg(value)`: the average of the values, the nulls not counted. A double, also for an integer or an exact
      * decimal, which is cast so the average keeps its fraction. Optional: no value without rows or with only nulls

@@ -10,14 +10,6 @@ import { __sameTypeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { __classOf } from './adaptedTypeClass.js'
 
-/*
- * The aggregates as array, a select used as an aggregated array (`forUseAsInlineAggregatedArrayValue`) and the
- * aggregate functions of the database (`aggregateAsArray`, ...): each one, the same guarded by `allowWhen`, and the
- * null that replaces it (`onlyWhenOrNull`), with the same guarded. Their value sources are of their class
- * (AggregatedArrayType); the methods that change them are the hooks of their nodes.
- */
-
-/** The fields every aggregate as array has */
 export interface AggregatedArrayValueSource extends NodeValueSource {
     readonly __aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource
     readonly __aggregatedArrayMode: __AggregatedArrayMode
@@ -101,7 +93,6 @@ function newAggregateSelect(node: NodeStrategy<AggregateSelectValueSource>, type
     return vs
 }
 
-/** A select used as an aggregated array */
 const aggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
     ...valueSourceNode,
     // An aggregate (its null, below, is not), of the rows of its own select
@@ -280,7 +271,6 @@ function aggregatedColumnsIsAllowed(sqlBuilder: HasIsValue, aggregatedArrayColum
     }
 }
 
-/** An aggregate function of the database that gives an array */
 const aggregateValueAsArrayNode: NodeStrategy<AggregateValueAsArrayValueSource> = {
     ...valueSourceNode,
     // An aggregate function (its null, below, is not)
@@ -367,7 +357,6 @@ export function __isAggregateValueAsArrayNode(vs: NodeValueSource): boolean {
     return vs.__node === aggregateValueAsArrayNode || vs.__node === allowWhenAggregateValueAsArrayNode
 }
 
-/** Whether the value source is an aggregate function that gives an array, guarded by `allowWhen` */
 export function __isAllowWhenAggregateValueAsArrayNode(vs: NodeValueSource): boolean {
     return vs.__node === allowWhenAggregateValueAsArrayNode
 }

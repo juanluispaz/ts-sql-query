@@ -88,24 +88,14 @@ export type SelectClause = 'distinct' | 'several from' | 'join' | 'join open' | 
 // The clauses of the tables: from and join go before any other
 type TableClause = 'distinct' | 'several from' | 'join' | 'join open'
 
-/*
- * FROM are the tables of the from and the joins; REQUIRED, what the select requires from the query that contains it:
- * the values that need no table of its database (NoTableOrViewRequired, which carries the database, also when the
- * tables are generic) and, in a select of subSelectUsing, the tables of the outer query. What a select refers to is
- * FROM and REQUIRED.
- */
+// What a select refers to: FROM and REQUIRED (see README.md, "A statement as interfaces")
 type ScopeOf<FROM extends HasSource<any>, REQUIRED extends HasSource<any>> = FROM[typeof source] | REQUIRED[typeof source]
 // Whether the select refers to tables of the outer query (a select of subSelectUsing)
 type IsSubselect<REQUIRED extends HasSource<any>> = [REQUIRED[typeof source]] extends [NAnyNoTableOrViewRequired] ? false : true
 
-/*
- * A member the query has in its state; when the query isn't in that state, MESSAGE (a union of strings, never when it
- * is) says why. `any` when the interface is instantiated with `any` (the class that implements it).
- */
+// Gate, and why IsAny isn't written with `1 & CLAUSES`: see README.md, "A statement as interfaces"
 type Gate<CLAUSES, MESSAGE extends string, MEMBER> = IsAny<CLAUSES> extends true ? any : [MESSAGE] extends [never] ? MEMBER : CompileError<MESSAGE>
-// Whether CLAUSES is any; written without `1 & CLAUSES`, which is never for a type constrained to strings
 type IsAny<CLAUSES> = boolean extends (CLAUSES extends never ? true : false) ? true : false
-// The first message that applies
 type First<A extends string, B extends string> = [A] extends [never] ? B : A
 
 type NeedsColumns<CLAUSES, WHAT extends string> = 'select' extends CLAUSES ? never : `${WHAT} needs the columns first: add select(...), selectOneColumn(...) or selectCountAll()`
@@ -114,18 +104,11 @@ type NotAfterRecursive<CLAUSES, WHAT extends string> = 'recursive' extends CLAUS
 type TablesFirst<CLAUSES, WHAT extends string> = [Exclude<CLAUSES, TableClause>] extends [never] ? never : `${WHAT} goes with the tables, before the other clauses: write it right after selectFrom(...) or its joins`
 type NotOnSubselect<REQUIRED extends HasSource<any>, WHAT extends string> = IsSubselect<REQUIRED> extends false ? never : `${WHAT} is not available on a select of subSelectUsing: it refers to tables of the outer query; use it inside that query`
 
-/*
- * A select that has an aggregate among its columns and no group by must have every other column aggregated too (a
- * constant aside): a column of the select that refers to a table or view and is not an aggregate would need the
- * group by. The aggregate functions carry the aggregate source (NAggregate) and a constant carries only the
- * no-table-or-view-required one.
- */
+// The check of the group by: see README.md, "A statement as interfaces"
 type SelectColumnKind<SOURCE, CONSTANTS> =
     [Extract<SOURCE, `${string}/aggregate/`>] extends [never]
     ? ([Exclude<SOURCE, `${string}/noTableOrViewRequired/` | CONSTANTS>] extends [never] ? never : 'notAggregated')
     : 'aggregate'
-// CONSTANTS: the sources that have one value for each group, like the tables of the outer query in a select of
-// subSelectUsing. Level by level, up to the 5 levels of a projection
 type SelectColumnsKinds<COLUMNS, CONSTANTS = never> =
     unknown extends COLUMNS ? never // a column typed any can't be told apart
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
@@ -151,7 +134,6 @@ type SelectColumnsKinds5<COLUMNS, CONSTANTS> =
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKindOfValue<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
-// The last level of a projection has only values
 type SelectColumnsKindOfValue<COLUMNS, CONSTANTS> =
     unknown extends COLUMNS ? never
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
@@ -161,10 +143,6 @@ type MissingGroupBy<COLUMNS, CLAUSES, CONSTANTS = never> =
     : 'compound' extends CLAUSES ? false // its first select was checked when the compound was made
     : 'aggregate' extends SelectColumnsKinds<COLUMNS, CONSTANTS> ? ('notAggregated' extends SelectColumnsKinds<COLUMNS, CONSTANTS> ? true : false)
     : false
-/*
- * Checked on the `this` of the methods that run or use the select, not as the type of the member: with a generic table
- * (a function that receives the table) the check is deferred, and a deferred `this` still lets the method be called
- */
 type GroupByCheck<COLUMNS, CLAUSES, CONSTANTS = never> = MissingGroupBy<COLUMNS, CLAUSES, CONSTANTS> extends true ? CompileError<'The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)'> : unknown
 
 /**
@@ -174,8 +152,6 @@ type GroupByCheck<COLUMNS, CLAUSES, CONSTANTS = never> = MissingGroupBy<COLUMNS,
  */
 export type SelectGroupByCheck<SELECT> = SELECT extends { [missingGroupBy]: true } ? CompileError<'The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)'> : unknown
 
-// What makes it a select that can be used as a query (in exists, in, a fragment, an insert from a select or another
-// arm of a union): a select with its columns
 type SelectQueryMark<CLAUSES> =
     IsAny<CLAUSES> extends true ? any
     : 'select' extends CLAUSES ? 'ExecutableSelectQuery'
@@ -191,8 +167,7 @@ type ExecutableSelectColumns<COLUMNS> =
 
 /** A select that can be another arm of a union, intersect, except or minus of a select of SOURCE */
 export interface ICompoundableSelect<SOURCE extends NSource, COLUMNS, RESULT> extends IExecutableSelectQuery<SOURCE, ExecutableSelectColumns<COLUMNS>, RESULT> {
-    // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
-    // instantiations of an alias, an arm with an extra column was taken as compatible
+    // A mapped type in place, not the alias: see README.md, "ICompoundableSelect and the mark of the columns"
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 }
 
@@ -213,8 +188,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
     [recursivePartShape]: RecursivePartShape<CLAUSES, COLUMNS>
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
-    // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
-    // instantiations of an alias, an arm with an extra column was taken as compatible
+    // A mapped type in place, not the alias: see README.md, "ICompoundableSelect and the mark of the columns"
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 
     /**
@@ -472,13 +446,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
      */
     forUseAsInlineAggregatedArrayValue: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseAsInlineAggregatedArrayValue'>, ForUseAsInlineAggregatedArrayValue<REQUIRED, CLAUSES, COLUMNS>>
 
-    /*
-     * Results of execute methods returns an anonymous type with a exact copy of the result
-     * to allow see easily the type when you over (with the mouse) the variable with the
-     * result
-     *
-     * Please, don't remove it or put in a type declaration
-     */
+    // The results are written out in place: see README.md, "Invariants and traps"
     /**
      * Executes the select and gives its row, or `null` when there is none. More than one row rejects the promise
      * (`MORE_THAN_ONE_ROW`)
@@ -532,8 +500,7 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
     [recursivePartShape]: { aggregates: false, clauses: CLAUSES }
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
-    // Written as a mapped type, not through an alias, so the arms are compared column by column: compared as two
-    // instantiations of an alias, an arm with an extra column was taken as compatible
+    // A mapped type in place, not the alias: see README.md, "ICompoundableSelect and the mark of the columns"
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 
     /**
@@ -683,13 +650,7 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
      */
     forUseAsInlineAggregatedArrayValue: Gate<CLAUSES, never, ForUseAsInlineAggregatedArrayValue<REQUIRED, CLAUSES, COLUMNS>>
 
-    /*
-     * Results of execute methods returns an anonymous type with a exact copy of the result
-     * to allow see easily the type when you over (with the mouse) the variable with the
-     * result
-     *
-     * Please, don't remove it or put in a type declaration
-     */
+    // The results are written out in place: see README.md, "Invariants and traps"
     /**
      * Executes the select and gives its row, or `null` when there is none. More than one row rejects the promise
      * (`MORE_THAN_ONE_ROW`)
@@ -954,7 +915,6 @@ type CompoundAfterOrdering<CLAUSES, WHAT extends string> =
 // What a compound select keeps of its first arm
 type CompoundClauses<CLAUSES> = Extract<CLAUSES, 'required result' | 'recursive' | 'nullable optionals'> | 'compound'
 
-// The group by of the other arms, checked on the argument
 type CompoundFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     // The first select is checked here (a compound select keeps nothing of its group by); the next ones aren't
     <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, select: SELECT & SelectGroupByCheck<SELECT>) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
@@ -1063,13 +1023,7 @@ type ForUseAsInlineAggregatedArrayValue<REQUIRED extends HasSource<any>, CLAUSES
 type ForUseAsInlineAggregatedArrayValueFn<REQUIRED extends NSource, CLAUSES, COLUMNS> =
     COLUMNS extends TypedValueSource<any, any, any>
     ? (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED>) => ValueSource<REQUIRED, AggregatedArrayType<Array<COLUMNS[typeof valueType]>>, 'required'>
-    // When `projectingOptionalValuesAsNullable()` was called on the select, the runtime honours the flag for the
-    // inline aggregated array too and emits each optional leaf present-as-null. Unlike
-    // `connection.aggregateAsArray(...)` — whose runtime DROPS a whole element when a rule-1 gate / rule-2 left-join
-    // leaf is null — the inline runtime is NON-DROPPING: it keeps the element and writes the null leaf present-as-null.
-    // So it uses the plain `ResultObjectValuesProjectedAsNullable` (a rule-1/rule-2 element-top leaf → `T | null`),
-    // mirroring the default branch's plain `ResultObjectValues`, NOT the `...ForAggregatedArray` variant (which types
-    // those leaves non-null and is correct only for the dropping `aggregateAsArray` runtime).
+    // The plain result types, not the ...ForAggregatedArray ones: see README.md, "The inline aggregated array"
     : 'nullable optionals' extends CLAUSES
     ? (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED>) => ValueSource<REQUIRED, AggregatedArrayType<Array<{ [P in keyof ResultObjectValuesProjectedAsNullable<COLUMNS>]: ResultObjectValuesProjectedAsNullable<COLUMNS>[P] }>>, 'required'>
     : (this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED>) => ValueSource<REQUIRED, AggregatedArrayType<Array<{ [P in keyof ResultObjectValues<COLUMNS>]: ResultObjectValues<COLUMNS>[P] }>>, 'required'>

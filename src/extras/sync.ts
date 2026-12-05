@@ -27,21 +27,14 @@ export function sync<T>(promise: Promise<T>): T {
         (e) => (error = e),
     )
 
-    // Propagate error, if available
     if (error !== UNSET) {
         throw error
     }
 
-    // Propagate result, if available
     if (result !== UNSET) {
         return result
     }
 
-    // Note: This wrapper is to be used in combination with the `SynchronousPromise` type,
-    // which is not strictly Promise-spec-compliant because it does not defer when calling
-    // `.then`. See https://www.npmjs.com/package/synchronous-promise for more details.
-    // To ensure that we're indeed using a synchronous promise, ensure that the promise resolved
-    // immediately.
     throw new TsSqlProcessingError(
         { reason: 'SYNCHRONOUS_PROMISE_EXPECTED' },
         'You performed a real async operation (not a synchronous database call) ' +

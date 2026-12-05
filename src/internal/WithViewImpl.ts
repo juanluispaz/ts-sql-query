@@ -9,7 +9,7 @@ import { __inCreation } from '../utils/inCreation.js'
 
 /** A `with` of a select (`forUseInQueryAs`): a TableOrViewRoot with the select it writes */
 export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, WithSelectData {
-    /** For TypeScript only: its source and its kind */
+    /** For TypeScript only */
     declare [source]: any
     declare [type]: 'with'
 

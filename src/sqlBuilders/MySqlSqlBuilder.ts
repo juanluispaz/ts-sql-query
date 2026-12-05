@@ -36,11 +36,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return ''
     }
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, context: SqlBuildContext): string {
-        // MySQL 8.0.19 introduced a row alias for INSERT ... ON DUPLICATE KEY UPDATE
-        // (`INSERT ... AS new ON DUPLICATE KEY UPDATE col = new.col`), and 8.0.20
-        // deprecated the previous VALUES(col) function reference in favour of it.
-        // ts-sql-query uses its canonical alias name '_new_' (see _updateNewAlias),
-        // matching the convention used elsewhere in the library.
+        // MySQL 8.0.19 adds a row alias to insert … on duplicate key update (`as _new_`), and 8.0.20 deprecates values(col)
         if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
             const nodeColumn = __asDBColumnValueSource(column)
             return this._escape(this._updateNewAlias(), true) + '.' + this._escapedColumnName(nodeColumn)
@@ -53,26 +49,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
 
         if (query.__from && !query.__valuesForInsert) {
-            // INSERT ... SELECT form: MySQL accepts the `AS _new_` row alias only
-            // after a `VALUES (...)` tuple, never after a SELECT source — placing
-            // it there is a parse error near `as _new_ on duplicate key update`.
-            // Without the alias the target table is the only relation visible in
-            // the SET clause, so unqualified column references are unambiguous;
-            // emit the same shape MariaDB does (no alias, no forced table
-            // qualifier). When the SET clause reads the would-be-inserted row,
-            // _buildInsertSelectSource makes the select a derived table named `_new_`.
+            // MySQL accepts the row alias only after `values (...)`, never after a select (a parse error): no alias, as on
+            // MariaDB. When the set reads the row proposed, _buildInsertSelectSource makes the select a derived table `_new_`
             return super._buildInsertOnConflictBeforeReturning(query, context)
         }
 
-        // With the row alias `_new_` in scope on MySQL 8.0.19+, both the target
-        // table and `_new_` are visible inside the SET clause. Unqualified
-        // column references to the target table therefore become ambiguous and
-        // MySQL rejects them with `ER_NON_UNIQ_ERROR (1052): Column '<col>' in
-        // field list is ambiguous`. We use the existing force-alias mechanism
-        // (the same one `_buildUpdate` uses to emulate `oldValues`) to qualify
-        // column references to the target table with the table's own name. The
-        // `_appendRawColumnNameForValuesForInsert` override handles references
-        // through `tTable.valuesForInsert()` separately, emitting `_new_.col`.
+        // With the row alias in scope, the target and `_new_` are both visible in the set, so an unqualified column is
+        // ambiguous (ER_NON_UNIQ_ERROR, 1052): the columns of the target are qualified with its name (forceAliasFor)
         const oldForceAliasFor = context.forceAliasFor
         const oldForceAliasAs = context.forceAliasAs
         context.forceAliasFor = query.__table
@@ -124,12 +107,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _regexpReplacementFirstGroup(): string {
         return '$1'
     }
-    /**
-     * A parameter without a value has the character set binary: the replace that escapes it gives a binary text, and
-     * regexp_replace rejects it with a text of another character set. In a concat with a text it takes the character
-     * set of that text, keeping the collation of the other operands (a cast to char takes the one of the connection,
-     * which another collation of the text rejects).
-     */
+    /** See README.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
     override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         const sql = this._appendValue(value, context, typeClass, forceTypeCast)
         if (isValueSource(value) && __asNodeValueSource(value).isConstValue() && !this._isValue(__asNodeValueSource(value).getConstValue())) {
@@ -138,10 +116,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return sql
     }
     override _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        // MySQL's `REGEXP_REPLACE` uses the ICU engine, whose replacement treats BOTH `$`
-        // (group references `$0` / `$1`) and `\` as metacharacters — unlike MariaDB/PostgreSQL,
-        // where only `\` is special. Escape both with a leading backslash (`$` → `\$`,
-        // `\` → `\\`) so the replacement stays literal, matching `replaceAll`.
+        // MySQL's regexp_replace (ICU) takes both `$` and `\` as metacharacters of the replacement: both are escaped
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
@@ -163,14 +138,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
 
     override _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
         if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
-            // No with should be generated
+            // Before 8.0 MySQL has no with: each one is written inline where it is used
             return ''
         }
         return super._buildWith(withData, context)
     }
     override _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
         if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
-            // The with clause must be expanded inline when it is required
             if (hasWithData(table)) {
                 if (!isWithValuesData(table)) {
                     if (table.__recursive) {

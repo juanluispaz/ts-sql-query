@@ -357,8 +357,6 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
 
 type UpdateColumnsForSet<TABLE extends HasSource<any>, SHAPE> = SHAPE extends ResolvedShape<any> ? ColumnsForSetOfWithShape<TABLE, SHAPE> : ColumnsForSetOf<TABLE>
 
-// An update can be executed once it has the values to set and its where (or doesn't need one); the message names what is
-// missing
 type Ready<TABLE extends HasSource<any>, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, WHAT extends string, FN> =
     [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? FN
     : CompileErrorInThisState<TABLE,

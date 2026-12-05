@@ -12,13 +12,6 @@ import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
 import { __computedClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 
-/*
- * The numbers of JavaScript: int and double work together, in the group `number`: an operand of one can be the other,
- * and an operation of an int with a double gives a double. NumberType, the data type of both, is what a result is when
- * TypeScript can't know which of them it is. The other numbers (bigint, the exact decimals, the ones of the user) work
- * only with themselves (numeric.ts, bigint.ts, decimals.ts).
- */
-
 /**
  * The data type of an operation of a number with another one, the way the library decides it: a double if any of them
  * is a double, an int if both are; when one of them can be either (a number given as a value: 2 and 2.5 are both a

@@ -62,13 +62,8 @@ export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: any): Optio
 
 /** The optionality of an operation of the receiver with a list of operands */
 export function getOptionalTypeN(a: AnyType | NodeValueSource, values: any[]): OptionalType {
-    // The varargs counterpart of `getOptionalType2`, for `inN` / `notInN`. Their operand is the
-    // ARRAY the varargs collected, not a value source, so `getOptionalType2` would find no value
-    // source in it and answer the receiver's optional type, ignoring the elements. An element that
-    // is a value source can be NULL, and `<x> in (1, <null>)` is NULL — not false — when no element
-    // matches (SQL's three-valued logic), so every element has to be merged in, exactly as the
-    // declared type says (`CombinedOptionality<OPTIONAL_TYPE, VALUE[optionalType]>`). A constant of the
-    // language is never NULL, so a list of plain values keeps the receiver's optional type.
+    // The operand of inN / notInN is the array of the varargs, not a value source: each element that is a value source
+    // can be null, and `<x> in (1, <null>)` is null when no element matches, as the declared type says
     let result = (a as NodeValueSource).__optionalType
     for (let i = 0, length = values.length; i < length; i++) {
         const value = values[i]

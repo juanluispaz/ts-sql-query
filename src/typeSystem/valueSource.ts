@@ -5,11 +5,6 @@ import type { NSource } from '../utils/sourceName.js'
 import { __sqlFamilyOf, __temporalFieldsOf } from './dataTypes.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 
-// What every value source has, whatever its data type: for TypeScript, its source, the type of its value and its
-// optionality (OptionalType, CombinedOptionality, the result types ValueSourceValueType*), and the executable queries
-// a position can take (IExecutable*Query); at run time, the questions the SQL builders ask about the value a value
-// source holds, by the SQL data type of its class (__isBooleanValueSource, ...).
-
 /**
  * The optionality of a value source, from the most strict to the least:
  * - `required`: never null;
@@ -21,7 +16,6 @@ export type OptionalType = 'required' | 'requiredInOptionalObject'  | 'originall
 
 /** The optionality of a value computed from two: optional when one of them is */
 export type CombinedOptionality<OP1 extends OptionalType, OP2 extends OptionalType> =
-    // Always select the less strict option
     'any' extends OP1 ? 'optional' :
     'any' extends OP2 ? 'optional' :
     OP1 extends 'required' ? OP2 :
@@ -59,11 +53,7 @@ export function __mergeOptional(op1: OptionalType, op2: OptionalType): OptionalT
  * the two, required when one of them is
  */
 export type MergeRequired<OP1 extends OptionalType, OP2 extends OptionalType> =
-    // Always select the more strict option (the dual of CombinedOptionality). For an operation whose
-    // result is NULL only when EVERY operand is — `concatIgnoringNull`, where a NULL operand counts
-    // as the empty string — the strictest operand decides: one operand that is always present makes
-    // the result always present, while all-optional operands can leave nothing but the empty string,
-    // which the library projects as absent unless `allowEmptyString` says otherwise.
+    // The strictest operand decides; all-optional operands leave only the empty string, absent unless allowEmptyString
     'any' extends OP1 ? 'optional' :
     'any' extends OP2 ? 'optional' :
     OP1 extends 'required' ? 'required' :
@@ -75,7 +65,6 @@ export type MergeRequired<OP1 extends OptionalType, OP2 extends OptionalType> =
 
 /** The optionality of a value computed from several, given as a union of their optionalities: optional when one of them is */
 export type CombinedOptionalityOfUnion<OPTIONAL_TYPE extends OptionalType> =
-    // Always select the less strict option
     'any' extends OPTIONAL_TYPE ? 'optional' :
     'optional' extends OPTIONAL_TYPE ? 'optional' :
     'originallyRequired' extends OPTIONAL_TYPE ? 'originallyRequired' :
@@ -87,7 +76,6 @@ export type CombinedOptionalityOfUnion<OPTIONAL_TYPE extends OptionalType> =
  * of a compound select whose first select has it required), any optionality otherwise
  */
 export type OptionalTypeRequiredOrAny<OPTIONAL_TYPE extends OptionalType> =
-    // Always select the less strict option
     'any' extends OPTIONAL_TYPE ? any :
     OPTIONAL_TYPE extends 'required' ? 'required' : any
 
@@ -157,9 +145,8 @@ export interface TypedValueSource<SOURCE extends NSource, TYPE, OPTIONAL_TYPE ex
 }
 
 
-// What the value of a value source is, asked by the SQL data type of its class (dataTypes.ts), for the SQL builders and
-// DynamicConditionBuilder; dataTypeQuestions.ts asks by the family. A date, a time or a timestamp is so whatever its
-// data type: a Date or a value of Temporal of those fields, an instant and a zonedDateTime too (a timestamp)
+// A date, a time or a timestamp is so whatever its data type: a Date or a value of Temporal of those fields, an
+// instant and a zonedDateTime too (a timestamp)
 
 /** Whether the value source holds a boolean, by the SQL data type of its class */
 export function __isBooleanValueSource(nodeValueSource: NodeValueSource): boolean {

@@ -10,11 +10,6 @@ import { arithmeticOperandClass, ofStatics } from '../utils/symbols.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 
-/*
- * The exact decimals kept as a bigint with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is
- * 123.45. At run time it is a plain bigint; the scale is in the class of its data type, created once for each scale.
- */
-
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a
  * plain `bigint`: whoever writes it also receives its scale, and the type checks it is the one of the value. It is

@@ -9,11 +9,6 @@ import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js
 import { InstantType, __plainDateTimeOfInstant } from './instants.js'
 import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 
-/*
- * The dates and times without a zone: a date (localDate), a time of the day (localTime), and both (localDateTime).
- * Each part of the value is asked with its getter, which gives an int.
- */
-
 /** A part of a date or a time (its day, its hours, ...): an int */
 function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
     return __operation0(valueSource, operation, IntType)

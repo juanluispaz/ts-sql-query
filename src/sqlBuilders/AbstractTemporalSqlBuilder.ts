@@ -224,7 +224,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         const rest = this._epochRemainder(context, operand, day)
         return this._instantOfUtc(context, this._dateTimeOfNanoseconds(context, date, nanoseconds === 1n ? rest : rest + ' * ' + this._bigintLiteral(nanoseconds)))
     }
-    /** An integer given, or null */
     _integerOrNull(value: number | undefined): string {
         return value === undefined ? 'null' : String(value)
     }
@@ -255,15 +254,13 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _bigintOfInteger(sql: string): string {
         return 'cast(' + sql + ' as bigint)'
     }
-    /** The date 1970-01-01 */
     _epochDate(): string {
         return "date '1970-01-01'"
     }
     /**
-     * A zoned date and time, which only a database that computes with the rules of the time zones has (Oracle, which
-     * also keeps a zone with each value, and PostgreSQL): an error of the construction of the query on the others
+     * Whether the database computes with the rules of the time zones, which a zonedDateTime needs (Oracle, which also
+     * keeps a zone with each value, and PostgreSQL): on the others it is an error of the construction of the query
      */
-    /** Whether the database computes with the rules of the time zones: a zonedDateTime */
     _supportZonedDateTimes(): boolean {
         return false
     }
@@ -949,7 +946,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         const wholeDays = this._truncatedDivision(this._durationOfFieldsPart(context, fields, 'S')!, '86400')
         return days === undefined ? wholeDays : '(' + days + ' + ' + wholeDays + ')'
     }
-    /** _durationOfFieldsWholeDays negated when sign is -1 */
     _signedDurationOfFieldsWholeDays(context: SqlBuildContext, duration: ToSql, sign: 1 | -1): string | undefined {
         const days = this._durationOfFieldsWholeDays(context, duration)
         return days === undefined || sign > 0 ? days : negatedSql(days)
@@ -1301,7 +1297,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         const time = __temporalFieldsOf(__classOf(valueSource as object)) === 'time' ? value : 'cast(' + value + ' as time)'
         return '(round(extract(epoch from ' + time + ') * 1000000)::bigint * 1000)'
     }
-    /** The date of a date and time */
     _dateOfValue(context: SqlBuildContext, valueSource: ToSql): string {
         return 'cast(' + this._appendSql(valueSource, context, false) + ' as date)'
     }
@@ -1321,11 +1316,9 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _integerRemainder(dividend: string, divisor: string): string {
         return dividend + ' % ' + divisor
     }
-    /** The smaller of two integers */
     _leastOf(value: string, other: string): string {
         return 'least(' + value + ', ' + other + ')'
     }
-    /** The larger of two integers */
     _greatestOf(value: string, other: string): string {
         return 'greatest(' + value + ', ' + other + ')'
     }
@@ -1394,7 +1387,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _datePlusMonths(context: SqlBuildContext, valueSource: ToSql, months: string): string {
         return 'cast(' + this._appendSqlParenthesis(valueSource, context, false) + ' + make_interval(months => ' + months + ') as date)'
     }
-    /** The days of the month of the year */
     _daysInMonth(_context: SqlBuildContext, year: string, month: string): string {
         return 'extract(day from make_date(' + year + ', ' + month + ", 1) + interval '1 month - 1 day')::integer"
     }
@@ -1469,7 +1461,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _validDayOrError(_context: SqlBuildContext, year: string, month: string, day: string): string {
         return 'extract(day from make_date(' + year + ', ' + month + ', ' + day + '))::integer'
     }
-    /** A date or a date and time plus a number of days */
     _shiftDays(_context: SqlBuildContext, value: string, days: string, fields: 'date' | 'time' | 'timestamp'): string {
         return fields === 'date' ? value + ' + ' + days : value + ' + make_interval(days => ' + days + ')'
     }
@@ -1753,7 +1744,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _roundToFunction(value: string, step: string, mode: string): string {
         return 'tsq_round_to(' + value + ', ' + step + ", '" + mode + "')"
     }
-    /** The sign of a number: -1, 0 or 1 */
     _signOf(value: string): string {
         return 'sign(' + value + ')'
     }
@@ -1814,7 +1804,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _daysBetween(_context: SqlBuildContext, to: string, from: string): string {
         return '(' + to + ' - ' + from + ')'
     }
-    /** A date plus a number of days */
     _addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
         return '(' + date + ' + ' + days + ')'
     }
@@ -2147,15 +2136,12 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _durationTotalFunctionName(): string {
         return 'tsq_duration_total'
     }
-    /** The first character of a text */
     _textFirstCharacter(text: string): string {
         return 'substr(' + text + ', 1, 1)'
     }
-    /** A text from its second character */
     _textFromSecondCharacter(text: string): string {
         return 'substr(' + text + ', 2)'
     }
-    /** A minus followed by a text */
     _textWithMinus(text: string): string {
         return "'-' || " + text
     }
@@ -2167,7 +2153,6 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     _supportDatabaseOutsideUtc(): boolean {
         return false
     }
-    /** Whether the connection declares a databaseTimeZone other than UTC */
     _isDatabaseOutsideUtc(): boolean {
         const zone = this._connectionConfiguration.databaseTimeZone
         return zone !== undefined && zone !== 'UTC' && !isUtcTimeZoneName(zone)

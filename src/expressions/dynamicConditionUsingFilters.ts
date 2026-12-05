@@ -27,7 +27,6 @@ export type FilterTypeOf<TYPE> =
  */
 export type DynamicColumnType = DataTypeName | AnyType
 
-// The definition of a dynamic condition: up to 5 levels, as a complex projection; the last level only has columns
 export type DynamicDefinition = {
     [key: string]: AnyValueSource | DynamicColumnType | DynamicDefinition2
 }
@@ -52,7 +51,6 @@ type DynamicDefinition5 = {
 export type DynamicCondition<DEFINITION extends DynamicDefinition, EXTENSION extends DynamicConditionExtension = never> =
     LogicalFilter1<DynamicConditionFields<DEFINITION, EXTENSION>>
 
-// The fields of a filter, level by level up to the 5 levels of a definition; a group is a filter of its own
 type DynamicConditionFields<DEFINITION, EXTENSION> = {
     [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
         DEFINITION[KEY] extends AnyValueSource | DynamicColumnType
@@ -81,13 +79,11 @@ type DynamicConditionFields4<DEFINITION, EXTENSION> = {
         ? LogicalFilter1<DynamicConditionFields5<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
         : never
 } & ExtensionRules<EXTENSION>
-// The last level of a definition has only columns
 type DynamicConditionFields5<DEFINITION, EXTENSION> = {
     [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
         DEFINITION[KEY] extends AnyValueSource | DynamicColumnType ? ColumnFilterWithExtension<FilterTypeOf<DEFINITION[KEY]>, EXTENSION> : never
 } & ExtensionRules<EXTENSION>
 
-// `not`, `and` and `or` over the fields of a filter, numbered up to 10 filters deep; the last level has only the fields
 type LogicalFilter1<FIELDS> = {
     not?: LogicalFilter2<FIELDS>
     and?: ReadonlyArray<LogicalFilter2<FIELDS> | undefined>
@@ -137,10 +133,8 @@ type MaxNestingOf10FiltersReached<FIELDS> = FIELDS & NotAndOrNestedDeeperThan10L
 /** Marks a filter where `not`, `and` and `or` are no longer accepted: they nest more than 10 filters deep */
 interface NotAndOrNestedDeeperThan10Levels {}
 
-// The extension of a group of the definition
 type NestedExtension<EXTENSION, KEY> = KEY extends keyof EXTENSION ? (EXTENSION[KEY] extends DynamicConditionExtension ? EXTENSION[KEY] : never) : never
 
-// The rules of an extension as keys of the filter, with the type of their value
 type ExtensionRules<EXTENSION> = {
     [KEY in DynamicConditionExtensionKeys<EXTENSION>]?: EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE : never
 }
@@ -159,12 +153,6 @@ export type DynamicConditionRule<T> = (rule: T) => ILogicalValueSource<any, any>
 type NonReplacedField<DEFINITION, EXTENSION> = Exclude<UsableKeyOf<DEFINITION>, DynamicConditionExtensionKeys<EXTENSION>> 
 type DynamicConditionExtensionKeys<EXTENSION> = {[K in keyof EXTENSION]: EXTENSION[K] extends DynamicConditionRule<any> ? K : never }[keyof EXTENSION]
 
-// The extension rules as usable inside a column's filter. The runtime forwards
-// the *whole* extension to every value-source column (see
-// `DynamicConditionBuilder.processColumnFilter` /
-// `processAdditionalColumnFilter`), so any extension key can be applied under
-// any column: a function rule maps to its argument type, and a nested object of
-// rules has the same shape, level by level up to the 5 levels of a DynamicConditionExtension.
 type DynamicConditionColumnExtension<EXTENSION> = {
     [KEY in keyof EXTENSION]?:
         EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
@@ -189,17 +177,12 @@ type DynamicConditionColumnExtension4<EXTENSION> = {
         : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension5<EXTENSION[KEY]>
         : never
 }
-// The last level of a DynamicConditionExtension has only rules
 type DynamicConditionColumnExtension5<EXTENSION> = {
     [KEY in keyof EXTENSION]?:
         EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
         : never
 }
 
-// A column filter (its built-in operators) widened with the column-scoped
-// extension rules. An extension key shadows a same-named built-in operator,
-// mirroring the runtime which checks the extension before the operators. With
-// no extension (`never`) the column keeps exactly its built-in operators.
 type ColumnFilterWithExtension<COLUMN_FILTER, EXTENSION> =
     [EXTENSION] extends [never] ? COLUMN_FILTER
     : Omit<COLUMN_FILTER, keyof EXTENSION> & DynamicConditionColumnExtension<EXTENSION>
@@ -211,7 +194,6 @@ type ColumnFilterWithExtension<COLUMN_FILTER, EXTENSION> =
 export type DynamicFilter<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension = never> =
     LogicalFilter1<DynamicFilterFields<DEFINITION, EXTENSION>>
 
-// The fields of a filter, level by level up to the 5 levels of the fields given; a group is a filter of its own
 type DynamicFilterFields<DEFINITION, EXTENSION> = {
     [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
         DEFINITION[KEY] extends AnyValueSource
@@ -240,15 +222,12 @@ type DynamicFilterFields4<DEFINITION, EXTENSION> = {
         ? LogicalFilter1<DynamicFilterFields5<DEFINITION[KEY], NestedExtension<EXTENSION, KEY>>>
         : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
-// The last level of a definition has only columns
 type DynamicFilterFields5<DEFINITION, EXTENSION> = {
     [KEY in NonReplacedField<DEFINITION, EXTENSION>]?:
         DEFINITION[KEY] extends AnyValueSource ? ColumnFilterWithExtension<MapValueSourceToFilter<DEFINITION[KEY]>, EXTENSION> : never
 } & ([EXTENSION] extends [never] ? unknown : ExtensionRules<EXTENSION>)
 
 export interface DynamicConditionExpression<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension> {
-    // It is optional because some members can be optionals, another strategy will be look inside the object looking for 
-    // any optional, but is provides low value
     /**
      * The condition of the filter given, an optional condition: each property of the filter applies its operations to
      * its field, joined with `and`; `and`, `or` and `not` combine filters, and an operation without a value adds no

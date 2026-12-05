@@ -7,16 +7,9 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import { __mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeStrategy, valueSourceNode, type NodeValueSource, isValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
 
-// The fields given to an operation of Temporal, some of them values of the query (an int, like a column), the others
-// numbers: a duration that an operation adds (`add({ days: tInvoice.graceDays })`, Temporal's `Duration.from(fields)`
-// with the numbers known only by the database), or the fields that `with` puts in place of the ones of a value
-// (`with({ day: tCustomer.paymentDay })`). It exists only as the operand of that operation: the SQL builder writes each
-// field where the operation uses it, and the node reaches what each field reaches.
-
 /** The names of the fields of a duration, from the largest */
 export const durationFieldNames = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
 
-/** The name of a field of a duration */
 export type DurationFieldName = typeof durationFieldNames[number]
 
 /** The names of the fields that `with` of a value without zone puts in place of its own */
@@ -102,7 +95,6 @@ export const durationOfFieldsValueSourceNode: NodeStrategy<DurationOfFieldsValue
     },
 }
 
-/** Whether some field of the fields given is a value source */
 export function __hasFieldOfTheQuery(fields: DurationFieldsGiven): boolean {
     for (let i = 0, length = durationFieldNames.length; i < length; i++) {
         if (isValueSource(fields[durationFieldNames[i]!])) {
@@ -128,7 +120,6 @@ export function __newWithFieldsValueSource(fields: object, typeClass: DataTypeCl
     return newFieldsOfQuery(fields as DurationFieldsGiven, typeClass, withFieldNames)
 }
 
-/** Whether some field of the fields of a with given is a value source */
 export function __hasWithFieldOfTheQuery(fields: object): boolean {
     for (let i = 0, length = withFieldNames.length; i < length; i++) {
         if (isValueSource((fields as Record<string, unknown>)[withFieldNames[i]!])) {

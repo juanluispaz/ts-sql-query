@@ -42,10 +42,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
 
     override _cot(context: SqlBuildContext, valueSource: ToSql): string {
-        // Oracle has no COT function (ORA-00904: "COT": invalid identifier).
-        // Cotangent is the reciprocal of the tangent; emit 1 / tan(x), which
-        // evaluates the argument once (no parameter duplication). Nesting is
-        // handled via `_cot` in `oracleOperationsThatNeedParenthesis`.
+        // Oracle has no COT (ORA-00904)
         return '1 / tan(' + this._appendSql(valueSource, context, false) + ')'
     }
 
@@ -96,36 +93,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         const strategy = this._getUuidStrategy()
         return strategy === 'custom-functions' || strategy === 'built-in'
     }
-    // Oracle's `||` treats NULL as the empty string, so `'x' || null` is `'x'` where every
-    // other supported database answers NULL. This surfaces twice — a `concat` that returns a
-    // present string where its declared type says optional, and (the worse half) an affix
-    // predicate built on a NULL term collapsing to `like '%'`, matching the whole table
-    // instead of nothing. `_concat` and the affix patterns are ONE seam on purpose: a
-    // `startsWith` that propagates NULL while `concat` does not would only relocate the
-    // inconsistency. There are three modes, chosen per call:
-    //
-    //   - `libraryFunctions` installed → route through the null-propagating function of the library
-    //     (`_concatSql` emits `f(a, b)`; the affix methods below nest it). It poisons NULL
-    //     itself and does not repeat the operand.
-    //   - `ignoreNullInConcat` set → keep the bare native `||` (Oracle's own semantics).
-    //   - default (neither) → EMULATE NULL propagation with a poison `CASE`, gated by
-    //     build-time optionality so a concatenation of required operands is still bare `||`.
-    //     `_concat` below builds the flat form (`case when <optional atomic operands> is
-    //     null then null else a || b || c end`); the affix methods wrap their pattern the
-    //     same way. This matches the other dialects and the declared (optional) type — the
-    //     stance min/max already takes for PostgreSQL / SQL Server.
-    //
-    // The poison repeats each optional operand (once in the null check, once in the value) —
-    // free for a column, and the function of the library (`libraryFunctions`) exists for the rare expensive
-    // receiver. Each appearance is its OWN emission (a fresh append / escape), because the
-    // library never reuses a bind placeholder: an operand that carries a parameter is bound
-    // once per appearance, exactly as min/max does (e.g. `substr(:8, …, -length(:10), :11)`).
-    //
-    // `_needParenthesis` keeps `_concat` as needing parenthesis (the native `a || b` and the
-    // poison `case … end` are both operators/expressions that must be wrapped when embedded);
-    // only the form of the function of the library is exempt, since `f(a, b)` already stands alone. The
-    // decision is made here per call because the connection hands the builder its
-    // configuration after the constructor runs; the cost is one property read when unset.
+    // `concat` and null: README.md, "Oracle: `concat` and null"
     override _needParenthesis(value: any): boolean {
         if (this._oracleConcatFunction() && operationOf(value) === '_concat') {
             return false
@@ -154,27 +122,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return this._appendValueParenthesisExcluding(value, context, typeClass, '_concat', false)
         }
         const configuration = this._connectionConfiguration
-        // Function opt-in and native opt-out both go through `_concatSql` (super): the
-        // function propagates NULL itself, the native `||` is the deliberate opt-out. Neither
-        // needs the poison `CASE`.
         if (this._oracleConcatFunction() || configuration.ignoreNullInConcat) {
             return super._concat(context, valueSource, value, typeClass)
         }
-        // Default: emulate NULL propagation, following the same shape as the base's min/max
-        // poisoning (`_minAndMaxValueBetweenTwoValuesPoisoningNull`): `case when <null check>
-        // then null else <value> end`, where the value part is built by a SEPARATE method
-        // (`_concatChainSql`) that does no null handling. Oracle's `||` reads NULL as '', so
-        // `a || b` is NULL only when BOTH are — the whole chain must be null-checked operand by
-        // operand. `_appendConcatNullCheck` walks the chain building that `<a> is null or …` check
-        // over the build-time-optional leaves and appending their params as it goes (so those
-        // params precede the value part's). An empty check means nothing can be NULL at build time
-        // — and, by the same token, no param was appended — so the bare native join is emitted with
-        // no `CASE`. A concat wrapped in another operation (e.g. `valueWhenNull`) is a single leaf
-        // here, so it keeps its own `CASE` (see `_concatChainSql`).
         if (this._concatChainIsNull(valueSource, value, false)) {
-            // The chain already holds the NULL the `CASE` below exists to propagate, so the
-            // concatenation cannot produce anything else: neither the check nor the operands
-            // feeding it are worth emitting.
+            // The chain already holds a null: the concatenation is null
             return this._asNullValue(context, typeClass)
         }
         const nullCheck = this._appendConcatNullCheck(context, valueSource, value, false)
@@ -183,10 +135,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return 'case when ' + nullCheck + ' then null else ' + (this._concatChainSql(context, valueSource, value, false) || "''") + ' end'
     }
-    // Whether the chain already holds a NULL operand, which poisons the whole concatenation.
-    // Mirrors the descent of the two walks below — a `_concat` operand is descended into, a
-    // dropped `.concatIfValue()` operand does not participate — but appends NO param: it only
-    // asks what the chain is already carrying.
     private _concatChainIsNull(valueSource: any, value: any, dropValue: boolean): boolean {
         if (this._isConcatChainNode(valueSource)) {
             if (this._concatChainIsNull(valueSource.__valueSource, valueSource.__value, this._concatChainDropsValue(valueSource))) {
@@ -203,15 +151,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return this._isNullValue(value)
     }
-    // Builds the poison `CASE`'s null check for a concat chain: `<a> is null or <b> is null or …`
-    // over the atomic leaves the DATABASE decides the null state of, appending each leaf's params as
-    // it goes. A leaf carrying its own value is not checked: `_concat` settled it already. It walks
-    // the concat operands directly, mirroring `_concatChainSql`: a `_concat` operand is descended
-    // into; any other operand is a leaf, checked when it is optional (a nullable column,
-    // a `valueWhenNull`-wrapped concat, …). Building the check straight from the walk avoids
-    // collecting the leaves into an intermediate array first. Returns '' when nothing can be NULL
-    // — and in that case appends NO param, so the caller can fall back to the bare join with the
-    // param array untouched.
     private _appendConcatNullCheck(context: SqlBuildContext, valueSource: any, value: any, dropValue: boolean): string {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
@@ -240,14 +179,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return left + ' or ' + right
     }
-    // The flat native join of a concat chain with NO null handling — the concat analog of the
-    // base's `_minAndMaxValueSelection`, used for the value branch of the poison `CASE` in
-    // `_concat`. It walks the concat operands DIRECTLY (recursing on a `_concat` operand rather
-    // than dispatching to the public `_concat`), so the whole chain stays ONE flat `a || b || …`
-    // instead of a nested `CASE` per `||`. Every non-concat operand goes through the normal
-    // append, so a concat wrapped in another operation reaches the public `_concat` and keeps
-    // its own `CASE`. Types are threaded exactly as the operation node's `__toSql` does: the
-    // right operand is appended with the LEFT operand's value type.
     private _concatChainSql(context: SqlBuildContext, valueSource: ToSql, value: any, dropValue: boolean): string {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
@@ -275,29 +206,18 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return this._concatSql(left, right)
     }
-    // Whether a node is a link of the `_concat` chain the two walks above descend into, rather than
-    // a leaf. Same rule as the MySQL/MariaDB walk, deliberately: a `.concatIfValue()` IS a link even
-    // when its value is absent — what it loses then is only its operand, which `_concatChainDropsValue`
-    // says. Treating it as a leaf instead would hand it back to the public `_concat` via its own
-    // `__toSql`, and a receiver that is itself a concat would come back wearing its own poison `CASE`
-    // — a `CASE` this level then emits TWICE, once per branch, doubling the whole subchain per link.
     private _isConcatChainNode(node: unknown): node is __Operation1ValueSource {
         if (!__isOperation1(node) && !__isOperation1IfValueOrIgnore(node)) {
             return false
         }
         return node.__operation === '_concat'
     }
-    // A `.concatIfValue()` whose value is ABSENT (`null` / `undefined` / `''` under
-    // `allowEmptyString:false`) renders as just its receiver, so the chain skips its operand: emitting
-    // it would bind a param for the ignored value and feed `undefined` to `_isNull`.
+    // A `.concatIfValue()` without a value is its receiver: its operand would push a param for the ignored value
     private _concatChainDropsValue(node: __Operation1ValueSource): boolean {
         return (__isOperation1IfValueOrIgnore(node) && !this._isValue(node.__value)) || this._isEmptyTextKnownWhenTheQueryIsBuilt(node.__value)
     }
     /**
-     * Oracle's `||` already reads a NULL operand as the empty string — what `_concat` above has to
-     * emulate AWAY — so it is the base form without the `coalesce`, a no-op here anyway since ''
-     * IS NULL. `libraryFunctions` / `ignoreNullInConcat` are not consulted: both choose how `concat`
-     * PROPAGATES NULL, which this operation never asks.
+     * Oracle's `||` already ignores a null operand: the base form without its `coalesce` ('' is null here anyway)
      */
     override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
@@ -341,12 +261,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return this._poisonAffixPattern(context, value, typeClass, fold, "'%' || ", " || '%'")
     }
-    // Default-mode affix pattern for an OPTIONAL term: propagate the NULL Oracle's `||` would
-    // swallow, so the predicate matches nothing (as it does on every other dialect) instead of
-    // the whole table. `before` and `after` place the wildcards around one escaped term. The term is escaped
-    // TWICE — once for the null check, once for the pattern — because it must be re-emitted, not
-    // a reused placeholder (see the header comment): `case when <term> is null then null else
-    // <before><term><after> end`.
     private _poisonAffixPattern(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean, before: string, after: string): string {
         const check = this._escapeLikeWildcard(value, context, typeClass, false)
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
@@ -354,12 +268,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return fold ? 'lower(' + sql + ')' : '(' + sql + ')'
     }
     override _replaceText(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
-        // Oracle's `REPLACE` honours the session collation, so on a database configured
-        // case-insensitive (`NLS_COMP=LINGUISTIC` + a CI sort) `replaceAll('abc', 'X')` on
-        // `'ABCabc'` matches both cases and corrupts the value. Force `replaceCollation` (the
-        // binary/code-point collation the `OracleConnection` defaults to) on the match operands
-        // and reset the result to `USING_NLS_COMP` so the forced collation does not leak
-        // downstream. An empty (or unset) `replaceCollation` opts out to the native `replace`.
+        // Oracle's `REPLACE` follows the collation of the session, so on a case-insensitive one (`NLS_COMP=LINGUISTIC`
+        // and a CI sort) `replaceAll` would replace the other case too: `replaceCollation` (binary by default) is forced
+        // on the operands of the match, and the result goes back to `USING_NLS_COMP`. An empty `replaceCollation` writes
+        // the native `replace`
         const collation = this._connectionConfiguration.replaceCollation
         if (!collation) {
             return super._replaceText(context, valueSource, value, value2, typeClass)
@@ -367,12 +279,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
     }
     override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
-        // Oracle's `REPLACE` folds case under a case-insensitive collation. Force a CI collation on
-        // the match operands: `insensitiveCollation` when it names one (so a shared language
-        // collation carries over), otherwise the configurable `replaceInsensitiveCollation` (which
-        // the `OracleConnection` defaults to Oracle's neutral `BINARY_CI`, since its default is
-        // case-sensitive). Either config set to `''` opts out to the bare native `replace` (trust
-        // the session collation). The result is reset with `USING_NLS_COMP`.
+        // A CI collation is forced on the operands of the match: `insensitiveCollation`, or else
+        // `replaceInsensitiveCollation` (`BINARY_CI` by default: Oracle's default is case-sensitive). `''` in either
+        // writes the bare `replace`, with the collation of the session. The result goes back to `USING_NLS_COMP`
         let collation = this._connectionConfiguration.insensitiveCollation
         if (collation === undefined) {
             collation = this._connectionConfiguration.replaceInsensitiveCollation
@@ -503,12 +412,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!this._nativeBoolean() && isValueSource(value) && !__isColumn(value) && hasToSql(value)) {
             const nodeValueSource = __asNodeValueSource(value)
             if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
-                // A boolean value used as a condition is a `1`/`0` number; coerce
-                // it to a predicate by appending `= 1` exactly once here. Source
-                // the VALUE form (`_appendSql`), not the condition form: a const
-                // or param boolean already renders its condition form as
-                // `(:0 = 1)`, so reusing it would double-wrap to `((:0 = 1) = 1)`.
-                // A literal `true`/`false` keeps the canonical `(1=1)`/`(0=1)`.
+                // A boolean used as a condition is a 1 / 0 number: it gets its `= 1` once here, over its value form
+                // (`_appendSql`): the condition form of a const or a param is already `(:0 = 1)`
                 const sql = this._appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
@@ -563,7 +468,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return "to_char(" + this._appendSql(__asNodeValueSource(value), context, false) + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9TZH:TZM\"[\"TZR\"]\"', 'NLS_DATE_LANGUAGE=AMERICAN')"
     }
-    /** The total of a difference is long here: halfEven writes it once (see AbstractSqlBuilder) */
+    /** The total of a difference is long here: halfEven writes it once (see AbstractTemporalSqlBuilder) */
     override _differenceHalfEvenOverTotalOnce(): boolean {
         return true
     }
@@ -694,7 +599,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return '(' + result + ')'
     }
     override _appendWithKeyword(_recursive: boolean): string {
-        // Oracle doesn't uses the recursive keyword
+        // Oracle doesn't take the recursive keyword
         return 'with'
     }
     override _quoteColumnAliasToKeepItsCase(): boolean {
@@ -912,7 +817,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 if (nodeValueSource.__optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
-                    // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
+                    // A boolean value (0 or 1 of a column) used as a condition
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 0 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 0 else 1 end = 1)'
                 }
             }
@@ -928,7 +833,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 if (nodeValueSource.__optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
-                    // This is a boolean value (0 or 1 from a column) that need to be use in a boolean expression
+                    // A boolean value (0 or 1 of a column) used as a condition
                     return '(case when ' + this._appendConditionSql(valueSource, context, false) + ' then 1 when not ' + this._appendConditionSqlParenthesis(valueSource, context, false) + ' then 1 else 0 end = 1)'
                 }
             }
@@ -1004,10 +909,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _divide(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // Unlike the other dialects, Oracle divides in NUMBER, which is exact to 38
-        // significant digits — more precision than the double this operation yields.
-        // Casting the operands to float here would *lose* precision instead of
-        // preserving it, so the bare division is the correct emission on Oracle.
+        // Oracle divides in NUMBER, exact to 38 significant digits, more than a double: a cast to float would lose them
         return this._appendSqlParenthesis(valueSource, context, false) + ' / ' + this._appendValueParenthesis(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     override _modulo(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
@@ -1530,7 +1432,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } else {
             const duration = __asNodeValueSource(value)
             if (__durationFieldsOf(duration)) {
-                // Only the parts its fields give
                 const hasSeconds = this._durationHasPart(duration, 'S')
                 if (fields !== 'time') {
                     months = this._durationHasPart(duration, 'M') ? this._signedDurationTextPart(context, duration, 'M', sign) : undefined
@@ -1944,10 +1845,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return 'listagg(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
         }
     }
-    // Oracle LIKE has no `[...]` character classes; wildcards are escaped with
-    // the backslash declared by the `escape '\'` clause every affix predicate
-    // below emits. The inherited `_escapeLikeWildcard` produces exactly that
-    // backslash escaping (`%`->`\%`, `_`->`\_`, `\`->`\\`), so no override.
     override _jsonArrayAggregateFunction(): string {
         return 'json_arrayagg'
     }

@@ -4,11 +4,6 @@ import type { DataTypeClass, TypeAdapter } from '../TypeAdapter.js'
 import type { NSource } from '../utils/sourceName.js'
 import { valueSourceType } from '../utils/symbols.js'
 
-/*
- * The arguments of a fragment built with arguments (buildFragmentWithArgs, ...): each one says its data type, whether
- * it can be null, and whether it takes only a value or a value source too.
- */
-
 /** Whether an argument of a fragment can be null: `'optional'`, or never: `'required'` */
 type ArgumentOptionalType = 'required' | 'optional'
 /**

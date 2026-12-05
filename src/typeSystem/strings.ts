@@ -626,10 +626,6 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     concatIgnoringNullIfValue(value: string | null | undefined): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     concatIgnoringNullIfValue(value: any): any {
-        // The optionality is the RECEIVER's (`getOptionalType2` with a plain value), not the
-        // stricter one `concatIgnoringNull` computes: an ABSENT value leaves the receiver alone,
-        // and whether it is absent is a run-time fact. Absence also depends on the connection's
-        // `allowEmptyString`, which only the connection knows, when the SQL is written.
         return __newSqlOperation1ValueSourceIfValueOrIgnore('_concatIgnoringNull', this, value, __computedTextClassOf(__typeClassOf(this), this, value), getOptionalType2(this, value))
     }
     /**
@@ -661,8 +657,6 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     concatIgnoringNull<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, MergeRequired<OptionalityOf<this>, OptionalityOf<VALUE>>>
     concatIgnoringNull(value: any): any {
-        // A NULL operand counts as the empty string, so the result is optional only when EVERY
-        // operand is: `getRequiredType2` keeps the STRICTEST operand instead of the loosest.
         return __newSqlOperation1ValueSource('_concatIgnoringNull', this, value, __computedTextClassOf(__typeClassOf(this), this, value), getRequiredType2(this, value))
     }
     /**

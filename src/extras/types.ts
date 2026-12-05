@@ -148,10 +148,6 @@ type MakeTypeVisible<T> = {
     [P in keyof T]: T[P]
 }
 
-// The name of a column in a group is its path: 'group.column'. An object can have anything else, not only columns, and
-// only an object that ends in a column is a group. There are no recursive types: each level has its own type, up to the
-// same depth as the alias and the left join.
-
 /**
  * The names of the properties of an object that are columns or other expressions, like a table or a view; a column in a
  * group by its path, like `'ubication.latitude'`
@@ -204,7 +200,6 @@ type ProvidedIdColumnKeys3<O> = { [K in keyof O]-?: K extends string ? (O[K] ext
 type ProvidedIdColumnKeys4<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithoutDefaultValue ? K : IsColumnsGroupCandidate<NonNullable<O[K]>> extends true ? `${K}.${ProvidedIdColumnKeys5<NonNullable<O[K]>>}` : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 type ProvidedIdColumnKeys5<O> = { [K in keyof O]-?: K extends string ? (O[K] extends WritableDBPrimaryKeyColumnWithoutDefaultValue ? K : never) : never }[keyof O] // Discard non string keys, if not they are mapped to never
 
-// The name of a group, to leave out all of its columns
 /**
  * The names of the groups of columns of an object, like `'ubication'`; a group inside another one by its path. Only an
  * object with columns is a group
@@ -225,7 +220,6 @@ export type WithoutExcludedPaths<PATHS, EXCLUDE extends string> = PATHS extends 
 type FirstOfPath<PATHS> = PATHS extends `${infer FIRST}.${string}` ? FIRST : PATHS
 type RestOfPath<PATHS, FIRST extends string> = PATHS extends `${FIRST}.${infer REST}` ? REST : never
 
-// The object with only the columns named by the paths, with their groups
 /** The object with only the columns of `O` named by `PATHS`, keeping their groups */
 export type ColumnsAtPaths<O, PATHS> = ColumnsAtPaths1<O, PATHS>
 type ColumnsAtPaths1<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? O[K] : ColumnsAtPaths2<NonNullable<O[K]>, RestOfPath<PATHS, K & string>> }
@@ -234,7 +228,6 @@ type ColumnsAtPaths3<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extend
 type ColumnsAtPaths4<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? O[K] : ColumnsAtPaths5<NonNullable<O[K]>, RestOfPath<PATHS, K & string>> }
 type ColumnsAtPaths5<O, PATHS> = { [K in FirstOfPath<PATHS> & keyof O]: K extends PATHS ? O[K] : never }
 
-// The same object, where each column has its name in the table, as a shape expects
 /**
  * The object with only the columns of `O` named by `PATHS`, keeping their groups, where each column has its path as its
  * value, as a shape expects

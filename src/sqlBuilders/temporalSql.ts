@@ -120,7 +120,7 @@ function addsSomething(field: unknown): boolean {
     return field !== undefined && field !== 0
 }
 
-/** Whether a duration of fields of the query adds something in the part given (see AbstractSqlBuilder._durationOfFieldsPart) */
+/** Whether a duration of fields of the query adds something in the part given (see AbstractTemporalSqlBuilder._durationOfFieldsPart) */
 export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' | 'D' | 'S' | 'N'): boolean {
     const ms = fields.milliseconds
     const us = fields.microseconds

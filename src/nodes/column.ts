@@ -22,7 +22,6 @@ export interface DBColumnValueSource extends NodeValueSource, DBColumn {
     readonly __sequenceName?: string | undefined
 }
 
-/** A column of the public types as it is at run time */
 export function __asDBColumnValueSource(column: DBColumn): DBColumnValueSource {
     return column as unknown as DBColumnValueSource
 }
@@ -61,7 +60,6 @@ export const dbColumnNode: NodeStrategy<DBColumnValueSource> = {
     },
 }
 
-/** A column of a table, a view or values, of the data type of its class */
 export function __newDBColumn(typeClass: DataTypeClass, table: AnyTableOrView, name: string): DBColumnValueSource {
     const vs = __newValueSource<DBColumnValueSource>(typeClass, 'required', dbColumnNode)
     vs.__name = name

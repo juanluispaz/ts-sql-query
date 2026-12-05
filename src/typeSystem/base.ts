@@ -6,24 +6,7 @@ import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import type { OptionalType, TypedValueSource } from './valueSource.js'
 import { ValueSourceRoot } from '../nodes/valueSourceRoot.js'
 
-/*
- * The data type of a value source is a class: its type (its methods, the type of its value and its name for TypeScript,
- * the NType) and, as statics, the type name and the SQL data type the library knows it by at run time.
- *
- * The NType names the data type for TypeScript only: `type:<type name>:<group>:`, always ending in `:`. The second
- * segment exists only for the data types that work together, their group: `number` for int and double
- * (`type:int:number:`), `logical` for a boolean and the conditions (`type:boolean:logical:`, `type:if:logical:`); any
- * other data type is its type name (`type:string:`, `type:Money:`), which a family builds from its generic.
- *
- * A value source is its data type plus what places it in a query: its source and its optionality.
- */
-
-/**
- * The classes of the data types extend ValueSourceRoot at run time: a value source is an instance of the class of its
- * data type, and ValueSourceRoot gives it what every value source has at run time (its optionality, its node, the
- * delegation to the node, isConstValue, getConstValue, allowWhen, disallowWhen). The cast hides it from TypeScript,
- * so the public types and the .d.ts have only what the classes declare
- */
+/** ValueSourceRoot, hidden from TypeScript (README.md, "What exists for TypeScript, and what at run time") */
 const ValueSourceRuntime = ValueSourceRoot as unknown as abstract new () => object
 
 /** The root of every data type */
@@ -48,17 +31,6 @@ export abstract class BaseType<VALUE_TYPE> extends ValueSourceRuntime {
      * query runners send and read a value by it. Undefined for a data type whose values only the user knows
      */
     declare static readonly sqlDataType: SqlDataType | undefined
-
-    /*
-     * The conversions of the values of the data type, with the names and the parameters of the methods of a type
-     * adapter. A value goes to the database through the type adapter of the value, then these, then the connection
-     * (`next`); a value read comes back the other way round. By default they convert nothing and pass the value to
-     * `next`; a class of a data type overrides the ones it needs (a value converted as another type, like an integer
-     * read as a bigint: `context.setRequestedType('bigint')` in `transformValueFromDB` and `transformValueToDB`, and,
-     * so that the query runner reads it without loss when the SQL doesn't change, its SQL data type with
-     * `context.setRequestedSqlDataType(...)` in `transformProjection`, whose requested type counts only when it changes
-     * the SQL)
-     */
 
     /** Converts a value read from the database; `next.transformValueFromDB(...)` applies the conversion of the connection */
     static transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {

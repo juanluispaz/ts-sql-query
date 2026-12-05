@@ -107,23 +107,14 @@ export abstract class AbstractSqlBuilderCore {
     _setContainsInsertReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
         context.queryContext.containsInsertReturningClause = value
     }
-    // Read in the query runner (AbstractQueryRunner.executeMutationReturning).
-    // Set to `false` when the outermost mutation's returning projection collapses
-    // to nothing (an empty `returning({})`), so the emitted SQL has no returning
-    // clause. The runner then executes it as a plain mutation instead of pushing a
-    // no-data statement through the data-returning driver path — which strict
-    // drivers reject (better-sqlite3) and others answer with a driver result header
-    // instead of rows (mysql2, mariadb). Only set for the outermost query, whose
-    // statement is the one actually executed.
+    // Read in the query runner. False when the returning of the outermost mutation is empty (`returning({})`): the
+    // runner executes it as a plain mutation, because a statement without rows through the path that reads rows is
+    // rejected by strict drivers (better-sqlite3) and answered with a result header by others (mysql2, mariadb)
     _setContainsMutationReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
         context.queryContext.containsMutationReturningClause = value
     }
-    // Read in the query runner (see AbstractQueryRunner.getForcedAffectedRowCount).
-    // Set when the affected-row count is known while building the query but the
-    // driver can't report it at execution time (Oracle's multi-row INSERT, which
-    // is emitted as an anonymous PL/SQL block — Oracle drivers don't populate
-    // rowsAffected for PL/SQL blocks). The query runner returns this value as the
-    // affected-row count instead of the driver's (absent) one.
+    // Read in the query runner, which gives it instead of the count of the driver: a count known while the query is
+    // built that the driver doesn't give (see README.md, "Insert": Oracle's multi-row insert)
     _setForcedAffectedRowCount(context: SqlBuildContext, value: number | undefined): void {
         context.queryContext.forcedAffectedRowCount = value
     }
@@ -297,21 +288,9 @@ export abstract class AbstractSqlBuilderCore {
         return 'excluded.' + this._escapedColumnName(nodeColumn)
     }
     /**
-     * Emits a number or string as an inline SQL literal **without escaping**.
-     * The caller is responsible for guaranteeing the string is safe to embed
-     * verbatim (i.e. it contains no `'` and does not come from user input).
-     *
-     * This method is intentionally fast: it skips the per-character scan that
-     * full SQL-injection-safe escaping requires. It is the right choice when
-     * the value is library-internal or comes from a trusted, build-time
-     * source — notably `CustomBooleanTypeAdapter.trueValue` /
-     * `CustomBooleanTypeAdapter.falseValue`, which are programmer-supplied at
-     * table-declaration time and consistently use identifier-like strings
-     * (`'T'`, `'Y'`, `'yes'`, etc.).
-     *
-     * For any value that may contain `'` — in particular, anything that
-     * propagates from a runtime API argument such as a `stringConcat`
-     * separator — use {@link _appendUnsafeLiteralValue} instead.
+     * Writes the value as a literal without escaping it: only for the values of the library or of the declaration (the
+     * values of a `CustomBooleanTypeAdapter`), which have no `'`; a value that comes from the user at run time (the
+     * separator of `stringConcat`) goes through `_appendUnsafeLiteralValue`
      */
     _appendLiteralValue(value: number | string, _context: SqlBuildContext) {
         if (typeof value === 'number') {
@@ -320,17 +299,7 @@ export abstract class AbstractSqlBuilderCore {
             return "'" + value + "'"
         }
     }
-    /**
-     * Emits a string as an inline SQL literal with SQL-92 single-quote
-     * escaping (`'` → `''`). Use this when the value may have been influenced
-     * by an API consumer at runtime — for example, the `separator` argument
-     * of `stringConcat(value, separator)`. Every supported dialect (Postgres,
-     * MySQL, MariaDB, SQLite, Oracle, SQL Server) accepts this form.
-     *
-     * For known-safe library-internal values, prefer {@link _appendLiteralValue}
-     * — it skips the per-character scan and is byte-identical for strings
-     * with no embedded `'`.
-     */
+    /** Writes the text as a literal with its quotes (and backslashes where they escape) doubled: for a value from the user */
     _appendUnsafeLiteralValue(value: string, _context: SqlBuildContext) {
         return "'" + value.replaceAll('\\', this._literalBackslash()).replaceAll("'", "''") + "'"
     }

@@ -23,9 +23,6 @@ export type DynamicPick<TYPE extends Pickable, MANDATORY extends PickablePaths<T
  */
 export type DynamicPickPaths<TYPE extends Pickable, MANDATORY extends PickablePaths<TYPE> = never> = Expand<Exclude<PickablePaths<TYPE>, MANDATORY>>
 
-/*
- * Result type (not projected as nullable)
- */
 /**
  * The type of a row with only what was picked (`PICKED`, the names of `DynamicPickPaths`): a property not picked isn't
  * in the type, and an optional value is an optional property. With `projectingOptionalValuesAsNullable()`, use
@@ -39,9 +36,6 @@ export type PickValuesPath<COLUMNS extends Pickable, PICKED extends DynamicPickP
  */
 export type PickValuesPathWithAllProperties<COLUMNS extends Pickable, PICKED extends DynamicPickPaths<COLUMNS>> = Expand<ResultObjectValues<PickWitOthersAsOptionals<COLUMNS, PICKED>>>
 
-/*
- * Result type (projected as nullable)
- */
 /**
  * Like `PickValuesPath`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is a required
  * property that can be `null`, instead of an optional property
@@ -53,14 +47,7 @@ export type PickValuesPathProjectedAsNullable<COLUMNS extends Pickable, PICKED e
  */
 export type PickValuesPathWithAllPropertiesProjectedAsNullable<COLUMNS extends Pickable, PICKED extends DynamicPickPaths<COLUMNS>> = Expand<ResultObjectValuesProjectedAsNullable<PickWitOthersAsOptionals<COLUMNS, PICKED>>>
 
-/*
- * Flat (top-level) picked properties keyed DIRECTLY on the requested key set — the bridge
- * to a built-in `Pick<Model, K>`. `FlatPickValues` keys on `K` itself, which is exactly the
- * shape TypeScript relates to a hand-written `Pick<Model, K>` over a generic `K`. (The
- * `DeepPick` bridge below iterates `keyof` of the source instead, so it serves the nested
- * `DeepPick<Model, PATHS>` annotation but is NOT interchangeable with this for built-in
- * `Pick`.) Nested paths are not top-level keys, so they contribute nothing here.
- */
+// The bridges of the result of expandTypeFromDynamicPickPaths: see README.md, "The bridges of expandTypeFromDynamicPickPaths"
 type FlatPickValues<COLUMNS extends Pickable, PICKED extends string> = Pick<ResultObjectValues<COLUMNS>, PICKED & keyof ResultObjectValues<COLUMNS>>
 type FlatPickValuesProjectedAsNullable<COLUMNS extends Pickable, PICKED extends string> = Pick<ResultObjectValuesProjectedAsNullable<COLUMNS>, PICKED & keyof ResultObjectValuesProjectedAsNullable<COLUMNS>>
 
@@ -198,23 +185,6 @@ function internalDynamicPickPaths(o: any, required: any, prefix: string): any {
     return result
 }
 
-/*
- * Each overload returns its structural result — `Expand<RESULT & ResultObjectValues<...>>`,
- * which is what `PickValuesPath` exposes — INTERSECTED with two bridge terms. The structural
- * result alone is not assignable to a hand-written pick of a business model while the picked
- * keys are still a generic type parameter: its key set is computed through mapped/conditional
- * types, so TypeScript cannot reduce it. The two bridges restore assignability over a generic
- * key/path set, each targeting a different caller annotation:
- *   - `FlatPickValues<TYPE, PICK | MANDATORY>` keys directly ON the requested keys, the shape
- *     TypeScript relates to a built-in `Pick<Model, K>` (flat, top-level keys).
- *   - `DeepPick<ResultObjectValues<TYPE>, PICK | MANDATORY>` is covariant in its first type
- *     argument, so it relates to a caller's `DeepPick<Model, PATHS>` (nested, dotted paths).
- * Both bridges must stay OUTSIDE the `Expand<...>` wrapper: `Expand` re-keys on `keyof` of its
- * argument, which is generic-deferred here, and that would erase the direct keying. They are NOT
- * interchangeable (`FlatPickValues` iterates the requested keys; `DeepPick` iterates the source
- * keys), so both are needed. `PickValuesPath` and the other documented result-type aliases stay
- * purely structural — the bridges live only on the inferred return type.
- */
 /**
  * Gives the result of a query with `dynamicPickPaths` the type of what was picked, so a function with the names as a
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the

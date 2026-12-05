@@ -8,9 +8,6 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
 import { __classOf } from './adaptedTypeClass.js'
 
-// The nodes of a value source without a receiver: a constant, a function or a value of the database without one, a
-// sequence, and the null of a data type.
-
 /** A function or a constant of the database without operands (`currentDate`, ...) */
 export interface SqlOperationStatic0ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof SqlOperationStatic0

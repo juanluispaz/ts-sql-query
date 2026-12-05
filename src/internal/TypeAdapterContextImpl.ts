@@ -12,13 +12,7 @@ interface RequestedTypeOfProjection {
     _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryParamContextImpl): void
 }
 
-/**
- * The context the type adapters receive: one object for a whole construction of a query (or one of the SQL builder for
- * what is not part of one), which says what is being processed. The SQL builder points it at what it processes before
- * it calls a transform (a parameter, a projection, a value read), so nothing is created per call. The types and
- * forceTypeCast of a parameter live in its context in the query; the ones of a value that is no parameter, in the own
- * state of this object.
- */
+/** The context the type adapters receive, pointed at what is processed: see README.md, "The context of the type adapters" */
 export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext {
     readonly connectionConfiguration: ConnectionConfiguration
 
@@ -28,7 +22,6 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
     private state: QueryParamContextImpl = this.own
     /** The parameter being prepared, or undefined when a value is transformed only to look at it */
     private param: QueryParamContextImpl | undefined = undefined
-    /** Its index in the params */
     private paramIndex: number | undefined = undefined
     /** The value read whose requested type is the one its projection requests, not resolved yet */
     private pendingProjection: AnyValueSource | undefined = undefined
@@ -219,13 +212,7 @@ const conversionStepRequestedTypeAdapter = 2
 /** The conversion of the connection */
 const conversionStepConnection = 3
 
-/**
- * The `next` of the conversion of a value, and where it starts: the type adapter of the value, then the conversion of
- * its data type (the statics of its class), then the type adapter of the type requested with one, and then the
- * connection; a value read goes through them the other way round, each one calling `next` with what it received.
- * One for each connection; it keeps nothing of a conversion: the context has the step being applied, and each call
- * gives it back as it found it, so a step that calls `next` twice goes through the rest of the chain twice
- */
+/** The `next` of the conversion of a value, one for each connection: see README.md, "The chain of a conversion: `NextTypeAdapter`" */
 export class NextTypeAdapter implements DefaultTypeAdapter {
     private readonly connection: DefaultTypeAdapter
 

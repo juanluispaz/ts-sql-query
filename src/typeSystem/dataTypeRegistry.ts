@@ -3,11 +3,6 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { NullableType } from './nullable.js'
 import type { TypeClass } from './base.js'
 
-// The classes of the data types known by name at run time. It imports no class: a base asks it, when one of its methods
-// is called, for a data type that extends it (the boolean of a condition its comparisons give, the int of `sign`), so a
-// class of the user that extends a base needs nothing more. registerDataTypes.ts fills it with the data types of the
-// library, the same way the user registers its own ones (registerDataType); a name can be registered only once.
-
 /** The class of each data type, by its type name: the built-in ones and the ones the user registers */
 const dataTypes: { [name: string]: DataTypeClass | undefined } = Object.create(null)
 

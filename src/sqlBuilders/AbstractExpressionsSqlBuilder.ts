@@ -69,12 +69,8 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return this._appendSqlParenthesis(valueSource, context, false) + ' is not null'
     }
     /**
-     * Whether the value carries its own value already — a constant — instead of one the database
-     * resolves. A missing value is still a value we hold, so `null`/`undefined` answer true;
-     * `_isNullValue` is what tells the two apart afterwards.
-     *
-     * Together they settle a null test while the query is built: asking the database whether a
-     * value we are already holding is NULL cannot answer anything else.
+     * Whether the value is known when the query is built (a constant), not one the database resolves; null and undefined
+     * are known too (`_isNullValue` tells them apart): a null check of such a value is settled while the query is built
      */
     _isValueKnownWhenTheQueryIsBuilt(value: any): boolean {
         if (value === null || value === undefined) {
@@ -260,10 +256,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._in(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        // An empty array can never match, so short-circuit to the false constant.
-        // `<x> in ()` is invalid SQL on every engine, so the guard lives here in the
-        // base (not duplicated per dialect) — a dialect that does not override this
-        // method still emits valid SQL for the empty-array case.
+        // `<x> in ()` is invalid SQL on every engine: an empty list never matches
         if (Array.isArray(value) && value.length <= 0) {
             return this._falseValueForCondition()
         }
@@ -276,25 +269,17 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._notIn(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        // An empty array excludes nothing, so short-circuit to the true constant
-        // (`<x> not in ()` is likewise invalid SQL everywhere). See `_in` above.
+        // `<x> not in ()` is invalid SQL on every engine: an empty list excludes nothing
         if (Array.isArray(value) && value.length <= 0) {
             return this._trueValueForCondition()
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' not in ' + this._appendSpreadValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
-    // Escape clause appended to the LIKE expressions built by the comparison predicates
-    // below (`_like` … `_notContainsInsensitive`). `_escapeLikeWildcard` escapes the
-    // `%` / `_` / `\` wildcards of the affix predicates using `\` as the escape
-    // character, so the engine must be told `\` is the escape: a dialect whose LIKE
-    // already treats `\` as its default escape (PostgreSQL, MySQL, MariaDB) leaves this
-    // empty, while a dialect that must declare it explicitly (SQLite, Oracle) sets it to
-    // " escape '\\'". Dialects that build a different LIKE shape (SQL Server) override
-    // the individual predicates instead of relying on this hook.
+    // The escape clause of the like predicates: `_escapeLikeWildcard` escapes with `\`, which is already the escape of
+    // like on PostgreSQL, MySQL and MariaDB; SQLite and Oracle must declare it. SQL Server overrides the predicates instead
     _likeEscape(): string {
         return ''
     }
-    // How the name of a collation is written after `collate`. A dialect that must quote it overrides this.
     _collationName(collation: string): string {
         return collation
     }
@@ -339,35 +324,18 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         }
     }
     /**
-     * Glue two already-built SQL fragments into a single string value. Only `_concat`
-     * reaches this — the affix patterns have their own methods below, which build each
-     * shape in one expression rather than composing calls, because they sit on the
-     * emission path of every predicate.
-     *
-     * Kept as a seam because `||` is not the only way a dialect can be asked to
-     * concatenate: Oracle reads NULL as the empty string there, so a connection that
-     * cannot live with that installs the functions of the library (`libraryFunctions`) and
-     * every concatenation the builder emits goes through it instead. `_concat` and the
-     * affix patterns must move together: an affix predicate that propagates NULL while
-     * `concat` does not would be its own inconsistency.
+     * A seam: `||` isn't the only way to concatenate. Oracle reads a null as the empty text there, so with
+     * `libraryFunctions` every concatenation goes through the function of the library. `_concat` and the affix patterns
+     * must move together: an affix predicate that propagates null where `concat` doesn't would be inconsistent
      */
     _concatSql(left: string, right: string): string {
         return left + ' || ' + right
     }
     /**
-     * The LIKE pattern of the affix predicates: the escaped term with `%` glued to the
-     * end, the start, or both. `fold` is the no-collation arm of the insensitive
-     * predicates, where the pattern is case-folded and `lower(...)`'s own parenthesis is
-     * the only one needed.
-     *
-     * The method escapes the term itself (rather than receiving it pre-escaped) so a
-     * dialect can escape it MORE than once: Oracle's `||` reads NULL as the empty string,
-     * so to propagate a NULL term it emits `case when <term> is null then null else <term>
-     * || '%' end`, which needs the escaped term twice — and each appearance must be its own
-     * emission (a fresh `_escapeLikeWildcard`, hence its own bound parameter), because the
-     * library never reuses a placeholder. One method per shape, each a single concatenation:
-     * a dialect overrides the three it needs (its concatenation operator, or Oracle's
-     * null-handling forms) and pays nothing per call for the generality.
+     * The like pattern of the affix predicates: the escaped term with `%` at the end, the start, or both; `fold` is the
+     * arm of the insensitive predicates without a collation, whose pattern is in `lower(...)`. It escapes the term itself
+     * so a dialect can write it more than once, each time with its own parameter: Oracle propagates a null term with
+     * `case when <term> is null then null else <term> || '%' end`
      */
     _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
@@ -633,10 +601,6 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return 'not ' + sql
     }
     _collate(context: SqlBuildContext, valueSource: ToSql, collation: string): string {
-        // `<expr> collate <name>`. The receiver is parenthesised only when it needs it
-        // (`_appendSqlParenthesis`), and the whole `collate` expression is wrapped when it is
-        // embedded as an operand via `_operationsThatNeedParenthesis()._collate` — no hard-coded
-        // parenthesis. The name of the collation is written by `_collationName`.
         return this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation)
     }
     _toLowerCase(context: SqlBuildContext, valueSource: ToSql): string {
@@ -886,18 +850,9 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         )
     }
     /**
-     * `concatIgnoringNull`: a NULL operand counts as the empty string. A separate operation from
-     * `_concat`, with its own semantics and its own spelling per dialect. An operand already NULL
-     * at build time is dropped; one that may be NULL is neutralised; one that cannot costs nothing.
-     * A chain needs no walking here — the append excludes this operation from parenthesis, so the
-     * inner node renders through this method again and stays flat.
-     *
-     * What is emitted here — `coalesce(x, '') || …` — needs no compatibility gate: `||` and
-     * `coalesce` are available on every version of both engines. It is preferred over the native
-     * NULL-ignoring `concat(x, …)`, which PostgreSQL has and SQLite only from 3.44, because
-     * `coalesce` is no function call on either engine (a `CoalesceExpr` node / a `NotNull` jump,
-     * both short-circuiting) while `concat` is one, and because PostgreSQL declares `concat`
-     * STABLE, which bars it from an expression index or a generated column.
+     * `concatIgnoringNull`: a null operand counts as the empty text. An operand null when the query is built is dropped;
+     * the rest is written by `_appendConcatIgnoringNull`. The append excludes this operation from parenthesis, so a
+     * chain renders through this method again and stays flat
      */
     _concatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._isNullValue(value)) {
@@ -1106,8 +1061,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
      * on versions where `least`/`greatest` do not exist, so the poison CASE built here stays
      * dialect-agnostic while each server still emits SQL it accepts.
      *
-     * Two opt-outs (the maintainer's principle: what the database provides natively wins,
-     * an opt-in is the last resort):
+      * Two opt-outs:
      *   - `ignoreNullInMinAndMaxValue` — keep the native ignore-NULL behaviour (no CASE).
      *   - `userFunction` (the function of the library, with `libraryFunctions` installed) — a
      *     null-propagating function emitted as `func(a, b)`, so the operand is not repeated.
@@ -1223,10 +1177,8 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     }
     _substring(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, _typeClass: DataTypeClass): string {
         if (typeof value === 'number' && typeof value2 === 'number') {
-            // `String.prototype.substring` clamps both indexes to 0 and SWAPS them when
-            // start > end: `'abcdef'.substring(2, 0)` is 'ab', not an error. Emitting the
-            // arguments as given produced a negative length, which PostgreSQL rejects
-            // outright ("negative substring length not allowed") — a crash on a legal call.
+            // `String.prototype.substring` clamps both indexes to 0 and swaps them when start > end (`'abcdef'.substring(2, 0)`
+            // is 'ab'); a negative length is rejected by PostgreSQL ("negative substring length not allowed")
             const [start, end] = this._clampAndOrderSubstringBounds(value, value2)
             return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(end - start, context, __registeredDataType('int'), false) + ')'
         }
@@ -1255,14 +1207,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         return this._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, true)
     }
-    /**
-     * replaceAll and replaceAllInsensitive with an empty text to look for put the replacement at every position, as
-     * `String.prototype.replaceAll` does, where the database has a way (`_replaceAllEmptyFind`); the replace of every
-     * database gives the text as it is. An empty text known when the query is built writes that way alone, whatever
-     * `allowEmptyString` says; a text to look for computed by the query (a column, an expression) writes it in a case
-     * when the connection allows the empty string and the database tells an empty text (`_emptyTextCondition`). See the
-     * README of this folder.
-     */
+    /** See README.md, "`replaceAll` with an empty text to look for" */
     _replaceAllOrEmptyFind(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass, insensitive: boolean): string {
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             if (this._supportReplaceAllEmptyFind()) {
@@ -1515,13 +1460,9 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return 'any_value(' + this._appendSql(value, context, false) + ')'
     }
     _averageOperandSql(context: SqlBuildContext, value: any): string {
-        // `average` exposes a fractional NumberValueSource on the typed surface of every
-        // dialect, but an engine averaging an exact operand answers in an exact type, and
-        // each one loses a different amount of the fraction: SQL Server truncates to the
-        // integer itself (`avg({1, 2, 4})` is `2`, not `2.333`), MySQL / MariaDB answer in
-        // DECIMAL cut at div_precision_increment decimals (`1.6667`, not
-        // `1.6666666666666667`). Casting an exact operand homogenises the result without
-        // making the caller wrap the column themselves.
+        // `average` gives a double, but an engine averaging an exact operand answers in an exact type and loses part of the
+        // fraction: SQL Server truncates to the integer (`avg({1, 2, 4})` is `2`), MySQL and MariaDB cut the decimal at
+        // div_precision_increment decimals (`1.6667`)
         if (this._numericKindOf(value) === 'exact') {
             return this._appendCastAsDouble(this._appendSql(value, context, false))
         }

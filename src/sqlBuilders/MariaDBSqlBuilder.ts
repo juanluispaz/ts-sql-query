@@ -30,12 +30,9 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return strategy === 'string as sent' ? 'string' : strategy as any || 'uuid'
     }
     /**
-     * A uuid is in a native UUID column (MariaDB 10.7+): an expression whose operands are a UUID and a text that isn't
-     * a uuid has the type UUID, and gives NULL for that text (ifnull, coalesce, case, greatest, the columns of a union;
-     * measured on 13.0.2), and a UUID doesn't order as its text. The text of a uuid (`asString()`) is then written as a
-     * char where it meets another text and where a text is computed from it with its SQL (`valueWhenNull`,
-     * `nullIfValue`, `min`, `max`: the result is a text, compared or ordered later as a text), and as it is everywhere
-     * else.
+     * A uuid is in a native UUID column (MariaDB 10.7+): an expression whose operands are a UUID and a text that isn't a
+     * uuid has the type UUID and gives NULL for that text (measured on 13.0.2), and a UUID doesn't order as its text.
+     * Where the text of a uuid is written as a char: README.md, "The text of a uuid in a comparison".
      */
     _hasNativeUuid(): boolean {
         return this._getUuidStrategy() === 'uuid' && this._connectionConfiguration.compatibilityVersion >= 10_007_000
@@ -102,11 +99,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return true
     }
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
-        // MariaDB 10.3 renamed the VALUES() function to VALUE() to avoid clashing
-        // with the standard Table Value Constructors syntax introduced in the same
-        // release (MDEV-12172). The legacy VALUES() name still works inside
-        // ON DUPLICATE KEY UPDATE but VALUE() is the preferred form on every
-        // version that recognises it.
+        // MariaDB 10.3 renamed VALUES() to VALUE() (MDEV-12172); VALUES() still works in on duplicate key update
         if (this._connectionConfiguration.compatibilityVersion >= 10_003_003) {
             const nodeColumn = __asDBColumnValueSource(column)
             return 'value(' + this._escapedColumnName(nodeColumn) + ')'
@@ -114,10 +107,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return super._appendRawColumnNameForValuesForInsert(column, _context)
     }
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
-        // MariaDB 13.0.1 added UPDATE ... RETURNING with the OLD_VALUE(col) function
-        // (MDEV-5092) to reference a column's value from before the update; bare
-        // column references inside RETURNING already return the post-update value,
-        // so no special handling is needed for the new-value side.
+        // MariaDB 13.0.1 reads the value before the update with OLD_VALUE(col) in the returning (MDEV-5092)
         if (this._connectionConfiguration.compatibilityVersion >= 13_000_001) {
             const nodeColumn = __asDBColumnValueSource(column)
             const tableOrView = nodeColumn.__tableOrView
@@ -128,15 +118,11 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return super._appendRawColumnName(column, context)
     }
     override _nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
-        // MariaDB sequences (MDEV-10139, MariaDB 10.3.0) expose NEXTVAL(seq) for the
-        // function form and the SQL-standard NEXT VALUE FOR seq alias; we emit the
-        // function form because it accepts a regular (back-tick-escaped) identifier.
+        // The function form, not NEXT VALUE FOR: it takes an escaped identifier
         return 'nextval(' + this._escape(sequenceName, false) + ')'
     }
     override _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
-        // LASTVAL(seq) returns the most recent NEXTVAL(seq) issued in the current
-        // connection (NULL if none); equivalent to PostgreSQL's currval() and to
-        // the SQL-standard PREVIOUS VALUE FOR seq.
+        // lastval(seq): the last nextval(seq) of the connection, as currval() of PostgreSQL
         return 'lastval(' + this._escape(sequenceName, false) + ')'
     }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {

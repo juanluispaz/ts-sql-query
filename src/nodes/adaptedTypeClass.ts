@@ -1,11 +1,6 @@
 import type { CharacterStringSqlDataType, DataTypeClass, SqlDataType, TypeAdapter } from '../TypeAdapter.js'
 import { unadaptedClass } from '../utils/symbols.js'
 
-// The type adapter of a value source is part of its class: a value source with a type adapter is an instance of a
-// subclass of the class of its data type that carries the adapter. That subclass is created once for each class and
-// adapter, and kept in the adapter, hidden (not enumerable, under a symbol), indexed by a small number given to each
-// class the first time.
-
 /** The type adapter of an adapted class */
 export const typeAdapterOfClass: unique symbol = Symbol('typeAdapterOfClass')
 /** Whether an adapted class says the SQL data type of its adapter (a computed value has only its conversions) */
@@ -28,7 +23,6 @@ interface AdapterWithClasses {
     [adaptedClassesKey]?: Array<DataTypeClass | undefined> | undefined
 }
 
-/** The class of the data type without its type adapter */
 export function __unadaptedClassOf(typeClass: DataTypeClass): DataTypeClass {
     return (typeClass as AdaptableClass)[unadaptedClass] ?? typeClass
 }
@@ -83,12 +77,10 @@ function createAdaptedClass(base: DataTypeClass, typeAdapter: TypeAdapter, withS
     return adapted as unknown as DataTypeClass
 }
 
-/** The class of a value source: the one of its data type, with its type adapter */
 export function __classOf(valueSource: object): DataTypeClass {
     return valueSource.constructor as unknown as DataTypeClass
 }
 
-/** The type adapter of a class of a data type, if it has one */
 export function __typeAdapterOf(typeClass: DataTypeClass): TypeAdapter | undefined {
     return (typeClass as AdaptableClass)[typeAdapterOfClass]
 }

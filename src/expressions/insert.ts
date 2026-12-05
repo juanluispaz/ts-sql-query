@@ -549,7 +549,6 @@ type RequiredColumnsForSetShaped<TABLE, SHAPE> = [SHAPE] extends [ResolvedShape<
 type RequiredKeysOfNamesShaped<TABLE, SHAPE, NAMES> = [SHAPE] extends [ResolvedShape<any>] ? RequiredKeysOfNamesWithShape<TABLE, SHAPE, NAMES> : RequiredKeysOfNames<TABLE, NAMES>
 type RequiredKeysCoveredByNamesShaped<TABLE, SHAPE, NAMES> = [SHAPE] extends [ResolvedShape<any>] ? RequiredKeysCoveredByNamesWithShape<TABLE, SHAPE, NAMES> : RequiredKeysCoveredByNames<TABLE, NAMES>
 
-// A member that needs every required column: itself when none is missing, the message that names them otherwise
 type Complete<MISSING_KEYS, MISSING_KEYS_IN_SHAPE, MEMBER, MISSING_MESSAGE> = [MISSING_KEYS | MISSING_KEYS_IN_SHAPE] extends [never] ? MEMBER : MISSING_MESSAGE
 
 /**
@@ -1741,13 +1740,6 @@ type OnConflictDoUpdateDynamicSetFnType<TABLE extends HasSource<any>, USING exte
     )
     : NotOnThisDatabase<TABLE, 'onConflictDoUpdateDynamicSet', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
-// Variant of the dynamic-set type used by the top-level (bare)
-// `.onConflictDoUpdateDynamicSet()` entry — PostgreSQL is excluded
-// because `ON CONFLICT DO UPDATE` requires an inference target
-// (`(col,...)` or `ON CONSTRAINT name`) per the PostgreSQL manual; users
-// must reach it through `.onConflictOn(...)` / `.onConflictOnConstraint(...)`
-// on a PostgreSQL connection. MariaDB / MySQL (via `ON DUPLICATE KEY
-// UPDATE`) and SQLite tolerate the no-target form.
 type OnConflictDoUpdateDynamicSetWithoutTargetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'noopDB' | 'sqlite' | 'mariaDB' | 'mySql'>
     ? (
@@ -1775,10 +1767,6 @@ type OnConflictDoUpdateSetIfValueFnType<TABLE extends HasSource<any>, USING exte
     )
     : NotOnThisDatabase<TABLE, 'onConflictDoUpdateSetIfValue', 'MariaDB, MySQL, PostgreSQL and SQLite'>
 
-// Variant of the set type used by the top-level (bare)
-// `.onConflictDoUpdateSet({...})` / `.onConflictDoUpdateSetIfValue({...})`
-// entries — PostgreSQL is excluded; see the comment on
-// `OnConflictDoUpdateDynamicSetWithoutTargetFnType` for details.
 type OnConflictDoUpdateSetWithoutTargetFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, NEXT, NEXT_WHERE> =
     TABLE extends OfDB<'noopDB' | 'sqlite' | 'mariaDB' | 'mySql'>
     ? (

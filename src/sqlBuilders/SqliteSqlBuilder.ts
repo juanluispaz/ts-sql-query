@@ -53,11 +53,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         const strategy = this._connectionConfiguration.uuidStrategy
         return strategy === 'string as sent' ? 'string' : strategy as 'string' | 'uuid-extension' | undefined || 'uuid-extension'
     }
-    /** How an exact decimal is computed and compared (`decimalStrategy`) */
     _getDecimalStrategy(): SqliteDecimalStrategy {
         return this._connectionConfiguration.decimalStrategy as SqliteDecimalStrategy | undefined || 'decimal-extension and tsq-functions with canonical text'
     }
-    /** The strategy without its canonical text variant: 'text', 'decimal-functions' or 'decimal-extension and tsq-functions' */
     _getDecimalBaseStrategy(): 'text' | 'decimal-functions' | 'decimal-extension and tsq-functions' {
         const strategy = this._getDecimalStrategy()
         if (strategy === 'canonical text') {
@@ -89,7 +87,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     _decimalKeySql(sql: string): string {
         return 'tsq_decimal_key(' + sql + ')'
     }
-    /** A comparison of an exact decimal value source with a value, as numbers: by their keys, or by decimal_cmp */
     _decimalOrderComparison(operator: '<' | '>' | '<=' | '>=', context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._usesDecimalKeyFunctions()) {
             return this._decimalKeySql(this._appendSql(valueSource, context, false)) + ' ' + operator + ' ' + this._decimalKeySql(this._appendValue(value, context, typeClass, false))
@@ -140,7 +137,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     _isCustomDecimal(value: unknown): boolean {
         return isValueSource(value) && __isExactDecimalSql(__classOf(__asNodeValueSource(value)))
     }
-    /** A value that can be null: a value source that isn't required, or a null */
     _canBeNull(value: unknown): boolean {
         if (isValueSource(value)) {
             return __asNodeValueSource(value).__optionalType !== 'required'
@@ -182,7 +178,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         const parts = this._decimalParts(sql)
         return '(case when ' + sql + ' is null then null when ' + parts.digits + " = '' then '0' else (case when " + parts.negative + " then '-' else '' end) || (case when " + parts.integer + " = '' then '0' else " + parts.integer + " end) || (case when " + parts.fraction + " <> '' then '.' || " + parts.fraction + " else '' end) end)"
     }
-    /** -1, 0 or 1 by the sign of the number of an exact decimal; null for a null */
     _decimalSign(sql: string): string {
         const parts = this._decimalParts(sql)
         return '(case when ' + sql + ' is null then null when ' + parts.digits + " = '' then 0 when " + parts.negative + ' then -1 else 1 end)'
@@ -281,7 +276,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
         return 'case ' + (nullCheck ? 'when ' + nullCheck + ' then null ' : '') + 'when ' + this._decimalCmpSql(first, second) + ' ' + comparison + ' 0 then ' + first + ' else ' + second + ' end'
     }
-    /** -1, 0 or 1 as the exact decimal value source is less, equal or greater than the value, compared as numbers */
     _decimalCompare(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         return this._decimalCmpSql(this._appendSql(valueSource, context, false), this._appendValue(value, context, typeClass, false))
     }
@@ -492,7 +486,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
         return super._averageDistinct(context, value)
     }
-    /** The order by names an exact decimal, which is ordered by expressions of it */
     _isDecimalOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
         const column = typeof expression === 'string' ? getQueryColumn(query.__columns, expression) : expression
@@ -641,7 +634,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
         return 'select ' + selectColumns + ' from (' + first + ') as ' + firstAlias + ' where ' + (operator === 'intersect' ? '' : 'not ') + 'exists (select 1 from (' + second + ') as ' + secondAlias + ' where ' + sameRow + ') group by ' + groupBy
     }
-    /** Whether a column of the select, at any level of its objects, is an exact decimal kept as text */
     _hasCustomDecimalColumn(columns: QueryColumns): boolean {
         for (const property in columns) {
             const column = columns[property]
@@ -728,22 +720,19 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return super._modulo(context, valueSource, value, typeClass)
     }
     _unixEpochSeconds(timeValue: string): string {
-        // unixepoch() was added in SQLite 3.38; falls back to strftime('%s', ...) on older versions
+        // unixepoch() exists from SQLite 3.38
         if (this._connectionConfiguration.compatibilityVersion >= 3_038_000) {
             return 'unixepoch(' + timeValue + ')'
         }
         return "cast(strftime('%s', " + timeValue + ') as integer)'
     }
     _unixEpochMilliseconds(timeValue: string): string {
-        // The 'subsec' modifier on unixepoch() was added in SQLite 3.42; older versions
-        // need to go through julianday() arithmetic to preserve sub-second precision.
+        // The 'subsec' modifier of unixepoch() exists from SQLite 3.42; before it, julianday() keeps the fraction
         if (this._connectionConfiguration.compatibilityVersion >= 3_042_000) {
             return 'cast(unixepoch(' + timeValue + ", 'subsec') * 1000 as integer)"
         }
-        // The julianday arithmetic lands a hair below the whole millisecond about half the
-        // time, and a cast truncates — costing a millisecond on 29818 of the 60000
-        // (second, millisecond) pairs. Round to the millisecond before casting, the way
-        // `_epochMilliseconds` already does with the same expression.
+        // The julianday arithmetic lands a hair below the whole millisecond about half the time, and a cast truncates:
+        // round to the millisecond first
         return 'cast(round((julianday(' + timeValue + ') - 2440587.5) * 86400000.0) as integer)'
     }
     /**
@@ -944,15 +933,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     override _needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
-        // Below SQLite 3.30 there is no native `nulls first` / `nulls last`, so the
-        // `asc nulls last` / `desc nulls first` modes (and their insensitive
-        // variants) are emulated with an `<col> is null` term (see
-        // `_buildSelectOrderBy`). That expression is illegal inside a compound
-        // ORDER BY — SQLite rejects it with "ORDER BY term does not match any
-        // column in the result set" — so the compound must be wrapped as
-        // `select * from (<compound>)` and the ordering applied on the plain
-        // wrapper. From 3.30 the native syntax is emitted inline and needs no
-        // wrapper; the other NULLs modes render as a plain `asc` / `desc`.
+        // Below 3.30 the nulls are ordered by a `<col> is null` term, which the order by of a compound rejects ("ORDER
+        // BY term does not match any column in the result set"): the compound goes over a wrapper
         if (this._connectionConfiguration.compatibilityVersion >= 3_030_000) {
             return false
         }
@@ -992,7 +974,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         const offset = query.__offset
         if (offset !== null && offset !== undefined) {
             if (!result) {
-                // Sqlite doesn't support an offset without a limit, let put the the max value of an int
+                // SQLite needs a limit before an offset
                 result += ' limit 2147483647'
             }
             result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false)
@@ -1187,8 +1169,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         // A local text has no zone, and SQLite reads it as UTC unless it's told it's in the local one
         const modifier = this._connectionConfiguration.sqliteRunsInApplicationTimeZone && isLocalTextFormat(format) ? ", 'utc'" : ''
         const v = this._appendSql(valueSource, context, false)
-        // The 'subsec' modifier on unixepoch() was added in SQLite 3.42; older versions
-        // need to go through julianday() arithmetic to preserve sub-second precision
+        // The 'subsec' modifier of unixepoch() exists from SQLite 3.42; before it, julianday() keeps the fraction
         if (this._connectionConfiguration.compatibilityVersion >= 3_042_000) {
             return 'round(unixepoch(' + v + modifier + ", 'subsec') * 1000)"
         }
@@ -1248,12 +1229,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         } else if (this._getValueSourceDateTimeFormat(valueSource) === 'Unix time milliseconds as integer') {
             return this._unixMillisecondsAsMilliseconds(this._appendSql(valueSource, context, false))
         }
-        // `strftime('%f', …)` yields the STRING '01.001', which coerces to a REAL: times
-        // 1000 that is 1000.9999999999999, and SQLite's `%` truncates its operands to
-        // integer, so the milliseconds wrapped to 0. Rounding the REAL back to its exact
-        // integer first is what the other branches get for free from their integer operand.
-        // The error only hit ms values whose binade makes the product fall short — 372 of
-        // the 60000 (second, millisecond) pairs, all at powers of two.
+        // `strftime('%f', …)` gives a text ('01.001') read as a real: times 1000 it can be 1000.9999999999999, and `%`
+        // truncates its operands to integer, so the real is rounded first
         return "cast(round(strftime('%f', " + this._appendSql(valueSource, context, false) + ") * 1000) as integer) % 1000"
     }
     override _month(context: SqlBuildContext, valueSource: ToSql): string {
@@ -1375,7 +1352,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         } else {
             const duration = __asNodeValueSource(value)
             if (__durationFieldsOf(duration)) {
-                // Only the parts its fields give
                 if (fields !== 'time' && this._durationHasPart(duration, 'M')) {
                     months = '(' + this._signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
                 }

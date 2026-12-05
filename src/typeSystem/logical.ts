@@ -11,12 +11,6 @@ import { __newSqlOperation1ValueSource, __operation0 } from '../nodes/operations
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 
-/*
- * The logical data types: the boolean value, and the two conditions (`if`, `alwaysIf`). They share the group
- * `logical`, so `and` and `or` take any of them. A condition is not a value source: it can't be a column or be
- * projected, and it has a value of its own, the neutral (no condition), which a boolean value doesn't have.
- */
-
 /** What a position that takes a boolean value accepts */
 export type IBooleanValue = IValueWithType<'type:boolean:logical:'>
 

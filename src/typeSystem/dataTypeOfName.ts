@@ -1,14 +1,6 @@
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { ofStatics, typesOfName } from '../utils/symbols.js'
 
-/*
- * The data types `of` makes: a class that extends the family `of` is called on, with the type name given and the
- * statics the family gives for its options (EnumType: the values; ScaledBigIntsType: the SQL data type of its scale).
- * It is made once for each type name on each family, kept on the family itself, so a type of a specific use written in
- * several places is one data type; another call with the same type name and other options is an error, as is a call on
- * a data type (a class with a type name of its own, like IntType or a class of the user), which is no family.
- */
-
 /** The statics a family gives the class `of` makes for the options given, by their names */
 export type OfStatics = { readonly [name: string]: unknown }
 

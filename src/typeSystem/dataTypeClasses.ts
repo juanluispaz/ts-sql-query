@@ -5,9 +5,6 @@ import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
 import { __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/NodeStrategy.js'
 
-// The class of the data type a value source is created from (a built-in one by its name, as the registry has it,
-// dataTypeRegistry.ts), and the class a value given to one of its operations is sent with.
-
 /** The class a method that takes a data type gets: the class itself, or the class of a built-in data type by its name */
 export function __dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {
     return typeof type === 'string' ? __registeredDataType(type) : type

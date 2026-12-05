@@ -74,9 +74,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._connectionConfiguration.compatibilityVersion < 18_000_000
     }
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
-        // PostgreSQL 18+: a column reference on a `.oldValues()` table-or-view is
-        // emitted as `old.col` inside RETURNING. Bare references to the updated
-        // table emit unqualified column names, which is the post-update value.
+        // From 18 a column of `oldValues()` is `old.col` in the returning; a bare column there is the new value
         if (this._connectionConfiguration.compatibilityVersion >= 18_000_000) {
             const nodeColumn = __asDBColumnValueSource(column)
             const tableOrView = nodeColumn.__tableOrView
@@ -320,22 +318,15 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._appendValue(value, context, typeClass, false) + " = ''"
     }
     override _finalizeAggregatedArrayResult(sql: string): string {
-        // node-postgres / postgres / pglite decode a `json` column with `JSON.parse`, rounding
-        // every integer past 2^53, before the library sees it. Casting the aggregate to `text`
-        // — a no-op reinterpret, since a `json` value is stored as text — makes the driver hand
-        // back the raw JSON string, which `parseJsonPreservingNumbers` then decodes losslessly.
+        // node-postgres, postgres and pglite parse a `json` column with JSON.parse, rounding every integer past 2^53: as
+        // text (a json is kept as text, nothing is converted) the driver gives the text
         return '(' + sql + ')::text'
     }
     override _jsonObjectFunction(distinct: boolean): string {
         if (distinct) {
-            // PostgreSQL's `json` type has no equality operator on any version, so
-            // `json_agg(distinct json_build_object(...))` fails with "could not identify an
-            // equality operator for type json". The object is built with `jsonb_build_object`
-            // so DISTINCT can use jsonb's equality; the outer `json_agg` still returns a `json`
-            // array (json_agg accepts any element type), so the result type is unchanged.
-            // `*_build_object(k1, v1, k2, v2, ...)` with the same key list is deterministic: two
-            // rows give the same object iff their values match. An array of one value is
-            // unaffected: a value has its own equality, and `json_agg(distinct value)` works.
+            // `json` has no equality operator, so `json_agg(distinct json_build_object(...))` fails: the object is built
+            // with jsonb_build_object, and json_agg still gives a json array. An array of values needs nothing: a value
+            // has its own equality
             return 'jsonb_build_object'
         }
         return 'json_build_object'
@@ -379,41 +370,21 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     override _modulo(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         if (this._moduloRequiresFloatHandling(typeClass, value)) {
-            // PostgreSQL defines neither the `%` operator nor `mod(...)` for
-            // `double precision` — both exist only for integer / numeric — so
-            // the inherited `<col> % <rhs>` form fails at runtime with
-            // `operator does not exist: double precision % ...` (or
-            // `integer % double precision` when only the right operand is double).
-            // Cast both operands to numeric so `mod(numeric, numeric)` resolves
-            // (the same numeric-cast strategy `_logn` / `_roundn` use). Pure
-            // integer / bigint receivers and operands keep the plain `%` form below.
+            // PostgreSQL has neither `%` nor mod() for double precision (`operator does not exist`): both operands are
+            // cast to numeric. Integer operands keep the plain `%` below
             return 'mod((' + this._appendSql(valueSource, context, false) + ')::numeric, (' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')::numeric)'
         }
         return super._modulo(context, valueSource, value, typeClass)
     }
     override _logn(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // PostgreSQL only defines the two-argument logarithm for `numeric`:
-        // `log(b numeric, x numeric) → numeric`. There is no
-        // `log(double precision, double precision)` overload, and the
-        // implicit numeric → double cast that helps trig functions does not
-        // apply in the other direction. Moreover, the `b` argument we emit
-        // is an unbound query parameter that PG types as `unknown`, which
-        // does not resolve through the implicit cast — so the un-cast form
-        // fails at runtime with `function log(unknown, double precision)
-        // does not exist`. Cast both operands to numeric so the overload
-        // resolves regardless of how the chain was built.
+        // PostgreSQL has log(b, x) only for numeric, and a parameter (unknown) doesn't reach it through an implicit cast
+        // (`function log(unknown, double precision) does not exist`): both operands are cast to numeric
         return 'log((' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')::numeric, (' + this._appendSql(valueSource, context, false) + ')::numeric)'
     }
     override _roundn(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        // PostgreSQL only has the `round(numeric, integer)` overload — there is
-        // no `round(double precision, integer)` (the engine errors with
-        // `function round(double precision, integer) does not exist`). `_divide`
-        // yields a `float`, so without this wrapper `.roundn(n)` would fail at
-        // runtime for the common `.divide(...).roundn(n)` pattern. Cast to
-        // numeric so the overload resolves; `usePlatformDependentRound` does
-        // NOT opt out here because the alternative is invalid SQL, not a
-        // different tie-breaking rule. `round(numeric, s)` breaks ties away from
-        // zero, the rule ts-sql-query follows on every dialect.
+        // PostgreSQL has round(numeric, integer) only (`function round(double precision, integer) does not exist`, the
+        // result of a division): cast to numeric. usePlatformDependentRound doesn't change it: the other way is invalid
+        // SQL, not another rule of ties. round(numeric, s) breaks ties away from zero, the rule of the library
         const receiver = this._appendSql(valueSource, context, false)
         const roundnScale = this._roundnScale(value, typeClass)
         const integerScale = this._isIntegerOperand(roundnScale.value, roundnScale.typeClass)
@@ -426,27 +397,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return 'round((' + receiver + ')::numeric, (' + scale + ')::int4)'
     }
     override _round(context: SqlBuildContext, valueSource: ToSql): string {
-        // PostgreSQL has two overloads of `round`: `round(numeric)` breaks ties
-        // by rounding away from zero (the rule ts-sql-query follows on every
-        // dialect), while `round(double precision)` defers to libm and is
-        // "platform dependent" per the PG manual — most platforms use
-        // round-to-nearest-even, which makes `round(0.5)` evaluate to `0`
-        // instead of `1`. `_divide` and `_asDouble` yield a `float`, so without
-        // this wrapper the user-facing `.round()` would silently switch
-        // tie-breaking modes depending on what came before it in the chain. Cast
-        // to numeric so the behavior is portable; applications that want the
-        // platform-dependent behavior can opt in via `usePlatformDependentRound`
-        // on the connection.
+        // round(double precision) breaks ties as the platform does (to even on most: round(0.5) is 0), round(numeric)
+        // away from zero, the rule of the library on every database: cast to numeric, unless usePlatformDependentRound
         if (this._connectionConfiguration.usePlatformDependentRound) {
             return 'round(' + this._appendSql(valueSource, context, false) + ')'
         }
-        // The cast is emitted even for an operand that is already exact, where the
-        // tie-breaking rule alone wouldn't need it: it also gives the expression a
-        // resolved type, which is what lets a downstream operator resolve against an
-        // untyped placeholder — `round($1) % $2` is a `double precision % unknown` on
-        // PostgreSQL, an operator that does not exist. It does mean `round()` answers a
-        // numeric, which the drivers hand back as a string for a type of the user carrying no
-        // marshalling of its own.
+        // The cast also goes on an exact operand: it gives the expression a type, without which an operator next to a
+        // parameter doesn't resolve (`round($1) % $2` is `double precision % unknown`)
         return 'round((' + this._appendSql(valueSource, context, false) + ')::numeric)'
     }
     override _collationName(collation: string): string {
@@ -492,9 +449,6 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._substr(context, valueSource, value, value2, typeClass)
     }
-    // The date-part family (`_epochMilliseconds` / `_monthFromZero` / `_dayOfWeekFromSunday` / …) lives in
-    // AbstractSqlBuilder, written in this dialect's form, and PostgreSQL reaches it
-    // unmodified — do not re-add overrides here; change the base instead.
     /*
      * A zoned date and time: PostgreSQL keeps no zone with a value, so a zoned date and time is computed in the query,
      * never a column: its SQL is its instant, a timestamptz, which compares, orders and groups it as Temporal's compare;
@@ -1059,7 +1013,6 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendResultColumnProjection(value, sql, context)
     }
-    /** The text a zoned date and time leaves the database as: its instant in UTC with all its digits and its era, and its zone in brackets */
     /**
      * The parts of an interval for tsq_duration_add: the function of PostgreSQL returns an interval, so of the largest
      * field it only tells the years and months (rejected), the days and the time apart

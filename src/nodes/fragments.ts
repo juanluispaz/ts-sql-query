@@ -11,9 +11,6 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 
-// The nodes of SQL the user writes: a fragment, a call to a function of the database, and a virtual column made with
-// a fragment.
-
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `__isAggregate` */
 export interface FragmentValueSource extends NodeValueSource {
     readonly __operation: keyof SqlFragmentOperation

@@ -1,10 +1,5 @@
 import type { SqlDataType } from '../TypeAdapter.js'
 
-/*
- * The types in the database of the numbers, apart from their classes: the bases of the numbers (numeric.ts) give them
- * to the data types of the user, and the classes of the built-in ones import those bases.
- */
-
 /** The type in the database of an int: an integer of 4 bytes */
 export const intSqlDataType: SqlDataType = { family: 'exact numeric', scale: 0, bytes: 4 }
 

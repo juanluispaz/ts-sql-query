@@ -195,7 +195,6 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         this._resetRootQuery(query, context)
         return insertQuery
     }
-    /** The start of an insert, up to the name of its table: the customization before the query, its with and `insert … into <table>` */
     _buildInsertStart(query: InsertData, context: SqlBuildContext): string {
         const customization = query.__customization
         let insertQuery = ''
@@ -219,7 +218,6 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         insertQuery += this._appendTableOrViewName(query.__table, context)
         return insertQuery
     }
-    /** The end of an insert, after its values: what the on conflict writes there, the returning and the customization after the query */
     _buildInsertEnd(query: InsertData, context: SqlBuildContext): string {
         const customization = query.__customization
         let insertQuery = this._buildInsertOnConflictBeforeReturning(query, context)
@@ -229,7 +227,6 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return insertQuery
     }
-    /** The columns a shape of the insert names, or undefined without shape */
     _columnsOfInsertShape(query: InsertData): { [columnName: string] : boolean } | undefined {
         const shape = query.__shape
         if (!shape) {
@@ -519,12 +516,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const constraint = query.__onConflictOnConstraint
         if (constraint) {
-            // The conflict target is a constraint **name** — a SQL identifier, not
-            // a scalar value. Binding it as a parameter (`$N`) is rejected by the
-            // server (`ERROR: syntax error at or near "$N"` on PostgreSQL). We
-            // emit the raw fragment verbatim; the API only accepts `RawFragment`
-            // for this argument precisely because the caller has to assemble it
-            // from database introspection rather than from a runtime value.
+            // A constraint name is an identifier: a parameter there is a syntax error
             result += ' on constraint '
             result += this._appendRawFragment(constraint, context)
         }
@@ -603,7 +595,6 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const shape = query.__shape
         let columns = ''
         let updatePrimaryKey = false
-        // A dialect can write the assignments in another order (MySQL and MariaDB); undefined keeps the given one
         const orderedProperties = this._updateSetPropertiesInOrder(query, context)
         const properties = orderedProperties || Object.getOwnPropertyNames(shape || sets)
         for (let i = 0, length = properties.length; i < length; i++) {
@@ -714,9 +705,8 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return updateQuery
     }
     /**
-     * The properties of the set (or of the shape) of an update in the order they are written, or undefined to write them
-     * in the order given. Every database but MySQL and MariaDB computes all of them with the row as it was before the
-     * update, so the order doesn't matter
+     * Undefined writes the assignments in the order given: every database but MySQL and MariaDB computes all of them with
+     * the row before the update (README.md, "Update")
      */
     _updateSetPropertiesInOrder(_query: UpdateData, _context: SqlBuildContext): string[] | undefined {
         return undefined
@@ -740,9 +730,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const columns = query.__columns
         if (columns) {
-            // Flatten first so a table referenced only through a nested
-            // projection sub-object is still discovered (see the matching
-            // flatten in `_extractAdditionalRequiredColumnsForUpdate`).
+            // Flatten first: a table referenced only through a nested object of the projection is found too
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
             for (let property in flatColumns) {
@@ -771,10 +759,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const columns = query.__columns
         if (columns) {
-            // Flatten first: a joined-in column folded into a nested projection
-            // sub-object must still be pre-projected into the synthetic `_old_`
-            // subquery, mirroring how `_buildQueryReturning` flattens the same
-            // columns before emitting the RETURNING clause.
+            // Flatten first: a column of another table in a nested object of the projection goes into the `_old_` subquery too
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
             for (let property in flatColumns) {

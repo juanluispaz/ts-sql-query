@@ -10,7 +10,6 @@ import type { FilterOperationNamesOf } from '../typeSystem/filterOperations.js'
 
 export type { DynamicCondition }
 
-/** The parameter of each overload of a method of one parameter: up to 4 overloads, numbered, not recursive */
 type ParameterOfOverloads<METHOD> =
     METHOD extends { (value: infer A1): any; (value: infer A2): any; (value: infer A3): any; (value: infer A4): any } ? A1 | A2 | A3 | A4 : never
 
@@ -27,28 +26,9 @@ export type FilterOf<TYPE> = {
     [K in FilterOperationNamesOf<TYPE>]?: FilterValueOf<K extends keyof TYPE ? TYPE[K] : never>
 }
 
-/*
- * Building a dynamic condition from a business model (instead of from the value-source
- * map or a hand-written descriptor map).
- *
- * `DynamicDefinitionForModel<MODEL>` maps a plain business interface to the descriptor
- * map that `DynamicCondition` already understands (`number` → `'int'`, `string` →
- * `'string'`, a string/number literal union → `EnumType<…, string>`, `Date` → date filter, a
- * nested plain object → its own level, up to 5 levels deep). `DynamicConditionForModel<MODEL>` then feeds that to
- * `DynamicCondition`, so the produced filter is — by construction — the same shape
- * `dynamicConditionFor(columns).withValues(...)` expects, with no value-source type
- * leaking into the public signature.
- *
- * The type says nothing about how the column is defined. A branded string or number is
- * a type of the user, and which one can't be known here: `ComparableType` has the operators
- * that fit all of them, and it keeps the brand in the values. Non-filterable object values
- * (arrays, Map/Set, binary, …) map to `never`. For those, or for the exact filter of a
- * column, build the definition with the descriptor map directly.
- */
 // A brand adds keys that the base type doesn't have, and a union of literals doesn't.
 type IsBrandOf<T, BASE> = [Exclude<keyof T, keyof BASE>] extends [never] ? false : true
 
-// The descriptor of a scalar value of the model; never for anything else
 type DynamicDefinitionLeafForModel<T> =
     [T] extends [boolean] ? 'boolean' :
     // A ScaledBigInt of a scale is our data type of that scale; one of yours (a brand on it) can't be known from the
@@ -78,8 +58,6 @@ type IsNestedModel<T> =
     [T] extends [object] ? true :
     false
 
-// The definition of a model, level by level up to 5 levels, as a complex projection (no recursion): a nested object
-// deeper than that has no filter
 /**
  * The definition of a dynamic filter built from an interface of yours: `boolean` gives `'boolean'`, `number` `'int'`,
  * `bigint` `'bigint'`, `string` `'string'`, `Date` `'localDateTime'`, a `Dnum` `'dnumDecimal'`, a `ScaledBigInt<S>`

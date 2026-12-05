@@ -116,7 +116,6 @@
          const encrypted = cipher.update(buffer)
          const final = cipher.final()
      
-         // Transform to base64 url safe
          const result = Buffer.concat([encrypted, final]).toString('base64').replace(/[+/=]/g, c => ENC[c]) + csHex
          return prefix + result + checksumString(result, prefix)
      }
@@ -146,7 +145,6 @@
          const pcs = BigInt('0x' + pcsHex)
      
          encrypted = encrypted.substring(0, encrypted.length - 2)
-         // Transform from base64 url safe
          encrypted = encrypted.replace(/[-_.]/g, c => DEC[c])
      
          const decipher = crypto.createDecipheriv(algorithm, this.shufflePassword(pcs), this.shuffleIV(pcs))

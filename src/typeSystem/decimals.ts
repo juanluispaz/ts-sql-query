@@ -8,11 +8,6 @@ import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass } from '../utils/symbols.js'
 import { DoubleType, IntType } from './number.js'
 
-/*
- * The exact decimal numbers: their value keeps every digit (the library sends and reads it as its text); what can't be
- * exact gives a double.
- */
-
 /**
  * The family of the exact decimal numbers: the value keeps every digit; a computation that can't be exact gives a
  * double. Its data types are stringDecimal and the ones of the user; a decimal of a library extends it. A data type of

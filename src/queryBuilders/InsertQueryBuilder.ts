@@ -1,9 +1,9 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, InsertData, SelectData, ToSql, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, InsertData, SelectData, ToSql } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
 import { __hasAggregation, __isAllowed } from '../utils/queryDataDiscovery.js'
-import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, InsertReturningColumns, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
+import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __columnPathsOf, __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPaths } from '../utils/columnPaths.js'
 import { __getColumnOfObject } from '../utils/Column.js'
@@ -91,18 +91,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                         value = null
                     }
                     const nodeIdColumn = __asDBColumnValueSource(idColumn)
-                    let result
-                    try {
-                        // The id is read as it is: its SQL isn't converted
-                        const adapterContext = this.__sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
-                        result = this.__sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
-                    } catch(e) {
-                        if (e instanceof TsSqlError) {
-                            throw e
-                        } else {
-                            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: __valueSourceTypeNameOf(nodeIdColumn) }, e)
-                        }
-                    }
+                    const result = this.__readInsertedId(idColumn, value, undefined)
                     // Without a conflict to skip the row, an id is always returned: a do nothing, a where of the
                     // update or an update left with no column (sent as a do nothing) give null for a skipped row
                     if (!this.__onConflictDoNothing && !this.__onConflictUpdateWhere && !this.__sqlBuilder._isInsertOnConflictUpdateSetEmpty(this)) {
@@ -123,25 +112,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             } else {
                 result = this.__sqlBuilder._queryRunner.executeQuery('insertReturningMultipleLastInsertedId', this.__query, executionParams).then((rows) => {
                     const nodeIdColumn = __asDBColumnValueSource(idColumn)
-                    const idType = __valueSourceTypeNameOf(nodeIdColumn)
-                    const defaultTypeAdapter = this.__sqlBuilder._nextTypeAdapter
                     const length = rows.length
                     const output = new Array(length)
                     for (let index = 0; index < length; index++) {
-                        const row = rows[index]
-                        let result
-                        try {
-                            result = defaultTypeAdapter.transformValueFromDB(row, this.__sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined))
-                        } catch(e) {
-                            if (e instanceof TsSqlError) {
-                                if (e.errorReason.reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' || e.errorReason.reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' || e.errorReason.reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE') {
-                                    e.errorReason.rowIndex = index
-                                }
-                                throw e
-                            } else {
-                                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value: row, typeName: idType, rowIndex: index }, e)
-                            }
-                        }
+                        const result = this.__readInsertedId(idColumn, rows[index], index)
                         if (result === null || result === undefined) {
                             throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeIdColumn), rowIndex: index }, 'Expected a value as result of the insert returning last inserted id, but null or undefined value was found')
                         }
@@ -238,6 +212,32 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             return this.__rejectExecution(source, e)
         }
     }
+    /**
+     * The id read as it is (its SQL isn't converted). `rowIndex`, the row of the id when the insert returns several, goes
+     * in the reason of an error about the value.
+     */
+    private __readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
+        try {
+            const adapterContext = this.__sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
+            return this.__sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
+        } catch(e) {
+            if (e instanceof TsSqlError) {
+                if (rowIndex !== undefined) {
+                    const reason = e.errorReason.reason
+                    if (reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' || reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' || reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE') {
+                        e.errorReason.rowIndex = rowIndex
+                    }
+                }
+                throw e
+            }
+            const typeName = __valueSourceTypeNameOf(__asDBColumnValueSource(idColumn))
+            if (rowIndex === undefined) {
+                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, e)
+            }
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName, rowIndex }, e)
+        }
+    }
+
     override query(): string {
         if (this.__query) {
             return this.__query
@@ -268,10 +268,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             return this.__sqlBuilder._buildInsert(this, context)
         }
     }
-    __flattenColumns(columns: any): any {
+    private __flattenColumns(columns: any): any {
         return __flattenSets(this.__table, this.__onConflictUpdateSets ? this.__onConflictUpdateShape : this.__shape, columns)
     }
-    __expandColumns(columns: any[]): any[] {
+    private __expandColumns(columns: any[]): any[] {
         return __expandColumnNames(this.__table, this.__onConflictUpdateSets ? this.__onConflictUpdateShape : this.__shape, columns)
     }
     shapedAs(shape: any): any {
@@ -317,16 +317,11 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return result
     }
     dynamicSet(columns?: any): any {
-        const result = this.__derive()
-        columns = result.__flattenColumns(columns)
-        if (columns) {
-            return result.set(columns)
-        }
-        return result
+        return this.__setColumns(columns, 0)
     }
     // The rows of the insert, copied for a method that changes them: the values of one row, or the rows of a multiple
     // insert, are shared with the queries derived from the same one
-    __getSetsForMultipleInsert(): { [property: string]: any }[] {
+    private __getSetsForMultipleInsert(): { [property: string]: any }[] {
         const multiple = this.__multiple
         if (!multiple) {
             const newSets = __copySets(this.__sets)
@@ -387,7 +382,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     override ignoreAnySetWithNoValue(): any {
         return this.__keepOnlyColumns(undefined, IF_HAS_NO_VALUE)
     }
-    __setColumns(columns: any, mode: number): any {
+    private __setColumns(columns: any, mode: number): any {
         const result = this.__derive()
         columns = result.__flattenColumns(columns)
         if (!columns) {
@@ -405,7 +400,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         }
         return result
     }
-    __ignoreColumns(columns: any[], mode: number): any {
+    private __ignoreColumns(columns: any[], mode: number): any {
         const result = this.__derive()
         columns = result.__expandColumns(columns)
         const sqlBuilder = result.__sqlBuilder
@@ -423,7 +418,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return result
     }
     // Without columns, it keeps none: every column is removed when its value is the one the mode asks for
-    __keepOnlyColumns(columns: any[] | undefined, mode: number): any {
+    private __keepOnlyColumns(columns: any[] | undefined, mode: number): any {
         const result = this.__derive()
         const kept = columns ? __listedColumns(result.__expandColumns(columns)) : undefined
         const sqlBuilder = result.__sqlBuilder
@@ -473,7 +468,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     setForAllIfHasNoValueIfValue(columns: any): any {
         return this.__setColumnsForAll(columns, IF_HAS_NO_VALUE | IF_VALUE)
     }
-    __setColumnsForAll(columns: any, mode: number): any {
+    private __setColumnsForAll(columns: any, mode: number): any {
         const result = this.__derive()
         columns = result.__flattenColumns(columns)
         if (!columns) {
@@ -495,7 +490,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     override disallowIfNoValue(error: string | Error, ...columns: any[]): any {
         return this.__disallowColumns(error, columns, IF_HAS_NO_VALUE)
     }
-    __disallowColumns(error: string | Error, columns: any[], mode: number): any {
+    private __disallowColumns(error: string | Error, columns: any[], mode: number): any {
         columns = this.__expandColumns(columns)
         const sqlBuilder = this.__sqlBuilder
         const multiple = this.__multiple
@@ -589,31 +584,30 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     }
 
     values(columns: any): any {
-        const result = this.__derive()
-        if (Array.isArray(columns)) {
-            result.__isMultiple = true
-            if (columns.length == 1) {
-                return result.set(columns[0])
-            }
-            result.__multiple = columns.map(row => result.__flattenColumns(row))
-            return result
-        } else {
-            return result.set(columns)
+        if (!Array.isArray(columns)) {
+            return this.__setColumns(columns, 0)
         }
+        if (columns.length == 1) {
+            const result = this.__setColumns(columns[0], 0)
+            result.__isMultiple = true
+            return result
+        }
+        const result = this.__derive()
+        result.__isMultiple = true
+        const length = columns.length
+        const multiple = new Array(length)
+        for (let i = 0; i < length; i++) {
+            multiple[i] = result.__flattenColumns(columns[i])
+        }
+        result.__multiple = multiple
+        return result
     }
     dynamicValues(columns: any): any {
-        const result = this.__derive()
-        return result.values(columns)
+        return this.values(columns)
     }
     from(select: IExecutableSelectQuery<any, any, any>): any {
         const result = this.__derive()
         result.__from = select as any as SelectData
-        return result
-    }
-
-    customizeQuery(customization: InsertCustomization<any, any>): any {
-        const result = this.__derive()
-        result.__customization = customization
         return result
     }
 
@@ -643,24 +637,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         if (!result.__idColumn) {
             throw new TsSqlProcessingError({ reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' }, 'In order to call executeInsertReturningLastInsertedId method the table must have defined one autogenerated primary key column')
         }
-        return result
-    }
-    
-    returning(columns: InsertReturningColumns<any>): any {
-        const result = this.__derive()
-        result.__columns = columns as QueryColumns
-        return result
-    }
-    projectingOptionalValuesAsNullable(): any {
-        const result = this.__derive()
-        result.__projectOptionalValuesAsNullable = true
-        return result
-    }
-    
-    returningOneColumn(column: AnyValueSource): any {
-        const result = this.__derive()
-        result.__oneColumn = true
-        result.__columns = { 'result': column }
         return result
     }
 
@@ -709,11 +685,11 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     doUpdateSetIfValue(columns: any): any {
         return this.__doUpdateSet(columns, IF_VALUE)
     }
-    __doUpdateDynamicSet(columns: any): any {
+    private __doUpdateDynamicSet(columns: any): any {
         const result = this.__derive()
         columns = result.__flattenColumns(columns)
         if (columns) {
-            return result.__doUpdateSet(columns, 0)
+            return result.__setOnConflictUpdate(columns, 0)
         }
         if (result.__onConflictUpdateSets) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
@@ -724,25 +700,28 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         }
         return result
     }
-    __doUpdateSet(columns: any, mode: number): any {
+    private __doUpdateSet(columns: any, mode: number): any {
         const result = this.__derive()
         columns = result.__flattenColumns(columns)
         if (!columns) {
             return result
         }
-
-        if (result.__onConflictUpdateSets) {
+        return result.__setOnConflictUpdate(columns, mode)
+    }
+    // Changes this query, a copy just derived, with the columns already flattened
+    private __setOnConflictUpdate(columns: any, mode: number): this {
+        if (this.__onConflictUpdateSets) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
 
-        const sets = result.__onConflictUpdateSets = {}
-        const shape = result.__shape
+        const sets = this.__onConflictUpdateSets = {}
+        const shape = this.__shape
         if (shape) {
-            result.__onConflictUpdateShape = shape
+            this.__onConflictUpdateShape = shape
         }
-        __applySets(result.__sqlBuilder, sets, shape, columns, mode)
-        result.__valuesForInsert = result.__valuesForInsert || result.__getValuesForInsertOfColumns(columns)
-        return result
+        __applySets(this.__sqlBuilder, sets, shape, columns, mode)
+        this.__valuesForInsert = this.__valuesForInsert || this.__getValuesForInsertOfColumns(columns)
+        return this
     }
 
 
@@ -806,14 +785,6 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             __addWiths(customization.beforeQuery, sqlBuilder, withs)
             __addWiths(customization.afterInsertKeyword, sqlBuilder, withs)
             __addWiths(customization.afterQuery, sqlBuilder, withs)
-        }
-    }
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        this.__generateWiths()
-        const withViews = this.__withs
-        for (let i = 0, length = withViews.length; i < length; i++) {
-            const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
         }
     }
     __isAllowed(sqlBuilder: HasIsValue): boolean {

@@ -1,14 +1,14 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, DeleteData, JoinData, ToSql, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, DeleteData, JoinData, ToSql } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
 import { __addWiths, __hasAggregation, __isAllowed } from '../utils/queryDataDiscovery.js'
-import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable, DeleteReturningColumns } from '../expressions/delete.js'
-import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
+import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
+import { TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
 import { AbstractMutationQueryBuilder } from './AbstractMutationQueryBuilder.js'
-import type { AnyValueSource } from '../typeSystem/valueSource.js'
+import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
@@ -32,7 +32,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
     __joins?: Array<JoinData> | undefined
 
     __oneColumn?: boolean | undefined
-    __lastJoin?: JoinData | undefined
 
     constructor(sqlBuilder: SqlBuilder, table: ITable<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
@@ -97,7 +96,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         }
     }
     override query(): string {
-        this.__finishJoin()
         if (this.__query) {
             return this.__query
         }
@@ -107,7 +105,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
     }
 
     override __toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        this.__finishJoin()
         this.__generateWiths()
         return this.__sqlBuilder._buildDelete(this, context)
     }
@@ -118,7 +115,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
 
     where(condition: ILogicalValueSource<any, any>): any {
         const result = this.__derive()
-        result.__finishJoin()
         const where = asAlwaysIfValueSource(condition)
         result.__where = result.__where ? result.__where.and(where) : where
         return result
@@ -126,84 +122,25 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
 
     using(table: AnyTableOrView): any {
         const result = this.__derive()
-        result.__finishJoin()
         const tables = result.__using ? result.__using.slice() : []
         tables.push(table)
         result.__using = tables
         return result
     }
     join(table: AnyTableOrView): any {
-        return this.__join('join', table)
+        return __addJoin(this, 'join', table)
     }
     innerJoin(table: AnyTableOrView): any {
-        return this.__join('innerJoin', table)
+        return __addJoin(this, 'innerJoin', table)
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        return this.__join('leftJoin', source as any)
+        return __addJoin(this, 'leftJoin', source as any)
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return this.__join('leftOuterJoin', source as any)
-    }
-    __join(joinType: JoinData['__joinType'], table: AnyTableOrView): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__lastJoin = {
-            __joinType: joinType,
-            __tableOrView: table
-        }
-        return result
+        return __addJoin(this, 'leftOuterJoin', source as any)
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        const lastJoin = this.__lastJoin
-        if (!lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        const result = this.__derive()
-        const on = asAlwaysIfValueSource(condition)
-        result.__lastJoin = {
-            __joinType: lastJoin.__joinType,
-            __tableOrView: lastJoin.__tableOrView,
-            __on: lastJoin.__on ? lastJoin.__on.and(on) : on
-        }
-        return result
-    }
-    // Moves the join being written to the list of joins; the list is replaced, never changed, because other queries
-    // derived from the same one share it
-    __finishJoin() {
-        const lastJoin = this.__lastJoin
-        if (lastJoin) {
-            const joins = this.__joins ? this.__joins.slice() : []
-            joins.push(lastJoin)
-            this.__joins = joins
-            this.__lastJoin = undefined
-        }
-    }
-
-    customizeQuery(customization: DeleteCustomization<any, any>): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__customization = customization
-        return result
-    }
-
-    returning(columns: DeleteReturningColumns<any>): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__columns = columns as QueryColumns
-        return result
-    }
-    projectingOptionalValuesAsNullable(): any {
-        const result = this.__derive()
-        result.__projectOptionalValuesAsNullable = true
-        return result
-    }
-
-    returningOneColumn(column: AnyValueSource): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__oneColumn = true
-        result.__columns = { 'result': column }
-        return result
+        return __addOnToLastJoin(this, condition)
     }
 
     __generateWiths(): void {
@@ -220,14 +157,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
                 __addWiths(using[i], sqlBuilder, withs)
             }
         }
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                __addWiths(join.__tableOrView, sqlBuilder, withs)
-                __addWiths(join.__on, sqlBuilder, withs)
-            }
-        }
+        __addWithsOfJoins(this.__joins, sqlBuilder, withs)
         __addWiths(this.__where, sqlBuilder, withs)
         this.__registerTableOrViewWithOfColumns(this.__columns, withs)
         const customization = this.__customization
@@ -235,15 +165,6 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
             __addWiths(customization.beforeQuery, sqlBuilder, withs)
             __addWiths(customization.afterDeleteKeyword, sqlBuilder, withs)
             __addWiths(customization.afterQuery, sqlBuilder, withs)
-        }
-    }
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        this.__finishJoin()
-        this.__generateWiths()
-        const withViews = this.__withs
-        for (let i = 0, length = withViews.length; i < length; i++) {
-            const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
         }
     }
     __isAllowed(sqlBuilder: HasIsValue): boolean {
@@ -260,21 +181,8 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
                 }
             }
         }
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                result = __asTableOrViewRoot(join.__tableOrView).__isAllowed(sqlBuilder)
-                if (!result) {
-                    return false
-                }
-                if (join.__on) {
-                    result = __asNodeValueSource(join.__on).__isAllowed(sqlBuilder)
-                    if (!result) {
-                        return false
-                    }
-                }
-            }
+        if (!__joinsAreAllowed(this.__joins, sqlBuilder)) {
+            return false
         }
         if (this.__where) {
             result = __asNodeValueSource(this.__where).__isAllowed(sqlBuilder)
@@ -309,14 +217,8 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         // Mirrors `__isAllowed`, but tables never carry an aggregate, so only
         // the value-source-bearing clauses are walked (join conditions, where,
         // returning columns, customization fragments).
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                if (join.__on && __asNodeValueSource(join.__on).__hasAggregation(sqlBuilder)) {
-                    return true
-                }
-            }
+        if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
+            return true
         }
         if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
             return true
@@ -354,6 +256,5 @@ const DeleteQueryBuilderCopy = function DeleteQueryBuilderCopy(this: DeleteQuery
     this.__using = source.__using
     this.__joins = source.__joins
     this.__oneColumn = source.__oneColumn
-    this.__lastJoin = source.__lastJoin
 } as unknown as QueryCopyConstructor<DeleteQueryBuilder>
 DeleteQueryBuilderCopy.prototype = DeleteQueryBuilder.prototype

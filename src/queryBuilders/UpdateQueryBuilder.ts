@@ -10,6 +10,7 @@ import { from, resultType, source, type, using } from '../utils/symbols.js'
 import { __addWiths } from '../utils/queryDataDiscovery.js'
 import { __setQueryMetadata, type QueryCopyConstructor, __resultColumnsOf } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder } from './AbstractMutationQueryBuilder.js'
+import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import { __applySets, __copySets, __disallowOtherSets, __disallowSets, __ignoreSets, __keepOnlySets, __listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPaths } from '../utils/columnPaths.js'
@@ -40,7 +41,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     __joins?: Array<JoinData> | undefined
 
     __oneColumn?: boolean | undefined
-    __lastJoin?: JoinData | undefined
 
     constructor(sqlBuilder: SqlBuilder, table: ITable<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
@@ -96,9 +96,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             if (!this.__hasColumnsToSet()) {
                 // Nothing to update, nothing to set
-                return this.__sqlBuilder._queryRunner.createResolvedPromise(null).then(() => {
-                    throw new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update due no sets')
-                })
+                return this.__sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update due no sets'))
             }
             return this.__executeOneRow(source, executionParams, this.__oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
         } catch (e) {
@@ -144,7 +142,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return this.__sqlBuilder._buildUpdate(this, context)
     }
 
-    __hasColumnsToSet(): boolean {
+    private __hasColumnsToSet(): boolean {
         const shape = this.__shape
         const properties = Object.getOwnPropertyNames(this.__sets)
         if (shape) {
@@ -158,10 +156,10 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         }
         return false
     }
-    __flattenColumns(columns: any): any {
+    private __flattenColumns(columns: any): any {
         return __flattenSets(this.__table, this.__shape, columns)
     }
-    __expandColumns(columns: any[]): any[] {
+    private __expandColumns(columns: any[]): any[] {
         return __expandColumnNames(this.__table, this.__shape, columns)
     }
     override __derive(): this {
@@ -170,13 +168,11 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
     shapedAs(shape: any): any {
         const result = this.__derive()
-        result.__finishJoin()
         result.__shape = __flattenShape(shape)
         return result
     }
     extendShape(shape: any): any {
         const result = this.__derive()
-        result.__finishJoin()
         shape = __flattenShape(shape)
         const currentShape = this.__shape
         if (!currentShape) {
@@ -201,11 +197,9 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     dynamicSet(columns?: any): any {
         columns = this.__flattenColumns(columns)
         if (columns) {
-            return this.set(columns)
+            return this.__setFlattenedColumns(columns, 0)
         }
-        const result = this.__derive()
-        result.__finishJoin()
-        return result
+        return this.__derive()
     }
     override set(columns: any): any {
         return this.__setColumns(columns, 0)
@@ -254,28 +248,28 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     override ignoreAnySetWithNoValue(): any {
         return this.__keepOnlyColumns(undefined, IF_HAS_NO_VALUE)
     }
-    __setColumns(columns: any, mode: number): any {
+    private __setColumns(columns: any, mode: number): any {
         columns = this.__flattenColumns(columns)
         if (!columns) {
             return this
         }
+        return this.__setFlattenedColumns(columns, mode)
+    }
+    private __setFlattenedColumns(columns: any, mode: number): any {
         const result = this.__derive()
-        result.__finishJoin()
         const sets = result.__sets = __copySets(this.__sets)
         __applySets(this.__sqlBuilder, sets, this.__shape, columns, mode)
         return result
     }
-    __ignoreColumns(columns: any[], mode: number): any {
+    private __ignoreColumns(columns: any[], mode: number): any {
         columns = this.__expandColumns(columns)
         const result = this.__derive()
-        result.__finishJoin()
         const sets = result.__sets = __copySets(this.__sets)
         __ignoreSets(this.__sqlBuilder, sets, columns, mode)
         return result
     }
-    __keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
+    private __keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
         const result = this.__derive()
-        result.__finishJoin()
         const sets = result.__sets = __copySets(this.__sets)
         __keepOnlySets(this.__sqlBuilder, sets, kept, mode)
         return result
@@ -306,7 +300,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
     where(condition: ILogicalValueSource<any, any>): any {
         const result = this.__derive()
-        result.__finishJoin()
         const where = asAlwaysIfValueSource(condition)
         result.__where = result.__where ? result.__where.and(where) : where
         return result
@@ -314,90 +307,40 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
     from(table: AnyTableOrView): any {
         const result = this.__derive()
-        result.__finishJoin()
         const tables = result.__froms ? result.__froms.slice() : []
         tables.push(table)
         result.__froms = tables
         return result
     }
     join(table: AnyTableOrView): any {
-        return this.__join('join', table)
+        return __addJoin(this, 'join', table)
     }
     innerJoin(table: AnyTableOrView): any {
-        return this.__join('innerJoin', table)
+        return __addJoin(this, 'innerJoin', table)
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        return this.__join('leftJoin', source as any)
+        return __addJoin(this, 'leftJoin', source as any)
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return this.__join('leftOuterJoin', source as any)
-    }
-    __join(joinType: JoinData['__joinType'], table: AnyTableOrView): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__lastJoin = {
-            __joinType: joinType,
-            __tableOrView: table
-        }
-        return result
+        return __addJoin(this, 'leftOuterJoin', source as any)
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        const lastJoin = this.__lastJoin
-        if (!lastJoin) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        const result = this.__derive()
-        const on = asAlwaysIfValueSource(condition)
-        result.__lastJoin = {
-            __joinType: lastJoin.__joinType,
-            __tableOrView: lastJoin.__tableOrView,
-            __on: lastJoin.__on ? lastJoin.__on.and(on) : on
-        }
-        return result
-    }
-    // Moves the join being written to the list of joins; the list is replaced, never changed, because other queries
-    // derived from the same one share it
-    __finishJoin() {
-        const lastJoin = this.__lastJoin
-        if (lastJoin) {
-            const joins = this.__joins ? this.__joins.slice() : []
-            joins.push(lastJoin)
-            this.__joins = joins
-            this.__lastJoin = undefined
-        }
+        return __addOnToLastJoin(this, condition)
     }
 
-    customizeQuery(customization: UpdateCustomization<any, any>): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__customization = customization
-        return result
-    }
-
-    returning(columns: UpdateReturningColumns<any>): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__columns = columns as QueryColumns
+    override returning(columns: UpdateReturningColumns<any>): any {
+        const result = super.returning(columns)
         result.__oldValues = this.__getOldValueOfColumns(columns as QueryColumns)
         return result
     }
-    projectingOptionalValuesAsNullable(): any {
-        const result = this.__derive()
-        result.__projectOptionalValuesAsNullable = true
-        return result
-    }
 
-    returningOneColumn(column: AnyValueSource): any {
-        const result = this.__derive()
-        result.__finishJoin()
-        result.__oneColumn = true
-        result.__columns = { 'result': column }
+    override returningOneColumn(column: AnyValueSource): any {
+        const result = super.returningOneColumn(column)
         result.__oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder)
         return result
     }
 
     __generateWiths(): void {
-        this.__finishJoin()
         if (this.__withsGenerated) {
             return
         }
@@ -415,14 +358,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                 __addWiths(froms[i], sqlBuilder, withs)
             }
         }
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                __addWiths(join.__tableOrView, sqlBuilder, withs)
-                __addWiths(join.__on, sqlBuilder, withs)
-            }
-        }
+        __addWithsOfJoins(this.__joins, sqlBuilder, withs)
         __addWiths(this.__where, sqlBuilder, withs)
         this.__registerTableOrViewWithOfColumns(this.__columns, withs)
         const customization = this.__customization
@@ -430,14 +366,6 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             __addWiths(customization.beforeQuery, sqlBuilder, withs)
             __addWiths(customization.afterUpdateKeyword, sqlBuilder, withs)
             __addWiths(customization.afterQuery, sqlBuilder, withs)
-        }
-    }
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        this.__generateWiths()
-        const withViews = this.__withs
-        for (let i = 0, length = withViews.length; i < length; i++) {
-            const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
         }
     }
     __isAllowed(sqlBuilder: HasIsValue): boolean {
@@ -462,21 +390,8 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                 }
             }
         }
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                result = __asTableOrViewRoot(join.__tableOrView).__isAllowed(sqlBuilder)
-                if (!result) {
-                    return false
-                }
-                if (join.__on) {
-                    result = __asNodeValueSource(join.__on).__isAllowed(sqlBuilder)
-                    if (!result) {
-                        return false
-                    }
-                }
-            }
+        if (!__joinsAreAllowed(this.__joins, sqlBuilder)) {
+            return false
         }
         if (this.__where) {
             result = __asNodeValueSource(this.__where).__isAllowed(sqlBuilder)
@@ -517,14 +432,8 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                 return true
             }
         }
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                if (join.__on && __asNodeValueSource(join.__on).__hasAggregation(sqlBuilder)) {
-                    return true
-                }
-            }
+        if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
+            return true
         }
         if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
             return true
@@ -565,6 +474,5 @@ const UpdateQueryBuilderCopy = function UpdateQueryBuilderCopy(this: UpdateQuery
     this.__froms = source.__froms
     this.__joins = source.__joins
     this.__oneColumn = source.__oneColumn
-    this.__lastJoin = source.__lastJoin
 } as unknown as QueryCopyConstructor<UpdateQueryBuilder>
 UpdateQueryBuilderCopy.prototype = UpdateQueryBuilder.prototype

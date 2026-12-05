@@ -1,5 +1,6 @@
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../sqlBuilders/queryColumns.js'
+import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import { flattenQueryColumns, isUsableValue } from '../sqlBuilders/queryColumns.js'
 import type { FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
@@ -14,7 +15,7 @@ import { UuidTextType } from '../typeSystem/uuidText.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { allValuesFromSameLeftJoin } from '../internal/columnsFrom.js'
 
 /**
  * The function that makes the copy of a query (`__derive`), called with `new`: its prototype is the one of the class of
@@ -58,6 +59,18 @@ export abstract class AbstractQueryBuilder {
      * no array of properties to grow.
      */
     abstract __derive(): this
+
+    abstract __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
+
+    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return this.__toSql(sqlBuilder, context, forceTypeCast)
+    }
+
+    projectingOptionalValuesAsNullable(): any {
+        const result = this.__derive()
+        result.__projectOptionalValuesAsNullable = true
+        return result
+    }
 
     /**
      * An execute method reports every failure through the promise it returns, so a caller
@@ -157,10 +170,6 @@ export abstract class AbstractQueryBuilder {
         if (max !== undefined && count > max) {
             throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The " + operation + " operation " + done + " more than the maximum of " + max + " row(s)")
         }
-    }
-
-    __isValue<T>(value: T): value is NonNullable<T> {
-        return this.__sqlBuilder._isValue(value)
     }
 
     /**
@@ -510,66 +519,6 @@ export abstract class AbstractQueryBuilder {
         }
     }
 
-    __getColumnFromColumnsObject(prop: string): AnyValueSource | undefined {
-        return getQueryColumn(this.__columns!, prop)
-    }
-
-    __getColumnNameFromColumnsObjectLowerCase(prop: string| number | symbol): string | undefined {
-        let columns = this.__columns!
-        const propName = (prop as string).toLowerCase()
-
-        let map: { [columnNameInLowerCase: string]: string | undefined } = {}
-        for (const property in columns) {
-            if (!isUsableValue(property, columns[property], columns)) {
-                continue
-            }
-            map[property.toLowerCase()] = property
-        }
-
-        let realProp = map[propName]
-        if (realProp) {
-            let valueSource = columns[realProp]
-            if (isValueSource(valueSource)) {
-                return realProp
-            } else {
-                return undefined
-            }
-        }
-
-        const route = propName.split('.')
-        let valueSource: QueryColumns | AnyValueSource | undefined = columns
-        let path = ''
-        for (let i = 0, length = route.length; valueSource && i < length; i++) {
-            const currentProp = route[i]!
-            realProp = map[currentProp]
-            if (!realProp) {
-                return undefined
-            }
-            valueSource = valueSource[realProp]
-            if (path) {
-                path = path + '.' + realProp
-            } else {
-                path = realProp
-            }
-
-            if (isValueSource(valueSource)) {
-                if (i === length - 1) {
-                    return path
-                } else {
-                    return undefined
-                }
-            }
-
-            map = {}
-            for (const property in valueSource) {
-                if (!isUsableValue(property, valueSource[property], valueSource)) {
-                    continue
-                }
-                map[property.toLowerCase()] = property
-            }
-        }
-        return undefined
-    }
 }
 
 /**
@@ -620,9 +569,6 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
     const keys: string[] = []
     const parts: string[][] = []
 
-    let firstRequiredTables = new Set<AnyTableOrView>()
-    let alwaysSameRequiredTablesSize : undefined | boolean = undefined
-
     for (let prop in columns) {
         const valueSource = columns[prop]!
         if (!isUsableValue(prop, valueSource, columns)) {
@@ -639,60 +585,6 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         paths.push(propName)
         keys.push(sqlBuilder._resultColumnKey(propName))
         parts.push(propName.split('.'))
-
-        // A leaf with no required table (e.g. a `connection.const()`) is
-        // a no-table source. The type-level rule 2
-        // (AllFromSameLeftJoinWithOriginallyRequired) absorbs no-table
-        // leaves via NNoTableOrViewRequiredFrom — they don't disqualify
-        // the "all from the same left join" detection — so they must be
-        // ignored here too. Counting the const's empty required-tables
-        // set as a size mismatch would wrongly disable the rule-2 drop,
-        // keeping the object alive on a join miss (const present, the
-        // left-join leaf absent) in violation of its required-when-present
-        // type.
-        let valueSourceRequiredTables = new Set<AnyTableOrView>()
-        __asNodeValueSource(valueSource).__registerTableOrView(sqlBuilder, valueSourceRequiredTables)
-        if (valueSourceRequiredTables.size > 1) {
-            // Rule 2 requires every field to come from the *same single*
-            // outer (left) join. A single leaf that itself depends on more
-            // than one table — e.g. a value combining columns of two
-            // different left joins with an operator — cannot come from a
-            // single left join, so it disqualifies rule 2. This mirrors the
-            // type-level AllFromSameLeftJoinWithOriginallyRequired, which is
-            // false as soon as a field's source spans two joins. Without
-            // this, a size-2 leaf reaching this point first (nothing yet to
-            // compare its size against) would leave alwaysSameRequiredTablesSize
-            // true and wrongly drop an object the type marks as required
-            // (e.g. one anchored by a no-table const).
-            alwaysSameRequiredTablesSize = false
-        } else if (valueSourceRequiredTables.size > 0) {
-            if (alwaysSameRequiredTablesSize === undefined) {
-                firstRequiredTables = valueSourceRequiredTables
-                alwaysSameRequiredTablesSize = true
-            } else if (alwaysSameRequiredTablesSize) {
-                const initialSize = firstRequiredTables.size
-                if (initialSize !== valueSourceRequiredTables.size) {
-                    alwaysSameRequiredTablesSize = false
-                } else {
-                    for (const table of valueSourceRequiredTables) {
-                        firstRequiredTables.add(table)
-                    }
-                    if (initialSize !== firstRequiredTables.size) {
-                        alwaysSameRequiredTablesSize = false
-                    }
-                }
-            }
-        }
-    }
-
-    let onlyOuterJoin = true
-    for (const table of firstRequiredTables) {
-        if (!__asTableOrViewRoot(table).__forUseInLeftJoin) {
-            onlyOuterJoin = false
-        }
-    }
-    if (firstRequiredTables.size <= 0) {
-        onlyOuterJoin = false
     }
 
     const result: ProjectedObjectInfo = {
@@ -702,7 +594,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         paths,
         keys,
         parts,
-        allFromSameLeftJoin: !!alwaysSameRequiredTablesSize && onlyOuterJoin
+        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder, columns)
     }
     if (hasKept) {
         holder[projectedObjectInfoKey] = result

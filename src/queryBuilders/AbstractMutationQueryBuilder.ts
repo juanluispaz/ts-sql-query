@@ -1,16 +1,21 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
-import type { AnyTableOrView, HasIsValue } from '../utils/ITableOrView.js'
+import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
+import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
 
 /**
- * What the insert, the update and the delete share. None declares a field: the fields are created by each class of
- * query and written by its copy constructor.
+ * What the insert, the update and the delete share. None creates a field (the abstract ones only name what each class
+ * of query has): the fields are created by each class of query and written by its copy constructor.
  */
 export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder {
+    abstract __withs: Array<IWithView<any>>
+    abstract __customization?: object | undefined
+    abstract __oneColumn?: boolean | undefined
+
     abstract query(): string
-    abstract __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
+    abstract __generateWiths(): void
 
     params(): any[] {
         if (!this.__query) {
@@ -19,8 +24,32 @@ export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder 
         return this.__params
     }
 
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this.__toSql(sqlBuilder, context, forceTypeCast)
+    customizeQuery(customization: any): any {
+        const result = this.__derive()
+        result.__customization = customization
+        return result
+    }
+
+    returning(columns: any): any {
+        const result = this.__derive()
+        result.__columns = columns as QueryColumns
+        return result
+    }
+
+    returningOneColumn(column: AnyValueSource): any {
+        const result = this.__derive()
+        result.__oneColumn = true
+        result.__columns = { 'result': column }
+        return result
+    }
+
+    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+        this.__generateWiths()
+        const withViews = this.__withs
+        for (let i = 0, length = withViews.length; i < length; i++) {
+            const withView = withViews[i]!
+            __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
+        }
     }
 
     __registerTableOrView(_sqlBuilder: HasIsValue, _requiredTablesOrViews: Set<AnyTableOrView>): void {

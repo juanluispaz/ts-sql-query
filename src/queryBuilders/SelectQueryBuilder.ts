@@ -1,6 +1,6 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, JoinData, ToSql, SelectData, CompoundOperator, CompoundSelectData, PlainSelectData, QueryColumns, OrderByEntry, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import { flattenQueryColumns, hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
+import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isAllowedQueryColumns, isUsableValue } from '../sqlBuilders/queryColumns.js'
 import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
 import { __aggregationOfThisQueryOnly, __columnsOutsideAggregates, __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
@@ -20,6 +20,7 @@ import { type NumberType, IntType } from '../typeSystem/number.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
+import { __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 
 abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQueryDataDiscovery, IExecutableSelectQuery<any, any, any> {
     declare [source]: any
@@ -77,7 +78,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         const source = new QueryExecutionSource('Query executed at')
         return this.__executeSelectOneRow(source, true)
     }
-    __executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
+    private __executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
@@ -112,7 +113,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
      * stays — `beforeQuery` / `afterQuery` decorate the statement itself, which the count
      * is as much as the page is.
      */
-    __dropPaginationForCount(data: SelectData): void {
+    protected __dropPaginationForCount(data: SelectData): void {
         delete data.__limit
         delete data.__offset
         delete data.__orderBy
@@ -125,7 +126,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         }
     }
 
-    __executeSelectCount(source: QueryExecutionSource): Promise<any> {
+    private __executeSelectCount(source: QueryExecutionSource): Promise<any> {
         let query = ''
         try {
             const countAll = __createAggregateFunction0('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required')
@@ -171,10 +172,51 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         })
     }
 
-    projectingOptionalValuesAsNullable(): any {
-        const result = this.__derive()
-        result.__projectOptionalValuesAsNullable = true
-        return result
+    private __isValue<T>(value: T): value is NonNullable<T> {
+        return this.__sqlBuilder._isValue(value)
+    }
+
+    __getColumnFromColumnsObject(prop: string): AnyValueSource | undefined {
+        return getQueryColumn(this.__columns, prop)
+    }
+
+    private __getColumnNameFromColumnsObjectLowerCase(prop: string| number | symbol): string | undefined {
+        const columns = this.__columns
+        const propName = (prop as string).toLowerCase()
+
+        let realProp = usablePropertyInLowerCase(columns, propName)
+        if (realProp) {
+            if (isValueSource(columns[realProp])) {
+                return realProp
+            } else {
+                return undefined
+            }
+        }
+
+        const route = propName.split('.')
+        let valueSource: QueryColumns | AnyValueSource | undefined = columns
+        let path = ''
+        for (let i = 0, length = route.length; valueSource && i < length; i++) {
+            realProp = usablePropertyInLowerCase(valueSource, route[i]!)
+            if (!realProp) {
+                return undefined
+            }
+            valueSource = (valueSource as QueryColumns)[realProp]
+            if (path) {
+                path = path + '.' + realProp
+            } else {
+                path = realProp
+            }
+
+            if (isValueSource(valueSource)) {
+                if (i === length - 1) {
+                    return path
+                } else {
+                    return undefined
+                }
+            }
+        }
+        return undefined
     }
 
     orderBy(column: any, mode?: OrderByMode): any {
@@ -206,7 +248,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
             return this.__derive()
         }
     }
-    __addOrderByClauseFromString(clause: string): void {
+    private __addOrderByClauseFromString(clause: string): void {
         const separatorIndex = clause.indexOf(' ')
         let column
         let ordering
@@ -287,7 +329,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
      * The compound of this select and the given one; the subSelectUsing of both is merged, without repetitions, by the
      * constructor of the compound
      */
-    __compound(compoundOperator: CompoundOperator, select: ICompoundableSelect<any, any, any>): CompoundSelectQueryBuilder {
+    private __compound(compoundOperator: CompoundOperator, select: ICompoundableSelect<any, any, any>): CompoundSelectQueryBuilder {
         const result = new CompoundSelectQueryBuilder(this.__sqlBuilder, this.__asSelectData(), compoundOperator, this.__compoundableAsSelectData(select))
         // The compound's rows keep the `projectingOptionalValuesAsNullable()` of the first select, as its type does:
         // `union` and the other operators keep the projected result and the 'projectingOptionalValuesAsNullable'
@@ -322,7 +364,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         return this.__compound('minusAll', select)
     }
 
-    __compoundableAsSelectData(select: ICompoundableSelect<any, any, any>): SelectData {
+    private __compoundableAsSelectData(select: ICompoundableSelect<any, any, any>): SelectData {
         return (select as any as AbstractSelect).__asSelectData()
     }
 
@@ -413,10 +455,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     abstract __hasAggregation(sqlBuilder: HasIsValue): boolean
 
     abstract __asSelectData(): SelectData & AbstractSelect
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._buildInlineSelect(this.__asSelectData(), context)
-    }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+    override __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._buildInlineSelect(this.__asSelectData(), context)
     }
 
@@ -649,26 +688,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         return result
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        const joins = this.__joins
-        const last = joins.length - 1
-        const join = joins[last]
-        if (!join) {
-            throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
-        }
-        const on = asAlwaysIfValueSource(condition)
-        const result = this.__derive()
-        const joinWithOn: JoinData = {
-            __joinType: join.__joinType,
-            __tableOrView: join.__tableOrView,
-            __on: join.__on ? join.__on.and(on) : on
-        }
-        if (join.__optional) {
-            joinWithOn.__optional = true
-        }
-        const newJoins = joins.slice()
-        newJoins[last] = joinWithOn
-        result.__joins = newJoins
-        return result
+        return __addOnToLastJoin(this, condition)
     }
     where(condition: ILogicalValueSource<any, any>): any {
         const result = this.__derive()
@@ -817,7 +837,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     recursiveUnionAllOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
         return this.__recursive(fn, true, true)
     }
-    __recursive(fn: (view: any) => any, on: boolean, unionAll: boolean): any {
+    private __recursive(fn: (view: any) => any, on: boolean, unionAll: boolean): any {
         const result = this.__derive()
         result.__recursiveAnchor = this
         result.__recursiveFn = fn
@@ -838,7 +858,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
      * between the cte body (beforeWithQuery / afterWithQuery) and the outer select (the remaining SQL hooks), and its
      * queryExecutionName / queryExecutionMetadata stay on this builder, whose execute methods read them.
      */
-    __buildRecursive(): { internalView: WithViewImpl, view: WithViewImpl, outer: SelectQueryBuilder } {
+    private __buildRecursive(): { internalView: WithViewImpl, view: WithViewImpl, outer: SelectQueryBuilder } {
         const sqlBuilder = this.__sqlBuilder
         let anchor = this.__recursiveAnchor!
         if (anchor.__customization) {
@@ -994,7 +1014,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         }
         return this
     }
-    __generateRequiredTableOrView(): Set<AnyTableOrView> {
+    private __generateRequiredTableOrView(): Set<AnyTableOrView> {
         const requiredTableOrView = new Set<AnyTableOrView>()
 
         this.__registerTableOrViewOfColumns(this.__columns, requiredTableOrView)
@@ -1119,7 +1139,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         }
     }
     override __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        let result = super.__getOldValues(this.__sqlBuilder)
+        let result = super.__getOldValues(sqlBuilder)
         if (result) {
             return result
         }
@@ -1168,21 +1188,8 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 }
             }
         }
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                result = __asTableOrViewRoot(join.__tableOrView).__isAllowed(sqlBuilder)
-                if (!result) {
-                    return false
-                }
-                if (join.__on) {
-                    result = __asNodeValueSource(join.__on).__isAllowed(sqlBuilder)
-                    if (!result) {
-                        return false
-                    }
-                }
-            }
+        if (!__joinsAreAllowed(this.__joins, sqlBuilder)) {
+            return false
         }
         if (this.__where) {
             result = __asNodeValueSource(this.__where).__isAllowed(sqlBuilder)
@@ -1294,14 +1301,8 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         // an aggregate). Walks join conditions, where, start with, connect by, having, group by, order
         // by, projected columns, limit/offset and customization fragments,
         // recursing into subqueries so an aggregate at any depth is reported.
-        const joins = this.__joins
-        if (joins) {
-            for (let i = 0, length = joins.length; i < length; i++) {
-                const join = joins[i]!
-                if (join.__on && __asNodeValueSource(join.__on).__hasAggregation(sqlBuilder)) {
-                    return true
-                }
-            }
+        if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
+            return true
         }
         if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
             return true
@@ -1652,3 +1653,14 @@ const CompoundSelectQueryBuilderCopy = function CompoundSelectQueryBuilderCopy(t
     this.__secondQuery = source.__secondQuery
 } as unknown as QueryCopyConstructor<CompoundSelectQueryBuilder>
 CompoundSelectQueryBuilderCopy.prototype = CompoundSelectQueryBuilder.prototype
+
+/** The usable property of the object with the given name in lower case; with several, the last one */
+function usablePropertyInLowerCase(object: any, nameInLowerCase: string): string | undefined {
+    let result: string | undefined
+    for (const property in object) {
+        if (isUsableValue(property, object[property], object) && property.toLowerCase() === nameInLowerCase) {
+            result = property
+        }
+    }
+    return result
+}

@@ -145,6 +145,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return super._concatSql(left, right)
     }
     override _concat(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        // An empty text is null here: written, it would poison the concatenation of the other modes. It adds nothing.
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false)
+        }
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+            return this._appendValueParenthesisExcluding(value, context, typeClass, '_concat', false)
+        }
         const configuration = this._connectionConfiguration
         // Function opt-in and native opt-out both go through `_concatSql` (super): the
         // function propagates NULL itself, the native `||` is the deliberate opt-out. Neither
@@ -173,7 +180,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!nullCheck) {
             return super._concat(context, valueSource, value, typeClass)
         }
-        return 'case when ' + nullCheck + ' then null else ' + this._concatChainSql(context, valueSource, value, false) + ' end'
+        return 'case when ' + nullCheck + ' then null else ' + (this._concatChainSql(context, valueSource, value, false) || "''") + ' end'
     }
     // Whether the chain already holds a NULL operand, which poisons the whole concatenation.
     // Mirrors the descent of the two walks below — a `_concat` operand is descended into, a
@@ -244,6 +251,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
             left = this._concatChainSql(context, valueSource.__valueSource, valueSource.__value, this._concatChainDropsValue(valueSource))
+        } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+            left = ''
         } else {
             left = this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false)
         }
@@ -256,6 +265,12 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } else {
             const nodeLeft = (valueSource as NodeValueSource)
             right = this._appendValueParenthesisExcluding(value, context, __classOf(nodeLeft), '_concat', false)
+        }
+        if (!left) {
+            return right
+        }
+        if (!right) {
+            return left
         }
         return this._concatSql(left, right)
     }
@@ -275,7 +290,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // `allowEmptyString:false`) renders as just its receiver, so the chain skips its operand: emitting
     // it would bind a param for the ignored value and feed `undefined` to `_isNull`.
     private _concatChainDropsValue(node: __Operation1ValueSource): boolean {
-        return __isOperation1IfValueOrIgnore(node) && !this._isValue(node.__value)
+        return (__isOperation1IfValueOrIgnore(node) && !this._isValue(node.__value)) || this._isEmptyTextKnownWhenTheQueryIsBuilt(node.__value)
     }
     /**
      * Oracle's `||` already reads a NULL operand as the empty string — what `_concat` above has to
@@ -284,7 +299,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      * PROPAGATES NULL, which this operation never asks.
      */
     override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false) + ' || ' + this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+        const right = this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        return left + ' || ' + right
     }
     override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const concatFunction = this._oracleConcatFunction()
@@ -346,7 +363,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!collation) {
             return super._replaceText(context, valueSource, value, value2, typeClass)
         }
-        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate USING_NLS_COMP'
+        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
     }
     override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // Oracle's `REPLACE` folds case under a case-insensitive collation. Force a CI collation on
@@ -362,7 +379,39 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!collation) {
             return super._replaceText(context, valueSource, value, value2, typeClass)
         }
-        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendValueParenthesis(value, context, typeClass, false) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate USING_NLS_COMP'
+        return 'replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + collation + ', ' + this._appendReplaceFind(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate USING_NLS_COMP'
+    }
+    _appendReplaceFind(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return "''"
+        }
+        return this._appendValueParenthesis(value, context, typeClass, false)
+    }
+    /**
+     * Oracle's replace gives the text for a null text to look for, and deletes each match for a null replacement (a null
+     * text is an empty one there). By default (`ignoreNullInConcat` false) a null of the text to look for or of the
+     * replacement gives null, as on the other databases: a `case` checks the ones that can be null when the query runs.
+     * Not a function of the library: it would lose the collation forced on the operands.
+     */
+    override _replaceAllOrEmptyFind(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass, insensitive: boolean): string {
+        if (this._connectionConfiguration.ignoreNullInConcat) {
+            return super._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, insensitive)
+        }
+        if (this._isNullValue(value) || this._isNullValue(value2)) {
+            return this._asNullValue(context, typeClass)
+        }
+        let nullCheck = ''
+        if (this._canBeNullWhenTheQueryRuns(value)) {
+            nullCheck = this._isNull(context, value)
+        }
+        if (this._canBeNullWhenTheQueryRuns(value2)) {
+            nullCheck = nullCheck ? nullCheck + ' or ' + this._isNull(context, value2) : this._isNull(context, value2)
+        }
+        const sql = super._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, insensitive)
+        if (!nullCheck) {
+            return sql
+        }
+        return 'case when ' + nullCheck + ' then null else ' + sql + ' end'
     }
     override _supportReplaceAllEmptyFind(): boolean {
         return true

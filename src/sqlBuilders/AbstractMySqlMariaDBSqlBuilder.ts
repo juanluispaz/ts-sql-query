@@ -683,7 +683,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * skips the empty matches of a pattern
      */
     override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
-        return 'concat(' + this._appendValue(value2, context, typeClass, false) + ', regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?s)(.)', concat('" + this._regexpReplacementFirstGroup + "', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')))'
+        return 'concat(' + this._appendReplaceOperand(value2, context, typeClass) + ', regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?s)(.)', concat('" + this._regexpReplacementFirstGroup + "', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')))'
     }
     /** The first group in the replacement of regexp_replace, as it is written in a text of the SQL */
     _regexpReplacementFirstGroup = '\\\\1'
@@ -707,7 +707,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "concat('%', lower(" + term + "), '%')" : "concat('%', " + term + ", '%')"
     }
-    override _startsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
@@ -717,7 +717,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like concat(lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + "), '%')"
         }
     }
-    override _notStartsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' not like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
@@ -727,7 +727,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like concat(lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + "), '%')"
         }
     }
-    override _endsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
@@ -737,7 +737,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like concat('%', lower(" +  this._escapeLikeWildcard(value, context, typeClass, false) + '))'
         }
     }
-    override _notEndsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + collation
@@ -747,7 +747,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") not like concat('%', lower(" +  this._escapeLikeWildcard(value, context, typeClass, false) + '))'
         }
     }
-    override _containsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _containsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
@@ -757,7 +757,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like concat('%', lower(" +  this._escapeLikeWildcard(value, context, typeClass, false) + "), '%')"
         }
     }
-    override _notContainsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + collation
@@ -801,6 +801,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         result += ', '
         if (isValueSource(value)) {
             result += this._appendMaybeInnerConcat(value, context)
+        } else if (value === '') {
+            result += "''"
         } else {
             result += this._appendValue(value, context, typeClass, false)
         }
@@ -814,6 +816,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             result += ', '
             if (isValueSource(value)) {
                 result += this._appendMaybeInnerConcat(value, context)
+            } else if (value === '') {
+                result += "''"
             } else {
                 result += this._appendValue(value, context, __classOf(valueSource), false)
             }
@@ -826,11 +830,16 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 result += ', '
                 if (isValueSource(value)) {
                     result += this._appendMaybeInnerConcat(value, context)
+                } else if (value === '') {
+                    result += "''"
                 } else {
                     result += this._appendValue(value, context, __classOf(valueSource), false)
                 }
             }
             return result
+        }
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+            return "''"
         }
         return this._appendSql(valueSource, context, false)
     }
@@ -842,7 +851,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * another is indistinguishable from one flat call precisely because the separator is empty.
      */
     override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        return "concat_ws('', " + this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false) + ', ' + this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false) + ')'
+        const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+        const right = this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        return "concat_ws('', " + left + ', ' + right + ')'
     }
     override _log10(context: SqlBuildContext, valueSource: ToSql): string {
         return 'log10(' +this._appendSql(valueSource, context, false) + ')'

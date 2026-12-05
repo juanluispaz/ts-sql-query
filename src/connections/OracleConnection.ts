@@ -64,7 +64,8 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
 
     /**
      * Keep Oracle's native NULL handling for concatenation (`.concat(...)` and the affix
-     * predicates `startsWith` / `endsWith` / `contains` and their `Insensitive` variants).
+     * predicates `startsWith` / `endsWith` / `contains` and their `Insensitive` variants) and
+     * for `replaceAll` / `replaceAllInsensitive`.
      *
      * Oracle's `||` treats NULL as the empty string, so `'x' || null` is `'x'` where every
      * other supported database answers NULL. That makes `concat` return a present string
@@ -76,9 +77,15 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
      * `||`, SQL Server through `+`). Only operands that can be NULL at build time are
      * null-checked, so a concatenation of required operands is still the bare `||`.
      *
-     * Setting this flag to `true` keeps the bare native `||`, which reads NULL as the empty
-     * string. With {@link libraryFunctions} installed, the NULL propagation calls a function of the
-     * library instead of the operand-repeating `CASE`.
+     * Oracle's `replace` reads a NULL text to look for as the empty string (it gives the text
+     * as it is) and a NULL replacement too (it deletes each match). By default the library wraps
+     * it in the same kind of `CASE` when the text to look for or the replacement can be NULL, so
+     * the result is NULL, as on the other databases.
+     *
+     * Setting this flag to `true` keeps the bare native `||` and `replace`, which read NULL as
+     * the empty string. With {@link libraryFunctions} installed, the NULL propagation of a
+     * concatenation calls a function of the library instead of the operand-repeating `CASE`
+     * (`replaceAll` keeps its `CASE`).
      */
     protected ignoreNullInConcat: boolean = false
     /**

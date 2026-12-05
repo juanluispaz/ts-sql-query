@@ -1106,7 +1106,7 @@ describe(ctx.label, () => {
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as "title" from issue group by title having (replace(title collate BINARY, :0 collate BINARY, max(status)) collate USING_NLS_COMP) = :1 order by "title""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as "title" from issue group by title having (case when max(status) is null then null else replace(title collate BINARY, :0 collate BINARY, max(status)) collate USING_NLS_COMP end) = :1 order by "title""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "navbar",
@@ -1148,7 +1148,7 @@ describe(ctx.label, () => {
 
         const rows = await query.executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "name" from project group by name having (replace(name collate BINARY, max(slug) collate BINARY, :0) collate USING_NLS_COMP) = :1 order by "name""`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as "name" from project group by name having (case when max(slug) is null then null else replace(name collate BINARY, max(slug) collate BINARY, :0) collate USING_NLS_COMP end) = :1 order by "name""`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "squad",

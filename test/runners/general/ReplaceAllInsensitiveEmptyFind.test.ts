@@ -1,10 +1,10 @@
-// replaceAll and replaceAllInsensitive with an empty text to look for, when the connection allows the empty string, put
-// the replacement at every position, as String.prototype.replaceAll does ('aBcb' and 'X' give 'XaXBXcXbX'); the replace
-// of every database gives the text as it is. An empty text known when the query is built writes that way alone; a text
-// to look for that is a value of the query writes it in a case, where the database tells an empty text from null (not
-// Oracle, where an empty text is null). A text to look for that isn't empty writes the SQL it always wrote, and without
-// allowEmptyString the empty text is sent as null. MySQL before 8.0 and SQL Server before 2025 have no regexp_replace and
-// keep replace.
+// replaceAll and replaceAllInsensitive with an empty text to look for put the replacement at every position, as
+// String.prototype.replaceAll does ('aBcb' and 'X' give 'XaXBXcXbX'); the replace of every database gives the text as it
+// is. An empty text known when the query is built ('' or a constant '') writes that way alone, whatever allowEmptyString
+// says; a text to look for computed by the query (a column, an expression) writes it in a case when the connection allows
+// the empty string, where the database tells an empty text from null (not Oracle, where an empty text is null). A text to
+// look for that isn't empty, a constant too, writes the replace alone. MySQL before 8.0, SQL Server before 2025 and
+// SQLite without the functions of the library have no way and write replace with the literal ''.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MariaDBConnection } from '../../../src/exports/v2/mariadb.js'
@@ -53,18 +53,27 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('', 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAllIfValue('', 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAll(find, 'X') }).query(),
+            conn.selectFromNoTable().select({ v: text.replaceAll(find.toLowerCase(), 'X') }).query(),
+            conn.selectFromNoTable().select({ v: text.replaceAll(conn.const('b', 'string'), 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAll('b', 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('b', 'X') }).query(),
         ]).toEqual([
-            "select regexp_replace($1, $2, $3, 'gi') as v",
             "select regexp_replace($1, '', $2, 'g') as v",
-            "select case when $1 = '' then regexp_replace($2, '', $3, 'g') else replace($4, $5, $6) end as v",
+            "select regexp_replace($1, '', $2, 'g') as v",
+            "select regexp_replace($1, '', $2, 'g') as v",
+            "select case when lower($1) = '' then regexp_replace($2, '', $3, 'g') else replace($4, lower($5), $6) end as v",
+            'select replace($1, $2, $3) as v',
             'select replace($1, $2, $3) as v',
             "select regexp_replace($1, $2, $3, 'gi') as v",
         ])
+        // Without allowEmptyString: the same for an empty text known when the query is built, the replace alone for a text
+        // of the query (an empty one is sent as null)
         const withoutEmptyString = new PostgreSqlDefaultDB(runner())
-        const nullFind = withoutEmptyString.selectFromNoTable().select({ v: withoutEmptyString.const('aBcb', 'string').replaceAll('', 'X') })
-        expect([nullFind.query(), nullFind.params()]).toEqual(['select replace($1, $2, $3) as v', ['aBcb', null, 'X']])
+        const withoutText = withoutEmptyString.const('aBcb', 'string')
+        const emptyFind = withoutEmptyString.selectFromNoTable().select({ v: withoutText.replaceAll('', 'X') })
+        expect([emptyFind.query(), emptyFind.params()]).toEqual(["select regexp_replace($1, '', $2, 'g') as v", ['aBcb', 'X']])
+        expect(withoutEmptyString.selectFromNoTable().select({ v: withoutText.replaceAll(withoutEmptyString.const('', 'string').toLowerCase(), 'X') }).query())
+            .toEqual('select replace($1, lower($2), $3) as v')
     })
     test('mysql', () => {
         const conn = new MySqlDB(runner())
@@ -75,11 +84,13 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
         expect([
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('', 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAll(find, 'X') }).query(),
+            conn.selectFromNoTable().select({ v: text.replaceAll(find.toLowerCase(), 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAll('b', 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('b', 'X') }).query(),
         ]).toEqual([
             "select concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) as v",
-            "select case when char_length(?) = 0 then concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) else replace(?, ?, ?) end as v",
+            "select concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) as v",
+            "select case when char_length(lower(?)) = 0 then concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) else replace(?, lower(?), ?) end as v",
             'select replace(?, ?, ?) as v',
             'select regexp_replace(?, ?, ?) as v',
         ])
@@ -87,7 +98,7 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
         expect(collation.selectFromNoTable().select({ v: collation.const('aBcb', 'string').replaceAllInsensitive('', 'X') }).query())
             .toEqual("select concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) as v")
         const mysql57 = new MySql57DB(runner())
-        expect(mysql57.selectFromNoTable().select({ v: mysql57.const('aBcb', 'string').replaceAll('', 'X') }).query()).toEqual('select replace(?, ?, ?) as v')
+        expect(mysql57.selectFromNoTable().select({ v: mysql57.const('aBcb', 'string').replaceAll('', 'X') }).query()).toEqual("select replace(?, '', ?) as v")
     })
     test('mysql-text-to-look-for-without-value', () => {
         // A parameter null inside the replace that escapes it is a binary text, which regexp_replace rejects
@@ -99,7 +110,7 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive(conn.const('', 'string'), 'X') }).query(),
         ]).toEqual([
             'select regexp_replace(?, ' + escapes + ', ?) as v',
-            'select regexp_replace(?, ' + escapes + ', ?) as v',
+            "select concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) as v",
         ])
         expect(conn.selectFromNoTable().select({ v: text.replaceAllInsensitive(conn.const('b', 'string'), 'X') }).query())
             .toEqual('select regexp_replace(?, ' + escapes.replace("concat('', ?)", '?') + ', ?) as v')
@@ -111,9 +122,11 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
         expect([literal.query(), literal.params()]).toEqual(["select concat(?, regexp_replace(?, '(?s)(.)', concat('\\\\1', ?))) as v", ['\\', 'aBcb', '\\\\']])
         expect([
             conn.selectFromNoTable().select({ v: text.replaceAll(conn.const('', 'string'), 'X') }).query(),
+            conn.selectFromNoTable().select({ v: text.replaceAll(conn.const('', 'string').toLowerCase(), 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('b', 'X') }).query(),
         ]).toEqual([
-            "select case when char_length(?) = 0 then concat(?, regexp_replace(?, '(?s)(.)', concat('\\\\1', ?))) else replace(?, ?, ?) end as v",
+            "select concat(?, regexp_replace(?, '(?s)(.)', concat('\\\\1', ?))) as v",
+            "select case when char_length(lower(?)) = 0 then concat(?, regexp_replace(?, '(?s)(.)', concat('\\\\1', ?))) else replace(?, lower(?), ?) end as v",
             'select regexp_replace(?, ?, ?) as v',
         ])
     })
@@ -123,13 +136,15 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
         expect([
             conn.selectFromNoTable().select({ v: text.replaceAll('', 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('', 'X') }).query(),
-            // An empty text of the query is null: it can't be told from a null one
             conn.selectFromNoTable().select({ v: text.replaceAll(conn.const('', 'string'), 'X') }).query(),
+            // An empty text computed by the query is null: it can't be told from a null one
+            conn.selectFromNoTable().select({ v: text.replaceAll(conn.const('', 'string').toLowerCase(), 'X') }).query(),
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('b', 'X') }).query(),
         ]).toEqual([
             `select regexp_replace(:0, '()', :1) as "v" from dual`,
             `select regexp_replace(:0, '()', :1) as "v" from dual`,
-            'select replace(:0 collate BINARY, :1 collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
+            `select regexp_replace(:0, '()', :1) as "v" from dual`,
+            'select replace(:0 collate BINARY, lower(:1) collate BINARY, :2) collate USING_NLS_COMP as "v" from dual',
             'select replace(:0 collate BINARY_CI, :1 collate BINARY_CI, :2) collate USING_NLS_COMP as "v" from dual',
         ])
     })
@@ -143,22 +158,22 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
             conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('b', 'X') }).query(),
         ]).toEqual([
             "select regexp_replace(@0, '(?:)', @1) as v",
-            "select case when datalength(@0) = 0 then regexp_replace(@1, '(?:)', @2) else replace(@3 collate Latin1_General_BIN2, @4 collate Latin1_General_BIN2, @5) collate DATABASE_DEFAULT end as v",
-            "select case when datalength(@0) = 0 then regexp_replace(@1, '(?:)', @2) else replace(@3, @4, @5) end as v",
+            "select regexp_replace(@0, '(?:)', @1) as v",
+            "select regexp_replace(@0, '(?:)', @1) as v",
             'select replace(@0, @1, @2) as v',
         ])
+        expect(conn.selectFromNoTable().select({ v: text.replaceAll(conn.const('', 'string').toLowerCase(), 'X') }).query())
+            .toEqual("select case when datalength(lower(@0)) = 0 then regexp_replace(@1, '(?:)', @2) else replace(@3 collate Latin1_General_BIN2, lower(@4) collate Latin1_General_BIN2, @5) collate DATABASE_DEFAULT end as v")
         const sqlServer2022 = new SqlServer2022DB(runner())
         expect(sqlServer2022.selectFromNoTable().select({ v: sqlServer2022.const('aBcb', 'string').replaceAllInsensitive('', 'X') }).query())
-            .toEqual('select replace(@0, @1, @2) as v')
+            .toEqual("select replace(@0 collate Latin1_General_BIN2, '' collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT as v")
     })
     test('sqlite', () => {
         const conn = new SqliteDB(runner())
         const text = conn.const('aBcb', 'string')
         const literal = conn.selectFromNoTable().select({ v: text.replaceAll('', 'X') })
-        expect([literal.query(), literal.params()]).toEqual([
-            'select (with recursive tsq_replace_all(tsq_i, tsq_r) as (select 0, ?1 union all select tsq_i + 1, tsq_r || substr(?2, tsq_i + 1, 1) || ?3 from tsq_replace_all where tsq_i < length(?4)) select tsq_r from tsq_replace_all where tsq_i = length(?5)) as v',
-            ['X', 'aBcb', 'X', 'aBcb', 'aBcb'],
-        ])
+        // Without the functions of the library SQLite has no way: replace gives the text as it is
+        expect([literal.query(), literal.params()]).toEqual(["select replace(?1, '', ?2) as v", ['aBcb', 'X']])
         expect(conn.selectFromNoTable().select({ v: text.replaceAllInsensitive('b', 'X') }).query()).toEqual('select replace(?1, ?2, ?3) as v')
         const functions = new SqliteFunctionsDB(runner())
         const functionsText = functions.const('aBcb', 'string')
@@ -167,11 +182,15 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
             functions.selectFromNoTable().select({ v: functionsText.replaceAllInsensitive('', 'X') }).query(),
             functions.selectFromNoTable().select({ v: functionsText.replaceAll(functions.const('', 'string'), 'X') }).query(),
             functions.selectFromNoTable().select({ v: functionsText.replaceAllInsensitive(functions.const('', 'string'), 'X') }).query(),
+            functions.selectFromNoTable().select({ v: functionsText.replaceAll(functions.const('', 'string').toLowerCase(), 'X') }).query(),
+            functions.selectFromNoTable().select({ v: functionsText.replaceAllInsensitive(functions.const('', 'string').toLowerCase(), 'X') }).query(),
         ]).toEqual([
             "select tsq_ci_replace(?1, '', ?2) as v",
-            'select tsq_ci_replace(?1, ?2, ?3) as v',
-            "select case when length(?1) = 0 then tsq_ci_replace(?2, '', ?3) else replace(?4, ?5, ?6) end as v",
-            'select tsq_ci_replace(?1, ?2, ?3) as v',
+            "select tsq_ci_replace(?1, '', ?2) as v",
+            "select tsq_ci_replace(?1, '', ?2) as v",
+            "select tsq_ci_replace(?1, '', ?2) as v",
+            "select case when length(lower(?1)) = 0 then tsq_ci_replace(?2, '', ?3) else replace(?4, lower(?5), ?6) end as v",
+            'select tsq_ci_replace(?1, lower(?2), ?3) as v',
         ])
     })
 })

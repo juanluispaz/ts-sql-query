@@ -541,6 +541,16 @@ from `replaceCollation`, which is a config declared only on Oracle/SQL Server an
 a genuine `NOT-APPLICABLE` elsewhere.)
 
 
+## SQLite without the functions of the library: `replaceAll` with an empty text to look for gives the text
+
+`replaceAll('', 'X')` and `replaceAllInsensitive('', 'X')` put the replacement at every position on the other
+databases (and on SQLite with `libraryFunctions = 'installed'`, through `tsq_ci_replace`), as
+`String.prototype.replaceAll` does. Without the functions of the library the query is `replace(t, '', 'X')`, which
+gives the text as it is. A recursive query in a subquery would do it, but its names can't take the place of a column
+of the query written without its table, and it repeats the text four times, so it was left out. The tests of the
+empty text to look for run with `ctx.withLibraryFunctions()` on SQLite; the case without the functions is pinned by
+`test/runners/sqlite/SqliteCiReplace.test.ts` and `test/runners/general/EmptyTextOperand.test.ts`.
+
 ## A projected property whose name starts with `__` is silently dropped
 
 ```ts

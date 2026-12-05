@@ -2,7 +2,8 @@
 // SQLite's replace gives but for the case: a null operand gives null, and the replacement and the text looked for are
 // literal. An empty text to look for puts the replacement at every position, as String.prototype.replaceAll does
 // (between the characters, as the other databases do), where replace gives the text as it is; replaceAll with an empty
-// text writes the same with tsq_ci_replace, or without the functions of the library, with a recursive query.
+// text writes the same with tsq_ci_replace, and without the functions of the library writes replace, which gives the text
+// as it is.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
@@ -63,7 +64,7 @@ describe('SqliteCiReplace', () => {
                 const inline = withoutFunctions.selectFromNoTable().select({ v: withoutFunctions.optionalConst(c.source, 'string').replaceAll('', c.replacement) })
                 return [db.query(functions.query()).get(...functions.params()), db.query(inline.query()).get(...inline.params())]
             })
-            expect(rows).toEqual(emptyFindCases.map(c => [{ v: c.expected }, { v: c.expected }]))
+            expect(rows).toEqual(emptyFindCases.map(c => [{ v: c.expected }, { v: c.source }]))
         } finally {
             db.close()
         }

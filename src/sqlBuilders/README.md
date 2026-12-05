@@ -449,36 +449,71 @@ hooks `_toTemporalValue` and `_toDateValue`, the SQL as it is in every dialect) 
 declared with the other data type. So it adds no cast that changes the value: a SQL Server `datetime` keeps its steps
 of 1/300 s (`.007`), and a cast to `datetimeoffset(7)` there would give another value than the column.
 
+### An empty text as an operand
+
+An empty text known when the query is built (`''`, or a constant whose value is `''`:
+`_isEmptyTextKnownWhenTheQueryIsBuilt`) as an operand of a text operation is written as what it means, whatever
+`allowEmptyString` says: without it the connection sends an empty text as null, and the operation would give null
+where JavaScript gives a text. It costs one comparison per operand of these operations only.
+
+- **`concat`, `concatIgnoringNull`**: the literal `''` takes the place of the operand (`t || ''`, `concat(t, '')`,
+  `t + ''`), not dropped, so the conversion of the other operand stays (the text of a uuid on SQL Server). Oracle
+  drops it instead: `''` is null there, and `concat_strict(t, '')` or the null check of the `case` would make it null.
+  `_concat` of `OracleSqlBuilder` writes the other operand alone; in a chain, `_concatChainDropsValue` drops a value
+  `''` and `_concatChainSql` skips a receiver `''`. Its `concatIgnoringNull` writes `''` with the native `||`.
+- **The affix predicates** (`contains`, `startsWith`, `endsWith`, their `not` and `Insensitive` forms):
+  `_likeAnyText` writes `<receiver> like '%'` (`not like '%'`), true for every text and null for a null one, with no
+  escape, `lower`, `ilike` nor `collate`. The base predicates check it first; the insensitive ones then call
+  `_…InsensitiveText`, the hook a dialect overrides (MariaDB and MySQL, SQL Server). So the null emulation of Oracle's
+  affix patterns never sees an empty text.
+- **`replaceAll`, `replaceAllInsensitive`**: an empty replacement is the literal `''` (`_appendReplaceOperand`,
+  `_escapeRegexpReplacement`, whose dialect part is `_escapeRegexpReplacementText`). An empty text to look for: below.
+
 ### `replaceAll` with an empty text to look for
 
 `replaceAll` and `replaceAllInsensitive` give what `String.prototype.replaceAll` gives: with an empty text to look for
 (`'aBcb'.replaceAll('', 'X')` is `'XaXBXcXbX'`), the replacement at every position, also at the start and at the end.
-The `replace` of every database gives the text as it is, so the base (`_replaceAllOrEmptyFind`) writes another way when
-the connection allows the empty string (`allowEmptyString`; otherwise an empty text is sent as null, and the result is
-null). The dialect writes the replace itself in `_replaceText` and `_replaceTextInsensitive`.
+The `replace` of every database gives the text as it is, so the base (`_replaceAllOrEmptyFind`) writes another way.
+The dialect writes the replace itself in `_replaceText` and `_replaceTextInsensitive`.
 
-- An empty text known when the query is built writes only `_replaceAllEmptyFind`; a text to look for that is a value
-  of the query (a parameter, a column) writes `case when <_emptyTextCondition> then <_replaceAllEmptyFind> else
-  <replace> end`. A text that isn't empty writes the replace alone, as always.
+- An empty text known when the query is built writes only `_replaceAllEmptyFind`, whatever `allowEmptyString` says;
+  where the database has no way (`_supportReplaceAllEmptyFind` false) it writes `_replaceText` with the literal `''`,
+  which gives the text as it is.
+- A text to look for computed by the query (a column, an expression; not a constant, whose value is known), on a
+  connection with `allowEmptyString`, writes `case when <_emptyTextCondition> then <_replaceAllEmptyFind> else
+  <replace> end`. A text that isn't empty, a constant too, writes the replace alone.
 - `_replaceAllEmptyFind` per database: PostgreSQL `regexp_replace(t, '', r, 'g')`; MariaDB and MySQL
   `concat(r, regexp_replace(t, '(?s)(.)', concat('<group 1>', r)))`, because MySQL rejects an empty pattern and MariaDB
   skips empty matches (and `(?:)` on MySQL gives `''` for an empty text, where JavaScript gives `r`); Oracle
   `regexp_replace(t, '()', r)`; SQL Server 2025 `regexp_replace(t, '(?:)', r)` (an empty pattern gives the text);
-  SQLite `tsq_ci_replace(t, '', r)` with the functions of the library, otherwise a recursive query in a subquery. The
-  replacement goes through `_escapeRegexpReplacement`, so it stays literal.
+  SQLite `tsq_ci_replace(t, '', r)` with the functions of the library. The replacement goes through
+  `_escapeRegexpReplacement`, so it stays literal.
 - `_emptyTextCondition` doesn't compare with `''`: on MariaDB, MySQL (a `PAD SPACE` collation) and SQL Server `' ' = ''`
   is true. It is `char_length(x) = 0` on MariaDB and MySQL, `datalength(x) = 0` on SQL Server, `x = ''` on PostgreSQL
   and `length(x) = 0` on SQLite. Oracle has none: an empty text is null there, so a value of the query can't be told
-  from null and writes the replace (which gives the text for a null text to look for).
-- Where the insensitive replace already gives the result (`_replaceTextInsensitivePutsEmptyFind`: PostgreSQL's
-  `regexp_replace(..., 'gi')`, SQLite's `tsq_ci_replace`), it is written as it is.
+  from null and writes the replace.
+- Where the insensitive replace already gives the result for a text of the query
+  (`_replaceTextInsensitivePutsEmptyFind`: PostgreSQL's `regexp_replace(..., 'gi')`, SQLite's `tsq_ci_replace`), it is
+  written as it is.
 - `_supportReplaceAllEmptyFind` is false where there is no way: MySQL before 8.0 and SQL Server before 2025, without
-  `regexp_replace`; they keep the replace.
+  `regexp_replace`, and SQLite without the functions of the library (a recursive query in a subquery would work, but
+  its names can't take the place of a column of the query written without its table, and it repeats the text four
+  times).
 - MySQL gives a parameter without a value the character set binary, and the `replace` that escapes a text of the query
   for `regexp_replace` then gives a binary text, which `regexp_replace` rejects (`Character set … cannot be used in
   conjunction with 'binary'`). `_appendRegexpTextToEscape` writes such a parameter in `concat('', ?)`, which takes the
   character set of the text and keeps the collation of the other operands; a `cast(? as char)` takes the collation of
   the connection, and a column with another one fails (`Illegal mix of collations`).
+
+### Oracle: `replaceAll` and null
+
+Oracle's `replace` gives the text for a null text to look for and deletes each match for a null replacement (a null
+text is an empty one there). `_replaceAllOrEmptyFind` of `OracleSqlBuilder` gives null as the other databases do,
+unless `ignoreNullInConcat`: a null known when the query is built writes `null`; otherwise the text to look for and
+the replacement that can be null when the query runs (`_canBeNullWhenTheQueryRuns`: not a constant, not `''`) are
+checked first, `case when <f> is null [or <r> is null] then null else <replace> end`, their params before the ones of
+the replace. The receiver needs no check (`replace` of a null text is null). It isn't a function of the library, even
+with `libraryFunctions`: a PL/SQL function would lose the collation forced on its operands.
 
 ## Invariants and traps
 
@@ -521,7 +556,8 @@ null). The dialect writes the replace itself in `_replaceText` and `_replaceText
 - **The version folders** test each `compatibilityVersion` branch (see above).
 - **[`test/runners/general/`](../../test/runners/general/)**: focused tests of the builder over a `MockQueryRunner`,
   such as `OrderByOfWrapper` (a select inside the order by of a wrapper), `RecursiveSelectNames`
-  (`generatedNameOf`), `WithNames`, `QuotedIdentifiers`, `ProjectionPropertyNames`, `UpdateDeleteJoins`.
+  (`generatedNameOf`), `WithNames`, `QuotedIdentifiers`, `ProjectionPropertyNames`, `UpdateDeleteJoins`,
+  `EmptyTextOperand` and `ReplaceAllInsensitiveEmptyFind` (an empty text as an operand).
 - **The benchmark** ([`test/bench/README.md`](../../test/bench/README.md)): a change to the code that builds each
   query is measured before and after.
 

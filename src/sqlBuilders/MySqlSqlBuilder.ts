@@ -134,7 +134,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
         return sql
     }
-    override _escapeRegexpReplacement(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    override _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // MySQL's `REGEXP_REPLACE` uses the ICU engine, whose replacement treats BOTH `$`
         // (group references `$0` / `$1`) and `\` as metacharacters — unlike MariaDB/PostgreSQL,
         // where only `\` is special. Escape both with a leading backslash (`$` → `\$`,
@@ -143,7 +143,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
         // The backslash first, so the backslash added for `$` is not doubled again
-        return "replace(" + super._escapeRegexpReplacement(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash + "$')"
+        return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash + "$')"
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
         if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {

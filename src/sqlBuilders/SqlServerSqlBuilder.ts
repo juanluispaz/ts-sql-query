@@ -608,7 +608,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (!collation) {
             return super._replaceText(context, valueSource, value, value2, typeClass)
         }
-        return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendValueMaybeUuidTextParenthesis(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate DATABASE_DEFAULT'
+        return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
     }
     override _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // SQL Server's `REPLACE` folds case under a case-insensitive collation. With
@@ -617,9 +617,15 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // default collation, which is case-insensitive on a standard SQL Server.
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation) {
-            return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendValueMaybeUuidTextParenthesis(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendValue(value2, context, typeClass, false) + ') collate DATABASE_DEFAULT'
+            return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
         }
-        return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ', ' + this._appendValue(value2, context, typeClass, false) + ')'
+        return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendReplaceOperand(value, context, typeClass) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
+    }
+    _appendReplaceFindMaybeUuidText(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return "''"
+        }
+        return this._appendValueMaybeUuidTextParenthesis(value, context, typeClass)
     }
     // regexp_replace came with SQL Server 2025; an empty pattern gives the text as it is, `(?:)` matches at every position
     override _supportReplaceAllEmptyFind(): boolean {
@@ -650,7 +656,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     // A uuid receiver of the six affix-insensitive predicates below: SQL Server rejects `collate` on a bare
     // `uniqueidentifier`, so with `insensitiveCollation` it is converted to nvarchar(36) first; without it, a
     // `uniqueidentifier like <nvarchar>` converts it implicitly
-    override _startsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
@@ -666,7 +672,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    override _notStartsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
@@ -682,7 +688,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    override _endsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
@@ -698,7 +704,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         }
     }
-    override _notEndsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
@@ -714,7 +720,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") not like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         }
     }
-    override _containsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _containsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
@@ -730,7 +736,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    override _notContainsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
@@ -874,12 +880,16 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         let result = ''
         if (this._isUuid(valueSource)) {
             result += this._uuidAsText(this._appendSql(valueSource, context, false))
+        } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+            result += "''"
         } else {
             result += this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false)
         }
         result += ' + '
         if (this._isUuid(value)) {
             result += this._uuidAsText(this._appendValue(value, context, typeClass, false))
+        } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            result += "''"
         } else {
             result += this._appendValueParenthesisExcluding(value, context, typeClass, '_concat', false)
         }
@@ -892,7 +902,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * nothing, and `concat` here "requires 2 to 254 arguments".
      */
     override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        return 'concat(' + this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false) + ', ' + this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false) + ')'
+        const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+        const right = this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        return 'concat(' + left + ', ' + right + ')'
     }
     override _length(context: SqlBuildContext, valueSource: ToSql): string {
         if (this._connectionConfiguration.excludeTrailingBlanksInLength) {

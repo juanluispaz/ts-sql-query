@@ -1,6 +1,6 @@
 // Per-connection coverage of OracleConnection's NULL handling for concatenation —
 // `.concat(...)` and the affix predicates (`startsWith` / `endsWith` / `contains` and their
-// `Insensitive` variants) — Oracle-only.
+// `Insensitive` variants) — and for `replaceAll` / `replaceAllInsensitive`, Oracle-only.
 //
 // Oracle's `||` reads NULL as the empty string, so `'x' || null` is `'x'` where every other
 // supported database answers NULL. This shows up twice: `concat` returns a present string
@@ -519,6 +519,85 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    // === replaceAll: Oracle's replace reads a NULL text to look for or replacement as the empty string ===
+
+    test('default: replaceAll with a null text to look for or a null replacement gives null', async () => {
+        // Oracle's replace gives the text for a NULL text to look for and deletes each match for a NULL replacement; the
+        // query checks the operands that can be NULL and gives NULL, as the other databases do. Issue 1 has no body,
+        // issue 2 has 'Use new tokens'.
+        const expected = [{ id: 1 }, { id: 2, byFind: 'Redesign navbar', byReplacement: 'Redesign Use new tokensbar' }]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({
+                id: tIssue.id,
+                byFind: tIssue.title.replaceAll(tIssue.body, 'X'),
+                byReplacement: tIssue.title.replaceAllInsensitive('NAV', tIssue.body),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end as "byFind", case when "body" is null then null else replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP end as "byReplacement" from issue where id in (:2, :3) order by "id""`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "X",
+            "NAV",
+            1,
+            2,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; byFind?: string; byReplacement?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('ignoreNullInConcat: replaceAll keeps the native replace (a null text to look for leaves the text, a null replacement deletes)', async () => {
+        // Issue 1 ('Update hero copy') has no body
+        const conn = ctx.withIgnoreNullInConcat()
+        const expected = [{ id: 1, byFind: 'Update hero copy', byReplacement: 'Update copy' }]
+        ctx.mockNext(expected)
+        const rows = await conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                id: tIssue.id,
+                byFind: tIssue.title.replaceAll(tIssue.body, 'X'),
+                byReplacement: tIssue.title.replaceAllInsensitive('HERO ', tIssue.body),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP as "byFind", replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP as "byReplacement" from issue where id = :2"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "X",
+            "HERO ",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; byFind?: string; byReplacement?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('libraryFunctions: replaceAll with a null text to look for gives null, as the default does', async () => {
+        const conn = ctx.withLibraryFunctions()
+        const expected = [{ id: 1 }]
+        ctx.mockNext(expected)
+        const rows = await conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                id: tIssue.id,
+                byFind: tIssue.title.replaceAll(tIssue.body, 'X'),
+                byReplacement: tIssue.title.replaceAllInsensitive('HERO ', tIssue.body),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end as "byFind", case when "body" is null then null else replace(title collate BINARY_CI, :1 collate BINARY_CI, "body") collate USING_NLS_COMP end as "byReplacement" from issue where id = :2"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "X",
+            "HERO ",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; byFind?: string; byReplacement?: string }>>>()
         expect(rows).toEqual(expected)
     })
 })

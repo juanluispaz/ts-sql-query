@@ -124,7 +124,7 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAll(s, 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", replace(raw_to_uuid(external_ref) collate BINARY, raw_to_uuid(external_ref) collate BINARY, :0) collate USING_NLS_COMP as "v" from issue where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when raw_to_uuid(external_ref) is null then null else replace(raw_to_uuid(external_ref) collate BINARY, raw_to_uuid(external_ref) collate BINARY, :0) collate USING_NLS_COMP end as "v" from issue where id = :1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",
@@ -142,7 +142,7 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAllInsensitive(s, 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", replace(raw_to_uuid(external_ref) collate BINARY_CI, raw_to_uuid(external_ref) collate BINARY_CI, :0) collate USING_NLS_COMP as "v" from issue where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when raw_to_uuid(external_ref) is null then null else replace(raw_to_uuid(external_ref) collate BINARY_CI, raw_to_uuid(external_ref) collate BINARY_CI, :0) collate USING_NLS_COMP end as "v" from issue where id = :1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",
@@ -165,7 +165,7 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAll(s, s) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", replace(raw_to_uuid(external_ref) collate BINARY, raw_to_uuid(external_ref) collate BINARY, raw_to_uuid(external_ref)) collate USING_NLS_COMP as "v" from issue where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when raw_to_uuid(external_ref) is null or raw_to_uuid(external_ref) is null then null else replace(raw_to_uuid(external_ref) collate BINARY, raw_to_uuid(external_ref) collate BINARY, raw_to_uuid(external_ref)) collate USING_NLS_COMP end as "v" from issue where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

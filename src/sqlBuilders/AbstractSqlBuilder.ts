@@ -3210,6 +3210,21 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return isValueSource(value) && __asNodeValueSource(value).isConstValue()
     }
+    /**
+     * Whether the value is an empty text known when the query is built (`''` or a constant `''`): the text operations
+     * write it as what it means (the literal `''`, a like that matches every text), whatever the connection does with an
+     * empty text it sends (`allowEmptyString`). See the README of this folder.
+     */
+    _isEmptyTextKnownWhenTheQueryIsBuilt(value: any): boolean {
+        if (value === '') {
+            return true
+        }
+        if (!isValueSource(value)) {
+            return false
+        }
+        const node = __asNodeValueSource(value)
+        return node.isConstValue() && node.getConstValue() === ''
+    }
     _isNullValue(value: any): boolean {
         if (!this._isValueKnownWhenTheQueryIsBuilt(value)) {
             return false
@@ -3458,19 +3473,41 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "lower('%' || " + term + " || '%')" : "('%' || " + term + " || '%')"
     }
+    /** An affix predicate with an empty text: true for every text (`not`: false), null for a null text */
+    _likeAnyText(context: SqlBuildContext, valueSource: ToSql, negated: boolean): string {
+        return this._appendSqlParenthesis(valueSource, context, false) + (negated ? " not like '%'" : " like '%'")
+    }
     _startsWith(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, false)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternStartingWith(context, value, typeClass, false) + this._likeEscape
     }
     _notStartsWith(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, true)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternStartingWith(context, value, typeClass, false) + this._likeEscape
     }
     _endsWith(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, false)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternEndingWith(context, value, typeClass, false) + this._likeEscape
     }
     _notEndsWith(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, true)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternEndingWith(context, value, typeClass, false) + this._likeEscape
     }
     _startsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, false)
+        }
+        return this._startsWithInsensitiveText(context, valueSource, value, typeClass)
+    }
+    _startsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation || collation === '' || this._supportILike()) {
             return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._likePatternStartingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
@@ -3479,6 +3516,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
     }
     _notStartsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, true)
+        }
+        return this._notStartsWithInsensitiveText(context, valueSource, value, typeClass)
+    }
+    _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation || collation === '' || this._supportILike()) {
             return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._likePatternStartingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
@@ -3487,6 +3530,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
     }
     _endsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, false)
+        }
+        return this._endsWithInsensitiveText(context, valueSource, value, typeClass)
+    }
+    _endsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation || collation === '' || this._supportILike()) {
             return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._likePatternEndingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
@@ -3495,6 +3544,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
     }
     _notEndsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, true)
+        }
+        return this._notEndsWithInsensitiveText(context, valueSource, value, typeClass)
+    }
+    _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation || collation === '' || this._supportILike()) {
             return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._likePatternEndingWith(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
@@ -3503,12 +3558,24 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
     }
     _contains(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, false)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._likePatternContaining(context, value, typeClass, false) + this._likeEscape
     }
     _notContains(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, true)
+        }
         return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._likePatternContaining(context, value, typeClass, false) + this._likeEscape
     }
     _containsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, false)
+        }
+        return this._containsInsensitiveText(context, valueSource, value, typeClass)
+    }
+    _containsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation || collation === '' || this._supportILike()) {
             return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(false) + this._likePatternContaining(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
@@ -3517,6 +3584,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
     }
     _notContainsInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return this._likeAnyText(context, valueSource, true)
+        }
+        return this._notContainsInsensitiveText(context, valueSource, value, typeClass)
+    }
+    _notContainsInsensitiveText(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (collation || collation === '' || this._supportILike()) {
             return this._appendSqlParenthesis(valueSource, context, false) + this._likeInsensitiveOperator(true) + this._likePatternContaining(context, value, typeClass, false) + this._insensitiveCollate(collation) + this._likeEscape
@@ -6057,8 +6130,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _concat(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         return this._concatSql(
-            this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false),
-            this._appendValueParenthesisExcluding(value, context, typeClass, '_concat', false)
+            this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false),
+            this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concat', false)
         )
     }
     /**
@@ -6101,13 +6174,23 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * or a generated column.
      */
     _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        let left = this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
-        if (this._isOptionalValue(valueSource)) {
-            left = "coalesce(" + left + ", '')"
+        let left: string
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+            left = "''"
+        } else {
+            left = this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+            if (this._isOptionalValue(valueSource)) {
+                left = "coalesce(" + left + ", '')"
+            }
         }
-        let right = this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
-        if (this._isOptionalValue(value)) {
-            right = "coalesce(" + right + ", '')"
+        let right: string
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            right = "''"
+        } else {
+            right = this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+            if (this._isOptionalValue(value)) {
+                right = "coalesce(" + right + ", '')"
+            }
         }
         return left + ' || ' + right
     }
@@ -6420,24 +6503,26 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return this._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, true)
     }
     /**
-     * replaceAll and replaceAllInsensitive with a text to look for that is an empty text (`allowEmptyString`) put the
-     * replacement at every position, as `String.prototype.replaceAll` does, where the database has a way
-     * (`_replaceAllEmptyFind`); the replace of every database gives the text as it is. An empty text known when the query
-     * is built writes that way alone; a value of the query writes it in a case, when the database tells an empty text
-     * (`_emptyTextCondition`). See the README of this folder.
+     * replaceAll and replaceAllInsensitive with an empty text to look for put the replacement at every position, as
+     * `String.prototype.replaceAll` does, where the database has a way (`_replaceAllEmptyFind`); the replace of every
+     * database gives the text as it is. An empty text known when the query is built writes that way alone, whatever
+     * `allowEmptyString` says; a text to look for computed by the query (a column, an expression) writes it in a case
+     * when the connection allows the empty string and the database tells an empty text (`_emptyTextCondition`). See the
+     * README of this folder.
      */
     _replaceAllOrEmptyFind(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass, insensitive: boolean): string {
-        if (this._connectionConfiguration.allowEmptyString && !(insensitive && this._replaceTextInsensitivePutsEmptyFind()) && this._supportReplaceAllEmptyFind()) {
-            if (value === '') {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            if (this._supportReplaceAllEmptyFind()) {
                 return this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
             }
-            if (isValueSource(value)) {
-                const condition = this._emptyTextCondition(context, value, typeClass)
-                if (condition !== undefined) {
-                    const emptyFind = this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
-                    const replace = insensitive ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass) : this._replaceText(context, valueSource, value, value2, typeClass)
-                    return 'case when ' + condition + ' then ' + emptyFind + ' else ' + replace + ' end'
-                }
+            return this._replaceText(context, valueSource, value, value2, typeClass)
+        }
+        if (this._connectionConfiguration.allowEmptyString && isValueSource(value) && !this._isValueKnownWhenTheQueryIsBuilt(value) && !(insensitive && this._replaceTextInsensitivePutsEmptyFind()) && this._supportReplaceAllEmptyFind()) {
+            const condition = this._emptyTextCondition(context, value, typeClass)
+            if (condition !== undefined) {
+                const emptyFind = this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
+                const replace = insensitive ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass) : this._replaceText(context, valueSource, value, value2, typeClass)
+                return 'case when ' + condition + ' then ' + emptyFind + ' else ' + replace + ' end'
             }
         }
         return insensitive ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass) : this._replaceText(context, valueSource, value, value2, typeClass)
@@ -6459,7 +6544,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return false
     }
     _replaceText(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
-        return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ', ' + this._appendValue(value2, context, typeClass, false) + ')'
+        return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendReplaceOperand(value, context, typeClass) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
+    }
+    /** The text to look for or the replacement of a replace: an empty text known when the query is built is the literal `''` */
+    _appendReplaceOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return "''"
+        }
+        return this._appendValue(value, context, typeClass, false)
     }
     /**
      * Case-insensitive `replaceAll`. The base form is the SQLite behaviour: emit the
@@ -6471,7 +6563,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _replaceTextInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         const fn = this._replaceAllInsensitiveFunction()
         if (fn) {
-            return fn + '(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ', ' + this._appendValue(value2, context, typeClass, false) + ')'
+            return fn + '(' + this._appendSql(valueSource, context, false) + ', ' + this._appendReplaceOperand(value, context, typeClass) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
         }
         return this._replaceText(context, valueSource, value, value2, typeClass)
     }
@@ -6508,9 +6600,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * and from its case-sensitive twin. Escaping keeps the replacement literal on both.
      * Base = PostgreSQL / MariaDB: only the backslash is a metacharacter. MySQL adds `$`.
      * Mirrors {@link _escapeRegexpForReplace}: a string literal is escaped in JS at build time
-     * (bound as a param); a value source is escaped at the SQL level with nested `replace`.
+     * (bound as a param); a value source is escaped at the SQL level with nested `replace`. An empty text known when the
+     * query is built is the literal `''`.
      */
     _escapeRegexpReplacement(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return "''"
+        }
+        return this._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast)
+    }
+    _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/\\/g, '\\\\'), context, typeClass, forceTypeCast)
         }

@@ -6,7 +6,7 @@ import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'
 import type { NoTableOrViewRequired, ITableOrView, ITable, SameDB, HasSource, ForUseInLeftJoin, AnyTableOrView } from '../utils/ITableOrView.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectGroupByCheck, SubSelectExpression } from '../expressions/select.js'
-import type { DataTypeClass, ProjectionOutput, SqlDataType, TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
+import type { ProjectionOutput, SqlDataType, TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { IConnection } from '../utils/IConnection.js'
 import type { FragmentBuilder0, FragmentBuilder1, FragmentBuilder2, FragmentBuilder3, FragmentBuilder4, FragmentBuilder5, FragmentBuilder0IfValue, FragmentBuilder1IfValue, FragmentBuilder2IfValue, FragmentBuilder3IfValue, FragmentBuilder4IfValue, FragmentBuilder5IfValue, FragmentBuilderMaybeOptional0, FragmentBuilderMaybeOptional1, FragmentBuilderMaybeOptional2, FragmentBuilderMaybeOptional3, FragmentBuilderMaybeOptional4, FragmentBuilderMaybeOptional5 } from '../expressions/fragment.js'
@@ -19,7 +19,6 @@ import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, QueryExecut
 import { FragmentQueryBuilder, FragmentFunctionBuilder, FragmentFunctionBuilderIfValue, FragmentFunctionBuilderMaybeOptional } from '../queryBuilders/FragmentQueryBuilder.js'
 import { connection, source, valueType } from '../utils/symbols.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
-import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise } from '../utils/transactionDeferredFunctions.js'
 import type { DynamicConditionExtension, DynamicConditionExpression, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
 import type { RawFragment } from '../utils/RawFragment.js'
@@ -29,10 +28,8 @@ import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSou
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
-import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDoubleClass, __isDnumDecimalClass, __isEnumClass, __valuesOfEnumClass, __isExactDecimalClass, __isScaledBigIntClass, __scaleOfScaledBigIntClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainMonthDayClass, __isPlainYearMonthClass, __isPlainDateTimeClass, __isPlainTimeClass, __isStringClass, __isDurationClass, __isInstantClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
+import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDoubleClass, __isDnumDecimalClass, __isEnumClass, __isExactDecimalClass, __isScaledBigIntClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainMonthDayClass, __isPlainYearMonthClass, __isPlainDateTimeClass, __isPlainTimeClass, __isStringClass, __isDurationClass, __isInstantClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __durationSqlDataTypeOf } from '../typeSystem/dataTypes.js'
-import { parseUtcDateTimeText } from '../utils/utcDateTimeText.js'
-import { setTheHourOfALocalDate } from '../utils/calendar.js'
 import type { CombinedOptionalityOfUnion, OptionalType, AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
@@ -45,15 +42,13 @@ import type { NullableType } from '../typeSystem/nullable.js'
 import { type AlwaysIfValueSource, type IfValueSource, BooleanConditionType, BooleanType } from '../typeSystem/logical.js'
 import type { FragmentExpression } from '../typeSystem/fragments.js'
 import { LocalDateTimeType, LocalTimeType, LocalDateType } from '../typeSystem/localDates.js'
-import { __temporal, type IntOfQuery, type TemporalDurationLike, type TemporalDurationLikeOfQuery, type TemporalPlainDateTime } from '../typeSystem/temporal.js'
+import type { IntOfQuery, TemporalDurationLike, TemporalDurationLikeOfQuery } from '../typeSystem/temporal.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from '../typeSystem/plainDates.js'
 import { InstantType, __instantFromEpoch } from '../typeSystem/instants.js'
-import { parseInstantText, parsePlainDateTimeText, parseStoredZonedDateTimeText, parseZonedDateTimeText, plainDateTimeOfUtcDate, zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'
-import { durationIsoText, durationOfArgument, durationOfReceivedValue, isDurationValue } from '../utils/temporal/durationValues.js'
+import { durationIsoText, durationOfArgument, isDurationValue } from '../utils/temporal/durationValues.js'
 import { DurationType, __durationArgument } from '../typeSystem/durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import { isValueSource } from '../nodes/NodeStrategy.js'
-import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../utils/temporal/temporalReference.js'
 import type { BigintType } from '../typeSystem/bigint.js'
 import type { StringDecimalType } from '../typeSystem/decimals.js'
 import type { StringType } from '../typeSystem/strings.js'
@@ -65,26 +60,12 @@ import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { NextTypeAdapter } from '../internal/TypeAdapterContextImpl.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
-import { decimalsOfSqlDataType, dnumOfText, exactDecimalTextWithDecimals, isDnumValue, scaledDigitsOfText, textOfDnum, textOfScaledDigits } from '../utils/exactDecimalValues.js'
+import { TransactionState } from './transactionState.js'
+import { bigintFromDB, booleanFromDB, doubleFromDB, durationFromDB, enumValueReceived, exactDecimalFromDB, instantFromDB, intFromDB, localDateFromDB, localDateTimeFromDB, localTimeFromDB, plainDateFromDB, plainDateTimeFromDB, plainTimeFromDB, plainYearMonthOrMonthDayFromDB, scaledBigIntFromDB, scaleOfScaledBigInt, stringFromDB, zonedDateTimeFromDB } from './valuesFromDB.js'
+import { bigintToDB, booleanToDB, dnumDecimalToDB, doubleToDB, enumToDB, exactDecimalToDB, instantToDB, intToDB, localDateTimeToDB, localDateToDB, localTimeToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB, scaledBigIntToDB, stringToDB, zonedDateTimeToDB } from './valuesToDB.js'
 
-// The texts of a number read from or sent to the database, and of an identifier that needs no quotes
-const integerText = /^(-?\d+)$/
-const integerTextWithZeroFraction = /^-?\d+(\.0+)?$/
-const zeroFraction = /\.0+$/
-const doubleText = /^(-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?|NaN|-?Infinity)$/
-const decimalText = /^-?(\d+(\.\d+)?|\.\d+)$/
+// The text of an identifier that needs no quotes
 const plainIdentifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/
-
-/** The text of a decimal with the zero before its point that a database can leave out (`.5`, `-.5`) */
-function withZeroBeforeThePoint(value: string): string {
-    if (value.startsWith('.')) {
-        return '0' + value
-    }
-    if (value.startsWith('-.')) {
-        return '-0' + value.substring(1)
-    }
-    return value
-}
 
 export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
     declare [connection]: DB
@@ -206,46 +187,10 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         sqlBuilder._queryRunner = queryRunner
         sqlBuilder._connectionConfiguration = this as any
         sqlBuilder._connectionClassId = connectionClassIdOf(this)
+        this.__transaction = new TransactionState(this, queryRunner, sqlBuilder)
     }
 
-    // The states of the lists: see README.md, "The deferred functions"
-    private beforeCommit?: Array<() => void | Promise<void>> | null | false | undefined
-    private onCommit?: Array<() => void | Promise<void>> | null | undefined
-    private onRollback?: Array<() => void | Promise<void>> | null | undefined
-    private transactionMetadata?: Map<unknown, unknown> | undefined
-    private transactionStack?: Array<TransactionLists> | undefined
-
-    private pushTransactionStack() {
-        if (this.onCommit !== undefined || this.onRollback !== undefined || this.beforeCommit !== undefined || this.transactionMetadata || this.transactionStack) {
-            if (!this.transactionStack) {
-                this.transactionStack = []
-            }
-            this.transactionStack.push({ beforeCommit: this.beforeCommit, onCommit: this.onCommit, onRollback: this.onRollback, transactionMetadata: this.transactionMetadata || undefined })
-            this.beforeCommit = undefined
-            this.onCommit = undefined
-            this.onRollback = undefined
-            this.transactionMetadata = undefined
-        }
-    }
-
-    private popTransactionStack() {
-        const stack = this.transactionStack
-        const lists = stack ? stack.pop() : undefined
-        if (stack && stack.length <= 0) {
-            this.transactionStack = undefined
-        }
-        if (lists) {
-            this.beforeCommit = lists.beforeCommit
-            this.onCommit = lists.onCommit
-            this.onRollback = lists.onRollback
-            this.transactionMetadata = lists.transactionMetadata
-        } else {
-            this.beforeCommit = undefined
-            this.onCommit = undefined
-            this.onRollback = undefined
-            this.transactionMetadata = undefined
-        }
-    }
+    private readonly __transaction: TransactionState
 
     /**
      * Runs the function just before the commit of the transaction that is running, inside it: its queries are committed
@@ -264,25 +209,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     executeBeforeNextCommit(fn: ()=> Promise<void>): void
     executeBeforeNextCommit(fn: ()=> void | Promise<void>): void {
-        if (!this.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
-        }
-        if (this.onRollback === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeAfterNextRollback')
-        }
-        if (this.onCommit === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeAfterNextCommit')
-        }
-        if (this.beforeCommit === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeBeforeNextCommit')
-        }
-        if (this.beforeCommit === false) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit after a commit the database rejected: the functions before the next commit already ran in it, and the transaction is still open')
-        }
-        if (!this.beforeCommit) {
-            this.beforeCommit = []
-        }
-        this.beforeCommit.push(fn)
+        this.__transaction.executeBeforeNextCommit(fn)
     }
 
     /**
@@ -302,19 +229,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     executeAfterNextCommit(fn: ()=> Promise<void>): void
     executeAfterNextCommit(fn: ()=> void | Promise<void>): void {
-        if (!this.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
-        }
-        if (this.onRollback === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeAfterNextCommit inside an executeAfterNextRollback')
-        }
-        if (this.onCommit === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeAfterNextCommit inside an executeAfterNextCommit')
-        }
-        if (!this.onCommit) {
-            this.onCommit = []
-        }
-        this.onCommit.push(fn)
+        this.__transaction.executeAfterNextCommit(fn)
     }
 
     /**
@@ -334,16 +249,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     executeAfterNextRollback(fn: ()=> Promise<void>): void
     executeAfterNextRollback(fn: ()=> void | Promise<void>): void {
-        if (!this.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
-        }
-        if (this.onRollback === null) {
-            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeAfterNextRollback inside an executeAfterNextRollback')
-        }
-        if (!this.onRollback) {
-            this.onRollback = []
-        }
-        this.onRollback.push(fn)
+        this.__transaction.executeAfterNextRollback(fn)
     }
 
     /**
@@ -352,13 +258,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * open (`NOT_IN_TRANSACTION`)
      */
     getTransactionMetadata(): Map<unknown, unknown> {
-        if (!this.isTransactionActive()) {
-            throw new TsSqlProcessingError( { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction')
-        }
-        if (!this.transactionMetadata) {
-            this.transactionMetadata = new Map()
-        }
-        return this.transactionMetadata
+        return this.__transaction.getTransactionMetadata()
     }
 
     /**
@@ -369,53 +269,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * (`NESTED_TRANSACTION_NOT_SUPPORTED`), unless the query runner allows nested transactions
      */
     transaction<T>(fn: () => T | Promise<T>, isolationLevel?: TransactionIsolationLevel<DB>): Promise<T> {
-        const source = new QueryExecutionSource('Transaction executed at')
-        if (this.isTransactionActive() && !this.queryRunner.nestedTransactionsSupported) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
-        }
-        const opts: any = isolationLevel || []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
-        try {
-            return this.queryRunner.executeInTransaction<T>(() => {
-                this.pushTransactionStack()
-                try {
-                    const result = this.queryRunner.createResolvedPromise(fn())
-                    return result.then((fnResult) => {
-                        const beforeCommit = this.beforeCommit
-                        this.beforeCommit = null
-                        return callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, fnResult, source)
-                    }).catch( (e) => {
-                        throw this.__executionErrorOf(source, e, true)
-                    })
-                } catch (e) {
-                    // Rejects, never throws: see README.md, "`transaction(fn, isolationLevel?)`"
-                    return this.queryRunner.createRejectedPromise<T>(this.__executionErrorOf(source, e, true))
-                }
-            }, this.queryRunner, executionParams).then((result) => {
-                const onCommit = this.onCommit
-                this.onCommit = null
-                try {
-                    return callDeferredFunctions<T>('after next commit', onCommit, result, source)
-                } catch (e) {
-                    // Rejects, never throws: SynchronousPromise would give the error to the rollback branch below
-                    return this.queryRunner.createRejectedPromise<T>(e)
-                }
-            }, (e) => {
-                const throwError = this.__executionErrorOf(source, e, true)
-                const onRollback = this.onRollback
-                this.onRollback = null
-                return callDeferredFunctions<any>('after next rollback', onRollback, undefined, source, e, throwError)
-            }).then((result) => {
-                // Not `.finally`: it swallows rejections on synchronous-promise (fluffynuts/synchronous-promise#53).
-                this.popTransactionStack()
-                return result
-            }, (e) => {
-                this.popTransactionStack()
-                throw e
-            })
-        } catch (e) {
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, true))
-        }
+        return this.__transaction.transaction(new QueryExecutionSource('Transaction executed at'), fn, isolationLevel)
     }
 
     /**
@@ -425,25 +279,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * that only manages a transaction with `transaction(fn)` (`LOW_LEVEL_TRANSACTION_NOT_SUPPORTED`)
      */
     beginTransaction(isolationLevel?: TransactionIsolationLevel<DB>): Promise<void> {
-        const source = new QueryExecutionSource('Query executed at')
-        if (!this.queryRunner.lowLevelTransactionManagementSupported) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'LOW_LEVEL_TRANSACTION_NOT_SUPPORTED' }, 'This query runner only supports a transaction with connection.transaction(fn)'))
-        }
-        if (this.isTransactionActive() && !this.queryRunner.nestedTransactionsSupported) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
-        }
-        const opts: any = isolationLevel || []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
-        try {
-            return this.queryRunner.executeBeginTransaction(executionParams).then((result) => {
-                this.pushTransactionStack()
-                return result
-            }, (e) => {
-                throw this.__executionErrorOf(source, e, true)
-            })
-        } catch (e) {
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, true))
-        }
+        return this.__transaction.beginTransaction(new QueryExecutionSource('Query executed at'), isolationLevel)
     }
     /**
      * Commits the open transaction: the functions of `executeBeforeNextCommit` run first (when one fails, the
@@ -452,136 +288,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * (`NOT_IN_TRANSACTION`)
      */
     commit(): Promise<void> {
-        const source = new QueryExecutionSource('Query executed at')
-        if (!this.isTransactionActive()) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
-        }
-        const opts: any = []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
-        // See README.md, "`beginTransaction`, `commit`, `rollback`"
-        let committed = false
-        const popWhenCommitted = (e: unknown) => {
-            if (committed) {
-                this.popTransactionStack()
-            }
-            throw e
-        }
-        const beforeCommit = this.beforeCommit
-        try {
-            if (beforeCommit) {
-                this.beforeCommit = null
-                let result
-                try {
-                    result = callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, undefined, source)
-                } catch (e) {
-                    return this.__rollbackAfterFailedBeforeCommit(e)
-                }
-                if (isPromise(result)) {
-                    return result.then(undefined, (e) => this.__rollbackAfterFailedBeforeCommit(e)).then(() => {
-                        try {
-                            return this.queryRunner.executeCommit(executionParams).then(() => {
-                                committed = true
-                                const onCommit = this.onCommit
-                                this.onCommit = null
-                                return callDeferredFunctions('after next commit', onCommit, undefined, source)
-                            }, (e) => {
-                                this.beforeCommit = false
-                                throw this.__executionErrorOf(source, e, false)
-                            })
-                        } catch (e) {
-                            this.beforeCommit = false
-                            throw this.__executionErrorOf(source, e, false)
-                        }
-                    }).then(() => {
-                        this.popTransactionStack()
-                    }, popWhenCommitted)
-                }
-            }
-            return this.queryRunner.executeCommit(executionParams).then(() => {
-                committed = true
-                const onCommit = this.onCommit
-                this.onCommit = null
-                return callDeferredFunctions('after next commit', onCommit, undefined, source)
-            }, (e) => {
-                if (beforeCommit) {
-                    this.beforeCommit = false
-                }
-                throw this.__executionErrorOf(source, e, false)
-            }).then(() => {
-                this.popTransactionStack()
-            }, popWhenCommitted)
-        } catch (e) {
-            if (beforeCommit) {
-                this.beforeCommit = false
-            }
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
-        }
-    }
-    /**
-     * The error a statement of a transaction rejects with: an error of the database becomes a query execution error
-     * with the source given; `ofTransaction` marks it as one that leaves the transaction begun at that source
-     */
-    private __executionErrorOf(source: QueryExecutionSource, e: unknown, ofTransaction: boolean): unknown {
-        if (e instanceof TsSqlQueryExecutionError) {
-            return ofTransaction ? e.attachTransactionSource(source) : e
-        }
-        if (this.queryRunner.isSqlError(e)) {
-            const error = new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-            return ofTransaction ? error.attachTransactionSource(source) : error
-        }
-        return e
-    }
-    /**
-     * A function of before next commit is part of the transaction, so when it fails the
-     * transaction is rolled back, as `transaction(fn)` does.
-     */
-    private __rollbackAfterFailedBeforeCommit(error: unknown): Promise<void> {
-        return this.rollback().then(() => {
-            throw error
-        }, (rollbackError) => {
-            // SynchronousPromise also calls this function when the one above throws the error
-            if (rollbackError !== error && error instanceof TsSqlQueryExecutionError) {
-                if (rollbackError instanceof TsSqlQueryExecutionError && rollbackError.errorReason.reason === 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION') {
-                    error.attachAdditionalError(rollbackError, 'after next rollback')
-                } else {
-                    error.attachRollbackError(rollbackError)
-                }
-            }
-            throw error
-        })
+        return this.__transaction.commit(new QueryExecutionSource('Query executed at'))
     }
     /**
      * Rolls back the open transaction, and then runs the functions of `executeAfterNextRollback`. It rejects when there
      * is no transaction open (`NOT_IN_TRANSACTION`)
      */
     rollback(): Promise<void> {
-        const source = new QueryExecutionSource('Query executed at')
-        if (!this.isTransactionActive()) {
-            return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
-        }
-        const opts: any = []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
-        try {
-            return this.queryRunner.executeRollback(executionParams).then(() => {
-                const onRollback = this.onRollback
-                this.onRollback = null
-                return callDeferredFunctions('after next rollback', onRollback, undefined, source)
-            }, (e) => {
-                const throwError = this.__executionErrorOf(source, e, false)
-                const onRollback = this.onRollback
-                this.onRollback = null
-                return callDeferredFunctions('after next rollback', onRollback, undefined, source, e, throwError)
-            }).then((result) => {
-                // Not `.finally`: it swallows rejections on synchronous-promise (fluffynuts/synchronous-promise#53).
-                this.popTransactionStack()
-                return result
-            }, (e) => {
-                this.popTransactionStack()
-                throw e
-            })
-        } catch (e) {
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
-        }
+        return this.__transaction.rollback(new QueryExecutionSource('Query executed at'))
     }
     /** Whether a transaction is open in this connection, as its query runner says */
     isTransactionActive(): boolean {
@@ -1621,17 +1335,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         return value
     }
     /**
-     * The scale of the values of a class of the scaled bigints, the one of its SQL data type: a class that doesn't say
-     * one (a class of yours of the family without its SQL data type) has no values to convert
-     */
-    private __scaleOfScaledBigInt(typeClass: DataTypeClass): number {
-        const scale = __scaleOfScaledBigIntClass(typeClass)
-        if (scale === undefined) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'sqlDataType', value: typeClass.sqlDataType }, 'The data type ' + typeClass.type + ' of the family of the scaled bigints says no scale of its values in its SQL data type: give its class a static sqlDataType like { family: \'exact numeric\', scale: 2 }')
-        }
-        return scale
-    }
-    /**
      * Whether the text of an exact decimal received from that output lacks the decimals the database gives the value,
      * so the ones of its SQL data type complete it: the database writes them in the text (MariaDB, MySQL, PostgreSQL,
      * SQL Server)
@@ -1656,194 +1359,28 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return null
         }
         if (__isEnumClass(requestedType)) {
-            return this.__enumValueReceived(value, requestedType)
+            return enumValueReceived(value, requestedType)
         }
         if (__isBooleanClass(requestedType)) {
-            if (typeof value === 'boolean') {
-                return value
-            }
-            if (typeof value === 'number') {
-                return !!value
-            }
-            if (typeof value === 'bigint') {
-                return !!value
-            }
-            if (typeof value === 'string') {
-                // Engines without a native boolean type store it as 0/1, and
-                // some drivers (notably oracledb) hand a numeric column back
-                // as a string to preserve precision — exactly as the `int`
-                // case below already accommodates. Accept a numeric string
-                // the same way the `number` branch does (`!!value`).
-                if (integerText.test(value)) {
-                    return !!(+value)
-                }
-                // A boolean as text, in any case: PostgreSQL writes 't' and 'f' (a driver that hands the text,
-                // or a mock that imitates it), Oracle 'TRUE' and 'FALSE' (the RETURNING of a BOOLEAN column)
-                const lowerCase = value.toLowerCase()
-                if (lowerCase === 't' || lowerCase === 'true') {
-                    return true
-                }
-                if (lowerCase === 'f' || lowerCase === 'false') {
-                    return false
-                }
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid boolean value received from the db: ' + String(value))
+            return booleanFromDB(value, type)
         }
         if (__isIntClass(requestedType)) {
-            if (typeof value === 'number') {
-                if (!Number.isInteger(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
-                }
-                // An integer beyond the safe range arrived as a rounded JavaScript number:
-                // the exact value is already gone. Refuse it the same way the string/bigint
-                // arms below do, so every route reaches the same verdict (homogeneous read).
-                if (!Number.isSafeInteger(value)) {
-                    throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading an int value from the db: the driver returned ' + value + ' as a rounded JavaScript number outside the safe integer range. Read the column as bigint, or enable the driver big-integer mode.')
-                }
-                return value
-            }
-            if (typeof value === 'string') {
-                // Accept a trailing `.0` (SQLite serialises an integer *expression* such as
-                // `priority + 1` as `3.0` in a JSON aggregate — the lossless parser keeps
-                // that as the string `"3.0"`, and the `number` arm above already treats an
-                // integral float as an int via `Number.isInteger`, so the string arm matches).
-                if (!integerTextWithZeroFraction.test(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
-                }
-                const result = +value
-                if (!Number.isSafeInteger(result)) {
-                    throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading an int value from the db: ' + value + ' exceeds the JavaScript safe integer range. Read the column as bigint.')
-                }
-                return result
-            }
-            if (typeof value === 'bigint') {
-                const result = Number(value)
-                if (!Number.isSafeInteger(result)) {
-                    throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading an int value from the db: the bigint ' + value + ' exceeds the JavaScript safe integer range. Read the column as bigint.')
-                }
-                return result
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
+            return intFromDB(value, type)
         }
         if (__isBigintClass(requestedType)) {
-            if (typeof value === 'number') {
-                if (!Number.isInteger(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid bigint value received from the db: ' + String(value))
-                }
-                // A number that is an integer but not a SAFE integer has already lost
-                // precision before it reached here: the driver handed the value over as a
-                // rounded JavaScript number (its big-integer / fetch-as-string mode is off),
-                // or a bigint travelled through a JSON aggregate as a bare JSON number that
-                // JSON.parse rounded (the emission side quotes bigint leaves precisely so the
-                // aggregate path never hits this). `BigInt(value)` would mint a
-                // clean but WRONG bigint; throw instead so no route corrupts silently.
-                if (!Number.isSafeInteger(value)) {
-                    throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading a bigint value from the db: the driver returned ' + value + ' as a rounded JavaScript number outside the safe integer range. Enable the driver big-integer / fetch-as-string mode so the value arrives exactly.')
-                }
-                return BigInt(value)
-            }
-            if (typeof value === 'string') {
-                // Strip a trailing `.0+` (fractional zeros only) before parsing, symmetric to
-                // the `int` arm: `BigInt('4.0')` throws, so a `bigint` leaf an engine serialises
-                // with a REAL-affinity suffix (SQLite renders an integer-valued REAL expression
-                // as `4.0` inside a JSON aggregate) would otherwise be refused. A genuine
-                // fractional part (`4.5`) leaves the string untouched and still fails `BigInt`,
-                // so it throws — an integer type is not fractional.
-                try {
-                    return BigInt(value.replace(zeroFraction, ''))
-                } catch {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid bigint value received from the db: ' + String(value))
-                }
-            }
-            if (typeof value === 'bigint') {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid bigint value received from the db: ' + String(value))
+            return bigintFromDB(value, type)
         }
         if (__isDoubleClass(requestedType)) {
-            if (typeof value === 'number') {
-                return value
-            }
-            if (typeof value === 'string') {
-                // Accept scientific notation and the leading-dot form (`.5`). Scientific is how
-                // a lossless float→text arrives: SQL Server's `convert(nvarchar, x, 3)` — the
-                // only lossless float conversion, used by the compat JSON-aggregate fallback —
-                // emits e.g. `1.2345678900000000e+002`, which travels back as a JSON number and
-                // is restored exactly by the lossless parser. The leading-dot form
-                // is defensive for a scalar number a driver may render without a leading zero.
-                // `+value` parses every accepted form back to the exact double.
-                if (!doubleText.test(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid double value received from the db: ' + String(value))
-                }
-                return +value
-            }
-            if (typeof value === 'bigint') {
-                return Number(value)
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid double value received from the db: ' + String(value))
+            return doubleFromDB(value, type)
         }
         if (__isScaledBigIntClass(requestedType)) {
-            const scale = this.__scaleOfScaledBigInt(requestedType)
-            // The value of a scaled bigint is the integer of its digits at the scale of its data type: the decimals
-            // the database gives don't matter, only that the value keeps every digit
-            let text: string
-            if (typeof value === 'string' && decimalText.test(value)) {
-                text = withZeroBeforeThePoint(value)
-            } else if (typeof value === 'bigint') {
-                text = '' + value
-            } else if (isDnumValue(value)) {
-                text = textOfDnum(value)
-            } else if (typeof value === 'number') {
-                throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading a decimal value from the db: the driver returned ' + value + ' as a JavaScript number')
-            } else {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid decimal value received from the db: ' + String(value))
-            }
-            const digits = scaledDigitsOfText(text, scale)
-            if (digits === undefined) {
-                throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading a decimal value from the db: ' + text + ' has a digit beyond the scale ' + scale + ' of ' + type)
-            }
-            return digits
+            return scaledBigIntFromDB(value, type, scaleOfScaledBigInt(requestedType))
         }
         if (__isExactDecimalClass(requestedType)) {
-            let text: string
-            if (typeof value === 'string') {
-                // The text the database gives keeps its digits, and its decimals when the database keeps them (`1.50`);
-                // the query runner adds the zeros at its end when the driver says the decimals and the text doesn't
-                // have them (Oracle). A number without the zero before the point (`.5`, as Oracle writes it) gets it
-                if (!decimalText.test(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid decimal value received from the db: ' + String(value))
-                }
-                text = withZeroBeforeThePoint(value)
-            } else if (typeof value === 'number') {
-                // The driver gave a JavaScript number: the digits beyond its precision, and the scale, are already
-                // lost, and nothing tells which
-                throw new TsSqlProcessingError({ reason: 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE', value, typeName: type }, 'Precision lost reading a decimal value from the db: the driver returned ' + value + ' as a JavaScript number')
-            } else if (typeof value === 'bigint') {
-                text = '' + value
-            } else if (isDnumValue(value)) {
-                text = textOfDnum(value)
-            } else {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid decimal value received from the db: ' + String(value))
-            }
-            // The decimals of the value are the ones the database gives; where it doesn't give them, the ones the SQL
-            // data type says (the scale of a `numeric(18, 4)`), and without them, the ones of the value received. A
-            // digit other than a zero beyond them is never removed
-            if (this.__exactDecimalTextLacksTheDecimalsOfTheDatabase(context.output)) {
-                const decimals = decimalsOfSqlDataType(context.requestedSqlDataType)
-                if (decimals !== undefined) {
-                    text = exactDecimalTextWithDecimals(text, decimals)
-                }
-            }
-            if (__isDnumDecimalClass(requestedType)) {
-                return dnumOfText(text)
-            }
-            return text
+            return exactDecimalFromDB(value, requestedType, type, context, this.__exactDecimalTextLacksTheDecimalsOfTheDatabase(context.output))
         }
         if (__isStringClass(requestedType)) {
-            if (typeof value === 'string') {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid string value received from the db: ' + String(value))
+            return stringFromDB(value, type)
         }
         if (__isUuidClass(requestedType)) {
             if (typeof value === 'string') {
@@ -1852,180 +1389,39 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid uuid value received from the db: ' + String(value))
         }
         if (__isLocalDateClass(requestedType)) {
-            // Every value in the database is in UTC: the day of a Date received is the one of its UTC getters, and
-            // a text is read as UTC (or as its instant, when it has an offset). Some engines write a date with a
-            // time (Oracle's DATE inside a JSON aggregate is "2024-01-15T00:00:00"): only its day is kept.
-            // The Date is at 10:00 UTC (see setTheHourOfALocalDate); the plainDate data type, which has no time of
-            // day, needs no such hour.
-            const received = this.__receivedDate(value)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localDate value received from the db: ' + String(value))
-            }
-            const result = new Date(0)
-            result.setUTCFullYear(received.getUTCFullYear(), received.getUTCMonth(), received.getUTCDate())
-            setTheHourOfALocalDate(result)
-            return result
+            return localDateFromDB(value, type)
         }
         if (__isLocalTimeClass(requestedType)) {
-            // The time of a Date received is the one of its UTC getters, and a text is read as UTC (or as its
-            // instant, when it has an offset). Some engines write a time with a date (Oracle's TIMESTAMP inside a
-            // JSON aggregate is "1970-01-01T09:15:00"): only its time is kept, on 1970-01-01.
-            const received = this.__receivedDate(value)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localTime value received from the db: ' + String(value))
-            }
-            // With a databaseTimeZone other than UTC the database gives the instant of the time on the day of the
-            // dateToConvertTimesBetweenZones: that day gives it its offset, and the Date keeps it
-            return this.isDatabaseOutsideUtc() ? new Date(received.getTime()) : new Date(Date.UTC(1970, 0, 1, received.getUTCHours(), received.getUTCMinutes(), received.getUTCSeconds(), received.getUTCMilliseconds()))
+            return localTimeFromDB(value, type, this.isDatabaseOutsideUtc())
         }
         if (__isLocalDateTimeClass(requestedType)) {
-            // A Date received is kept: the query runner gives the UTC digits of a value without zone in its UTC
-            // getters, and the instant of a zoned one. A text is read as UTC, or as its instant when it has an offset.
-            const received = this.__receivedDate(value)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localDateTime value received from the db: ' + String(value))
-            }
-            return received
+            return localDateTimeFromDB(value, type)
         }
         if (__isPlainDateClass(requestedType)) {
-            // The day of a PlainDateTime or of a text with a time (Oracle's DATE inside a JSON aggregate is
-            // "2024-01-15T00:00:00"), as the day of a localDate
-            const temporal = __temporal(type)
-            if (value instanceof temporal.PlainDate) {
-                return value
-            }
-            const received = value instanceof temporal.PlainDateTime ? value : this.__receivedPlainDateTime(value, type)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid plainDate value received from the db: ' + String(value))
-            }
-            return received.toPlainDate()
+            return plainDateFromDB(value, type, this.databaseTimeZone)
         }
         if (__isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)) {
-            // Kept in a date: the month of its year, or the day of its month, on any day or year, with the reference of
-            // Temporal (as Temporal's from takes a date)
-            const temporal = __temporal(type)
-            const yearMonth = __isPlainYearMonthClass(requestedType)
-            if (value instanceof (yearMonth ? temporal.PlainYearMonth : temporal.PlainMonthDay)) {
-                return value
-            }
-            const date = value instanceof temporal.PlainDate ? value : value instanceof temporal.PlainDateTime ? value.toPlainDate() : this.__receivedPlainDateTime(value, type)?.toPlainDate()
-            if (!date) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value received from the db: ' + String(value))
-            }
-            return yearMonth ? date.toPlainYearMonth() : date.toPlainMonthDay()
+            return plainYearMonthOrMonthDayFromDB(value, requestedType, type, this.databaseTimeZone)
         }
         if (__isPlainTimeClass(requestedType)) {
-            // The time of a PlainDateTime or of a text with a date (Oracle's TIMESTAMP inside a JSON aggregate is
-            // "1970-01-01T09:15:00"), as the time of a localTime
-            const temporal = __temporal(type)
-            if (value instanceof temporal.PlainTime) {
-                return value
-            }
-            const received = value instanceof temporal.PlainDateTime ? value : this.__receivedPlainDateTime(value, type)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid plainTime value received from the db: ' + String(value))
-            }
-            return received.toPlainTime()
+            return plainTimeFromDB(value, type, this.databaseTimeZone)
         }
         if (__isPlainDateTimeClass(requestedType)) {
-            const temporal = __temporal(type)
-            if (value instanceof temporal.PlainDateTime) {
-                return value
-            }
-            const received = value instanceof temporal.PlainDate ? value.toPlainDateTime() : this.__receivedPlainDateTime(value, type)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid plainDateTime value received from the db: ' + String(value))
-            }
-            return received
+            return plainDateTimeFromDB(value, type, this.databaseTimeZone)
         }
         if (__isInstantClass(requestedType)) {
-            // Its text with all the digits of its fraction of a second: with an offset it is that instant, without one
-            // the wall clock of the zone of the database; or a valid Date, from a driver that gives one, its instant
-            const temporal = __temporal(type)
-            if (value instanceof temporal.Instant) {
-                return value
-            }
-            const received = value instanceof Date ? (isNaN(value.getTime()) ? undefined : temporal.Instant.fromEpochMilliseconds(value.getTime())) : typeof value === 'string' ? parseInstantText(value, this.databaseTimeZone, type) : undefined
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid instant value received from the db: ' + String(value))
-            }
-            return received
+            return instantFromDB(value, type, this.databaseTimeZone)
         }
         if (__isZonedDateTimeClass(requestedType)) {
-            // Its instant followed by its zone in brackets, the text the database writes of it (see parseZonedDateTimeText),
-            // or on a database that keeps it as text, the RFC 9557 text kept (see parseStoredZonedDateTimeText)
-            if (value instanceof __temporal(type).ZonedDateTime) {
-                return value
-            }
-            const received = typeof value !== 'string' ? undefined : this.__sqlBuilder._zonedKeptAsText() ? parseStoredZonedDateTimeText(value, type) : parseZonedDateTimeText(value, type)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid zonedDateTime value received from the db: ' + String(value))
-            }
-            return received
+            return zonedDateTimeFromDB(value, type, this.__sqlBuilder)
         }
         if (__isDurationClass(requestedType)) {
-            // Its ISO text, the text of a PostgreSQL interval, an interval of oracledb or the number of its
-            // microseconds, whatever the storage: a duration whose fields mix signs (PostgreSQL's `-1 days +02:03:00`)
-            // can't be a Temporal.Duration
-            const received = durationOfReceivedValue(value, type)
-            if (!received) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid duration value received from the db: ' + String(value))
-            }
-            return received
+            return durationFromDB(value, type)
         }
         if (__isAggregatedArrayClass(requestedType)) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'This should not happen: something went wrong handling aggregate arrays coming from the database')
         }
         return value
-    }
-    /**
-     * The value of an enumeration received from the database: one of its values, also when the database gives it in
-     * another form, as the text of a number of the list (a number in JSON, an integer some drivers give as text); any
-     * value when its class says any value goes (values null)
-     */
-    private __enumValueReceived(value: unknown, typeClass: DataTypeClass): unknown {
-        const values = __valuesOfEnumClass(typeClass)
-        if (values === null || values.includes(value)) {
-            return value
-        }
-        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint') {
-            const text = String(value)
-            for (let i = 0, length = values.length; i < length; i++) {
-                const enumValue = values[i]
-                if ((typeof enumValue === 'string' || typeof enumValue === 'number' || typeof enumValue === 'bigint') && String(enumValue) === text) {
-                    return enumValue
-                }
-            }
-        }
-        throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: typeClass.type }, 'Invalid ' + typeClass.type + ' value received from the db, not one of the values of the enumeration: ' + String(value))
-    }
-    /**
-     * The Date of a localDate, a localTime or a localDateTime received from the database: a valid Date as it is, a text
-     * read as UTC, or as its instant when it has an offset (see parseUtcDateTimeText); undefined for anything else
-     */
-    private __receivedDate(value: unknown): Date | undefined {
-        if (value instanceof Date) {
-            return isNaN(value.getTime()) ? undefined : value
-        }
-        if (typeof value === 'string') {
-            return parseUtcDateTimeText(value)
-        }
-        return undefined
-    }
-    /**
-     * The PlainDateTime of a plainDate, a plainTime or a plainDateTime received from the database: a text with all the
-     * digits of its fraction of a second, the digits of the zone of the database when it has an offset (see
-     * parsePlainDateTimeText), or a valid Date, from a driver that gives one, by its UTC getters; undefined for anything
-     * else
-     */
-    private __receivedPlainDateTime(value: unknown, typeName: string): TemporalPlainDateTime | undefined {
-        if (value instanceof Date) {
-            return isNaN(value.getTime()) ? undefined : plainDateTimeOfUtcDate(value, typeName)
-        }
-        if (typeof value === 'string') {
-            return parsePlainDateTimeText(value, this.databaseTimeZone, typeName)
-        }
-        return undefined
     }
     /**
      * Converts a value sent to the database as the type requested for it in the context (`requestedType`, by default the
@@ -2045,71 +1441,31 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return null
         }
         if (__isEnumClass(requestedType)) {
-            const values = __valuesOfEnumClass(requestedType)
-            if (values !== null && !values.includes(value)) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value to send to the db, not one of the values of the enumeration: ' + String(value))
-            }
-            return value
+            return enumToDB(value, requestedType, type)
         }
         if (__isBooleanClass(requestedType)) {
-            if (typeof value === 'boolean') {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid boolean value to send to the db: ' + String(value))
+            return booleanToDB(value, type)
         }
         if (__isIntClass(requestedType)) {
-            if (typeof value === 'number') {
-                if (!Number.isInteger(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid int value to send to the db: ' + String(value))
-                }
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid int value to send to the db: ' + String(value))
+            return intToDB(value, type)
         }
         if (__isBigintClass(requestedType)) {
-            if (typeof value === 'bigint') {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid bigint value to send to the db: ' + String(value))
+            return bigintToDB(value, type)
         }
         if (__isDoubleClass(requestedType)) {
-            if (typeof value === 'number') {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid double value to send to the db: ' + String(value))
+            return doubleToDB(value, type)
         }
         if (__isScaledBigIntClass(requestedType)) {
-            const scale = this.__scaleOfScaledBigInt(requestedType)
-            // A scaled bigint is sent as the text of its decimal, at the scale of its data type (`12345n` with the
-            // scale 2 is `123.45`)
-            if (typeof value === 'bigint') {
-                return textOfScaledDigits(value, scale)
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid scaled bigint value to send to the db: ' + String(value))
+            return scaledBigIntToDB(value, type, scaleOfScaledBigInt(requestedType))
         }
         if (__isDnumDecimalClass(requestedType)) {
-            // A dnum is sent as its text, with all its decimals (`[1250n, 2]` is `12.50`), as any exact decimal
-            if (isDnumValue(value)) {
-                return textOfDnum(value)
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid dnum decimal value to send to the db: ' + String(value))
+            return dnumDecimalToDB(value, type)
         }
         if (__isExactDecimalClass(requestedType)) {
-            // A decimal is sent as its text, with a point as the decimal separator and without an exponent, so every
-            // database reads it with all its digits
-            if (typeof value === 'string') {
-                if (!decimalText.test(value)) {
-                    throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid decimal value to send to the db: ' + String(value))
-                }
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid decimal value to send to the db: ' + String(value))
+            return exactDecimalToDB(value, type)
         }
         if (__isStringClass(requestedType)) {
-            if (typeof value === 'string') {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid string value to send to the db: ' + String(value))
+            return stringToDB(value, type)
         }
         if (__isUuidClass(requestedType)) {
             if (typeof value === 'string') {
@@ -2118,79 +1474,31 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid uuid value to send to the db: ' + String(value))
         }
         if (__isLocalDateClass(requestedType)) {
-            if (value instanceof Date && !isNaN(value.getTime())) {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid localDate value to send to the db: ' + String(value))
+            return localDateToDB(value, type)
         }
         if (__isLocalTimeClass(requestedType)) {
-            if (value instanceof Date && !isNaN(value.getTime())) {
-                if (this.isDatabaseOutsideUtc()) {
-                    // With a databaseTimeZone other than UTC a localTime is the instant of a time on its own day, as it
-                    // is read (on the dateToConvertTimesBetweenZones): that day gives the offset the database converts it with
-                    return new Date(value.getTime())
-                }
-                // The time of a localTime is the one of its UTC getters, whatever the zone of the process, on
-                // 1970-01-01 UTC: the day the value is read back on. Each query runner sends it in the form its
-                // driver needs (a text, a TIME, a TIMESTAMP).
-                return new Date(Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()))
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid localTime value to send to the db: ' + String(value))
+            return localTimeToDB(value, type, this.isDatabaseOutsideUtc())
         }
         if (__isLocalDateTimeClass(requestedType)) {
-            if (value instanceof Date && !isNaN(value.getTime())) {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid localDateTime value to send to the db: ' + String(value))
+            return localDateTimeToDB(value, type)
         }
         if (__isPlainDateClass(requestedType)) {
-            // A Temporal value is sent as it is: each query runner gives its driver the form it needs
-            if (value instanceof __temporal(type).PlainDate) {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainDate value to send to the db: ' + String(value))
+            return plainDateToDB(value, type)
         }
         if (__isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)) {
-            // Stored in the date of the day of a month of a year (dayOfStoredYearMonths), or of the year of a day of a
-            // month (yearOfStoredMonthDays). A Temporal.PlainDate, which each query runner gives its driver as a date
-            const temporal = __temporal(type)
-            if (__isPlainYearMonthClass(requestedType) && value instanceof temporal.PlainYearMonth) {
-                return value.toPlainDate({ day: dayOfStoredYearMonthsOf(this.dayOfStoredYearMonths) })
-            }
-            if (__isPlainMonthDayClass(requestedType) && value instanceof temporal.PlainMonthDay) {
-                return value.toPlainDate({ year: yearOfStoredMonthDaysOf(this.yearOfStoredMonthDays) })
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value to send to the db: ' + String(value))
+            return plainYearMonthOrMonthDayToDB(value, requestedType, type, this.dayOfStoredYearMonths, this.yearOfStoredMonthDays)
         }
         if (__isPlainTimeClass(requestedType)) {
-            if (value instanceof __temporal(type).PlainTime) {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainTime value to send to the db: ' + String(value))
+            return plainTimeToDB(value, type)
         }
         if (__isPlainDateTimeClass(requestedType)) {
-            if (value instanceof __temporal(type).PlainDateTime) {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainDateTime value to send to the db: ' + String(value))
+            return plainDateTimeToDB(value, type)
         }
         if (__isInstantClass(requestedType)) {
-            if (value instanceof __temporal(type).Instant) {
-                return value
-            }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid instant value to send to the db: ' + String(value))
+            return instantToDB(value, type)
         }
         if (__isZonedDateTimeClass(requestedType)) {
-            if (!(value instanceof __temporal(type).ZonedDateTime)) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid zonedDateTime value to send to the db: ' + String(value))
-            }
-            if (this.__sqlBuilder._zonedKeptAsText()) {
-                return zonedDateTimeText(value)
-            }
-            if (!this.__sqlBuilder._supportZonedDateTimes()) {
-                return this.__sqlBuilder._zonedDateTimeUnsupported()
-            }
-            return value
+            return zonedDateTimeToDB(value, type, this.__sqlBuilder)
         }
         if (__isDurationClass(requestedType)) {
             if (!isDurationValue(value)) {
@@ -2290,11 +1598,3 @@ export type RawFragmentArg<T extends NSource, DB extends NDB> = HasSource<T> & S
 export type AggregatedArrayColumns<DB extends NDB> = DataToProject<NWithDB<DB>>
 /** The tables and views the properties of `aggregateAsArray` use */
 export type SourceOfAggregatedArray<TYPE> = GetDataToProjectSource<TYPE>
-
-/** The lists of a transaction kept while a transaction begun inside it runs */
-interface TransactionLists {
-    beforeCommit: Array<() => void | Promise<void>> | null | false | undefined
-    onCommit: Array<() => void | Promise<void>> | null | undefined
-    onRollback: Array<() => void | Promise<void>> | null | undefined
-    transactionMetadata: Map<unknown, unknown> | undefined
-}

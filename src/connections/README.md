@@ -22,6 +22,8 @@ this file links to it and doesn't repeat it.
 | File | What it has |
 |---|---|
 | [`AbstractConnection.ts`](./AbstractConnection.ts) | The base of every connection: the constructor, the transactions, the creation of queries, values, aggregates and fragments, `executeProcedure` / `executeFunction`, the conversions of the values, the options common to every database, the quoting of identifiers |
+| [`transactionState.ts`](./transactionState.ts) | `TransactionState`: the lists of the functions deferred to the end of a transaction and the bodies of `transaction`, `beginTransaction`, `commit`, `rollback` and the `execute…Next…` registrations, which the connection calls (see [Transactions](#transactions)) |
+| [`valuesFromDB.ts`](./valuesFromDB.ts), [`valuesToDB.ts`](./valuesToDB.ts) | The conversion of each family of data types received from and sent to the database, which `transformValueFromDB` and `transformValueToDB` call (see [The base](#the-base)) |
 | [`AbstractAdvancedConnection.ts`](./AbstractAdvancedConnection.ts) | The base of the connections of the databases with sequences: only `sequence` |
 | [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
 | [`PostgreSqlConnection.ts`](./PostgreSqlConnection.ts), [`MariaDBConnection.ts`](./MariaDBConnection.ts), [`MySqlConnection.ts`](./MySqlConnection.ts), [`OracleConnection.ts`](./OracleConnection.ts), [`SqlServerConnection.ts`](./SqlServerConnection.ts), [`SqliteConnection.ts`](./SqliteConnection.ts) | The connection of each database: its options, the members only it offers, its overrides of the conversions, and the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class) |
@@ -130,12 +132,19 @@ no access mode, and Oracle's takes a level or an access mode, never both. What i
 
 ## Transactions
 
-The connection keeps the state of the functions deferred to the end of the transaction; whether a transaction is
+The connection keeps the state of the functions deferred to the end of the transaction, in a `TransactionState` of
+its own ([`transactionState.ts`](./transactionState.ts)) created by its constructor; whether a transaction is
 open is the query runner's (`isTransactionActive()` asks it), and so is how it is begun, committed and rolled back
 (`executeInTransaction`, `executeBeginTransaction`, `executeCommit`, `executeRollback`). Each operation gives its
 options a context of the query (`__setQueryMetadata`), so a query runner reads it as it does for a query, and an error
 that goes out is a `TsSqlQueryExecutionError` with the source of the call (`__executionErrorOf`; an error that isn't of
 the database, like one thrown by the code of the application, goes out as it is).
+
+The public methods of the connection (`transaction`, `beginTransaction`, `commit`, `rollback`, the `execute…Next…`
+registrations, `getTransactionMetadata`) keep their signatures and JSDoc and call the `TransactionState`; the first
+four create there the source of the call (`QueryExecutionSource`), so its stack starts where the user called. The
+`TransactionState` calls back `isTransactionActive()` and `rollback()` of the connection, which a connection of the
+user may override.
 
 ### `transaction(fn, isolationLevel?)`
 
@@ -172,7 +181,8 @@ transaction open.
 ### The deferred functions
 
 `executeBeforeNextCommit`, `executeAfterNextCommit`, `executeAfterNextRollback` and `getTransactionMetadata` keep their
-lists and their map on the connection (`beforeCommit`, `onCommit`, `onRollback`, `transactionMetadata`). Each list has
+lists and their map on the `TransactionState` of the connection (`beforeCommit`, `onCommit`, `onRollback`,
+`transactionMetadata`). Each list has
 three states, and the one of before next commit a fourth:
 
 - `undefined`: no function registered;
@@ -238,6 +248,13 @@ where the value comes from (`context.output`: a column of the result, a value in
 3. A value the family doesn't accept throws `INVALID_VALUE_TO_SEND_TO_DATABASE` or
    `INVALID_VALUE_RECEIVED_FROM_DATABASE`; one read that lost digits, `PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE`.
 4. A value of a class whose family converts nothing is returned as it is.
+
+The two methods are the dispatchers: the checks of step 1 and the `if` of each family, which calls the function of that
+family in [`valuesFromDB.ts`](./valuesFromDB.ts) or [`valuesToDB.ts`](./valuesToDB.ts) with what it reads of the
+connection as arguments (`databaseTimeZone`, `isDatabaseOutsideUtc()`, the SQL builder, ...): no object nor closure
+per value. What calls a hook a dialect overrides at a point of its own stays in the method: the text of a uuid
+(`__normalizeUuidText`) and the duration sent (`isDurationKeptAsInterval`, `getDurationFractionDigits`, which may
+throw `INVALID_CONFIGURATION` only when it is used). The methods stay protected and overridable, as before.
 
 What each family accepts, and what reaches the query runner, is the contract (§2.1, §3.3, §3.4 for the temporal texts,
 §7 for the zones); this folder implements it.
@@ -413,7 +430,7 @@ test in the `dialect-surface.test.ts` of the others. A member every database off
 
 **A data type or a family.** Its question in [`dataTypeQuestions.ts`](../typeSystem/dataTypeQuestions.ts), its arm in
 `transformValueToDB` and `transformValueFromDB` (after the more specific families it contains, before the families
-that contain it), the overrides of the dialects that store it otherwise, and its rows in §2.1 and §3.3 of the
+that contain it) with its function in `valuesToDB.ts` and `valuesFromDB.ts`, the overrides of the dialects that store it otherwise, and its rows in §2.1 and §3.3 of the
 [contract](../queryRunners/CONTRACT.md). See [adding a data type](../typeSystem/README.md#adding-a-data-type).
 
 **An isolation level.** Its words in the table of [`transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts)

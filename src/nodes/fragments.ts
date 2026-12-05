@@ -1,5 +1,6 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import { type SqlBuilder, type SqlFragmentOperation, hasToSql } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlFragmentOperation } from '../sqlBuilders/SqlBuilder.js'
+import { hasToSql } from '../sqlBuilders/queryData.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
 import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'

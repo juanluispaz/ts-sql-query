@@ -18,8 +18,13 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 
 | File | What it has |
 |---|---|
-| [`SqlBuilder.ts`](./SqlBuilder.ts) | The data of the queries (`SelectData` = `PlainSelectData` \| `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, `WithData`, `JoinData`, `OrderByEntry`, `QueryColumns`), the interface `SqlBuilder` (what the rest of the library calls) and `SqlOperation` (one method per operation a node can name) |
-| [`AbstractSqlBuilder.ts`](./AbstractSqlBuilder.ts) | The SQL of every query and operation for a standard database; every hook a dialect overrides, with its default |
+| [`SqlBuilder.ts`](./SqlBuilder.ts) | The data of the queries (`SelectData` = `PlainSelectData` \| `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, `WithData`, `JoinData`, `OrderByEntry`, `QueryColumns`), the interface `SqlBuilder` (what the rest of the library calls) and `SqlOperation` (one method per operation a node can name); only types |
+| [`queryData.ts`](./queryData.ts) | The questions asked of the data at run time: `hasToSql`, `operationOf`, `hasWithData`, `isWithValuesData`, `getWithData` |
+| [`AbstractSqlBuilderCore.ts`](./AbstractSqlBuilderCore.ts) | The first link of `AbstractSqlBuilder` (see [The chain of the base](#the-chain-of-the-base)): its fields, the identifiers and their quoting, the literals, the names of the tables, `_appendSql…` / `_appendValue…` / `_appendCondition…`, the params and the contexts of the type adapters, the aliases and the projection and conversion of the result columns |
+| [`AbstractExpressionsSqlBuilder.ts`](./AbstractExpressionsSqlBuilder.ts) | The operations of the values: null checks, comparisons, `in`, like and its insensitive forms, between, the constants, text functions, numbers and math, `and` / `or`, concat, substr, replace, the typed constants, calls of procedures and functions, fragments and the aggregate functions |
+| [`AbstractTemporalSqlBuilder.ts`](./AbstractTemporalSqlBuilder.ts) | The temporal operations: the parts of a date and a time, instants and epochs, zoned date-times, durations, `with`, rounding, differences, and the check of the zone of the database (`_isDatabaseOutsideUtc`, `_checkConnectionConfiguration`) |
+| [`AbstractSelectSqlBuilder.ts`](./AbstractSelectSqlBuilder.ts) | The select: `with`, inline selects, compound selects, from and joins, group by, order by, limit and offset, the value written for a column (`_appendValueForColumn`, `_appendSetValue`), and the aggregated arrays |
+| [`AbstractSqlBuilder.ts`](./AbstractSqlBuilder.ts) | The last link, `AbstractSqlBuilder` itself, which `implements SqlBuilder`: insert, sequences, update and delete |
 | [`AbstractMySqlMariaDBSqlBuilder.ts`](./AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
 | [`MariaDBSqlBuilder.ts`](./MariaDBSqlBuilder.ts), [`MySqlSqlBuilder.ts`](./MySqlSqlBuilder.ts) | What only one of them does |
 | [`OracleSqlBuilder.ts`](./OracleSqlBuilder.ts), [`PostgreSqlSqlBuilder.ts`](./PostgreSqlSqlBuilder.ts), [`SqlServerSqlBuilder.ts`](./SqlServerSqlBuilder.ts), [`SqliteSqlBuilder.ts`](./SqliteSqlBuilder.ts) | One dialect each |
@@ -34,6 +39,7 @@ The state of the construction of one query is not here: it is
 ## The hierarchy, and how a connection gets its builder
 
 ```
+AbstractSqlBuilderCore → AbstractExpressionsSqlBuilder → AbstractTemporalSqlBuilder → AbstractSelectSqlBuilder →
 AbstractSqlBuilder
 ├── AbstractMySqlMariaDBSqlBuilder
 │   ├── MariaDBSqlBuilder
@@ -64,6 +70,22 @@ reused for what isn't part of a construction (a value only looked at, a projecti
 The interface `SqlBuilder` is what expressions, nodes, query builders and connections call; it is not the full shape of
 `AbstractSqlBuilder`: most hooks, the ones only the builder calls or a dialect overrides, are only on the class.
 
+### The chain of the base
+
+`AbstractSqlBuilder` is one class written in five files, each a class that extends the one before, by topic (the table
+of [The files](#the-files)). A dialect and every import name only `AbstractSqlBuilder`, the last link; the others
+are `abstract` and nothing outside this folder imports them. The rules of the chain:
+
+- **A link calls only what it or an earlier link declares.** A small hook that an earlier link reads lives in that link
+  (the questions of the text of a uuid and of a zoned date and time kept as text that the comparisons ask, in the
+  expressions; `_fromNoTable` and `_hasOrderByAliasNeedingTheValue`, in the core). When an earlier link needs a member
+  of a later one, it is declared there `abstract`, with the same signature; today none is.
+- **The fields are in the first link**, in the order of the original class, so they are initialised in the same
+  order; no link has a constructor.
+- **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
+  `SqlBuilder` for TypeScript, so `_appendSql` and `_appendConditionSql` hand themselves to `__toSql` as
+  `this as unknown as SqlBuilder`: every instance is an `AbstractSqlBuilder`.
+
 ## `SqlBuildContext`: the state of one construction
 
 [`SqlBuildContext`](../internal/SqlBuildContext.ts) is created by whoever builds a query: the query builders
@@ -75,7 +97,7 @@ on them.
 | Field | What it holds | Who sets it, who restores it |
 |---|---|---|
 | `params` | The values of the query, in placeholder order | `_appendParam` pushes through `queryRunner.addParam`; never removed |
-| `queryContext` | The context of the query hung on `params` (`QueryContextImpl`): per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilder`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
+| `queryContext` | The context of the query hung on `params` (`QueryContextImpl`): per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `_transformParamToDB` and `_appendParam` (through the type adapter context), `_addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilderCore`, and `_typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
 | `typeAdapterContext` | The context the type adapters receive while this query is written, created on first use | `_typeAdapterContextOf` |
 | `rootQuery` | The outermost query | `_ensureRootQuery` (only when unset) at the start of `_buildSelect`, `_buildInsert*`, `_buildUpdate`, `_buildDelete`; `_resetRootQuery` at their end |
 | `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `_setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
@@ -664,4 +686,4 @@ module of parameter types in `src/utils/<database>/`, and its cells: see
 
 The casts left in this folder are where the types and the run time differ on purpose:
 
-- `SqlBuilder.ts` gives a `with` view as its `WithData`; SQLite's `getDateTimeFormat` comes from the configuration as a `string`; a raw fragment has a hidden `ToSql`; the old values of an update compare a `DBColumn` with `equals`; the uuid strategy of the configuration is a `string` narrowed to the ones of the database.
+- `getWithData` of `queryData.ts` gives a `with` view as its `WithData`; the core of `AbstractSqlBuilder` passes itself to `__toSql` as a `SqlBuilder` (see [The chain of the base](#the-chain-of-the-base)); SQLite's `getDateTimeFormat` comes from the configuration as a `string`; a raw fragment has a hidden `ToSql`; the old values of an update compare a `DBColumn` with `equals`; the uuid strategy of the configuration is a `string` narrowed to the ones of the database.

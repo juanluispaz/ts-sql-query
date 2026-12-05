@@ -254,10 +254,11 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
    `_appendValueParenthesis`, and its entry in the lists of `_operationsThatNeedParenthesis` when its SQL is an
    operator. A version difference is a comparison with `compatibilityVersion` in the override; an emulation that needs
    a function of the library goes behind `libraryFunctions`. See [sqlBuilders, "Extending it"](./sqlBuilders/README.md#extending-it).
-   - **Finding the base method and every override.** `AbstractSqlBuilder` has some 7 000 lines, and the overrides are
-     spread through the builders of the dialects: `bun run tests:where-is --search <hook> --declared full` (`_replaceAll`,
-     `_concat`, …) lists the declaration in `SqlBuilder.ts`, the base and each override, file and line
-     ([`test/CODE_SEARCH.md`](../test/CODE_SEARCH.md)).
+   - **Finding the base method and every override.** `AbstractSqlBuilder` has some 7 000 lines in five files, a chain
+     of classes by topic ([sqlBuilders, "The chain of the base"](./sqlBuilders/README.md#the-chain-of-the-base)), and
+     the overrides are spread through the builders of the dialects: `bun run tests:where-is --search <hook> --declared
+     full` (`_replaceAll`, `_concat`, …) lists the declaration in `SqlBuilder.ts`, the base and each override, file and
+     line ([`test/CODE_SEARCH.md`](../test/CODE_SEARCH.md)).
    - **A text operation** follows the rule of the empty text: an empty text known when the query is built (`''`, a
      constant `''`) is written as what it means, the result JavaScript gives, whatever `allowEmptyString` says
      ([sqlBuilders, "An empty text as an operand"](./sqlBuilders/README.md#an-empty-text-as-an-operand)).

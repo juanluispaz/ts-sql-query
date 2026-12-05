@@ -283,7 +283,7 @@ operation it is and passes its parts, and never writes the SQL of a database.
    source it applies to as `AnyType | NodeValueSource`, so the method passes `this`.
 2. Its creation in `valueSourceFactory.ts` if something outside the classes creates it, and a question there
    (`__isX(value)`, comparing `value.__node`) if something else must recognise it.
-3. Its method in the SQL builder (`SqlBuilder.ts` and `AbstractSqlBuilder.ts`) if it writes an operation of its own.
+3. Its method in the SQL builder (`SqlBuilder.ts` and the file of its topic in the chain of `AbstractSqlBuilder`) if it writes an operation of its own.
 4. Its tests in the matrix: the SQL it writes, and what it reaches (an optional join used only by it, a `with` inside
    it, an aggregate inside it).
 

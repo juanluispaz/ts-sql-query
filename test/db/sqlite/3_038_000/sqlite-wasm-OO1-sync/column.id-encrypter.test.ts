@@ -13,7 +13,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { IDEncrypter } from '#ts-sql-query/IDEncrypter'
+import { IDEncrypter } from '#ts-sql-query/v1/extras/IDEncrypter'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { ComparableType, Table, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, sync } from '#ts-sql-query'

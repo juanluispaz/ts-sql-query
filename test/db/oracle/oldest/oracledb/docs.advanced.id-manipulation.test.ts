@@ -8,7 +8,7 @@
 // domain — out of scope for the symmetric suite.
 
 import { beforeAll, afterAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { IDEncrypter, isValidEncryptedID } from '#ts-sql-query/IDEncrypter'
+import { IDEncrypter, isValidEncryptedID } from '#ts-sql-query/v1/extras/IDEncrypter'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'

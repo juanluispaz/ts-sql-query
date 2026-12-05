@@ -111,7 +111,6 @@ import { PgPoolQueryRunner } from 'ts-sql-query/postgresql/pg'
 | `ts-sql-query` | Tables, views, values, the connection types, the type adapters, the errors, the dynamic queries, the helper types, and the query runners that need no driver, like `MockQueryRunner` and `InterceptorQueryRunner` |
 | `ts-sql-query/<database>`: `mariadb`, `mysql`, `oracle`, `postgresql`, `sqlite`, `sqlserver` | The connection of that database, and what is specific to it |
 | `ts-sql-query/<database>/<driver>`, like `ts-sql-query/postgresql/pg` | The query runners of a driver for that database: see the page of [each query runner](databases/postgresql/query-runners/pg.md) |
-| `ts-sql-query/IDEncrypter` | [`IDEncrypter`](advanced/id-manipulation.md) |
 
 The paths of version 1 still work, and mark each name as deprecated with the path to import it from now (see [Migrating from v1](about/changelog/migrating-from-v1.md#packaging-and-imports)).
 

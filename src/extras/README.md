@@ -1,41 +1,20 @@
 # The extras
 
-Helpers for the user's code around the queries, outside the query builder: encrypting the ids sent outside the
-application, unwrapping a synchronous promise, picking and omitting by dotted paths, naming the type of a row, and
-taking the columns out of a table. None of them is used by the library to build or run a query. For the place of this
-folder in the library see the [README of `src/`](../README.md).
+Helpers for the user's code around the queries, outside the query builder: unwrapping a synchronous promise, picking
+and omitting by dotted paths, naming the type of a row, and taking the columns out of a table. None of them is used by
+the library to build or run a query. For the place of this folder in the library see the
+[README of `src/`](../README.md).
+
+`IDEncrypter` and `isValidEncryptedID` left this folder: they can be forged, so version 2 doesn't offer them, and they
+are defined in their path of version 1, [`exports/v1/extras/IDEncrypter.ts`](../exports/v1/extras/IDEncrypter.ts),
+only so the ids already published by an application of version 1 can still be read.
 
 | File | What it has | Public path |
 |---|---|---|
-| [`IDEncrypter.ts`](./IDEncrypter.ts) | `IDEncrypter` (`encrypt`, `decrypt`) and `isValidEncryptedID` | `ts-sql-query/IDEncrypter` |
 | [`sync.ts`](./sync.ts) | `sync(promise)` | `ts-sql-query` |
 | [`deepUtilities.ts`](./deepUtilities.ts) | `DeepPickPaths`, `DeepPick`, `DeepOmit`, `deepPick`, `deepOmit` | `ts-sql-query` |
 | [`types.ts`](./types.ts) | The types of a row (`SelectedRow`, `InsertableRow`, `UpdatableRow`, their `…Values` and `…ShapedAs` forms), the names of the columns (`ColumnKeys`, `WritableColumnKeys`, `IdColumnKeys`, ...), `ColumnsAtPaths`, `ShapeAtPaths`, `TableOrViewOf`, `TableOrViewLeftJoinOf`, `fromRef` | `ts-sql-query` |
 | [`utils.ts`](./utils.ts) | `extractColumnsFrom` and its family (`extractWritableColumnsFrom`, `extractIdColumnsFrom`, ..., the `…NamesFrom` forms, `extractWritableShapeFrom`) | `ts-sql-query` |
-
-## `IDEncrypter`
-
-It turns a `bigint` id into a URL-safe text of 16 chars (plus the prefix given) and back, so an id can leave the
-application without showing the sequence behind it ([user documentation](../../docs/advanced/id-manipulation.md)).
-The text is: the id and a checksum of it and of the prefix (`checksumValue`, two hex digits) encrypted with AES-128-CTR, in base64 with
-`+`, `/` and `=` replaced by `-`, `_` and `.`; then that checksum in hex; then a public checksum of the text and the
-prefix (`checksumString`). The checksum of the id also rotates the password and the initialization vector given to the
-constructor, so consecutive ids give very different texts. `decrypt` checks the prefix, the public checksum, and that
-the checksum inside, the one in clear and the one of the id decrypted agree, and throws an `Error` otherwise.
-
-Invariants:
-
-- **The format is a contract with data already published.** Texts made by an `IDEncrypter` are stored and sent by the
-  user's systems; any change to the algorithm, the checksums, the rotation or the alphabet makes every text made
-  before undecryptable. It doesn't change.
-- **`isValidEncryptedID` and `checksumString` need nothing else** (no `crypto`, no other function of the module), so
-  the user can copy them to the user interface to check an id typed by a person without the server.
-- **It has its own public path**, `ts-sql-query/IDEncrypter`, because it imports `crypto` of Node: `ts-sql-query`
-  itself stays free of it. Importing the module does nothing.
-- An id beyond int64 gives a longer text; the order of the texts is not the order of the ids.
-
-Tested by `column.id-encrypter.test.ts` (an encrypted id as a column of the matrix: inserts, returning, comparisons)
-and `docs.advanced.id-manipulation.test.ts`.
 
 ## `sync`
 

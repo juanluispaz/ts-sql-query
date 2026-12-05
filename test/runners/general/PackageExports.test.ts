@@ -1,7 +1,7 @@
 // The paths a user imports from are the files of src/exports, which only re-export: src/exports/v2 has the paths of
 // version 2, by what they offer (the root for every database, one path per database and one per driver of each
 // database), and src/exports/v1 the paths of version 1, kept so its code keeps compiling, each name marked deprecated
-// with the path of version 2; a path of version 1 also defines, deprecated, the functions version 2 dropped. The exports map of package.json lists exactly those files, a name is exported by only one
+// with the path of version 2; a path of version 1 also defines, deprecated, the functions and classes version 2 dropped. The exports map of package.json lists exactly those files, a name is exported by only one
 // path of version 2 (a driver that serves MySQL and MariaDB is under both), and every import of the documentation is
 // of a path and a name the package exports.
 
@@ -58,8 +58,9 @@ function specifiersOf(file: string): Specifier[] {
             rest = rest.replace(match[0], '')
             result.push({ name: match[1]!, exported: match[1]!, from: self, deprecated: true })
         }
-        const helperType = /^type \w+[\s\S]*?(?=\n\n|(?![\s\S]))/gm
-        while ((match = helperType.exec(code)) !== null) {
+        // The types, constants and functions a definition needs, not exported: each one up to a blank line
+        const helper = /^(?:type|const|function) \w+[\s\S]*?(?=\n\n|(?![\s\S]))/gm
+        while ((match = helper.exec(code)) !== null) {
             rest = rest.replace(match[0], '')
         }
     }

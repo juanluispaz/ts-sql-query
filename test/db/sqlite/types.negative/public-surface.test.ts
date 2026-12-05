@@ -190,7 +190,7 @@ function _typeNegatives(betterSqlite3: typeof BetterSqlite3QueryRunnerModule, sq
     // @ts-expect-error 1 is not a promise
     sync(1)
 
-    // Rule: IDEncrypter stays out of the root entry, it is only at its subpath.
+    // Rule: IDEncrypter stays out of the root entry, it is only at its path of version 1.
     // @ts-expect-error not exported by the root entry
     void root.IDEncrypter
     // Rule: the compatibility entry only keeps the surface it had; the model helpers are at the new subpaths.

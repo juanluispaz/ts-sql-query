@@ -112,10 +112,6 @@
             "types": "./exports/v2/sqlserver/mssql.d.ts",
             "default": "./exports/v2/sqlserver/mssql.js"
         },
-        "./IDEncrypter": {
-            "types": "./exports/v2/IDEncrypter.d.ts",
-            "default": "./exports/v2/IDEncrypter.js"
-        },
         "./Connection": {
             "types": "./exports/v1/Connection.d.ts",
             "default": "./exports/v1/Connection.js"

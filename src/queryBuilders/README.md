@@ -267,6 +267,13 @@ database whose driver decodes a `json` column into JavaScript numbers before the
 aggregated array as text from the SQL builder (`_finalizeAggregatedArrayResult`, see the
 [README of the SQL builders](../sqlBuilders/README.md)), so the text reaches this parse.
 
+The reviver costs a call for every value of the JSON, so an aggregated array is parsed with it only when a value in
+it, at any level, can lose something as a JavaScript number or be read differently from its text: a data type that is
+not an int, a double, a text, a boolean, a uuid or a date or time (a bigint, an exact decimal, an enumeration, a data
+type of the user), or a value with a type adapter. The others read a number and its text the same way, so they get
+the plain `JSON.parse`. The answer is computed once per aggregated array and kept on it under a symbol
+(`needsTheTextOfItsNumbers`).
+
 ## The select and the compound select
 
 `AbstractSelect` has what both share: the projection, the order by, the limit and offset, the customization, the

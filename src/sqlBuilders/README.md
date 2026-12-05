@@ -604,6 +604,15 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
 - **The hot path**: a builder runs on every query, so CLAUDE.md, "The code the library runs on each query", applies to
   it. What a construction keeps lives in its context, not in the builder (beyond the two reused type adapter contexts
   above).
+- **The escaped names, kept.** The escaped name of a column (`_escapedColumnName`), of a table or view
+  (`_escapedTableOrViewName`, not for a generated name) and of its alias (`_escapedTableOrViewAlias`) is computed once
+  and kept on the column or the table itself, under a symbol, not enumerable, in an array indexed by
+  `_connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
+  [utils](../utils/README.md#the-native-name-of-a-sql-data-type-kept)): what `escape` gives depends on the database
+  and on the overrides of the class of the connection (`escape`, `isReservedKeyword`, `forceAsIdentifier`), not on
+  the instance. It is read only as an own property, so a copy made with `Object.create` doesn't read the one of its
+  prototype; an object that can't be extended keeps nothing. A name used once (a `with`, a forced alias) is escaped
+  each time.
 - **A builder doesn't change the data it reads**, except `_buildInsertFromSelect` (see "Insert"): keep its `finally`.
 - **`_appendLiteralValue` doesn't escape**: only for values of the library or of the declaration (the values of a
   custom boolean); anything from the user goes through a parameter or `_appendUnsafeLiteralValue`.

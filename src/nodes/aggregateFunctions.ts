@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import { type SqlBuilder, type HasOperation, type AggregateFunctions0, type AggregateFunctions1, type AggregateFunctions1or2, noOtherOperands } from '../sqlBuilders/SqlBuilder.js'
+import { type SqlBuilder, type HasOperation, type AggregateFunctions0, type AggregateFunctions1, type AggregateFunctions1or2 } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
 import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -45,7 +45,7 @@ export const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions
         return true
     },
     __toSql(vs: AggregateFunctions1ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__value, noOtherOperands, vs.__operation))
+        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__value, vs.__operation))
     },
     __addWiths(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         __addWiths(vs.__value, sqlBuilder, withs)

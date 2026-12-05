@@ -20,9 +20,6 @@ import type { NumberType } from '../typeSystem/number.js'
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
 
-/** The other operands of an operand that has none (`_typedOperand`) */
-export const noOtherOperands: readonly any[] = []
-
 /** A `with` of a select */
 export interface WithSelectData {
     __name: string
@@ -190,6 +187,8 @@ export interface SqlBuilder extends SqlOperation {
     _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined): TypeAdapterContextImpl
     _queryRunner: QueryRunner
     _connectionConfiguration: ConnectionConfiguration
+    /** The small id of the class of the connection, the index of what is kept per class of connection */
+    _connectionClassId: number
     _checkConnectionConfiguration(): void
     _isDatabaseOutsideUtc(): boolean
     /** Whether the database keeps a time zone with each value and computes with its rules: a zonedDateTime */
@@ -214,7 +213,7 @@ export interface SqlBuilder extends SqlOperation {
     _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean
     _buildUpdate(query: UpdateData, context: SqlBuildContext): string
     _buildDelete(query: DeleteData, context: SqlBuildContext): string
-    _typedOperand<T>(operand: T, otherOperands: readonly any[], operation?: string): T
+    _typedOperand<T>(operand: T, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): T
     _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
     _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
     _typedConst(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string

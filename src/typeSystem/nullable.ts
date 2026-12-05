@@ -31,10 +31,7 @@ export type CoalesceTypeOf<X, OPERAND> =
         NumberType
     ) : DataTypeOf<X>
 
-/**
- * Whether two SQL data types are the same: the same object, or with the same JSON text. Two of different family never
- * have the same JSON text
- */
+/** Whether two SQL data types are the same: the same object, or with the same properties (a property undefined is absent) */
 function sameSqlDataType(a: SqlDataType | undefined, b: SqlDataType | undefined): boolean {
     if (a === b) {
         return true
@@ -42,7 +39,49 @@ function sameSqlDataType(a: SqlDataType | undefined, b: SqlDataType | undefined)
     if (!a || !b || a.family !== b.family) {
         return false
     }
-    return JSON.stringify(a) === JSON.stringify(b)
+    return samePlainValue(a, b)
+}
+
+function samePlainValue(a: unknown, b: unknown): boolean {
+    if (a === b) {
+        return true
+    }
+    if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
+        return false
+    }
+    if (Array.isArray(a)) {
+        if (!Array.isArray(b) || a.length !== b.length) {
+            return false
+        }
+        for (let i = 0, length = a.length; i < length; i++) {
+            if (!samePlainValue(a[i], b[i])) {
+                return false
+            }
+        }
+        return true
+    }
+    if (Array.isArray(b)) {
+        return false
+    }
+    const objectA = a as Record<string, unknown>
+    const objectB = b as Record<string, unknown>
+    let properties = 0
+    for (const key in objectA) {
+        const value = objectA[key]
+        if (!Object.hasOwn(objectA, key) || value === undefined) {
+            continue
+        }
+        if (!samePlainValue(value, objectB[key])) {
+            return false
+        }
+        properties++
+    }
+    for (const key in objectB) {
+        if (Object.hasOwn(objectB, key) && objectB[key] !== undefined) {
+            properties--
+        }
+    }
+    return properties === 0
 }
 
 /** A data type whose value can be null */

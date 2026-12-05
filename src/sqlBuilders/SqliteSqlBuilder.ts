@@ -1,8 +1,8 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
-import { type ToSql, type SelectData, type InsertData, type UpdateData, type FlatQueryColumns, type OrderByEntry, type PlainSelectData, type CompoundSelectData, hasToSql } from './SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
+import { type ToSql, type SelectData, type InsertData, type UpdateData, type FlatQueryColumns, type QueryColumns, type OrderByEntry, type PlainSelectData, type CompoundSelectData, hasToSql } from './SqlBuilder.js'
+import { flattenQueryColumns, getQueryColumn, isUsableValue } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
@@ -609,25 +609,17 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             // In a canonical text variant each select list gives the canonical texts, which the operator compares
             return super._buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
         }
-        const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
-        let hasDecimal = false
-        for (const property in columns) {
-            hasDecimal = hasDecimal || this._isCustomDecimal(columns[property])
-        }
-        if (!hasDecimal) {
+        if (!this._hasCustomDecimalColumn(query.__columns)) {
             return super._buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
         }
+        const columns: FlatQueryColumns = {}
+        flattenQueryColumns(query.__columns, columns, '')
         const firstAlias = 'c_' + context.generateUnique() + '_'
-        const key = (property: string, alias: string) => {
-            const column = alias + '.' + this._appendColumnAlias(property, context)
-            return this._isCustomDecimal(columns[property]) ? this._decimalGroupingKeySql(undefined, column) : column
-        }
         let selectColumns = ''
         let groupBy = ''
         for (const property in columns) {
             selectColumns += (selectColumns ? ', ' : '') + firstAlias + '.' + this._appendColumnAlias(property, context) + ' as ' + this._appendColumnAlias(property, context)
-            groupBy += (groupBy ? ', ' : '') + key(property, firstAlias)
+            groupBy += (groupBy ? ', ' : '') + this._compoundRowKey(columns, property, firstAlias, context)
         }
         if (this._hasCustomizedColumns(query)) {
             // A customization adds columns of its own: every column is passed on; the rows are compared by the columns of
@@ -644,9 +636,27 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         const second = this._buildSelectWithColumnsInfo(query.__secondQuery, context, columnsForInsert, isOutermostQuery)
         let sameRow = ''
         for (const property in columns) {
-            sameRow += (sameRow ? ' and ' : '') + key(property, firstAlias) + ' is ' + key(property, secondAlias)
+            sameRow += (sameRow ? ' and ' : '') + this._compoundRowKey(columns, property, firstAlias, context) + ' is ' + this._compoundRowKey(columns, property, secondAlias, context)
         }
         return 'select ' + selectColumns + ' from (' + first + ') as ' + firstAlias + ' where ' + (operator === 'intersect' ? '' : 'not ') + 'exists (select 1 from (' + second + ') as ' + secondAlias + ' where ' + sameRow + ') group by ' + groupBy
+    }
+    /** Whether a column of the select, at any level of its objects, is an exact decimal kept as text */
+    _hasCustomDecimalColumn(columns: QueryColumns): boolean {
+        for (const property in columns) {
+            const column = columns[property]
+            if (!isUsableValue(property, column, columns)) {
+                continue
+            }
+            if (isValueSource(column) ? this._isCustomDecimal(column) : this._hasCustomDecimalColumn(column as QueryColumns)) {
+                return true
+            }
+        }
+        return false
+    }
+    /** The value of a column of the compound, in the alias given, by which two rows are the same */
+    _compoundRowKey(columns: FlatQueryColumns, property: string, alias: string, context: SqlBuildContext): string {
+        const column = alias + '.' + this._appendColumnAlias(property, context)
+        return this._isCustomDecimal(columns[property]) ? this._decimalGroupingKeySql(undefined, column) : column
     }
     /**
      * abs, ceil, floor, round, roundn and modulo of an exact decimal: with the strategies with functions, the functions

@@ -5,7 +5,7 @@ import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
 import type { OrderByMode } from '../expressions/select.js'
-import { type ToSql, type SqlBuilder, type DeleteData, type InsertData, type UpdateData, type SelectData, type PlainSelectData, type CompoundSelectData, type SqlOperation, type WithQueryData, type CompoundOperator, type JoinData, type QueryColumns, type FlatQueryColumns, type WithSelectData, type WithValuesData, type OrderByEntry, noOtherOperands, hasToSql, operationOf, getWithData, hasWithData, isWithValuesData } from './SqlBuilder.js'
+import { type ToSql, type SqlBuilder, type DeleteData, type InsertData, type UpdateData, type SelectData, type PlainSelectData, type CompoundSelectData, type SqlOperation, type WithQueryData, type CompoundOperator, type JoinData, type QueryColumns, type FlatQueryColumns, type WithSelectData, type WithValuesData, type OrderByEntry, hasToSql, operationOf, getWithData, hasWithData, isWithValuesData } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns } from './queryColumns.js'
 import type { AnyTableOrView, ITable } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
@@ -122,12 +122,38 @@ class OrderByEntryOperand implements ToSql {
 /** A character that a pattern of like reads as a wildcard (`%`, `_`) or as its escape (the backslash) */
 const likeWildcardOrEscape = /[\\%_]/
 
+// Where a column or a table keeps its escaped name, per class of connection: see README.md, "Invariants and traps"
+const escapedNameKey: unique symbol = Symbol('escapedName')
+const escapedAliasKey: unique symbol = Symbol('escapedAlias')
+type EscapedNames = { [escapedNameKey]?: (string | undefined)[], [escapedAliasKey]?: (string | undefined)[] }
+
+function keptEscapedName(owner: object, key: typeof escapedNameKey | typeof escapedAliasKey, connectionClassId: number): string | undefined {
+    if (!Object.hasOwn(owner, key)) {
+        return undefined
+    }
+    return (owner as EscapedNames)[key]![connectionClassId]
+}
+
+function keepEscapedName(owner: object, key: typeof escapedNameKey | typeof escapedAliasKey, connectionClassId: number, escaped: string): void {
+    if (Object.hasOwn(owner, key)) {
+        (owner as EscapedNames)[key]![connectionClassId] = escaped
+        return
+    }
+    if (!Object.isExtensible(owner)) {
+        return
+    }
+    const kept: (string | undefined)[] = []
+    kept[connectionClassId] = escaped
+    Object.defineProperty(owner, key, { value: kept })
+}
+
 export class AbstractSqlBuilder implements SqlBuilder {
     _defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
     _nextTypeAdapter!: DefaultTypeAdapter
     _queryRunner!: QueryRunner
     _connectionConfiguration!: ConnectionConfiguration
+    _connectionClassId!: number
     _operationsThatNeedParenthesis(): OperationsThatNeedParenthesis {
         return operationsThatNeedParenthesis
     }
@@ -255,6 +281,39 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string {
         return this._connectionConfiguration.escape(identifier, strict, allowReservedKeyword)
     }
+    /** The name of the column escaped (strict), kept on the column */
+    _escapedColumnName(nodeColumn: { __name: string }): string {
+        const connectionClassId = this._connectionClassId
+        let escaped = keptEscapedName(nodeColumn, escapedNameKey, connectionClassId)
+        if (escaped === undefined) {
+            escaped = this._escape(nodeColumn.__name, true)
+            keepEscapedName(nodeColumn, escapedNameKey, connectionClassId, escaped)
+        }
+        return escaped
+    }
+    /** The alias of the table or view escaped (strict), kept on it */
+    _escapedTableOrViewAlias(tableRoot: { __as?: string | undefined }): string {
+        const connectionClassId = this._connectionClassId
+        let escaped = keptEscapedName(tableRoot, escapedAliasKey, connectionClassId)
+        if (escaped === undefined) {
+            escaped = this._escape(tableRoot.__as!, true)
+            keepEscapedName(tableRoot, escapedAliasKey, connectionClassId, escaped)
+        }
+        return escaped
+    }
+    /** The name of the table or view as it is written in the query, escaped; kept on it unless it is a generated name */
+    _escapedTableOrViewName(tableRoot: { __name: string, __generatedName?: boolean | undefined }, context: SqlBuildContext): string {
+        if (tableRoot.__generatedName) {
+            return this._escape(context.generatedNameOf(tableRoot.__name), false)
+        }
+        const connectionClassId = this._connectionClassId
+        let escaped = keptEscapedName(tableRoot, escapedNameKey, connectionClassId)
+        if (escaped === undefined) {
+            escaped = this._escape(tableRoot.__name, false)
+            keepEscapedName(tableRoot, escapedNameKey, connectionClassId, escaped)
+        }
+        return escaped
+    }
     _needParenthesis(value: any): boolean {
         const operation = operationOf(value)
         if (!operation) {
@@ -308,7 +367,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
 
         if (forceAliasFor === tableOrView && forceAliasAs) {
-            return this._escape(forceAliasAs, true) + '.' + this._escape(nodeColumn.__name, true)
+            return this._escape(forceAliasAs, true) + '.' + this._escapedColumnName(nodeColumn)
         }
 
         if (fakeNamesOf && fakeNamesOf.has(tableOrView)) {
@@ -320,16 +379,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
 
         if (tableRoot.__as) {
-            return this._escape(tableRoot.__as, true) + '.' + this._escape(nodeColumn.__name, true)
+            return this._escapedTableOrViewAlias(tableRoot) + '.' + this._escapedColumnName(nodeColumn)
         } else if (context.safeTableOrView === tableOrView) {
-                return this._escape(nodeColumn.__name, true)
+                return this._escapedColumnName(nodeColumn)
         } else {
-            return this._escape(this._tableOrViewName(tableRoot, context), false) + '.' + this._escape(nodeColumn.__name, true)
+            return this._escapedTableOrViewName(tableRoot, context) + '.' + this._escapedColumnName(nodeColumn)
         }
     }
     _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        return 'excluded.' + this._escape(nodeColumn.__name, true)
+        return 'excluded.' + this._escapedColumnName(nodeColumn)
     }
     /**
      * Emits a number or string as an inline SQL literal **without escaping**.
@@ -410,7 +469,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             } else {
                 result += ' '
             }
-            result += this._escape(t.__as, true)
+            result += this._escapedTableOrViewAlias(t)
         } else {
             const alias = this._appendTableOrViewNoAliasForFrom(table, context)
             if (alias) {
@@ -426,7 +485,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
         const t = __asTableOrViewRoot(table)
-        return this._escape(this._tableOrViewName(t, context), false)
+        return this._escapedTableOrViewName(t, context)
     }
     _appendTableOrViewNoAliasForFrom(_table: AnyTableOrView, _context: SqlBuildContext): string {
         return ''
@@ -3184,7 +3243,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _appendColumnNameForUpdate(column: DBColumn, _context: SqlBuildContext) {
         const nodeColumn = __asDBColumnValueSource(column)
-        return this._escape(nodeColumn.__name, true)
+        return this._escapedColumnName(nodeColumn)
     }
     _appendUpdateOldValueForUpdate(query: UpdateData, updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
         const oldValues = query.__oldValues
@@ -6295,7 +6354,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         // A const receiver is forced to carry its type cast: an untyped placeholder inside
         // `extract(... from $1)` has no type for the engine to resolve.
         if (isValueSource(valueSource) && __asNodeValueSource(valueSource).isConstValue()) {
-            return this._appendSql(this._typedOperand(valueSource, noOtherOperands), context, true)
+            return this._appendSql(this._typedOperand(valueSource, undefined), context, true)
         }
         return this._appendSql(valueSource, context, false)
     }
@@ -6893,7 +6952,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _typedConstForCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
         return this._constForCondition(context, value, typeClass, true)
     }
-    _typedOperand<T>(operand: T, _otherOperands: readonly any[], _operation?: string): T {
+    _typedOperand<T>(operand: T, _operation: string | undefined, _otherOperand?: unknown, _otherOperand2?: unknown): T {
         // The operand of an operation, written with its type when the database can't learn it from the other
         // operands (see PostgreSqlSqlBuilder); no other database needs it
         return operand
@@ -7232,7 +7291,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     /** A value of an aggregated array as the aggregate takes it, before converting it for the JSON; the array has distinct elements or not */
     _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
-        return this._appendSql(this._typedOperand(value, noOtherOperands), context, false)
+        return this._appendSql(this._typedOperand(value, undefined), context, false)
     }
     /** A value of an aggregated array read from the select of the values it wraps (sql, its column there), before converting it for the JSON */
     _aggregateArrayWrappedValue(_value: AnyValueSource, sql: string): string {

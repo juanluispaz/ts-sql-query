@@ -120,7 +120,7 @@ export interface SqlOperation1ValueSource extends NodeValueSource, HasOperation 
 export const sqlOperation1ValueSourceNode: NodeStrategy<SqlOperation1ValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SqlOperation1ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, [vs.__value], vs.__operation), vs.__value, argumentClassOf(vs))
+        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, vs.__operation, vs.__value), vs.__value, argumentClassOf(vs))
     },
     __addWiths(vs: SqlOperation1ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         vs.__valueSource.__addWiths(sqlBuilder, withs)
@@ -167,7 +167,7 @@ export interface SqlOperationInValueSource extends NodeValueSource, HasOperation
 export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SqlOperationInValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, [vs.__value], vs.__operation), vs.__value, argumentClassOf(vs))
+        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, vs.__operation, vs.__value), vs.__value, argumentClassOf(vs))
     },
     __addWiths(vs: SqlOperationInValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         vs.__valueSource.__addWiths(sqlBuilder, withs)
@@ -297,7 +297,7 @@ export interface SqlOperation2ValueSource extends NodeValueSource, HasOperation 
 export const sqlOperation2ValueSourceNode: NodeStrategy<SqlOperation2ValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SqlOperation2ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, [vs.__value, vs.__value2], vs.__operation), vs.__value, vs.__value2, argumentClassOf(vs))
+        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, vs.__operation, vs.__value, vs.__value2), vs.__value, vs.__value2, argumentClassOf(vs))
     },
     __addWiths(vs: SqlOperation2ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         vs.__valueSource.__addWiths(sqlBuilder, withs)

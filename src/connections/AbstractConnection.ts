@@ -205,6 +205,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         this.queryRunner = queryRunner
         sqlBuilder._queryRunner = queryRunner
         sqlBuilder._connectionConfiguration = this as any
+        sqlBuilder._connectionClassId = connectionClassIdOf(this)
     }
 
     // The states of the lists: see README.md, "The deferred functions"
@@ -2262,7 +2263,9 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * column declared `"plan"`, `` `plan` `` or `[plan]`); otherwise quoted when it is a reserved word or has a space, or,
      * when `strict`, when it isn't made only of letters, digits and underscores. `allowReservedKeyword` keeps a reserved word as it is: the name
      * of a function or a procedure called with executeFunction or executeProcedure, which quoted would no longer be the
-     * built-in one of that name (SQL Server reads `[upper](@0)` as a function of the user without its schema)
+     * built-in one of that name (SQL Server reads `[upper](@0)` as a function of the user without its schema). The
+     * name of a column, a table or an alias escaped is kept for each class of connection: an override must give the
+     * same text for every connection of its class
      */
     protected escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string {
         if (this.__sqlBuilder._isQuotedIdentifier(identifier)) {

@@ -111,7 +111,8 @@ family of a data type class is computed once and kept as bits on the class
 ([typeSystem, "Adding a data type"](./typeSystem/README.md#adding-a-data-type)); the analysis of a nested object of the
 projection is kept once per reading ([queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result));
 the native name of a SQL data type is kept on it under a symbol, indexed by a small id per class of connection
-([utils, `nativeSqlDataTypeOf`](./utils/README.md#the-native-name-of-a-sql-data-type-kept)); a node strategy is made
+([utils, `nativeSqlDataTypeOf`](./utils/README.md#the-native-name-of-a-sql-data-type-kept)); the escaped name of a column, a table and its alias the same way
+([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps)); a node strategy is made
 once ([nodes, "Rules"](./nodes/README.md#rules)); the handlers of a runner's promises are created once
 ([queryRunners, invariants](./queryRunners/README.md#invariants-and-traps)); what a construction keeps lives in its
 `SqlBuildContext`, and a SQL builder reuses its two contexts of the type adapters

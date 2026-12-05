@@ -42,7 +42,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // matching the convention used elsewhere in the library.
         if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
             const nodeColumn = __asDBColumnValueSource(column)
-            return this._escape(this._updateNewAlias(), true) + '.' + this._escape(nodeColumn.__name, true)
+            return this._escape(this._updateNewAlias(), true) + '.' + this._escapedColumnName(nodeColumn)
         }
         return super._appendRawColumnNameForValuesForInsert(column, context)
     }

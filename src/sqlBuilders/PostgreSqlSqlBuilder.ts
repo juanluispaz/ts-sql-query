@@ -81,7 +81,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             const nodeColumn = __asDBColumnValueSource(column)
             const tableOrView = nodeColumn.__tableOrView
             if (__asTableOrViewRoot(tableOrView).__oldValues) {
-                return 'old.' + this._escape(nodeColumn.__name, true)
+                return 'old.' + this._escapedColumnName(nodeColumn)
             }
         }
         return super._appendRawColumnName(column, context)
@@ -127,7 +127,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendColumnValue(value, context, isOutermostQuery)
     }
-    override _typedOperand<T>(operand: T, otherOperands: readonly any[], operation?: string): T {
+    override _typedOperand<T>(operand: T, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): T {
         // A const is a parameter, `unknown` to PostgreSQL until something next to it gives it a type: a column, an
         // expression. When every other operand is a parameter too, some operations fail or compute on text
         // (`$1 + $2`, `$1 < $2`, `coalesce($1, $2)`, `greatest($1, $2)`, `sum($1)`, a uuid or a date compared with
@@ -143,11 +143,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         if (operation !== undefined) {
             // An aggregated array (`json_agg($1)`, `json_build_object('a', $1)`) has no operation and always needs it
-            if (__sqlFamilyOf(__classOf(nodeOperand)) === 'character string' || !this._operationNeedsTypedConst(operation, operand, __classOf(nodeOperand), otherOperands)) {
+            if (__sqlFamilyOf(__classOf(nodeOperand)) === 'character string' || !this._operationNeedsTypedConst(operation, operand, __classOf(nodeOperand), otherOperand)) {
                 return operand
             }
         }
-        if (this._isTypedOperand(otherOperands)) {
+        if (this._isTypedOperand(otherOperand) || this._isTypedOperand(otherOperand2)) {
             return operand
         }
         const typed = Object.create(operand as object)
@@ -161,7 +161,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _integerOfBigint(sql: string): string {
         return 'cast(' + sql + ' as integer)'
     }
-    _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperands: readonly any[]): boolean {
+    _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
         switch (operation) {
             case '_add':
             case '_subtract':
@@ -201,10 +201,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 return true
             case '_divide':
                 // An exact division casts the dividend to double itself
-                return this._numericKindOf(operand) === 'approximate' || this._numericKindOf(otherOperands[0]) === 'approximate'
+                return this._numericKindOf(operand) === 'approximate' || this._numericKindOf(otherOperand) === 'approximate'
             case '_modulo':
                 // The fractional form casts its operands to numeric itself
-                return !this._moduloRequiresFloatHandling(typeClass, otherOperands[0])
+                return !this._moduloRequiresFloatHandling(typeClass, otherOperand)
             case '_equals':
             case '_notEquals':
             case '_is':

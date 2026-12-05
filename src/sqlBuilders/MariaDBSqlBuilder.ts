@@ -109,7 +109,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // version that recognises it.
         if (this._connectionConfiguration.compatibilityVersion >= 10_003_003) {
             const nodeColumn = __asDBColumnValueSource(column)
-            return 'value(' + this._escape(nodeColumn.__name, true) + ')'
+            return 'value(' + this._escapedColumnName(nodeColumn) + ')'
         }
         return super._appendRawColumnNameForValuesForInsert(column, _context)
     }
@@ -122,7 +122,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             const nodeColumn = __asDBColumnValueSource(column)
             const tableOrView = nodeColumn.__tableOrView
             if (__asTableOrViewRoot(tableOrView).__oldValues) {
-                return 'old_value(' + this._escape(nodeColumn.__name, true) + ')'
+                return 'old_value(' + this._escapedColumnName(nodeColumn) + ')'
             }
         }
         return super._appendRawColumnName(column, context)

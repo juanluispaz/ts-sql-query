@@ -10,7 +10,8 @@ import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner
 import type { ProjectionOutput } from '../TypeAdapter.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
-import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, __typeAdapterOf } from '../nodes/adaptedTypeClass.js'
+import { __isBooleanClass, __isDoubleClass, __isDurationClass, __isInstantClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isStringClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { allValuesFromSameLeftJoin } from '../internal/columnsFrom.js'
@@ -248,7 +249,7 @@ export abstract class AbstractQueryBuilder {
         let json = value
         if (typeof value === 'string') {
             try {
-                json = parseJsonPreservingNumbers(value)
+                json = needsTheTextOfItsNumbers(nodeValueSource) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
             } catch (e) {
                 let errorMessage = 'Invalid JSON string coming from the database for the column `' + errorPrefix + '`'
                 if (index !== undefined) {
@@ -630,4 +631,48 @@ function numberAsItsSource(_key: string, value: unknown, context?: { source?: st
         return context.source
     }
     return value
+}
+
+// Whether an aggregated array is parsed keeping the text of its numbers: see README.md, "parseJsonPreservingNumbers"
+const needsTheTextOfItsNumbersKey: unique symbol = Symbol('needsTheTextOfItsNumbers')
+
+function needsTheTextOfItsNumbers(aggregatedArray: object): boolean {
+    if (Object.hasOwn(aggregatedArray, needsTheTextOfItsNumbersKey)) {
+        return (aggregatedArray as { [needsTheTextOfItsNumbersKey]: boolean })[needsTheTextOfItsNumbersKey]
+    }
+    const columns = __asNodeValueSource(aggregatedArray as AnyValueSource).__aggregatedArrayColumns!
+    const result = isValueSource(columns) ? valueNeedsTheTextOfItsNumber(columns) : objectNeedsTheTextOfItsNumbers(columns)
+    if (Object.isExtensible(aggregatedArray)) {
+        Object.defineProperty(aggregatedArray, needsTheTextOfItsNumbersKey, { value: result })
+    }
+    return result
+}
+
+function objectNeedsTheTextOfItsNumbers(columns: QueryColumns): boolean {
+    for (const prop in columns) {
+        const column = columns[prop]
+        if (!isUsableValue(prop, column, columns)) {
+            continue
+        }
+        if (isValueSource(column) ? valueNeedsTheTextOfItsNumber(column) : objectNeedsTheTextOfItsNumbers(column as QueryColumns)) {
+            return true
+        }
+    }
+    return false
+}
+
+function valueNeedsTheTextOfItsNumber(valueSource: AnyValueSource): boolean {
+    const nodeValueSource = __asNodeValueSource(valueSource)
+    if (nodeValueSource.__aggregatedArrayColumns) {
+        return needsTheTextOfItsNumbers(nodeValueSource)
+    }
+    const typeClass = __classOf(nodeValueSource)
+    if (__typeAdapterOf(typeClass) !== undefined) {
+        return true
+    }
+    return !(__isIntClass(typeClass) || __isDoubleClass(typeClass) || __isStringClass(typeClass) || __isBooleanClass(typeClass)
+        || __isUuidClass(typeClass) || __isLocalDateClass(typeClass) || __isLocalDateTimeClass(typeClass) || __isLocalTimeClass(typeClass)
+        || __isPlainDateClass(typeClass) || __isPlainDateTimeClass(typeClass) || __isPlainTimeClass(typeClass)
+        || __isPlainYearMonthClass(typeClass) || __isPlainMonthDayClass(typeClass) || __isDurationClass(typeClass)
+        || __isInstantClass(typeClass) || __isZonedDateTimeClass(typeClass))
 }

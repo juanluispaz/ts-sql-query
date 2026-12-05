@@ -322,7 +322,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        return 'values(' + this._escape(nodeColumn.__name, true) + ')'
+        return 'values(' + this._escapedColumnName(nodeColumn) + ')'
     }
     override _buildAfterUpdateTable(query: UpdateData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.__froms, query.__joins, undefined, context)
@@ -557,10 +557,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const nodeColumn = __asDBColumnValueSource(column)
         const tableOrView = nodeColumn.__tableOrView
         const tableRoot = __asTableOrViewRoot(tableOrView)
-        const tableName = this._escape(this._tableOrViewName(tableRoot, context), false)
+        const tableName = this._escapedTableOrViewName(tableRoot, context)
         const outer = tableRoot.__as ? this._escape(tableRoot.__as, true) : tableName
         const oldAlias = this._escape('_old_', true)
-        const name = this._escape(nodeColumn.__name, true)
+        const name = this._escapedColumnName(nodeColumn)
         let keys = ''
         let where = ''
         const properties = __columnPathsOf(tableOrView)

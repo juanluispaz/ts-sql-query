@@ -36,7 +36,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const nodeColumn = __asDBColumnValueSource(column)
         const tableOrView = nodeColumn.__tableOrView
         if (__asTableOrViewRoot(tableOrView).__oldValues) {
-            return 'deleted.' + this._escape(nodeColumn.__name, true)
+            return 'deleted.' + this._escapedColumnName(nodeColumn)
         }
         return super._appendRawColumnName(column, context)
     }

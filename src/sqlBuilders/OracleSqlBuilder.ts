@@ -67,10 +67,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             const tableRoot = __asTableOrViewRoot(tableOrView)
             const qualifier = tableRoot.__as
                 ? this._escape(tableRoot.__as, true)
-                : this._escape(this._tableOrViewName(tableRoot, context), false)
-            return qualifier + '.' + this._escape(nodeColumn.__name, true)
+                : this._escapedTableOrViewName(tableRoot, context)
+            return qualifier + '.' + this._escapedColumnName(nodeColumn)
         }
-        return this._escape(nodeColumn.__name, true)
+        return this._escapedColumnName(nodeColumn)
     }
     /** The function of the library that concatenates giving null for a null operand, with libraryFunctions installed */
     _oracleConcatFunction(): string | undefined {

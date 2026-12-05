@@ -30,7 +30,8 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
      * in a column of the result leaves the database as its text, which keeps every digit of a decimal(38), and compares
      * as `'columnEquality'`: the driver gives a decimal as a JavaScript number, which loses digits and the scale. A
      * decimal is an exact number of its SQL data type that isn't an integer of a fixed size (the driver gives a bigint
-     * as its text); a money read as an exact number, its text with its 4 decimals
+     * as its text); a money read as an exact number, its text with its 4 decimals. A float inside the JSON of an
+     * aggregated array is the text of all its digits, and compares as `'columnEquality'`
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
@@ -46,6 +47,13 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
             // style, SQL Server writes it with 2
             context.comparison = 'columnEquality'
             return 'convert(nvarchar(41), ' + sql + ', 2)'
+        }
+        if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
+            // The JSON SQL Server writes (for json path, json_arrayagg, json_object) keeps 16 significant digits of a
+            // float, and no JSON function takes a number written by hand: a float goes as the text of style 3, every
+            // digit, in a JSON string. Of two columns, a real and a float of the same value give different text
+            context.comparison = 'columnEquality'
+            return 'convert(nvarchar(41), ' + sql + ', 3)'
         }
         return super.transformProjection(sql, context)
     }

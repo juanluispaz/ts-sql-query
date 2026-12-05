@@ -199,6 +199,42 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 })
 
+describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('OracleDBQueryRunner: a double parameter', () => {
+    let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
+    let connection: oracledb.Connection | undefined
+    let runner: QueryRunner | undefined
+
+    beforeAll(async () => {
+        db = await acquireRunnerTestDatabase()
+        connection = await oracledb.getConnection({ user: db.user, password: db.password, connectString: db.connectString })
+        runner = new OracleDBQueryRunner(connection)
+    }, 300_000)
+    afterAll(async () => {
+        await connection?.close()
+        await db?.release()
+    }, 300_000)
+
+    test('a-double-a-number-cant-hold-is-bound-as-a-binary-double', async () => {
+        // dump() gives the type Oracle received: Typ=2 a NUMBER, Typ=101 a BINARY_DOUBLE. A NUMBER holds from 1e-130 to
+        // below 1e126; any other double (an infinity, NaN, a value beyond that range) goes as a BINARY_DOUBLE, and
+        // every other one stays a NUMBER, read from its text (0.1 is .1, not .10000000000000001)
+        async function sent(value: number): Promise<unknown> {
+            const params: any[] = []
+            const placeholder = runner!.addParam(params, value, 'double')
+            return await runner!.executeQuery('selectOneRow', `select substr(dump(${placeholder}), 1, 7) as "type", to_char(${placeholder}) as "text", to_char(${placeholder} + 0.2) as "plus" from dual`, params)
+        }
+        expect(await sent(1e300)).toEqual({ type: 'Typ=101', text: '1.0000000000000001E+300', plus: '1.0000000000000001E+300' })
+        expect(await sent(-2.5e-300)).toEqual({ type: 'Typ=101', text: '-2.5E-300', plus: '2.0000000000000001E-001' })
+        expect(await sent(Infinity)).toEqual({ type: 'Typ=101', text: 'Inf', plus: 'Inf' })
+        expect(await sent(-Infinity)).toEqual({ type: 'Typ=101', text: '-Inf', plus: '-Inf' })
+        expect(await sent(NaN)).toEqual({ type: 'Typ=101', text: 'Nan', plus: 'Nan' })
+        expect(await sent(0.1)).toEqual({ type: 'Typ=2 L', text: '.1', plus: '.3' })
+        expect(await sent(9.99e125)).toEqual({ type: 'Typ=2 L', text: '9.990000000000000000000000000000000E+125', plus: '9.990000000000000000000000000000000E+125' })
+        expect(await sent(1e-130)).toEqual({ type: 'Typ=2 L', text: '1.000000000000000000000000000000000E-130', plus: '.2' })
+        expect(await sent(0)).toEqual({ type: 'Typ=2 L', text: '0', plus: '.2' })
+    })
+})
+
 describe('OracleDBQueryRunner: an exact decimal parameter in hand-written SQL', () => {
     test('a-value-beyond-38-significant-digits-is-rejected', () => {
         // The number of the database keeps 38 significant digits: the runner rejects it before anything is sent, so

@@ -214,6 +214,35 @@ describe(ctx.label, () => {
         })
     })
 
+    test('marshalling/double-beyond-the-range-of-a-number-roundtrip', async () => {
+        // A double far beyond the range of a decimal number (1e300) and one far below it
+        // (-2.5e-300), written, compared and read back exactly.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1e300 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: -2.5e-300 }).where(tIssue.id.equals(2)).executeUpdate()
+
+            ctx.mockNext([{ id: 1, hours: 1e300, value: 1e300 }, { id: 2, hours: -2.5e-300, value: 1e300 }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.estimatedHours.in([1e300, -2.5e-300]))
+                .select({ id: tIssue.id, hours: tIssue.estimatedHours, value: ctx.conn.const(1e300, 'double') })
+                .orderBy('id')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours as hours, ?1 as value from issue where estimated_hours in (?2, ?3) order by id"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1e+300,
+                1e+300,
+                -2.5e-300,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ id: number; hours?: number; value: number }>>>()
+            expect(rows).toEqual([{ id: 1, hours: 1e300, value: 1e300 }, { id: 2, hours: -2.5e-300, value: 1e300 }])
+        })
+    })
+
     // A stopwatch-recorded clock-in carries milliseconds, and how the
     // fractional second reaches the driver is the connection's decision:
     // `AbstractConnection` formats a `localTime` into an `'HH:MM:SS.fff'`

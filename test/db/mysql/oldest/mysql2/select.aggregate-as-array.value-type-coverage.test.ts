@@ -244,12 +244,8 @@ describe(ctx.label, () => {
     })
 
     test('aggregate-of-scientific-double-column-as-array', async () => {
-        // A double of small magnitude renders in SCIENTIFIC notation inside the JSON aggregate
-        // (e.g. `1.5e-08`, `2.5e-10`) on every engine here. finding A reads the aggregate as raw
-        // text, so the value reaches the `double` marshaller as a scientific-notation STRING,
-        // which `+value` parses back exactly — the sibling above pins the emitted SQL. Values are
-        // kept small on purpose: a very large double (e.g. `6e23`) does not round-trip through
-        // sqlite-wasm's JSON, an engine limitation unrelated to the marshaller.
+        // A double of small magnitude is written in scientific notation inside the JSON aggregate
+        // (`1.5e-08`, `2.5e-10`) and read back exactly; the test above pins the SQL.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: 1.5e-8 }).where(tIssue.id.equals(1)).executeUpdate()
@@ -269,6 +265,69 @@ describe(ctx.label, () => {
             assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
             const sorted = rows.map(r => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
             expect(sorted).toEqual([{ projectId: 1, hours: [2.5e-10, 1.5e-8] }])
+        })
+    })
+
+    test('aggregate-of-full-precision-double-column-as-array', async () => {
+        // A double that needs 17 significant digits to be read back (0.1 + 0.2 and
+        // 1.2345678901234568e20) keeps every digit inside the JSON of the aggregate.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.30000000000000004 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.2345678901234568e20 }).where(tIssue.id.equals(2)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, hours: [0.30000000000000004, 1.2345678901234568e20] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            const sorted = rows.map(r => ({ ...r, hours: [...r.hours].sort((a, b) => a - b) }))
+            expect(sorted).toEqual([{ projectId: 1, hours: [0.30000000000000004, 1.2345678901234568e20] }])
+        })
+    })
+
+    test('aggregate-of-object-with-full-precision-double-as-inline-array', async () => {
+        // The inline aggregated array of a select of objects with a double that needs 17
+        // significant digits to be read back: every digit is kept inside the JSON.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.30000000000000004 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.2345678901234568e20 }).where(tIssue.id.equals(2)).executeUpdate()
+
+            const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+                .where(tIssue.projectId.equals(tProject.id))
+                .select({ id: tIssue.id, hours: tIssue.estimatedHours })
+                .forUseAsInlineAggregatedArrayValue()
+
+            ctx.mockNext({ id: 1, issues: [{ id: 1, hours: 0.30000000000000004 }, { id: 2, hours: 1.2345678901234568e20 }] })
+            const row = await ctx.conn.selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({ id: tProject.id, issues })
+                .executeSelectOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(json_object('id', id, 'hours', estimated_hours)) from issue where project_id = project.id) as char) as issues from project where id = ?"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof row, { id: number; issues: Array<{ id: number; hours?: number }> }>>()
+            const sorted = { ...row, issues: [...row.issues].sort((a, b) => a.id - b.id) }
+            expect(sorted).toEqual({ id: 1, issues: [{ id: 1, hours: 0.30000000000000004 }, { id: 2, hours: 1.2345678901234568e20 }] })
         })
     })
 

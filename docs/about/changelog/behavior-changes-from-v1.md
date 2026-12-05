@@ -80,6 +80,8 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 
 **An empty text written in the query:** `''` or `connection.const('', 'string')` as an operand of `concat`, `concatIgnoringNull`, the `contains` / `startsWith` / `endsWith` family or as the replacement of `replaceAll` gives what JavaScript gives (`t.concat('')` is `t`, `t.contains('')` is true for every text, `t.replaceAll('b', '')` deletes each `b`); v1 sent it as `null` without `allowEmptyString`, so the result was `null` on every database but Oracle. And `replaceAll('', r)` and `replaceAllInsensitive('', r)` put `r` at every position, where v1 gave `null` without `allowEmptyString` and the text with it or on Oracle (not on MySQL before 8.0, SQL Server before 2025 nor SQLite without the functions of the library).
 
+**A `double` inside an aggregated array (SQLite, SQL Server) and a `double` parameter of Oracle beyond the range of NUMBER:** an aggregated array keeps every digit of a `double` (SQLite wrote 15 significant digits, SQL Server 16), and Oracle sends a `double` that a NUMBER can't hold as a `BINARY_DOUBLE` instead of failing.
+
 **The stack of the execution source:** `executionStack`, `QueryExecutionSource.stack` and the `Source:` part of the stack of a `TsSqlQueryExecutionError` start with `QueryExecutionSource: Query executed at` instead of `Query executed at`.
 
 **A `Date` read from the database:** it no longer has the property `___type___` that v1 added to a `Date` read from a `localDate`, `localTime` or `localDateTime` column. On SQL Server, a `Date` given to SQL you write by hand without a type is sent as a `datetime2`, whatever column it was read from.

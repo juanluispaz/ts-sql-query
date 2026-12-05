@@ -11,12 +11,12 @@ import { libraryConversionFromDB, source, valueType } from '../utils/symbols.js'
 import { pad, setTheHourOfALocalDate, yearText } from '../utils/calendar.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __stringConcatDistinct } from './connectionMembers.js'
 import type { SameDB } from '../utils/ITableOrView.js'
-import type { ProjectionOutput, SqlDataType, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
+import type { ProjectionOutput, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../TypeAdapter.js'
 import { __isBigintClass, __isInstantClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { isKeptInADateClass, isPlainTemporalClass } from '../utils/temporal/plainTemporalValues.js'
 import { parseInstantText, plainDateText } from '../utils/temporal/plainDateTimeText.js'
 import { __temporal, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime } from '../typeSystem/temporal.js'
-import { __isExactDecimalSql } from '../typeSystem/dataTypes.js'
+import { __isExactDecimalSql, __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../typeSystem/dataTypes.js'
 import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../utils/utcDateTimeText.js'
 import type { TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
@@ -241,6 +241,23 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     protected override __exactDecimalTextLacksTheDecimalsOfTheDatabase(_output: ProjectionOutput): boolean {
         return true
+    }
+    /**
+     * The SQL of a value as it leaves the database, as the type requested for it in the context. On SQLite, a real
+     * inside the JSON of an aggregated array is written with all its digits, and compares as `'columnEquality'`
+     */
+    protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
+        const declared = context.requestedSqlDataType
+        const sqlDataType = declared !== undefined && __sqlDataTypeDescribes(declared, context.requestedType) ? declared : __typeSqlDataTypeOf(context.requestedType)
+        if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
+            // The JSON functions write a real with 15 significant digits: it goes as the JSON number of its 17 (printf
+            // gives at most 16 without '!'). printf gives 0.0 of a null, Inf of an infinity (json() reads it only
+            // from SQLite 3.42) and a number of a text: those, and an integer, written by the JSON function. Of two
+            // columns, an integer and a real of the same value give different SQL
+            context.comparison = 'columnEquality'
+            return "case when typeof(" + sql + ") = 'real' and abs(" + sql + ") < 9e999 then json(printf('%!.17g', " + sql + ")) else " + sql + ' end'
+        }
+        return super.transformProjection(sql, context)
     }
     /**
      * Converts a value received from the database as the type requested for it in the context, as the connection of

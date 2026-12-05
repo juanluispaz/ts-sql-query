@@ -1712,9 +1712,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // A number leaf is converted with room for any decimal(38): 38 digits, the sign, the point and a leading
         // zero. The length-less convert defaults to nvarchar(30), and a number of the user mapped to a wide decimal
         // column overflows it
-        if (this._isConvertedAggregatedArrayValue(valueSource)) {
+        const converted = this._isConvertedAggregatedArrayValue(valueSource) ? this._appendAggregatedArrayValueProjection(valueSource, sql, context) : undefined
+        if (family === 'approximate numeric' && converted === 'convert(nvarchar(41), ' + sql + ', 3)') {
+            // The text of every digit of a float the connection gives (style 3) is a JSON number: written as it is
+            result = converted
+        } else if (converted !== undefined) {
             // The text of the type adapter (or of the connection), as a JSON string
-            result = 'convert(nvarchar(max), ' + this._appendAggregatedArrayValueProjection(valueSource, sql, context) + ')'
+            result = 'convert(nvarchar(max), ' + converted + ')'
             result = 'string_escape(' + result + ", 'json')"
             result = `'"' + ` + result + ` + '"'`
         } else if (declaredSqlDataType?.family === 'money' && (family === 'exact numeric' || family === 'approximate numeric') && __sqlDataTypeDescribes(declaredSqlDataType, typeClass)) {

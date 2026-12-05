@@ -396,7 +396,8 @@ When the aggregate can't go around the select's own clauses, the select is wrapp
 by, a having, a select of aggregates (unless it gives one row as it is: then the array of one value,
 `_isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
 inside the aggregate: `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`). A value inside the JSON
-is converted by `_appendAggregatedArrayValueProjection`; the outermost aggregated array is finalized to text on
+is converted by `_appendAggregatedArrayValueProjection` (the connection converts a double on SQLite and SQL Server,
+whose JSON keeps fewer digits than a double needs: [the contract, Reading](../queryRunners/CONTRACT.md#reading)); the outermost aggregated array is finalized to text on
 PostgreSQL, MariaDB and MySQL (`_finalizeAggregatedArrayResult`, called by `_appendColumnValue`), whose drivers parse a
 JSON column and round big integers, so the library reads the text without loss. Only the outermost one: a nested
 aggregated array is inside the JSON of its parent and stays an array. Oracle, SQL Server and SQLite give it as text

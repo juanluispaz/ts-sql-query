@@ -119,7 +119,11 @@ the other databases.
      Server's JSON written by the library (before 2025) writes it as a string: `'"' + string_escape(convert(nvarchar(max),
      …), 'json') + '"'`. By default it is the identity (with a database outside UTC, PostgreSQL and Oracle write a
      `localDateTime` or a `localTime` with its zone, §7.3), and the value keeps the encoding the library gives it in
-     the JSON (§3.2).
+     the JSON (§3.2). A double is converted on SQLite and SQL Server, whose JSON functions write fewer digits than a
+     double needs (15 and 16): SQLite writes a real as the JSON number of its 17 digits (`json(printf('%!.17g', …))`,
+     an integer, a null, an infinity and a text as they are), SQL Server a float as the text of style 3 in a JSON
+     string (`convert(nvarchar(41), …, 3)`, also with `for json path`; before 2025 the JSON the library writes takes
+     that text as a JSON number); both compare as `'columnEquality'`.
    - The leaf is written outside the select whose distinct, order by and limit use the value (over a wrapped select,
      or in an aggregate without them; MariaDB keeps the order by and the limit inside its `json_arrayagg`). On SQL
      Server a plain select of objects is written with `for json path`, its leaves converted in place, unless a leaf is
@@ -314,7 +318,7 @@ After `transformValueToDB` without adapter, `addParam` and the work of execution
 | boolean | boolean; forced: `bool` | boolean, stored as 1/0 | `Bit` | number `1`/`0`; null → `DB_TYPE_NUMBER`; in a procedure, or with `booleanStorage: 'boolean'`, `DB_TYPE_BOOLEAN` (a null too) | `1`/`0` (bun:sqlite and Bun SQL: the boolean, bound as `1`/`0` by the driver) |
 | int, IntegersType that fits in a number | number; forced: `int4` | number | `Int` | number; null → `DB_TYPE_NUMBER` | number (wasm: beyond 64 bits as `cast(text as real)`) |
 | bigint, IntegersType wider than a number | bigint; forced: `int8` | bigint | `BigInt` | bigint; null → `DB_TYPE_NUMBER` | bigint |
-| double, RealsType | number; forced: `float8` | number | `Float` | number; null → `DB_TYPE_NUMBER` | number |
+| double, RealsType | number; forced: `float8` | number | `Float` | number; a value a NUMBER can't hold (an infinity, NaN, from 1e126, or below 1e-130 apart from 0) `DB_TYPE_BINARY_DOUBLE`; null → `DB_TYPE_NUMBER` | number |
 | stringDecimal, dnumDecimal, DecimalsType, ScaledBigIntsType | text; forced: `numeric` | text, `cast(? as decimal(p,s))` outside a column value | `NVarChar`, `cast(@N as decimal(p,s))` outside a column value | text; null → `DB_TYPE_NUMBER` | text (the SQL around it per `decimalStrategy`) |
 | string | text; forced: `text` | text | `NVarChar` | text | text |
 | uuid, UuidsType | text; forced: `uuid` | text | `UniqueIdentifier` | text | text |
@@ -480,8 +484,8 @@ Common: `undefined` and `null` → `null`; `''` → `null` unless `allowEmptyStr
 The text of a `double` accepts an exponent because a `double` inside an aggregated array (§1) arrives as the text the
 database writes of it, and each database writes some values with one: PostgreSQL `1e+300`, `1.5e-08`,
 `1.2345678901234568e+20`; MariaDB and MySQL `1e300`, `-2.5e-300` (and `0.000000015` without one); Oracle `1E+100`,
-`1.5E-100`; SQLite `1.0e+300`, `1.5e-08`; SQL Server `1.500000000000000e-008` (2025), and before 2025, where the
-query writes each digit of the double, `1.4999999999999999e-007`.
+`1.5E-100`; SQLite `1.0e+300`, `1.5e-08`, `1.2345678901234568e+20` (every digit, written by the query); SQL Server
+the text of every digit, written by the query, `1.4999999999999999e-008`.
 
 A temporal `Date` the library returns keeps its data type, so `MssqlPoolQueryRunner` sends it back with its type when
 it is given without one.

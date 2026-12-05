@@ -25,6 +25,24 @@ export function checkOracleParam(index: number, value: unknown, requestedType: D
 }
 
 /**
+ * Whether a double, about to be bound, is a value a NUMBER can't hold: an infinity, a NaN, or a finite value from 1e126
+ * or, apart from 0, below 1e-130. oracledb binds a number as a NUMBER, which rejects those (NJS-115), or sends an
+ * infinity as a NUMBER Oracle reads as another number or rejects (ORA-03089): they go as a BINARY_DOUBLE. Every other
+ * double stays a NUMBER, which Oracle reads as its text: as a BINARY_DOUBLE, 0.1 would be the number
+ * 0.10000000000000001 in a NUMBER column and in the arithmetic with a NUMBER
+ */
+export function isOracleDoubleBeyondNumber(value: unknown, requestedType: DataTypeClass | undefined): boolean {
+    if (typeof value !== 'number' || value === 0) {
+        return false
+    }
+    const magnitude = Math.abs(value)
+    if (magnitude >= 1e-130 && magnitude < 1e126) {
+        return false
+    }
+    return __typeSqlDataTypeOf(requestedType)?.family === 'approximate numeric'
+}
+
+/**
  * A Date whose local getters give its UTC digits. oracledb writes a DATE or a TIMESTAMP bind with the local getters of
  * the Date it receives, which it doesn't copy (in Thin, `writeOracleDate` of lib/impl/datahandlers/buffer.js; the
  * fraction from getUTCMilliseconds), so with this one Oracle receives the UTC digits whatever the zone of the process,

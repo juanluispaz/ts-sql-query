@@ -10,7 +10,7 @@ import { oracleSessionTimeZone } from '../../utils/oracle/oracleSessionTimeZone.
 import { oracleOutParam, queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import type { DataTypeClass, SqlDataType } from '../../TypeAdapter.js'
 import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
-import { isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from '../../utils/oracle/oracleParamTypes.js'
+import { isOracleDoubleBeyondNumber, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from '../../utils/oracle/oracleParamTypes.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../utils/temporal/durationValues.js'
 import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../utils/exactDecimalValues.js'
 import { isPlainTemporalClass } from '../../utils/temporal/plainTemporalValues.js'
@@ -247,6 +247,10 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             }
             if ((procedure || nativeBoolean) && __typeSqlDataTypeOf(requestedType)?.family === 'boolean' && (value === 1 || value === 0 || value === null || value === undefined || typeof value === 'boolean')) {
                 result[i] = { val: value === null || value === undefined ? null : !!value, type: oracleDb.DB_TYPE_BOOLEAN }
+                continue
+            }
+            if (isOracleDoubleBeyondNumber(value, requestedType)) {
+                result[i] = { val: value, type: oracleDb.DB_TYPE_BINARY_DOUBLE }
                 continue
             }
             // A localDateTime or a localTime of a database outside UTC goes as a TIMESTAMP WITH LOCAL TIME ZONE, which

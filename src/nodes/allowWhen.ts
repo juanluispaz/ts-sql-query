@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { receiverValueSourceNode, type NodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'

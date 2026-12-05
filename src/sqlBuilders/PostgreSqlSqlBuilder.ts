@@ -1,6 +1,6 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../utils/temporal/plainTemporalValues.js'
-import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import type { SelectData, WithValuesData } from './SqlBuilder.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -27,7 +27,7 @@ import { plainTemporalDifferenceOf } from '../utils/temporal/plainTemporalDiffer
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf } from '../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import type { ToSql } from '../nodes/queryPart.js'
 
 /** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */

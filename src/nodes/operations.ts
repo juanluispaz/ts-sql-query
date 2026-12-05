@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation1, SqlOperation2, SqlFunction0, SqlComparator0, SqlBoolean0 } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'

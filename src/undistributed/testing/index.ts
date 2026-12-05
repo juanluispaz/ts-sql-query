@@ -7,7 +7,7 @@
 export {
     queryContextOf,
     queryParamContextOf,
-} from '../../internal/QueryContextImpl.js'
+} from '../../queryRunners/QueryContextImpl.js'
 
 // The base of the query runners that wrap another one
 export {

@@ -1,6 +1,6 @@
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, QueryType, RollbackOpts } from './QueryRunner.js'
 import { ChainedQueryRunner } from './ChainedQueryRunner.js'
-import { noParamsWithTheHiddenPropertiesOf } from '../internal/QueryContextImpl.js'
+import { noParamsWithTheHiddenPropertiesOf } from './QueryContextImpl.js'
 
 /**
  * A query runner that wraps another and calls your code around each query and each statement of a transaction:

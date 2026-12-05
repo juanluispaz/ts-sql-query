@@ -17,7 +17,7 @@ import { isPlainTemporalClass } from '../../utils/temporal/plainTemporalValues.j
 import { __isInstantClass, __isZonedDateTimeClass } from '../../typeSystem/dataTypeQuestions.js'
 import { oracleDateParam } from '../../utils/oracle/oracleParamMetadata.js'
 import { getQueryContext, type QueryContext, type QueryParamContext } from '../QueryContext.js'
-import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
+import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of OracleDBQueryRunner */

@@ -10,7 +10,7 @@ import { plainTemporalResultColumns } from '../../utils/temporal/plainTemporalVa
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../../utils/postgreSql/postgreSqlParamTypes.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from '../../utils/postgreSql/postgreSqlDateTimeText.js'
-import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
+import { existingParamContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'

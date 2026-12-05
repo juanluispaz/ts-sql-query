@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlOperation0ValueSource } from '../nodes/operations.js'
 import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import type { TemporalDuration } from '../typeSystem/temporal.js'

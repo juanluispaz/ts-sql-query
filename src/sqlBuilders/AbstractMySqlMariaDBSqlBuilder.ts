@@ -1,5 +1,5 @@
 import { __withFieldsOf } from '../nodes/durationOfFields.js'
-import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from '../utils/mySqlMariaDB/mySqlMariaDBOperationsThatNeedParenthesis.js'
 import type { SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
 import { getQueryColumn } from './queryColumns.js'
@@ -20,7 +20,7 @@ import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../utils/temporal/durationValues.js'
 import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type ToSql, LibraryObject, __registerRequiredColumn } from '../nodes/queryPart.js'
 
 interface UpdateAssignment {

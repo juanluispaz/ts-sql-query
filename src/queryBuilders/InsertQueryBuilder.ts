@@ -1,4 +1,4 @@
-import { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, InsertData, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, ITable, IWithView } from '../utils/ITableOrView.js'
@@ -16,7 +16,7 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __isColumn, __asDBColumnValueSource, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 
 export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements InsertData, InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {

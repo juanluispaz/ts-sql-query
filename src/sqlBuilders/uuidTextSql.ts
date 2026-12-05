@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
 import { __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'

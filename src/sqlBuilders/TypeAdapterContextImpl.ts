@@ -1,6 +1,6 @@
 import type { DataTypeClass, DefaultTypeAdapter, TypeAdapter, ProjectionComparison, ProjectionOutput, SqlDataType, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { QueryParamContextImpl, type QueryContextImpl } from './QueryContextImpl.js'
+import { QueryParamContextImpl, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'

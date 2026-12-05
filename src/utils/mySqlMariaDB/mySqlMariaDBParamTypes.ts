@@ -4,7 +4,7 @@ import { __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTy
 import { utcDateText, utcTimeText } from '../utcDateTimeText.js'
 import { plainTemporalText } from '../temporal/plainTemporalValues.js'
 import { instantUtcDateTime } from '../temporal/instantValues.js'
-import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
+import { existingParamContextOf } from '../../queryRunners/QueryContextImpl.js'
 import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
 
 /**

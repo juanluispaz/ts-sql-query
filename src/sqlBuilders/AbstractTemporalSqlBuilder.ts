@@ -1,5 +1,5 @@
 import { instantRoundingOf } from '../utils/temporal/instantOptions.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { __isColumn, __asNodeValueSource, isValueSource, type NodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'

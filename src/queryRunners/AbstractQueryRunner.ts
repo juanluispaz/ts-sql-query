@@ -3,7 +3,7 @@ import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, type TsSqlE
 import { databaseIsolationLevel } from '../utils/transactionIsolationLevel.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
-import { noParamsWithTheHiddenPropertiesOf } from '../internal/QueryContextImpl.js'
+import { noParamsWithTheHiddenPropertiesOf } from './QueryContextImpl.js'
 
 /**
  * The base of every query runner of the library: what all of them do the same way. The promises of the provider

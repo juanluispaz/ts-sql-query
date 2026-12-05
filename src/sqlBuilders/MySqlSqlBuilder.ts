@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
@@ -11,7 +11,7 @@ import { isMySqlReservedWord } from '../utils/mySqlMariaDB/mySqlReservedWords.js
 import { __sqlFamilyOf } from '../typeSystem/dataTypes.js'
 import { type AnyValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import type { ToSql } from '../nodes/queryPart.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {

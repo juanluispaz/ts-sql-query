@@ -6,7 +6,7 @@ import { plainTemporalText } from '../temporal/plainTemporalValues.js'
 import { postgreSqlInstantText } from './postgreSqlDateTimeText.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../temporal/durationValues.js'
 import { postgreSqlZonedParam } from './postgreSqlParamMetadata.js'
-import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
+import { existingParamContextOf, existingQueryContextOf } from '../../queryRunners/QueryContextImpl.js'
 
 /**
  * The PostgreSQL type a parameter is given where the position it is written in doesn't give it one (forceTypeCast):

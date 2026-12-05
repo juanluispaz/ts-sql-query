@@ -1,7 +1,7 @@
 import type { AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2, SqlOperationStatic0, SqlOperationStatic1, SqlSequenceOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { projectedColumnClassOf, createColumnsFrom } from '../internal/columnsFrom.js'
+import { projectedColumnClassOf, createColumnsFrom } from '../tables/columnsFrom.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { FragmentQueryBuilder } from '../queryBuilders/FragmentQueryBuilder.js'
@@ -20,7 +20,7 @@ import { dbColumnNode, __newDBColumn, __asColumn, __asOptionalColumn, __asOption
 // module, and importing logical.ts here would make loading one of them evaluate a class that extends it first
 import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
 import { AggregatedArrayProjectableAsNullableType } from './aggregatedArrays.js'
-import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
+import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from './valueSource.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'

@@ -3,7 +3,7 @@
 // give their drivers, and the result columns they read as text, so no digit of the fraction of a second is lost.
 
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
-import { existingQueryContextOf } from '../../internal/QueryContextImpl.js'
+import { existingQueryContextOf } from '../../queryRunners/QueryContextImpl.js'
 import { __isDurationClass, __isInstantClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isZonedDateTimeClass } from '../../typeSystem/dataTypeQuestions.js'
 import { __temporalIfAvailable, type TemporalPlainDateTime } from '../../typeSystem/temporal.js'
 import { plainDateText, plainTimeText } from './plainDateTimeText.js'

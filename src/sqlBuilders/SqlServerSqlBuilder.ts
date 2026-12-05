@@ -1,6 +1,6 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
-import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from '../utils/sqlServer/sqlServerOperationsThatNeedParenthesis.js'
 import type { SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
@@ -21,7 +21,7 @@ import { isZeroDuration } from '../utils/temporal/durationValues.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type ToSql, type HasOperation, hasToSql } from '../nodes/queryPart.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a

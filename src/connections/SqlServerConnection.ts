@@ -8,7 +8,7 @@ import type { TransactionIsolationLevel } from './Connection.js'
 import { type Default, DefaultImpl } from '../expressions/Default.js'
 import type { SqlDataType, TypeAdapterProjectionContext } from '../typeAdapters/TypeAdapter.js'
 import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../typeSystem/dataTypes.js'
-import { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
+import { TypeAdapterContextImpl } from '../sqlBuilders/TypeAdapterContextImpl.js'
 
 export abstract class SqlServerConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'sqlServer', NAME>> {
     /**

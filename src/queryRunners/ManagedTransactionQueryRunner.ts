@@ -2,7 +2,7 @@ import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, RollbackOpts } from './QueryRunner.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { TransactionOutcome } from '../utils/transactionOutcome.js'
-import { existingQueryContextOf } from '../internal/QueryContextImpl.js'
+import { existingQueryContextOf } from './QueryContextImpl.js'
 
 /**
  * The base of a query runner over one connection of a driver. It executes each type of query with three primitives a

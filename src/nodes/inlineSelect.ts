@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import { isSelectQueryObject } from '../utils/symbols.js'
@@ -7,7 +7,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type HasOperation, type IQueryDataDiscovery, type Discovery, SqlPart, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */

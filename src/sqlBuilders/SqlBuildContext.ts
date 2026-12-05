@@ -1,6 +1,6 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
-import { queryContextOf, type QueryContextImpl } from './QueryContextImpl.js'
+import { queryContextOf, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 

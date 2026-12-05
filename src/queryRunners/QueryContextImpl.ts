@@ -1,7 +1,7 @@
-import type { QueryContext, QueryParamContext } from '../queryRunners/QueryContext.js'
+import type { QueryContext, QueryParamContext } from './QueryContext.js'
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
 import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
-import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from '../queryRunners/QueryRunner.js'
+import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
 
 const queryContextKey: unique symbol = Symbol('queryContext')
 

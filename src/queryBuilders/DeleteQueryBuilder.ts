@@ -1,4 +1,4 @@
-import { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, DeleteData, JoinData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../utils/ITableOrView.js'
@@ -11,7 +11,7 @@ import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __j
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type Discovery, __addWiths, __hasAggregation, __isAllowed } from '../nodes/queryPart.js'
 
 export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {

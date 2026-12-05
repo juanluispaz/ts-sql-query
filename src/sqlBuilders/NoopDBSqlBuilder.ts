@@ -1,5 +1,5 @@
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 
 export class NoopDBSqlBuilder extends AbstractSqlBuilder {

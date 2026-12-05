@@ -1,4 +1,4 @@
-import { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { __getColumnOfObject, type DBColumn } from '../utils/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder, UpdateData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
@@ -15,7 +15,7 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __isColumn, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 
 export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements UpdateData, UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {

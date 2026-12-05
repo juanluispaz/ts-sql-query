@@ -1,7 +1,7 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { dateOfStoredTimesOf } from '../utils/temporal/temporalReference.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
-import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from '../utils/oracle/oracleOperationsThatNeedParenthesis.js'
 import type { InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation } from './SqlBuilder.js'
 import { flattenQueryColumns, queryColumnPosition } from './queryColumns.js'
@@ -27,7 +27,7 @@ import { __isCondition, __isZonedDateTimeClass } from '../typeSystem/dataTypeQue
 import { isZonedDateTimeValue } from '../utils/temporal/instantValues.js'
 import { zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type ToSql, type HasOperation, operationOf } from '../nodes/queryPart.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`

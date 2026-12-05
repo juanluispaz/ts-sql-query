@@ -8,7 +8,7 @@ import { isTransactionOpenAfterMySqlMariaDBError } from '../../utils/mySqlMariaD
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from '../../utils/mySqlMariaDB/mySqlMariaDBParamTypes.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
-import { existingQueryContextOf } from '../../internal/QueryContextImpl.js'
+import { existingQueryContextOf } from '../QueryContextImpl.js'
 import { __isDoubleClass } from '../../typeSystem/dataTypeQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 

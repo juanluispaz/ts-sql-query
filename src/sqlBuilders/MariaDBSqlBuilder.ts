@@ -1,4 +1,4 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
 import type { FlatQueryColumns, InsertData, SelectData } from './SqlBuilder.js'
@@ -8,7 +8,7 @@ import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IE
 import { __isUuidText } from './uuidTextSql.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../typeSystem/valueSourceFactory.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import type { ToSql } from '../nodes/queryPart.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {

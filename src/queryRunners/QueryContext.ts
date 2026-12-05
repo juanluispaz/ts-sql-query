@@ -8,7 +8,7 @@
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
 import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
-import { emptyQueryContext, existingQueryContextOf } from '../internal/QueryContextImpl.js'
+import { emptyQueryContext, existingQueryContextOf } from './QueryContextImpl.js'
 
 /** What the library knows of a query it built */
 export interface QueryContext {

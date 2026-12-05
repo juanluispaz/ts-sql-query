@@ -1,11 +1,11 @@
-import type { SqlBuildContext } from './SqlBuildContext.js'
+import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import { source, type } from '../utils/symbols.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
-import { type Discovery, SqlPart, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
+import { type Discovery, SqlPart, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from './queryPart.js'
 
 export class RawFragmentImpl extends SqlPart implements RawFragment<any> {
     declare [type]: "rawFragment"

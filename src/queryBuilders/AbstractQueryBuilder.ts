@@ -3,7 +3,7 @@ import { flattenQueryColumns, isUsableValue, isUsableValueSource } from '../sqlB
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../errors/TsSqlError.js'
-import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../internal/QueryContextImpl.js'
+import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../queryRunners/QueryContextImpl.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -20,7 +20,7 @@ import { ZonedDateTimeType } from '../typeSystem/zonedDateTimes.js'
 import { libraryConversionFromDB } from '../utils/symbols.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import { allValuesFromSameLeftJoin } from '../internal/columnsFrom.js'
+import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
 import { SqlPart, __registerRequiredColumn } from '../nodes/queryPart.js'
 
 // See README.md, "`__derive` and the copy constructors"

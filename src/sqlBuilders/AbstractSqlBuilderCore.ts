@@ -1,6 +1,6 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
-import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
+import type { SqlBuildContext } from './SqlBuildContext.js'
+import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
+import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
@@ -15,7 +15,7 @@ import { __isJsonDocumentSql } from '../typeSystem/dataTypes.js'
 import { type AnyValueSource, type IExecutableDeleteQuery, type IExecutableInsertQuery, type IExecutableSelectQuery, type IExecutableUpdateQuery, type __AggregatedArrayColumns, __isBooleanValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
-import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
 
 // A run of the characters of a name that MariaDB and MySQL accept without quotes, with the dots between the parts of

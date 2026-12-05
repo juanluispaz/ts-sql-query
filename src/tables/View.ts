@@ -1,6 +1,6 @@
 import type { IView } from '../utils/ITableOrView.js'
-import { TableOrViewRuntime } from '../internal/TableOrViewRoot.js'
-import { __newInstanceOf, __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from '../internal/tableOrViewMembers.js'
+import { TableOrViewRuntime } from './TableOrViewRoot.js'
+import { __newInstanceOf, __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from '../utils/tableOrViewUtils.js'
 import { __asOptional } from '../typeSystem/valueSourceFactory.js'

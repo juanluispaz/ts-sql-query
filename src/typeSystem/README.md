@@ -23,9 +23,15 @@ type ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> = TYPE & ValueSourceOfType<SOURCE,
   data type (`[valueSourceType]`). It extends `TypedValueSource` of
   [`valueSource.ts`](./valueSource.ts), the base every value source has whatever its data type.
 - The readers `SourceOf<X>`, `OptionalityOf<X>`, `DataTypeOf<X>` and `ValueTypeOf<X>` of [`base.ts`](./base.ts) take those axes
-  out of a value source. Each answers `any` for `any` (`0 extends (1 & X) ? any : ...`): a conditional type over `any`
-  gives the union of its branches, so without that an argument of type `any` would give a source `string` and an
-  optionality that is the union of all of them, and stop fitting anywhere.
+  out of a value source. Each answers `any` for `any`: a conditional type over `any` gives the union of its branches,
+  so without that an argument of type `any` would give a source `string` and an optionality that is the union of all
+  of them, and stop fitting anywhere.
+- A type that detects `any` asks `unknown extends X` first, and `0 extends (1 & X)` only inside it:
+  `unknown extends X ? (0 extends (1 & X) ? <for any> : <what the rest gives for unknown>) : <the rest>`. Only `any`
+  and `unknown` pass the first question, and it creates no type; `1 & X` creates an intersection for each object `X`
+  it is asked with, which for these readers, asked with every value source, cost about 1.5 % of the types and
+  instantiations of a project. Where the rest gives for `unknown` what it gives for `any`, the first question alone
+  is enough (`SelectColumnsKinds` of `src/expressions/select.ts`).
 - The types that compute an optionality detect `any` by comparing it with a value that can't be one of the options:
   `'any' extends OP ? <answer> : ...`, never `OP extends 'any'`, which for `any` gives the union of every branch. The
   answer is concrete, so the types after it don't open into every possibility, and it may differ per place. A type that

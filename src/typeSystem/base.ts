@@ -188,12 +188,13 @@ export interface ConditionOfType<SOURCE extends NSource, TYPE extends AnyType, O
 }
 
 // Each reader answers any for any (a conditional over any would give the union of its branches): an argument of type any
-// keeps giving any, as with an indexed access
+// keeps giving any, as with an indexed access. unknown extends X comes first because it is cheap (README.md, "A value
+// source is its data type plus where it is")
 /** The source of a value source: the tables and views it reaches, which a query must have, and what marks it (an aggregate) */
-export type SourceOf<X> = 0 extends (1 & X) ? any : X extends { [source]: infer SOURCE extends NSource } ? SOURCE : never
+export type SourceOf<X> = unknown extends X ? (0 extends (1 & X) ? any : never) : X extends { [source]: infer SOURCE extends NSource } ? SOURCE : never
 /** The optionality of a value source: `'required'`, `'optional'`, ... */
-export type OptionalityOf<X> = 0 extends (1 & X) ? any : X extends { [optionalType]: infer OPTIONAL_TYPE extends OptionalType } ? OPTIONAL_TYPE : never
+export type OptionalityOf<X> = unknown extends X ? (0 extends (1 & X) ? any : never) : X extends { [optionalType]: infer OPTIONAL_TYPE extends OptionalType } ? OPTIONAL_TYPE : never
 /** The data type of a value source (or the data type itself) */
-export type DataTypeOf<X> = 0 extends (1 & X) ? any : X extends { [valueSourceType]: infer TYPE extends AnyType } ? TYPE : X
+export type DataTypeOf<X> = unknown extends X ? (0 extends (1 & X) ? any : X) : X extends { [valueSourceType]: infer TYPE extends AnyType } ? TYPE : X
 /** The type of the value of a value source or of a data type */
-export type ValueTypeOf<X> = 0 extends (1 & X) ? any : X extends { [valueType]: infer VALUE_TYPE } ? VALUE_TYPE : never
+export type ValueTypeOf<X> = unknown extends X ? (0 extends (1 & X) ? any : never) : X extends { [valueType]: infer VALUE_TYPE } ? VALUE_TYPE : never

@@ -128,33 +128,33 @@ type SelectColumnKind<SOURCE, CONSTANTS> =
 // CONSTANTS: the sources that have one value for each group, like the tables of the outer query in a select of
 // subSelectUsing. Level by level, up to the 5 levels of a projection
 type SelectColumnsKinds<COLUMNS, CONSTANTS = never> =
-    0 extends (1 & COLUMNS) ? never // a column typed any can't be told apart
+    unknown extends COLUMNS ? never // a column typed any can't be told apart
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKinds2<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
 type SelectColumnsKinds2<COLUMNS, CONSTANTS> =
-    0 extends (1 & COLUMNS) ? never
+    unknown extends COLUMNS ? never
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKinds3<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
 type SelectColumnsKinds3<COLUMNS, CONSTANTS> =
-    0 extends (1 & COLUMNS) ? never
+    unknown extends COLUMNS ? never
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKinds4<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
 type SelectColumnsKinds4<COLUMNS, CONSTANTS> =
-    0 extends (1 & COLUMNS) ? never
+    unknown extends COLUMNS ? never
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKinds5<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
 type SelectColumnsKinds5<COLUMNS, CONSTANTS> =
-    0 extends (1 & COLUMNS) ? never
+    unknown extends COLUMNS ? never
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : COLUMNS extends object ? { [K in keyof COLUMNS]-?: SelectColumnsKindOfValue<Exclude<COLUMNS[K], undefined>, CONSTANTS> }[keyof COLUMNS]
     : never
 // The last level of a projection has only values
 type SelectColumnsKindOfValue<COLUMNS, CONSTANTS> =
-    0 extends (1 & COLUMNS) ? never
+    unknown extends COLUMNS ? never
     : COLUMNS extends HasSource<infer SOURCE> ? SelectColumnKind<SOURCE, CONSTANTS>
     : never
 type MissingGroupBy<COLUMNS, CLAUSES, CONSTANTS = never> =

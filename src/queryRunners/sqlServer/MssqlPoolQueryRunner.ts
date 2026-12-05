@@ -427,16 +427,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         } else if (Array.isArray(value)) {
             return (value.length > 0 ? this.inferType(value[0]) : TYPES.NVarChar)
         } else if (value instanceof Date) {
-            switch ((value as any).___type___) {
-                case 'localDateTime':
-                    return TYPES.DateTime2
-                case 'localDate':
-                    return TYPES.Date
-                case 'localTime':
-                    return TYPES.Time
-                default:
-                    return TYPES.DateTime2; // Maybe: TYPES.DateTimeOffset
-            }
+            return TYPES.DateTime2
         } else if (isPlainTemporalValue(value)) {
             // A Temporal value without zone: a PlainDate, a PlainTime or a PlainDateTime
             const temporal = __temporalIfAvailable()!

@@ -54,12 +54,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     }
 
     test('inferred-from-the-value', async () => {
-        const localDate = Object.assign(new Date(Date.UTC(2026, 0, 2)), { ___type___: 'localDate' })
-        const localTime = Object.assign(new Date(Date.UTC(1970, 0, 1, 10, 30)), { ___type___: 'localTime' })
-        const localDateTime = Object.assign(new Date(), { ___type___: 'localDateTime' })
         const cases: [unknown, string][] = [
             [1, 'int'], [1.5, 'float'], [10n, 'bigint'], [true, 'bit'], [[3], 'int'],
-            [new Date(), 'datetime2'], [localDate, 'date'], [localTime, 'time'], [localDateTime, 'datetime2'],
+            [new Date(), 'datetime2'],
             ['12', 'int'], ['12345678901', 'bigint'], ['1.5', 'float'], ['2026-01-02', 'date'], ['10:30:00', 'nvarchar'],
             ['2026-01-02 10:30:00', 'datetime2'], ['2026-01-02T10:30:00', 'datetime2'],
             ['2026-01-02 10:30:00+01:00', 'datetimeoffset'], ['2026-01-02T10:30:00Z', 'datetimeoffset'],

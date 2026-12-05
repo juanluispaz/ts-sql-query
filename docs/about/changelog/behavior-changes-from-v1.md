@@ -77,6 +77,8 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 
 These returned a wrong value in v1, or depended on something they shouldn't. If your code compensates for one, remove the compensation; there is no way back.
 
+**A `Date` read from the database:** it no longer has the property `___type___` that v1 added to a `Date` read from a `localDate`, `localTime` or `localDateTime` column. On SQL Server, a `Date` given to SQL you write by hand without a type is sent as a `datetime2`, whatever column it was read from.
+
 **Logarithms and roots:**
 
 - `.logn(n)` on PostgreSQL, Oracle and SQLite had its arguments reversed: `log(value, n)`, now `log(n, value)`.

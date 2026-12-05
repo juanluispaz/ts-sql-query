@@ -356,7 +356,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         if (isNaN(result.getTime())) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (.getTime() returns NaN)`)
         }
-        (result as any).___type___ = localTypeNameOf(kind)
         return result
     }
     /**

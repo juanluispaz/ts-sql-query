@@ -1761,7 +1761,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             if (typeof value === 'bigint') {
                 return value
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid int value received from the db: ' + String(value))
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid bigint value received from the db: ' + String(value))
         }
         if (__isDoubleClass(requestedType)) {
             if (typeof value === 'number') {
@@ -1864,10 +1864,9 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             if (!received) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localDate value received from the db: ' + String(value))
             }
-            const result: any = new Date(0)
+            const result = new Date(0)
             result.setUTCFullYear(received.getUTCFullYear(), received.getUTCMonth(), received.getUTCDate())
             setTheHourOfALocalDate(result)
-            result.___type___ = 'localDate'
             return result
         }
         if (__isLocalTimeClass(requestedType)) {
@@ -1880,9 +1879,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             // With a databaseTimeZone other than UTC the database gives the instant of the time on the day of the
             // dateToConvertTimesBetweenZones: that day gives it its offset, and the Date keeps it
-            const result: any = this.isDatabaseOutsideUtc() ? new Date(received.getTime()) : new Date(Date.UTC(1970, 0, 1, received.getUTCHours(), received.getUTCMinutes(), received.getUTCSeconds(), received.getUTCMilliseconds()))
-            result.___type___ = 'localTime'
-            return result
+            return this.isDatabaseOutsideUtc() ? new Date(received.getTime()) : new Date(Date.UTC(1970, 0, 1, received.getUTCHours(), received.getUTCMinutes(), received.getUTCSeconds(), received.getUTCMilliseconds()))
         }
         if (__isLocalDateTimeClass(requestedType)) {
             // A Date received is kept: the query runner gives the UTC digits of a value without zone in its UTC
@@ -1891,7 +1888,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             if (!received) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid localDateTime value received from the db: ' + String(value))
             }
-            (received as any).___type___ = 'localDateTime'
             return received
         }
         if (__isPlainDateClass(requestedType)) {
@@ -1981,7 +1977,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return received
         }
         if (__isAggregatedArrayClass(requestedType)) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'This would not happened, something went wrong handling aggregate arrays coming from the database')
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'This should not happen: something went wrong handling aggregate arrays coming from the database')
         }
         return value
     }
@@ -2077,7 +2073,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             if (typeof value === 'bigint') {
                 return value
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid int value to send to the db: ' + String(value))
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid bigint value to send to the db: ' + String(value))
         }
         if (__isDoubleClass(requestedType)) {
             if (typeof value === 'number') {
@@ -2210,7 +2206,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return value
         }
         if (__isAggregatedArrayClass(requestedType)) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'This would not happened, something went wrong handling aggregate arrays, aggregated arrays cannot be sent to the database')
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'This should not happen: something went wrong handling aggregate arrays, aggregated arrays cannot be sent to the database')
         }
         return value
     }

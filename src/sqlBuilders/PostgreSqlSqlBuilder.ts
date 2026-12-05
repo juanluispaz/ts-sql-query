@@ -1178,8 +1178,8 @@ function isWholeBetweenParentheses(sql: string): boolean {
 }
 
 /**
- * Whether the name in lower case (toLocaleLowerCase) is another text: it has an ASCII letter in upper case, or another
- * character that changes
+ * Whether the name in lower case is another text: it has an ASCII letter in upper case, or another character that
+ * changes. toLowerCase, not toLocaleLowerCase: PostgreSQL's folding doesn't depend on the locale of the process
  */
 function changesInLowerCase(name: string): boolean {
     for (let i = 0, length = name.length; i < length; i++) {
@@ -1188,7 +1188,7 @@ function changesInLowerCase(name: string): boolean {
             return true
         }
         if (code >= 128) {
-            return name.toLocaleLowerCase() !== name
+            return name.toLowerCase() !== name
         }
     }
     return false

@@ -70,15 +70,6 @@ export function parseUtcDateTimeText(text: string): Date | undefined {
 }
 
 /**
- * The parser of a driver for the text of a date or a timestamp without zone (PostgreSQL's `date` and `timestamp`): the
- * Date whose UTC getters are its digits, where the parsers of the drivers build it with the local ones, from the zone
- * of the process. A text in another form (`infinity`) is given as it is.
- */
-export function parseUtcDateTimeTextOrKeepIt(text: string): Date | string {
-    return parseUtcDateTimeText(text) ?? text
-}
-
-/**
  * Whether the digits of a text of a date, a time or both are outside the calendar: a day the month doesn't have
  * (`2024-02-30`), an hour beyond 23 (the end of the day `24:00:00`), a minute or a second beyond 59. A Date built from
  * it would be another day or time, without an error. False for a text in another form.

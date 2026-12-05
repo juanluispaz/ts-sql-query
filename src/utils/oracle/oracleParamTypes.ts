@@ -1,7 +1,7 @@
 import type { DataTypeClass } from '../../TypeAdapter.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../exactDecimalParams.js'
 import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
-import { oracleDateParam, oracleZonedParam } from '../metadataSymbols.js'
+import { oracleDateParam, oracleZonedParam } from './oracleParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
 import { dateOfStoredTimesOf } from '../temporalReference.js'
 import { pad } from '../calendar.js'
@@ -60,7 +60,7 @@ export function oracleTemporalBind(value: unknown, requestedType: DataTypeClass 
         return { val: processInUtc ? new Date(day) : new OracleUtcDigitsDate(day), type: 'date' }
     }
     if (fields === 'time' || fields === 'timestamp') {
-        // Of a DATE (oracleDateParam of metadataSymbols.ts), a value of whole seconds is a DATE, which the column compares with as it
+        // Of a DATE (oracleDateParam of oracleParamMetadata.ts), a value of whole seconds is a DATE, which the column compares with as it
         // is; one with a fraction stays a TIMESTAMP, which keeps it (10:00:00.500 is after a DATE of 10:00:00)
         return { val: processInUtc ? value : new OracleUtcDigitsDate(value.getTime()), type: ofDate && value.getUTCMilliseconds() === 0 ? 'date' : 'timestamp' }
     }

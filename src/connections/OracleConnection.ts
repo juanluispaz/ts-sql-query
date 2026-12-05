@@ -18,7 +18,7 @@ import { __isBooleanClass, __isDurationClass, __isInstantClass, __isLocalDateTim
 import { __durationSqlDataTypeOf } from '../typeSystem/dataTypes.js'
 import { isDurationValue } from '../utils/durationValues.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import { oracleZonedParam } from '../utils/metadataSymbols.js'
+import { oracleZonedParam } from '../utils/oracle/oracleParamMetadata.js'
 import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'

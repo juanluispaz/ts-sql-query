@@ -1,4 +1,4 @@
-import { oracleDateParam } from './utils/metadataSymbols.js'
+import { oracleDateParam } from './utils/oracle/oracleParamMetadata.js'
 import type { ConnectionConfiguration, DatabaseType } from './queryRunners/QueryRunner.js'
 import { TsSqlProcessingError } from './TsSqlError.js'
 import { __temporalFieldsOf } from './typeSystem/dataTypes.js'

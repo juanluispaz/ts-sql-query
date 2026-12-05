@@ -16,7 +16,7 @@ import { durationIsoTextWithoutWeeks, isDurationValue } from '../utils/durationV
 import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../utils/exactDecimalValues.js'
 import { isPlainTemporalClass } from '../utils/plainTemporalValues.js'
 import { __isInstantClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
-import { oracleDateParam } from '../utils/metadataSymbols.js'
+import { oracleDateParam } from '../utils/oracle/oracleParamMetadata.js'
 import type { QueryContext, QueryParamContext } from '../QueryContext.js'
 import { existingParamContextOf, existingQueryContextOf } from '../internal/QueryContextImpl.js'
 import { getQueryContext } from '../QueryContext.js'

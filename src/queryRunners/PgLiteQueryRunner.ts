@@ -9,7 +9,7 @@ import { getPgLiteErrorReason, isPgLiteError } from './connectorErrorMappers/PgL
 import { plainTemporalResultColumns } from '../utils/plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../utils/postgreSql/postgreSqlParamTypes.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
-import { parseUtcDateTimeTextOrKeepIt } from '../utils/utcDateTimeText.js'
+import { parseUtcDateTimeTextOrKeepIt } from '../utils/postgreSql/postgreSqlDateTimeText.js'
 import { existingParamContextOf } from '../internal/QueryContextImpl.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'

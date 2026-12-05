@@ -3,9 +3,9 @@ import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from 
 import { connectionClassIdOf, keepDerivedOfSqlDataType, keptDerivedOfSqlDataType } from '../sqlDataTypeNames.js'
 import { utcDateText, utcTimeText } from '../utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
-import { postgreSqlInstantText } from '../instantValues.js'
+import { postgreSqlInstantText } from './postgreSqlDateTimeText.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../durationValues.js'
-import { postgreSqlZonedParam } from '../metadataSymbols.js'
+import { postgreSqlZonedParam } from './postgreSqlParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
 
 /**

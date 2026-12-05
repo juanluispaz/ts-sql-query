@@ -1,6 +1,5 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ITable, IWithView, HasIsValue, AnyTableOrView } from '../utils/ITableOrView.js'
-import { __aggregationOfThisQueryOnly } from '../utils/ITableOrView.js'
+import type { ITable, IWithView, AnyTableOrView } from '../utils/ITableOrView.js'
 import type { DefaultTypeAdapter, ProjectionOutput, DataTypeClass } from '../TypeAdapter.js'
 import type { OrderByMode, SelectCustomization } from '../expressions/select.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -10,9 +9,7 @@ import type { UpdateCustomization } from '../expressions/update.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import type { isSelectQueryObject } from '../utils/symbols.js'
-import { __isTableOrView } from '../internal/TableOrViewRoot.js'
 import type { RawFragment } from '../utils/RawFragment.js'
-import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
@@ -20,122 +17,12 @@ import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource } from '../typeSystem/base.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import type { NumberType } from '../typeSystem/number.js'
-import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
 
-export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {
-    const propName = prop as string
-    let valueSource = columns[propName]
-    if (valueSource) {
-        if (isValueSource(valueSource)) {
-            return valueSource
-        } else {
-            return undefined
-        }
-    }
-
-    const route = propName.split('.')
-    valueSource = columns
-    for (let i = 0, length = route.length; valueSource && i < length; i++) {
-        if (isValueSource(valueSource)) {
-            return undefined
-        }
-        const currentProp = route[i]!
-        valueSource = valueSource[currentProp]
-    }
-    if (isValueSource(valueSource)) {
-        return valueSource
-    } else {
-        return undefined
-    }
-}
-
 /** The other operands of an operand that has none (`_typedOperand`) */
 export const noOtherOperands: readonly any[] = []
-
-export function flattenQueryColumns(columns: QueryColumns, target: FlatQueryColumns, prefix: string) {
-    for (let prop in columns) {
-        const column = columns[prop]!
-        if (!isUsableValue(prop, column, columns)) {
-            continue
-        }
-        if (isValueSource(column)) {
-            const name = prefix + prop
-            if (target[name]) {
-                throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'repeated column', columnPath: name }, "The column '" + name + "' appears twice in the result of the query: a property whose name contains a dot is the same result column as the property it names inside a nested object (`{ 'a.b': ... }` and `{ a: { b: ... } }` are both 'a.b'); rename one of them")
-            }
-            target[name] = column
-        } else {
-            flattenQueryColumns(column, target, prefix + prop + '.')
-        }
-    }
-}
-
-export function isAllowedQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue) {
-    for (let prop in columns) {
-        const column = columns[prop]!
-        if (!isUsableValue(prop, column, columns)) {
-            continue
-        }
-        if (isValueSource(column)) {
-            const result = __asNodeValueSource(column).__isAllowed(sqlBuilder)
-            if (!result) {
-                return false
-            }
-        } else {
-            const result = isAllowedQueryColumns(column, sqlBuilder)
-            if (!result) {
-                return false
-            }
-        }
-    }
-    return true
-}
-
-export function hasAggregationQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue): boolean {
-    for (let prop in columns) {
-        const column = columns[prop]!
-        if (!isUsableValue(prop, column, columns)) {
-            continue
-        }
-        if (isValueSource(column)) {
-            if (__asNodeValueSource(column).__hasAggregation(sqlBuilder)) {
-                return true
-            }
-        } else {
-            if (hasAggregationQueryColumns(column, sqlBuilder)) {
-                return true
-            }
-        }
-    }
-    return false
-}
-
-/** Whether a column of the select is an aggregate of the select itself, not only of a subquery inside it */
-export function hasAggregationOfThisQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue): boolean {
-    return hasAggregationQueryColumns(columns, __aggregationOfThisQueryOnly(sqlBuilder))
-}
-
-export function isUsableValue(prop: string, value: any, _columns: QueryColumns) {
-    if (prop.startsWith('__')) {
-        return false
-    }
-    if (!value) {
-        return false
-    }
-    if (typeof value !== 'object') {
-        return false
-    }
-    if (isValueSource(value)) {
-        return true
-    }
-    if (__isTableOrView(value)) {
-        return true
-    }
-    return value.constructor === Object // Plain object
-}
 
 /** A `with` of a select */
 export interface WithSelectData {

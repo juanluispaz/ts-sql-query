@@ -1,5 +1,5 @@
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../sqlBuilders/SqlBuilder.js'
+import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../sqlBuilders/queryColumns.js'
 import type { FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'

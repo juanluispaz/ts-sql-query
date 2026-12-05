@@ -295,7 +295,7 @@ OpenAPI emission) is not yet exposed. No `execute*` / `query()` /
 outside its own web: `groupByNonAggregatedColumns()` in
 [`SelectQueryBuilder.ts`](../src/queryBuilders/SelectQueryBuilder.ts) asks it
 which selected columns to leave out of the `GROUP BY`. It has no other entry
-point: `hasAggregationQueryColumns()` in `src/sqlBuilders/SqlBuilder.ts` is
+point: `hasAggregationQueryColumns()` in `src/sqlBuilders/queryColumns.ts` is
 called only from `__hasAggregation` bodies.
 
 Because the public surface does not yet exist, the only way to
@@ -550,7 +550,7 @@ connection.selectFrom(tProject)
 The library walks objects that mix public data with its own bookkeeping, and that
 bookkeeping lives in plain properties whose name starts with `__` (tables and views
 carry `__name`, `__as`, `__template`…, value sources their `__…` fields): the library
-predates `Symbol`-keyed properties. `isUsableValue` (`src/sqlBuilders/SqlBuilder.ts`)
+predates `Symbol`-keyed properties. `isUsableValue` (`src/sqlBuilders/queryColumns.ts`)
 skips every `__` property so that projecting a whole table (`select({ u: tTable })`)
 or walking a projection never mistakes that bookkeeping for a column. The price is
 that a user property with that prefix is dropped too, while the result type keeps it.

@@ -3,9 +3,14 @@ import type { SqlBuilder, ToSql } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IQueryDataDiscovery, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import type { TypeAdapter } from '../TypeAdapter.js'
+import type { DataTypeClass, TypeAdapter } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
+import type { ValueSourceConstructor } from './dataTypeClassOf.js'
+import type { InCreation } from '../utils/inCreation.js'
+
+// A value source is written only while it is created (see src/utils/inCreation.ts)
+export { type InCreation, __inCreation } from '../utils/inCreation.js'
 
 /**
  * A value source at run time: an instance of the class of its data type (or of ValueSourceRoot, for the name of a table
@@ -38,16 +43,19 @@ export interface NodeValueSource extends AnyValueSource, IQueryDataDiscovery, To
     getConstValue(): any
 }
 
-// A value source is written only while it is created (see src/utils/inCreation.ts)
-export { type InCreation, __inCreation } from '../utils/inCreation.js'
-import type { InCreation } from '../utils/inCreation.js'
-
 /**
  * A value source as it is at run time, from the public types: a value source, a condition (which TypeScript doesn't take
  * for a value source) or `this` in a method of the class of a data type (which TypeScript sees as its data type)
  */
 export function __asNodeValueSource(valueSource: AnyValueSource | ILogicalValue | AnyType): NodeValueSource {
     return valueSource as unknown as NodeValueSource
+}
+
+/** A value source of the class of its data type (which extends ValueSourceRoot at run time) with its node */
+export function __newValueSource<VS extends NodeValueSource>(typeClass: DataTypeClass, optionalType: OptionalType, node: NodeStrategy<VS>): InCreation<VS> {
+    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<VS>
+    vs.__node = node
+    return vs
 }
 
 /**

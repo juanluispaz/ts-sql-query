@@ -5,8 +5,7 @@ import { __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __i
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { __mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation, isValueSource, __asNodeValueSource } from './NodeStrategy.js'
-import type { ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, type NodeValueSource, isValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
 
 // The fields given to an operation of Temporal, some of them values of the query (an int, like a column), the others
 // numbers: a duration that an operation adds (`add({ days: tInvoice.graceDays })`, Temporal's `Duration.from(fields)`
@@ -147,8 +146,7 @@ function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass,
             optionalType = __mergeOptional(optionalType, __asNodeValueSource(field).__optionalType)
         }
     }
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<DurationOfFieldsValueSource>
-    vs.__node = durationOfFieldsValueSourceNode
+    const vs = __newValueSource<DurationOfFieldsValueSource>(typeClass, optionalType, durationOfFieldsValueSourceNode)
     vs.__durationFields = fields
     vs.__fieldNames = names
     return vs

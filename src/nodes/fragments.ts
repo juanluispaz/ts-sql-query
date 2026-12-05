@@ -9,8 +9,7 @@ import type { FragmentQueryBuilder } from '../queryBuilders/FragmentQueryBuilder
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, type InCreation } from './NodeStrategy.js'
-import { type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 
 // The nodes of SQL the user writes: a fragment, a call to a function of the database, and a virtual column made with
@@ -103,8 +102,7 @@ export const fragmentValueSourceNode: NodeStrategy<FragmentValueSource> = {
 }
 
 export function __newFragmentValueSource(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, isAggregate?: boolean): FragmentValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<FragmentValueSource>
-    vs.__node = fragmentValueSourceNode
+    const vs = __newValueSource<FragmentValueSource>(typeClass, optionalType, fragmentValueSourceNode)
     vs.__operation = '_fragment' // Needed to detect if parenthesis is required
 
     vs.__sql = sql
@@ -132,8 +130,7 @@ export const functionCallValueSourceNode: NodeStrategy<FunctionCallValueSource> 
 }
 
 export function __newFunctionCallValueSource(functionName: string, functionParams: readonly AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType): FunctionCallValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<FunctionCallValueSource>
-    vs.__node = functionCallValueSourceNode
+    const vs = __newValueSource<FunctionCallValueSource>(typeClass, optionalType, functionCallValueSourceNode)
 
     vs.__functionName = functionName
     vs.__functionParams = functionParams
@@ -193,8 +190,7 @@ export const valueSourceFromBuilderNode: NodeStrategy<ValueSourceFromBuilder> = 
 }
 
 export function __newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType): ValueSourceFromBuilder {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<ValueSourceFromBuilder>
-    vs.__node = valueSourceFromBuilderNode
+    const vs = __newValueSource<ValueSourceFromBuilder>(typeClass, optionalType, valueSourceFromBuilderNode)
     vs.__builder = builder
     vs.__fragmentBuilder = fragmentBuilder
     return vs

@@ -31,6 +31,18 @@ function invalid(typeName: string, value: unknown, message: string): TsSqlProces
     return new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName }, message + ': ' + JSON.stringify(value))
 }
 
+const unitsSmallerThanMonths = ['weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds']
+
+function hasUnitsSmallerThanMonths(fields: Record<string, unknown>): boolean {
+    for (let i = 0, length = unitsSmallerThanMonths.length; i < length; i++) {
+        const value = fields[unitsSmallerThanMonths[i]!]
+        if (value !== undefined && value !== 0) {
+            return true
+        }
+    }
+    return false
+}
+
 /**
  * The month of the year plus or minus a duration of years and months (a Temporal.Duration or its fields): the date of
  * its reference day plus the months, which a month always has. Temporal rejects a duration with smaller units
@@ -43,7 +55,7 @@ function yearMonthWithDuration(valueSource: unknown, operation: '_addDuration' |
         // A duration of the query: the query fails when it has smaller units, as Temporal throws
         return __operation1(valueSource as any, operation, duration, __computedTypeClassOf(valueSource as any))
     }
-    if (fields === null || typeof fields !== 'object' || ['weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'].some(name => fields[name] !== undefined && fields[name] !== 0)) {
+    if (fields === null || typeof fields !== 'object' || hasUnitsSmallerThanMonths(fields)) {
         throw invalid('duration', duration, 'A month of a year adds a duration of years and months, given as a Temporal.Duration or its fields')
     }
     return __operation1(valueSource as any, operation, duration, __computedTypeClassOf(valueSource as any))

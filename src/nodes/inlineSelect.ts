@@ -7,8 +7,7 @@ import { __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, isValueSource, __keepAggregatedArrayShape, type InCreation } from './NodeStrategy.js'
-import { type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, isValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
 // The node of a select used as a value, and the withs it brings to the query that holds it.
@@ -57,8 +56,7 @@ export const inlineSelectValueSourceNode: NodeStrategy<InlineSelectValueSource> 
 }
 
 export function __newInlineSelectValueSource(selectData: InlineSelectData, required: boolean, typeClass: DataTypeClass): InlineSelectValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(required ? 'required' : 'optional') as InCreation<InlineSelectValueSource>
-    vs.__node = inlineSelectValueSourceNode
+    const vs = __newValueSource<InlineSelectValueSource>(typeClass, required ? 'required' : 'optional', inlineSelectValueSourceNode)
     // A select of one column used as a value is that column: an aggregated array keeps its shape
     __keepAggregatedArrayShape(vs, resultColumnOfInlineSelect(selectData))
     vs.__operation = '_inlineSelectAsValue'
@@ -94,7 +92,7 @@ export function __addInlineQueryWiths(sqlBuilder: HasIsValue, withs: IWithView<a
 
 /** Whether a value is a select (the data of one): the operand of an `in` can be one */
 export function isSelectQuery(value: any): value is InlineSelectData {
-    if (value === undefined || value === null) {
+    if (value == null) {
         return false
     }
     if (typeof value === 'object') {

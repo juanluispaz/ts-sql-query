@@ -293,7 +293,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
                 onlyOffset = false
             }
         }
-        const wall = onlyOffset ? plainDateTimeOf(referenceOf(this)) : plainDateTimeOf(referenceOf(this)).with(fields, options === undefined || options === null ? undefined : { overflow: (options as { overflow?: unknown }).overflow })
+        const wall = onlyOffset ? plainDateTimeOf(referenceOf(this)) : plainDateTimeOf(referenceOf(this)).with(fields, options == null ? undefined : { overflow: (options as { overflow?: unknown }).overflow })
         return wallClockIn(wall, this, interpretation)
     }
     /**

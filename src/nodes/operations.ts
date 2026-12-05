@@ -6,8 +6,8 @@ import { __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
-import { __typeClassOf, type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { __typeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
@@ -60,8 +60,7 @@ export const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource
 }
 
 export function __newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperation0ValueSource>
-    vs.__node = sqlOperation0ValueSourceNode
+    const vs = __newValueSource<SqlOperation0ValueSource>(typeClass, optionalType, sqlOperation0ValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -83,8 +82,7 @@ export const sqlOperationCollateValueSourceNode: NodeStrategy<SqlOperationCollat
 }
 
 export function __newSqlOperationCollateValueSource(valueSource: AnyType | NodeValueSource, collation: string, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationCollateValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationCollateValueSource>
-    vs.__node = sqlOperationCollateValueSourceNode
+    const vs = __newValueSource<SqlOperationCollateValueSource>(typeClass, optionalType, sqlOperationCollateValueSourceNode)
     vs.__operation = '_collate'
 
     vs.__valueSource = valueSource as NodeValueSource
@@ -106,8 +104,7 @@ export const sqlOperationIsNullValueSourceNode: NodeStrategy<SqlOperationIsNullV
 }
 
 export function __newSqlOperationIsNullValueSource(operation: keyof SqlComparator0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationIsNullValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationIsNullValueSource>
-    vs.__node = sqlOperationIsNullValueSourceNode
+    const vs = __newValueSource<SqlOperationIsNullValueSource>(typeClass, optionalType, sqlOperationIsNullValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -153,8 +150,7 @@ export const sqlOperation1ValueSourceNode: NodeStrategy<SqlOperation1ValueSource
 }
 
 export function __newSqlOperation1ValueSource(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperation1ValueSource>
-    vs.__node = sqlOperation1ValueSourceNode
+    const vs = __newValueSource<SqlOperation1ValueSource>(typeClass, optionalType, sqlOperation1ValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -283,8 +279,7 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
 }
 
 export function __newSqlOperationInValueSource(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationInValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationInValueSource>
-    vs.__node = sqlOperationInValueSourceNode
+    const vs = __newValueSource<SqlOperationInValueSource>(typeClass, optionalType, sqlOperationInValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -335,8 +330,7 @@ export const sqlOperation2ValueSourceNode: NodeStrategy<SqlOperation2ValueSource
 }
 
 export function __newSqlOperation2ValueSource(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperation2ValueSource>
-    vs.__node = sqlOperation2ValueSourceNode
+    const vs = __newValueSource<SqlOperation2ValueSource>(typeClass, optionalType, sqlOperation2ValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -358,8 +352,7 @@ export const noopValueSourceNode: NodeStrategy<NoopValueSource> = {
 }
 
 export function __newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NoopValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<NoopValueSource>
-    vs.__node = noopValueSourceNode
+    const vs = __newValueSource<NoopValueSource>(typeClass, optionalType, noopValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     return vs

@@ -6,8 +6,7 @@ import { __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
-import { type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
 import { __classOf } from './adaptedTypeClass.js'
 
 // The nodes of a value source without a receiver: a constant, a function or a value of the database without one, a
@@ -26,8 +25,7 @@ export const sqlOperationStatic0ValueSourceNode: NodeStrategy<SqlOperationStatic
 }
 
 export function __newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationStatic0ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationStatic0ValueSource>
-    vs.__node = sqlOperationStatic0ValueSourceNode
+    const vs = __newValueSource<SqlOperationStatic0ValueSource>(typeClass, optionalType, sqlOperationStatic0ValueSourceNode)
 
     vs.__operation = operation
     return vs
@@ -53,8 +51,7 @@ export const sqlOperationStaticBooleanValueSourceNode: NodeStrategy<SqlOperation
 }
 
 export function __newSqlOperationStaticBooleanValueSource(operation: '_true' | '_false', typeClass: DataTypeClass): SqlOperationStaticBooleanValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)('required') as InCreation<SqlOperationStaticBooleanValueSource>
-    vs.__node = sqlOperationStaticBooleanValueSourceNode
+    const vs = __newValueSource<SqlOperationStaticBooleanValueSource>(typeClass, 'required', sqlOperationStaticBooleanValueSourceNode)
 
     vs.__operation = operation
     return vs
@@ -95,8 +92,7 @@ export const sqlOperationStatic1ValueSourceNode: NodeStrategy<SqlOperationStatic
 }
 
 export function __newSqlOperationStatic1ValueSource(operation: keyof SqlOperationStatic1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationStatic1ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationStatic1ValueSource>
-    vs.__node = sqlOperationStatic1ValueSourceNode
+    const vs = __newValueSource<SqlOperationStatic1ValueSource>(typeClass, optionalType, sqlOperationStatic1ValueSourceNode)
 
     vs.__operation = operation
     vs.__value = value
@@ -155,8 +151,7 @@ export const sqlOperationConstValueSourceNode: NodeStrategy<SqlOperationConstVal
 }
 
 export function __newSqlOperationConstValueSource(value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationConstValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationConstValueSource>
-    vs.__node = sqlOperationConstValueSourceNode
+    const vs = __newValueSource<SqlOperationConstValueSource>(typeClass, optionalType, sqlOperationConstValueSourceNode)
 
     vs.__operation = '_const'
     vs.__value = value
@@ -207,8 +202,7 @@ export const sequenceValueSourceNode: NodeStrategy<SequenceValueSource> = {
 }
 
 export function __newSequenceValueSource(operation: keyof SqlSequenceOperation, sequenceName: string, typeClass: DataTypeClass, optionalType: OptionalType): SequenceValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SequenceValueSource>
-    vs.__node = sequenceValueSourceNode
+    const vs = __newValueSource<SequenceValueSource>(typeClass, optionalType, sequenceValueSourceNode)
 
     vs.__operation = operation
     vs.__sequenceName = sequenceName
@@ -231,8 +225,7 @@ export const nullValueSourceNode: NodeStrategy<NullValueSource> = {
 }
 
 export function __newNullValueSource(typeClass: DataTypeClass, optionalType: OptionalType): NullValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<NullValueSource>
-    vs.__node = nullValueSourceNode
+    const vs = __newValueSource<NullValueSource>(typeClass, optionalType, nullValueSourceNode)
     vs.__operation = '_asNullValue'
     return vs
 }

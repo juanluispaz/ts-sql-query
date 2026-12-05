@@ -4,8 +4,7 @@ import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrVie
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
-import { type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
 import { sqlOperation1ValueSourceNode, sqlOperation2ValueSourceNode, sqlOperationInValueSourceNode } from './operations.js'
 import { type AnyType } from '../typeSystem/base.js'
 
@@ -115,8 +114,7 @@ export const booleanValueWhenNoValueValueSourceNode: NodeStrategy<BooleanValueWh
 }
 
 export function __newBooleanValueWhenNoValueValueSource(operation: '_true' | '_false', valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): BooleanValueWhenNoValueValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<BooleanValueWhenNoValueValueSource>
-    vs.__node = booleanValueWhenNoValueValueSourceNode
+    const vs = __newValueSource<BooleanValueWhenNoValueValueSource>(typeClass, optionalType, booleanValueWhenNoValueValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -176,8 +174,7 @@ export const valueWhenNoValueValueSourceNode: NodeStrategy<ValueWhenNoValueValue
 }
 
 export function __newValueWhenNoValueValueSource(valueWhenNoValue: NodeValueSource & ToSql, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): ValueWhenNoValueValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<ValueWhenNoValueValueSource>
-    vs.__node = valueWhenNoValueValueSourceNode
+    const vs = __newValueSource<ValueWhenNoValueValueSource>(typeClass, optionalType, valueWhenNoValueValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__valueWhenNoValue = valueWhenNoValue
@@ -194,8 +191,7 @@ export interface SqlOperation1ValueSourceIfValueOrNoop extends NodeValueSource, 
 export const sqlOperation1ValueSourceIfValueOrNoopNode: NodeStrategy<SqlOperation1ValueSourceIfValueOrNoop> = ifValueNode(sqlOperation1ValueSourceNode, 'neutral', 1)
 
 export function __newSqlOperation1ValueSourceIfValueOrNoop(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSourceIfValueOrNoop {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperation1ValueSourceIfValueOrNoop>
-    vs.__node = sqlOperation1ValueSourceIfValueOrNoopNode
+    const vs = __newValueSource<SqlOperation1ValueSourceIfValueOrNoop>(typeClass, optionalType, sqlOperation1ValueSourceIfValueOrNoopNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -213,8 +209,7 @@ export interface SqlOperationInValueSourceIfValueOrNoop extends NodeValueSource,
 export const sqlOperationInValueSourceIfValueOrNoopNode: NodeStrategy<SqlOperationInValueSourceIfValueOrNoop> = ifValueNode(sqlOperationInValueSourceNode, 'neutral', 1)
 
 export function __newSqlOperationInValueSourceIfValueOrNoop(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationInValueSourceIfValueOrNoop {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationInValueSourceIfValueOrNoop>
-    vs.__node = sqlOperationInValueSourceIfValueOrNoopNode
+    const vs = __newValueSource<SqlOperationInValueSourceIfValueOrNoop>(typeClass, optionalType, sqlOperationInValueSourceIfValueOrNoopNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -262,8 +257,7 @@ export const sqlOperationValueSourceIfValueAlwaysNoopNode: NodeStrategy<SqlOpera
  * optional type of the neutralised expression without anyone noticing.
  */
 export function __newSqlOperationValueSourceIfValueAlwaysNoop(typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationValueSourceIfValueAlwaysNoop {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperationValueSourceIfValueAlwaysNoop>
-    vs.__node = sqlOperationValueSourceIfValueAlwaysNoopNode
+    const vs = __newValueSource<SqlOperationValueSourceIfValueAlwaysNoop>(typeClass, optionalType, sqlOperationValueSourceIfValueAlwaysNoopNode)
     return vs
 }
 
@@ -277,8 +271,7 @@ export interface SqlOperation1ValueSourceIfValueOrIgnore extends NodeValueSource
 export const sqlOperation1ValueSourceIfValueOrIgnoreNode: NodeStrategy<SqlOperation1ValueSourceIfValueOrIgnore> = ifValueNode(sqlOperation1ValueSourceNode, 'receiver', 1)
 
 export function __newSqlOperation1ValueSourceIfValueOrIgnore(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSourceIfValueOrIgnore {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperation1ValueSourceIfValueOrIgnore>
-    vs.__node = sqlOperation1ValueSourceIfValueOrIgnoreNode
+    const vs = __newValueSource<SqlOperation1ValueSourceIfValueOrIgnore>(typeClass, optionalType, sqlOperation1ValueSourceIfValueOrIgnoreNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation
@@ -297,8 +290,7 @@ export interface SqlOperation2ValueSourceIfValueOrIgnore extends NodeValueSource
 export const sqlOperation2ValueSourceIfValueOrIgnoreNode: NodeStrategy<SqlOperation2ValueSourceIfValueOrIgnore> = ifValueNode(sqlOperation2ValueSourceNode, 'receiver', 2)
 
 export function __newSqlOperation2ValueSourceIfValueOrIgnore(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSourceIfValueOrIgnore {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<SqlOperation2ValueSourceIfValueOrIgnore>
-    vs.__node = sqlOperation2ValueSourceIfValueOrIgnoreNode
+    const vs = __newValueSource<SqlOperation2ValueSourceIfValueOrIgnore>(typeClass, optionalType, sqlOperation2ValueSourceIfValueOrIgnoreNode)
 
     vs.__valueSource = valueSource as NodeValueSource
     vs.__operation = operation

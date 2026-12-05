@@ -2,8 +2,6 @@ import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../TypeAdapter.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
-import { __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { isValueSourceObject } from '../utils/symbols.js'
 import type { AnyType } from '../typeSystem/base.js'
@@ -81,35 +79,24 @@ export class ValueSourceRoot implements NodeValueSource {
      * the error, and `query()` and `params()` throw it. A message is thrown as an error with that message
      */
     allowWhen(when: boolean, error: string | Error): any {
-        const nodeAllowWhen = this.__node.allowWhen
-        if (nodeAllowWhen) {
-            return nodeAllowWhen(this, when, typeof error === 'string' ? new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName: 'allowWhen' }, error) : error)
-        }
-        let result
-        if (typeof error === 'string') {
-            result = __newAllowWhenValueSource(when, new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName: 'allowWhen' }, error), this, __keptClassOf(this, __sameTypeClassOf(this)))
-        } else {
-            result = __newAllowWhenValueSource(when, error, this, __keptClassOf(this, __sameTypeClassOf(this)))
-        }
-        return result
+        return allowWhenOf(this, when, error, 'allowWhen')
     }
     /**
      * Makes the query fail when it uses the value source and the argument is true: `execute*` rejects the promise with
      * the error, and `query()` and `params()` throw it. A message is thrown as an error with that message
      */
     disallowWhen(when: boolean, error: string | Error): any {
-        const nodeAllowWhen = this.__node.allowWhen
-        if (nodeAllowWhen) {
-            return nodeAllowWhen(this, !when, typeof error === 'string' ? new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName: 'disallowWhen' }, error) : error)
-        }
-        let result
-        if (typeof error === 'string') {
-            result = __newAllowWhenValueSource(!when, new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName: 'disallowWhen' }, error), this, __keptClassOf(this, __sameTypeClassOf(this)))
-        } else {
-            result = __newAllowWhenValueSource(!when, error, this, __keptClassOf(this, __sameTypeClassOf(this)))
-        }
-        return result
+        return allowWhenOf(this, !when, error, 'disallowWhen')
     }
+}
+
+function allowWhenOf(vs: ValueSourceRoot, allowed: boolean, error: string | Error, functionName: 'allowWhen' | 'disallowWhen'): any {
+    const processedError = typeof error === 'string' ? new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName }, error) : error
+    const nodeAllowWhen = vs.__node.allowWhen
+    if (nodeAllowWhen) {
+        return nodeAllowWhen(vs, allowed, processedError)
+    }
+    return __newAllowWhenValueSource(allowed, processedError, vs, __keptClassOf(vs, __sameTypeClassOf(vs)))
 }
 
 /** What `asRequiredInOptionalObject` gives, for every data type that has it (the nullable ones, the aggregated arrays) */

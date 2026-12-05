@@ -1,8 +1,7 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
-import { valueSourceNode, type NodeStrategy, type NodeValueSource, __copyOfValueSource, type InCreation } from './NodeStrategy.js'
-import { type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { valueSourceNode, type NodeStrategy, type NodeValueSource, __copyOfValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
@@ -64,8 +63,7 @@ export const dbColumnNode: NodeStrategy<DBColumnValueSource> = {
 
 /** A column of a table, a view or values, of the data type of its class */
 export function __newDBColumn(typeClass: DataTypeClass, table: AnyTableOrView, name: string): DBColumnValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)('required') as InCreation<DBColumnValueSource>
-    vs.__node = dbColumnNode
+    const vs = __newValueSource<DBColumnValueSource>(typeClass, 'required', dbColumnNode)
     vs.__name = name
     vs.__tableOrView = table
     vs.__hasDefault = false

@@ -7,8 +7,7 @@ import { __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
-import { type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
 
 // The nodes of the aggregate functions: each one marks the query as an aggregation.
 
@@ -29,8 +28,7 @@ export const aggregateFunctions0ValueSourceNode: NodeStrategy<AggregateFunctions
 }
 
 export function __newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): AggregateFunctions0ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<AggregateFunctions0ValueSource>
-    vs.__node = aggregateFunctions0ValueSourceNode
+    const vs = __newValueSource<AggregateFunctions0ValueSource>(typeClass, optionalType, aggregateFunctions0ValueSourceNode)
 
     vs.__operation = operation
     return vs
@@ -75,8 +73,7 @@ export const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions
 }
 
 export function __newAggregateFunctions1ValueSource(operation: keyof AggregateFunctions1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): AggregateFunctions1ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<AggregateFunctions1ValueSource>
-    vs.__node = aggregateFunctions1ValueSourceNode
+    const vs = __newValueSource<AggregateFunctions1ValueSource>(typeClass, optionalType, aggregateFunctions1ValueSourceNode)
 
     vs.__operation = operation
     vs.__value = value
@@ -123,8 +120,7 @@ export const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFuncti
 }
 
 export function __newAggregateFunctions1or2ValueSource(operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any, typeClass: DataTypeClass, optionalType: OptionalType): AggregateFunctions1or2ValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<AggregateFunctions1or2ValueSource>
-    vs.__node = aggregateFunctions1or2ValueSourceNode
+    const vs = __newValueSource<AggregateFunctions1or2ValueSource>(typeClass, optionalType, aggregateFunctions1or2ValueSourceNode)
 
     vs.__operation = operation
     vs.__separator = separator

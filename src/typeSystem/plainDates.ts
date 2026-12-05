@@ -35,7 +35,7 @@ function withDuration(valueSource: unknown, operation: '_addDuration' | '_subtra
  * an error for another option
  */
 export function __isRejectingOverflow(options: unknown): boolean {
-    const overflow = options === undefined || options === null ? undefined : (options as { overflow?: unknown }).overflow
+    const overflow = options == null ? undefined : (options as { overflow?: unknown }).overflow
     if (overflow !== undefined && overflow !== 'constrain' && overflow !== 'reject') {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: overflow, typeName: 'overflow' }, 'Invalid overflow option, it must be constrain or reject: ' + String(overflow))
     }

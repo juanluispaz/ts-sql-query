@@ -29,7 +29,7 @@ export function getRequiredType2(a: AnyType | NodeValueSource, b: any): Optional
     if (isValueSource(b)) {
         return mergeRequired((a as NodeValueSource).__optionalType, __asNodeValueSource(b).__optionalType)
     }
-    if (b === null || b === undefined) {
+    if (b == null) {
         return (a as NodeValueSource).__optionalType
     }
     // A constant of the language is never NULL, so it alone makes the result always present.

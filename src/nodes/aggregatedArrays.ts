@@ -6,8 +6,8 @@ import { __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, isValueSource, type InCreation } from './NodeStrategy.js'
-import { __sameTypeClassOf, type ValueSourceConstructor } from './dataTypeClassOf.js'
+import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, isValueSource, __newValueSource } from './NodeStrategy.js'
+import { __sameTypeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { __classOf } from './adaptedTypeClass.js'
 
@@ -89,8 +89,7 @@ function nullAggregateToSql(vs: AggregatedArrayValueSource, sqlBuilder: SqlBuild
 }
 
 function newAggregateSelect(node: NodeStrategy<AggregateSelectValueSource>, typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, projectingOptionalValuesAsNullable: boolean | undefined, allowed?: boolean, error?: Error): AggregateSelectValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<AggregateSelectValueSource>
-    vs.__node = node
+    const vs = __newValueSource<AggregateSelectValueSource>(typeClass, optionalType, node)
     vs.__operation = '_inlineSelectAsValue'
     vs.__selectData = selectData
     vs.__aggregatedArrayColumns = aggregatedArrayColumns
@@ -185,8 +184,7 @@ export function __newAggregateSelectValueSource(typeClass: DataTypeClass, select
 }
 
 function newAggregateValueAsArray(node: NodeStrategy<AggregateValueAsArrayValueSource>, typeClass: DataTypeClass, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, distinct: boolean, projectingOptionalValuesAsNullable: boolean | undefined, allowed?: boolean, error?: Error): AggregateValueAsArrayValueSource {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<AggregateValueAsArrayValueSource>
-    vs.__node = node
+    const vs = __newValueSource<AggregateValueAsArrayValueSource>(typeClass, optionalType, node)
     vs.__operation = '_aggregateValueAsArray'
     vs.__aggregatedArrayColumns = aggregatedArrayColumns
     vs.__aggregatedArrayMode = aggregatedArrayMode

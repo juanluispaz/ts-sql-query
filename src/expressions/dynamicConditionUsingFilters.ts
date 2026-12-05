@@ -77,11 +77,35 @@ type DynamicConditionExtensionKeys<EXTENSION> = {[K in keyof EXTENSION]: EXTENSI
 // `DynamicConditionBuilder.processColumnFilter` /
 // `processAdditionalColumnFilter`), so any extension key can be applied under
 // any column: a function rule maps to its argument type, and a nested object of
-// rules recurses to the same shape (to any depth).
+// rules has the same shape, level by level up to the 5 levels of a DynamicConditionExtension.
 type DynamicConditionColumnExtension<EXTENSION> = {
     [KEY in keyof EXTENSION]?:
         EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
-        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension<EXTENSION[KEY]>
+        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension2<EXTENSION[KEY]>
+        : never
+}
+type DynamicConditionColumnExtension2<EXTENSION> = {
+    [KEY in keyof EXTENSION]?:
+        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension3<EXTENSION[KEY]>
+        : never
+}
+type DynamicConditionColumnExtension3<EXTENSION> = {
+    [KEY in keyof EXTENSION]?:
+        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension4<EXTENSION[KEY]>
+        : never
+}
+type DynamicConditionColumnExtension4<EXTENSION> = {
+    [KEY in keyof EXTENSION]?:
+        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
+        : EXTENSION[KEY] extends DynamicConditionExtension ? DynamicConditionColumnExtension5<EXTENSION[KEY]>
+        : never
+}
+// The last level of a DynamicConditionExtension has only rules
+type DynamicConditionColumnExtension5<EXTENSION> = {
+    [KEY in keyof EXTENSION]?:
+        EXTENSION[KEY] extends DynamicConditionRule<infer TYPE> ? TYPE
         : never
 }
 

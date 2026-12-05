@@ -16,8 +16,8 @@ the `--docker` / `--wasm` flags drive see
 - [Focused runs](#focused-runs)
 - [Coord patterns: literals, globs, braces, multi-coord](#coord-patterns)
 - [Narrowing inside a coordinate](#narrowing-inside-a-coordinate)
-- [Listing cells or tests without running](#listing-cells)
-- [The validation summary](#validation-summary)
+- [Listing cells or tests without running](#listing-cells-or-tests-without-running)
+- [The validation summary](#the-validation-summary)
 - [Coverage](#coverage)
 - [Coverage report formats](#coverage-report-formats)
 - [Test-execution report formats](#test-execution-report-formats)
@@ -191,12 +191,12 @@ the main vitest process, see [Coverage](#coverage)) has no flag.
 | `--sqlite-extensions` | Build the loadable extensions of SQLite (`test/runners/sqlite/extensions/`) with the C compiler of the machine and run the query-runner tests that load them; off, those tests are skipped without compiling anything (the usual runs and the CI). See [`RUNNER_TESTS.md`](./RUNNER_TESTS.md#running-them). | off |
 | `--trace-files` | vitest only. A line to the standard error when each test file starts and ends, with the process that runs it (`[trace-files] <time> pid <pid> start\|end <file>`), written straight to the stream so it is in the log even when the process hangs. The CI runs its shards with it: the files of a hung shard that started and didn't end are the ones each worker was running, `grep -o '\[trace-files\].*' <log> \| awk '$5=="start"{s[$6]=$0} $5=="end"{delete s[$6]} END{for(f in s) print s[f]}'`. bun:test prints the name of each file it runs. | off |
 | **Listing (enumerate, don't run — mutually exclusive)** | | |
-| `--list-cells` | Print the connector-level cells the current coords/`--run-versions`/`--run-connectors` select, one per line, then exit without running. See [Listing cells or tests without running](#listing-cells). | off |
-| `--list-cells-with-mode [running\|all\|real\|mock\|skipped]` | Like `--list-cells`, but each cell is annotated with its real/mock/skipped mode under the current flags. Optional filter: `running` (default — cells that will run), `all` (incl. off/skipped), `real`, `mock`, `skipped`. See [Listing cells or tests without running](#listing-cells). | off |
-| `--list-files` | Print the `*.test.ts` files the current selection would run (filesystem walk, runtime-agnostic), then exit without running. See [Listing cells or tests without running](#listing-cells). | off |
-| `--list-tests` | Print the test *names* the current selection would run (vitest-backed), then exit without running. See [Listing cells or tests without running](#listing-cells). | off |
+| `--list-cells` | Print the connector-level cells the current coords/`--run-versions`/`--run-connectors` select, one per line, then exit without running. See [Listing cells or tests without running](#listing-cells-or-tests-without-running). | off |
+| `--list-cells-with-mode [running\|all\|real\|mock\|skipped]` | Like `--list-cells`, but each cell is annotated with its real/mock/skipped mode under the current flags. Optional filter: `running` (default — cells that will run), `all` (incl. off/skipped), `real`, `mock`, `skipped`. See [Listing cells or tests without running](#listing-cells-or-tests-without-running). | off |
+| `--list-files` | Print the `*.test.ts` files the current selection would run (filesystem walk, runtime-agnostic), then exit without running. See [Listing cells or tests without running](#listing-cells-or-tests-without-running). | off |
+| `--list-tests` | Print the test *names* the current selection would run (vitest-backed), then exit without running. See [Listing cells or tests without running](#listing-cells-or-tests-without-running). | off |
 | **Run summary (after a normal run)** | | |
-| `--validation-summary [running\|all\|real\|mock\|skipped]` | After a normal run, print the same annotated block `--list-cells-with-mode` would — which cells were validated real vs mock. Same optional filter. See [The validation summary](#validation-summary). | off |
+| `--validation-summary [running\|all\|real\|mock\|skipped]` | After a normal run, print the same annotated block `--list-cells-with-mode` would — which cells were validated real vs mock. Same optional filter. See [The validation summary](#the-validation-summary). | off |
 
 **Two axes.** *Axis 1* (positional coords → `--run-versions` →
 `--run-connectors`) decides what **runs**; it only ever EXCLUDES cells.
@@ -522,7 +522,6 @@ bun run tests postgres/newest/pg --docker --timeout 180000 # roomier timeout for
 bun run tests postgres/newest/pg --no-color 2>&1 | tail   # clean, parseable output
 ```
 
-<a id="listing-cells"></a>
 ## Listing cells or tests without running
 
 Four terminal flags enumerate the selection and exit without running it:
@@ -688,7 +687,6 @@ bun run tests sqlite/newest --run-connectors native --list-tests -- --json
 are mutually exclusive — passing more than one is rejected (all are terminal
 listing actions).
 
-<a id="validation-summary"></a>
 ## The validation summary
 
 `--validation-summary` is the run-time counterpart of
@@ -969,7 +967,7 @@ family has an all-tiers default and a `:newest` variant narrowed to the
 postgres/*/pg sqlite/*/better-sqlite3 sqlserver/*/mssql` (all version
 tiers); `<per-db newest>` swaps the `*` for `newest`.
 
-<a id="coverage-for-discover-tests-alias"></a>**The discovery alias**
+**The discovery alias**
 (`coverage:for-discover-tests`) runs **one connector per database across
 all version tiers** — coverage-identical to the full matrix (query-runners
 are out of scope) at a fraction of the files, except for code that depends

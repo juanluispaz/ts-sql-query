@@ -162,8 +162,8 @@ Then, for the round-shaping presets:
 | Verify an API exists before proposing a wave | `--search <api>` (Classification) | [`COVERAGE_RUNBOOK.md` § Verify the API actually exists](./COVERAGE_RUNBOOK.md#verify-the-api-actually-exists), [`ANTIPATTERNS.md` § Hallucinated API](./ANTIPATTERNS.md#5-hallucinated-api), [`WRITING_TESTS.md` § When a test surfaces a bug](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src) |
 | Plan a coverage wave (existing coverage + missing cells + cell caveats) | `--for coverage-gap` | [`COVERAGE_RUNBOOK.md` § Verify the existing test inventory](./COVERAGE_RUNBOOK.md#verify-the-existing-test-inventory) |
 | Propagate the canonical to sibling cells | `--for propagation` | [`COVERAGE_RUNBOOK.md` § Propagation](./COVERAGE_RUNBOOK.md#propagation), [`QUALITY_GATE.md`](./QUALITY_GATE.md) |
-| Investigate a `src/` emission bug (SQL emitted + impls + version gates + sibling markers) | `--for emission-bug` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes-for-the-fixing-agent) |
-| Investigate a `src/` type bug (overload, variance, assignability — the route is the signature, not the call-chain) | `--for type-bug` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes-for-the-fixing-agent) |
+| Investigate a `src/` emission bug (SQL emitted + impls + version gates + sibling markers) | `--for emission-bug` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes) |
+| Investigate a `src/` type bug (overload, variance, assignability — the route is the signature, not the call-chain) | `--for type-bug` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes) |
 | After patching `src/`, find docs/tests/examples to refresh | `--for post-fix-sync` | [`BUGS.md` § When the fix lands](./BUGS.md) |
 | Add or extend a compatibility-version cell | `--for version-work` | [`NEW_DATABASE.md` § Adding a compatibility version](./NEW_DATABASE.md#adding-a-compatibility-version) |
 | Add a `@ts-expect-error` rule, consistent with existing locks | `--neg-types full` | [`WRITING_TESTS.md` § Negative type tests](./WRITING_TESTS.md#negative-type-tests) |

@@ -184,11 +184,11 @@ off; the main pass and shard 4 have WASM off, skip those and run the others, so
 nothing runs twice. `--run-versions newest` and `--run-connectors` without a
 `runners` coord leave them out.
 
-The tests that load the extensions of SQLite built from `sqlite/extensions/` (`SqliteDecimalFunctions`,
+The tests that load the extensions of SQLite built from `runners/sqlite/extensions/` (`SqliteDecimalFunctions`,
 `SqliteUuidFunctions` and the loading tests of `SqliteExtensionsPage`) run only with `--sqlite-extensions`: they compile
 the C sources with the compiler of the machine, which is slow and needs the headers of SQLite 3.53 or later, so the
 usual runs and the CI skip them without compiling anything. Run them when the decimal or uuid functions of the library
-for SQLite, or the page of the extensions, change (see [`sqlite/extensions/README.md`](sqlite/extensions/README.md)).
+for SQLite, or the page of the extensions, change (see [`runners/sqlite/extensions/README.md`](runners/sqlite/extensions/README.md)).
 
 ## Adding a runner
 

@@ -1316,7 +1316,7 @@ When a rule is **promoted to `error`**:
    the rule to the "Division of work with tests:audit" paragraph and tag the
    matching check `[also caught by tests:audit: <rule>]`, as the prompt's own
    maintenance notes say.
-3. Record the user-visible promotion in [`docs/CHANGELOG.md`](../../../docs/CHANGELOG.md)
+3. Record the user-visible promotion in [`docs/about/changelog/v2.md`](../../../docs/about/changelog/v2.md)
    only if it changes anything a consumer observes (usually not — this is
    test-suite infrastructure).
 

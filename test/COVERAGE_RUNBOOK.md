@@ -185,7 +185,7 @@ reach. The scope excludes `src/queryRunners/**` (driver code, measured by
 `coverage:runners` / `coverage:mappers`). Code that depends on a
 per-connector configuration (an `uuidStrategy`, a SQLite date-time
 format) is only covered when the measured connector's cell sets it. Full alias definition in
-[`CLI.md` § Aliases — coverage:for-discover-tests](./CLI.md#coverage-for-discover-tests-alias).
+[`CLI.md` § Aliases — coverage:for-discover-tests](./CLI.md#aliases).
 
 The agent reads both files and surfaces the in-scope `src/` files sorted
 by `lines%` ascending. Files in `src/internal/` and `src/utils/` appear
@@ -665,9 +665,12 @@ In order:
   re-run alone, never triaged. **Count the engines too:** with `--docker` the
   containers hold roughly 7 GB at rest (SQL Server and Oracle about 3 GB each)
   inside a Docker VM provisioned roughly 12 GB, and `--docker-mode reuse` keeps them up between runs —
-  so a later `tsc` competes with them unless you run
-  `bun run tests:stop-containers` first. This binds the COORDINATOR as much as any
-  delegated agent — delegated agents must not run them at all. See
+  so a later `tsc` competes with them. Leave them running: `tests:stop-containers`
+  is only for changing the kind of run (see
+  [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md)), never a clean-up, and a delegated
+  agent never runs it; if a heavy job doesn't fit next to the idle engines, ask
+  the maintainer. The one-at-a-time rule binds the COORDINATOR as much as any
+  delegated agent — delegated agents must not run heavy jobs at all. See
   [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time).
 - **Use `bun run …` for everything** — the matrix, coverage, and the helpers
   (`tests:where-is`, `validate:tests`). One consistent runtime avoids confusing

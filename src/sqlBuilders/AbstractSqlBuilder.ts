@@ -2078,13 +2078,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _needsOffsetToOrderSubquery(): boolean {
         return false
     }
-    /**
-     * Whether `INSERT` statements support a leading `WITH` clause (i.e. emit
-     * `WITH cte AS (...) INSERT INTO ...`). When `false`, any CTEs associated
-     * with the INSERT are not emitted at the INSERT level — engines that
-     * inline CTEs (e.g. MySQL before 8.0 via `_appendTableOrViewNameForFrom`)
-     * rely on that inlining to keep the resulting SQL valid.
-     */
+    /** Whether the `with` of an insert is written before `insert into`; with `false` (MariaDB, MySQL, Oracle) the select of the insert writes it ([README](./README.md#with)) */
     _useInsertSupportWith(): boolean {
         return true
     }

@@ -12,13 +12,13 @@ export interface TableOrViewRawFragmentValueSource extends NodeValueSource {
 }
 
 /** The name or the alias of a table or view guarded by `allowWhen` / `disallowWhen` */
-export interface AllowWhenTableOrViewRawFragmentValueSource extends TableOrViewRawFragmentValueSource {
+interface AllowWhenTableOrViewRawFragmentValueSource extends TableOrViewRawFragmentValueSource {
     readonly __allowed: boolean
     readonly __error: Error
 }
 
 /** The name or the alias of a table or view: it reaches nothing, and keeps being one when it is guarded */
-export const tableOrViewRawFragmentNode: NodeStrategy<TableOrViewRawFragmentValueSource> = {
+const tableOrViewRawFragmentNode: NodeStrategy<TableOrViewRawFragmentValueSource> = {
     ...valueSourceNode,
     __toSql(vs, sqlBuilder, context) {
         return sqlBuilder[vs.__operation](context, vs.__tableOrView)
@@ -29,7 +29,7 @@ export const tableOrViewRawFragmentNode: NodeStrategy<TableOrViewRawFragmentValu
 }
 
 /** The name or the alias of a table or view guarded by `allowWhen` / `disallowWhen`: its SQL throws when not allowed */
-export const allowWhenTableOrViewRawFragmentNode: NodeStrategy<AllowWhenTableOrViewRawFragmentValueSource> = {
+const allowWhenTableOrViewRawFragmentNode: NodeStrategy<AllowWhenTableOrViewRawFragmentValueSource> = {
     ...tableOrViewRawFragmentNode,
     __toSql(vs, sqlBuilder, context) {
         if (!vs.__allowed) {

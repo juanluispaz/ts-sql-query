@@ -36,8 +36,10 @@ export const dateTimeTextWithEraPattern = new RegExp(dateTimeTextSource + '( BC|
 
 /**
  * Puts the Date of a localDate, at 00:00 UTC of its day, at 10:00 UTC. A localDate has no time of day, and at 00:00 UTC
- * its day would be the previous one when it is read in a zone west of UTC: 10:00 UTC is the same day in every inhabited
- * offset (UTC-10 to UTC+13; only the practically uninhabited +14, -11 and -12 would change the day)
+ * its day would be the previous one when it is read in a zone west of UTC: 10:00 UTC is the same day from UTC-10 to
+ * UTC+13. No hour covers the 26 hours from UTC-12 to UTC+14: the local getters give the next day at UTC+14 (the Line
+ * Islands of Kiribati) and the previous one at UTC-11 (American Samoa, Niue) and UTC-12 (uninhabited). The UTC getters
+ * give the stored day everywhere (docs/configuration/dates-as-date.md)
  */
 export function setTheHourOfALocalDate(value: Date): void {
     value.setUTCHours(10)

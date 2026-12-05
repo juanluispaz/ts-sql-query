@@ -2,7 +2,7 @@
  * The reserved words of a database (written in upper case, with A-Z, 0-9 and _), indexed to find a word in any case
  * without creating a string: by its length and its first character
  */
-export interface ReservedWords {
+interface ReservedWords {
     readonly words: { readonly [word: string]: boolean | undefined }
     readonly byLengthAndFirstChar: ReadonlyArray<readonly string[] | undefined>
 }

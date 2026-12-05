@@ -400,49 +400,52 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (count < 2) {
             return undefined
         }
+        // Most sets have no assignment that reads a column an earlier one writes: that is found with one Set, reused
         let onlyTable: Set<AnyTableOrView> | undefined
-        let reads: Array<Set<DBColumn> | undefined> | undefined
         let read: Set<DBColumn> | undefined
-        for (let i = 0; i < count; i++) {
-            const value = assignments[i]!.value
+        let conflict = false
+        for (let reader = 0; reader < count && !conflict; reader++) {
+            const value = assignments[reader]!.value
             if (!readsColumns(value)) {
                 continue
             }
-            if (onlyTable === undefined) {
+            if (onlyTable === undefined || read === undefined) {
                 onlyTable = new Set<AnyTableOrView>()
                 onlyTable.add(table)
-            }
-            if (read === undefined) {
                 read = new Set<DBColumn>()
+            } else {
+                read.clear()
             }
             __registerRequiredColumn(value, this, read, onlyTable)
-            if (read.size > 0) {
-                if (reads === undefined) {
-                    reads = new Array(count)
+            for (let writer = 0; writer < reader; writer++) {
+                if (read.has(assignments[writer]!.column)) {
+                    conflict = true
+                    break
                 }
-                reads[i] = read
-                read = undefined
             }
         }
-        if (reads === undefined) {
+        if (!conflict || onlyTable === undefined) {
             return undefined
+        }
+        const reads: Array<Set<DBColumn> | undefined> = new Array(count)
+        for (let i = 0; i < count; i++) {
+            const value = assignments[i]!.value
+            if (readsColumns(value)) {
+                const columns = new Set<DBColumn>()
+                __registerRequiredColumn(value, this, columns, onlyTable)
+                reads[i] = columns
+            }
         }
         // The columns read by another assignment than the one that writes them
         const oldRowColumns = new Set<DBColumn>()
-        let conflict = false
         for (let writer = 0; writer < count; writer++) {
             const column = assignments[writer]!.column
             for (let reader = 0; reader < count; reader++) {
                 if (reader !== writer && reads[reader]?.has(column)) {
                     oldRowColumns.add(column)
-                    if (reader > writer) {
-                        conflict = true
-                    }
+                    break
                 }
             }
-        }
-        if (!conflict) {
-            return undefined
         }
         if (!multipleTables) {
             const ordered = this._orderUpdateAssignmentsReadingFirst(assignments, reads)

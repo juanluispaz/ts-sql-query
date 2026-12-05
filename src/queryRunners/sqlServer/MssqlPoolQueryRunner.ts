@@ -117,9 +117,9 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                     }
                 }
                 return recordset
-            }, this.statementFailed)
+            }, this.statementOfTheTransactionFailed)
         }
-        return req.query(query).then(recordsetOf, this.statementFailed)
+        return req.query(query).then(recordsetOf, this.statementOfTheTransactionFailed)
     }
     protected executeMutation(query: string, params: any[]): Promise<number> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
@@ -131,18 +131,11 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             const type = this.getInputType(params, i)
             req.input('' + i, type, driverValueOf(type, params[i]))
         }
-        return req.query(query).then(rowsAffectedOf, this.statementFailed)
+        return req.query(query).then(rowsAffectedOf, this.statementOfTheTransactionFailed)
     }
-    /** A statement failed: inside a transaction, it checks whether the server rolled the transaction back with it */
-    private readonly statementFailed = (error: unknown): never => {
-        if (this.transaction) {
-            this.transactionOutcome.statementFailed(error, true)
-            if (this.transactionOutcome.isRolledBackByTheDatabase()) {
-                // The server rolled the transaction back when this statement failed
-                this.transactionOutcome.rolledBackByTheDatabase(error)
-            }
-        }
-        throw error
+    /** The aborted rollback of mssql (see doBeginTransaction) already said whether the server rolled the transaction back */
+    protected override isTransactionOpenInTheDatabase(_error: unknown): boolean | undefined {
+        return this.transactionOutcome.isRolledBackByTheDatabase() ? false : undefined
     }
     protected doBeginTransaction(opts: BeginTransactionOpts): Promise<void> {
         if (typeof this.pool.transaction !== 'function') {

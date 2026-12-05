@@ -13,19 +13,19 @@ export const durationFieldNames = ['years', 'months', 'weeks', 'days', 'hours', 
 export type DurationFieldName = typeof durationFieldNames[number]
 
 /** The names of the fields that `with` of a value without zone puts in place of its own */
-export const withFieldNames = ['year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond'] as const
+const withFieldNames = ['year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond'] as const
 
 /** The fields of a duration given: a number, a value source, or nothing */
 export type DurationFieldsGiven = { readonly [NAME in DurationFieldName]?: unknown }
 
 /** Fields of the query: of a duration, or of a with */
-export interface DurationOfFieldsValueSource extends NodeValueSource {
+interface DurationOfFieldsValueSource extends NodeValueSource {
     readonly __durationFields: DurationFieldsGiven
     /** The names of its fields: durationFieldNames or withFieldNames */
     readonly __fieldNames: readonly string[]
 }
 
-export const durationOfFieldsValueSourceNode: NodeStrategy<DurationOfFieldsValueSource> = {
+const durationOfFieldsValueSourceNode: NodeStrategy<DurationOfFieldsValueSource> = {
     ...valueSourceNode,
     __toSql(vs: DurationOfFieldsValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._durationOfFields(context, vs)

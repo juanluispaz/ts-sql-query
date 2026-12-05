@@ -9,11 +9,11 @@ import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreati
 import { __classOf } from './adaptedTypeClass.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
-export interface SqlOperationStatic0ValueSource extends NodeValueSource, HasOperation {
+interface SqlOperationStatic0ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof SqlOperationStatic0
 }
 
-export const sqlOperationStatic0ValueSourceNode: NodeStrategy<SqlOperationStatic0ValueSource> = {
+const sqlOperationStatic0ValueSourceNode: NodeStrategy<SqlOperationStatic0ValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SqlOperationStatic0ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context)
@@ -28,11 +28,11 @@ export function __newSqlOperationStatic0ValueSource(operation: keyof SqlOperatio
 }
 
 /** `true` or `false`: a value, and a condition where a condition goes */
-export interface SqlOperationStaticBooleanValueSource extends NodeValueSource, HasOperation {
+interface SqlOperationStaticBooleanValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof SqlOperationStatic0
 }
 
-export const sqlOperationStaticBooleanValueSourceNode: NodeStrategy<SqlOperationStaticBooleanValueSource> = {
+const sqlOperationStaticBooleanValueSourceNode: NodeStrategy<SqlOperationStaticBooleanValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SqlOperationStaticBooleanValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context)
@@ -54,12 +54,12 @@ export function __newSqlOperationStaticBooleanValueSource(operation: '_true' | '
 }
 
 /** A function of the database of one value, without a receiver */
-export interface SqlOperationStatic1ValueSource extends NodeValueSource, HasOperation {
+interface SqlOperationStatic1ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof SqlOperationStatic1
     readonly __value: any
 }
 
-export const sqlOperationStatic1ValueSourceNode: NodeStrategy<SqlOperationStatic1ValueSource> = {
+const sqlOperationStatic1ValueSourceNode: NodeStrategy<SqlOperationStatic1ValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SqlOperationStatic1ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__value, __classOf(vs), forceTypeCast)
@@ -185,12 +185,12 @@ export function __reusedConstOf(valueSource: AnyValueSource, typed: boolean): An
 }
 
 /** The next or the current value of a sequence */
-export interface SequenceValueSource extends NodeValueSource {
+interface SequenceValueSource extends NodeValueSource {
     readonly __operation: keyof SqlSequenceOperation
     readonly __sequenceName: string
 }
 
-export const sequenceValueSourceNode: NodeStrategy<SequenceValueSource> = {
+const sequenceValueSourceNode: NodeStrategy<SequenceValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SequenceValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__sequenceName, __classOf(vs))
@@ -206,11 +206,11 @@ export function __newSequenceValueSource(operation: keyof SqlSequenceOperation, 
 }
 
 /** The null of a data type (`onlyWhenOrNull`, `ignoreWhenAsNull`): it reaches nothing */
-export interface NullValueSource extends NodeValueSource, HasOperation {
+interface NullValueSource extends NodeValueSource, HasOperation {
     readonly __operation: '_asNullValue'
 }
 
-export const nullValueSourceNode: NodeStrategy<NullValueSource> = {
+const nullValueSourceNode: NodeStrategy<NullValueSource> = {
     ...valueSourceNode,
     __toSql(vs: NullValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._asNullValue(context, __classOf(vs))

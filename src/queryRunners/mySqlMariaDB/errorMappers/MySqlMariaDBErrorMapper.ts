@@ -24,7 +24,7 @@ const MYSQL_INVALID_REGULAR_EXPRESSION_ERROR_NUMBERS = new Set([3688, 3689, 3691
 const MYSQL_SIGNAL_ERROR_NUMBERS = new Set([1643, 1644])
 
 /** An error raised by MySQL or MariaDB, as the mapper of a driver hands it to `getMySqlMariaDBEngineErrorReason`. */
-export interface MySqlMariaDBEngineError {
+interface MySqlMariaDBEngineError {
     /**
      * The engine of the connection, MySQL or MariaDB; it decides which catalog of errors names the number. When absent,
      * a number or a name is read only where the catalogs of both engines don't disagree.

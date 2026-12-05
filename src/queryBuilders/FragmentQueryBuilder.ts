@@ -51,7 +51,7 @@ export class FragmentFunctionBuilder {
     }
 }
 
-export interface SqlBuilderSource {
+interface SqlBuilderSource {
     __sqlBuilder: SqlBuilder
 }
 

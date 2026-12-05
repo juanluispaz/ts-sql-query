@@ -91,7 +91,7 @@ export function isPostgresSqlStateOfError(error: object, code: unknown): code is
  * Gives the condition name of the SQLSTATE code (`unique_violation` for `23505`), or `undefined` when there is no code
  * or it isn't known.
  */
-export function getPostgresSqlStateName(sqlState: string | undefined): string | undefined {
+function getPostgresSqlStateName(sqlState: string | undefined): string | undefined {
     if (!sqlState) {
         return undefined
     }

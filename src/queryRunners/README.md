@@ -314,7 +314,7 @@ How each database answers the question:
 | better-sqlite3, bun:sqlite, node:sqlite | the flag of the connection (`inTransaction`, `isTransaction`) |
 | mysql2, mariadb, Bun SQL MySQL | the reason of the error: a deadlock (`isTransactionOpenAfterMySqlMariaDBError`) |
 | pg, PGlite, postgres.js, Bun SQL PostgreSQL | `PostgresTransactionOutcome`: the answer to the commit (`checkCommit`, `ROLLBACK` throws), and in a transaction the driver commits, `failureOfTheTransaction` after any failed statement |
-| `MssqlPoolQueryRunner` | the `rollback` event of the `Transaction` of mssql with `aborted`, and its own handler `statementFailed` |
+| `MssqlPoolQueryRunner` | the `rollback` event of the `Transaction` of mssql with `aborted`, already received when the statement fails |
 | sqlite-wasm, Bun SQL SQLite, Oracle | not answered: `undefined` |
 
 When the driver begins and commits the transaction itself (`executeInTransaction` of a reserving runner), the body
@@ -480,8 +480,7 @@ themselves, and the tables per database that the documentation shows, are in `do
 - **On a synchronous SQLite runner, every result goes through the runner's promise provider.** With
   `SynchronousPromise` a whole query runs without deferring only if nothing in between uses the global `Promise`; a
   primitive catches the synchronous throw of the driver and returns a rejected promise of its provider.
-- **The handlers passed to `then` are created once.** `statementOfTheTransactionFailed`, `statementFailed` of
-  `MssqlPoolQueryRunner`, `connectionUseEnded` and the `ended` of a `ConnectionUse`, `nothing`, `noRows`, `resultItself`, `countOf`: a function of the module or
+- **The handlers passed to `then` are created once.** `statementOfTheTransactionFailed`, `connectionUseEnded` and the `ended` of a `ConnectionUse`, `nothing`, `noRows`, `resultItself`, `countOf`: a function of the module or
   a field of the runner, never a closure per query
   ([CLAUDE.md](../../CLAUDE.md#other-library-rules), the garbage of the code run on each query).
 - **An empty `returning({})`** leaves the SQL without the clause: `executeMutationReturning` runs it as a mutation and

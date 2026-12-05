@@ -88,7 +88,7 @@ function totalOf(valueSource: AnyType, options: unknown): any {
  */
 
 /** The type in the database of a duration: an interval with every field (PostgreSQL's `interval`) */
-export const durationSqlDataType: SqlDataType = { family: 'interval' }
+const durationSqlDataType: SqlDataType = { family: 'interval' }
 
 /**
  * The family of a duration whose value is like a Temporal.Duration. A data type of the user extends it with its type

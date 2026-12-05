@@ -19,7 +19,7 @@ export interface DurationTotalDate {
 }
 
 /** The total to compute */
-export interface DurationTotal {
+interface DurationTotal {
     readonly unit: DurationTotalUnit
     /** The date of reference: undefined without it, its parts when given as a value, the value source otherwise */
     readonly relativeTo: DurationTotalDate | object | undefined

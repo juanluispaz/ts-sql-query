@@ -47,14 +47,14 @@ export interface SqlOperation0ValueSource extends NodeValueSource, HasOperation 
     readonly __operation: keyof SqlFunction0 | keyof SqlBoolean0
 }
 
-export const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
+const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
     ...receiverValueSourceNode,
     __toSql(vs: SqlOperation0ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__valueSource)
     },
 }
 
-export function __newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
+function __newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
     const vs = __newValueSource<SqlOperation0ValueSource>(typeClass, optionalType, sqlOperation0ValueSourceNode)
 
     vs.__valueSource = valueSource as NodeValueSource
@@ -63,13 +63,13 @@ export function __newSqlOperation0ValueSource(operation: keyof SqlFunction0 | ke
 }
 
 /** The receiver with a collation */
-export interface SqlOperationCollateValueSource extends NodeValueSource, HasOperation {
+interface SqlOperationCollateValueSource extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: '_collate'
     readonly __collation: string
 }
 
-export const sqlOperationCollateValueSourceNode: NodeStrategy<SqlOperationCollateValueSource> = {
+const sqlOperationCollateValueSourceNode: NodeStrategy<SqlOperationCollateValueSource> = {
     ...receiverValueSourceNode,
     __toSql(vs: SqlOperationCollateValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._collate(context, vs.__valueSource, vs.__collation)
@@ -86,12 +86,12 @@ export function __newSqlOperationCollateValueSource(valueSource: AnyType | NodeV
 }
 
 /** `isNull` / `isNotNull` of the receiver */
-export interface SqlOperationIsNullValueSource extends NodeValueSource, HasOperation {
+interface SqlOperationIsNullValueSource extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: keyof SqlComparator0
 }
 
-export const sqlOperationIsNullValueSourceNode: NodeStrategy<SqlOperationIsNullValueSource> = {
+const sqlOperationIsNullValueSourceNode: NodeStrategy<SqlOperationIsNullValueSource> = {
     ...receiverValueSourceNode,
     __toSql(vs: SqlOperationIsNullValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__valueSource)
@@ -154,7 +154,7 @@ export function __newSqlOperation1ValueSource(operation: keyof SqlOperation1, va
 }
 
 /** `in` / `notIn` with a list, a value source or a select */
-export interface SqlOperationInValueSource extends NodeValueSource, HasOperation {
+interface SqlOperationInValueSource extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: '_in' | '_notIn'
     readonly __value: any
@@ -335,7 +335,7 @@ export function __newSqlOperation2ValueSource(operation: keyof SqlOperation2, va
 }
 
 /** The SQL of the receiver as it is, with another optionality or class */
-export interface NoopValueSource extends NodeValueSource {
+interface NoopValueSource extends NodeValueSource {
     readonly __valueSource: NodeValueSource
 }
 

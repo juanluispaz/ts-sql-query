@@ -477,6 +477,12 @@ Common: `undefined` and `null` → `null`; `''` → `null` unless `allowEmptyStr
 | SQLite `plainDate`, `plainTime`, `plainDateTime` | a number or a bigint (or its text) read as a local temporal type reads it (a Julian day, a Unix time) and taken by its UTC digits; anything else as above | — | as above |
 | SQLite `instant` | a `Temporal.Instant` as it is; a number or a bigint (or its text) read as a `localDateTime` reads it (a Julian day, a Unix time); a text with every digit of its fraction, with an offset its instant, without one a wall clock of UTC for a `UTC` format (and with `treatUnexpectedStringDateTimeAsUTC` for a number format), else of the zone of the process | — | anything else, text outside the calendar |
 
+The text of a `double` accepts an exponent because a `double` inside an aggregated array (§1) arrives as the text the
+database writes of it, and each database writes some values with one: PostgreSQL `1e+300`, `1.5e-08`,
+`1.2345678901234568e+20`; MariaDB and MySQL `1e300`, `-2.5e-300` (and `0.000000015` without one); Oracle `1E+100`,
+`1.5E-100`; SQLite `1.0e+300`, `1.5e-08`; SQL Server `1.500000000000000e-008`, and `1.4999999999999999e-007` for a
+double written with every digit (`convert(…, 3)`).
+
 A temporal `Date` the library returns keeps its data type, so `MssqlPoolQueryRunner` sends it back with its type when
 it is given without one.
 

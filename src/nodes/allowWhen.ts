@@ -5,13 +5,13 @@ import type { DataTypeClass } from '../TypeAdapter.js'
 import { type NodeStrategy, receiverValueSourceNode, type NodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
 
 /** A value source guarded by `allowWhen` / `disallowWhen`: its SQL throws its error when it isn't allowed */
-export interface AllowWhenValueSource extends NodeValueSource {
+interface AllowWhenValueSource extends NodeValueSource {
     readonly __valueSource: NodeValueSource
     readonly __allowed: boolean
     readonly __error: Error
 }
 
-export const allowWhenValueSourceNode: NodeStrategy<AllowWhenValueSource> = {
+const allowWhenValueSourceNode: NodeStrategy<AllowWhenValueSource> = {
     ...receiverValueSourceNode,
     // A value source that is not allowed throws its error when its SQL is written: every composite (a select used as a
     // value, a fragment, an aggregate, a with, the clauses of a query) writes its parts through their __toSql, so the

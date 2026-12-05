@@ -1350,7 +1350,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     }
 }
 
-export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, CompoundSelectData, Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
+class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, CompoundSelectData, Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
     __type: 'compound' = 'compound'
     __firstQuery: SelectData
     __compoundOperator: CompoundOperator

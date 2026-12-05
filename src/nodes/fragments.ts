@@ -113,12 +113,12 @@ export function __newFragmentValueSource(sql: TemplateStringsArray, sqlParams: A
  * The call of a function of the database whose result `executeFunction` reads: it is selected as any other value of a
  * select, so the result is converted by its type as a column is (like the uuid of a database that stores it in binary)
  */
-export interface FunctionCallValueSource extends NodeValueSource {
+interface FunctionCallValueSource extends NodeValueSource {
     readonly __functionName: string
     readonly __functionParams: readonly AnyValueSource[]
 }
 
-export const functionCallValueSourceNode: NodeStrategy<FunctionCallValueSource> = {
+const functionCallValueSourceNode: NodeStrategy<FunctionCallValueSource> = {
     ...valueSourceNode,
     __toSql(vs: FunctionCallValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._appendFunctionCall(context, vs.__functionName, vs.__functionParams)
@@ -147,13 +147,13 @@ function __builderOutputPrivateOf(vs: ValueSourceFromBuilder): NodeValueSource {
 
 /** A virtual column made with a fragment: its builder runs the first time the column is written, so it can use the
  * columns declared after it in the table */
-export interface ValueSourceFromBuilder extends NodeValueSource {
+interface ValueSourceFromBuilder extends NodeValueSource {
     __builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource
     __fragmentBuilder: FragmentQueryBuilder
     __builderOutput?: AnyValueSource | undefined 
 }
 
-export const valueSourceFromBuilderNode: NodeStrategy<ValueSourceFromBuilder> = {
+const valueSourceFromBuilderNode: NodeStrategy<ValueSourceFromBuilder> = {
     ...valueSourceNode,
     __toSql(vs: ValueSourceFromBuilder, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const builderOutput = __builderOutputOf(vs)

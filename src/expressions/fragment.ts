@@ -872,82 +872,392 @@ export interface FragmentBuilderMaybeOptional5<NO_SOURCE extends NSource, A1, A2
 }
 
 export interface FragmentFunctionMaybeOptional1<NO_SOURCE extends NSource, A1, RESULT, EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>>(a1: T1): RemapValueSourceTypeWithOptionalType<NO_SOURCE | EXTRA_SOURCE, RESULT, OptionalTypeOfValue<T1>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>>(a1: T1): RemapValueSourceTypeWithOptionalType<T1[typeof source] | EXTRA_SOURCE, RESULT, T1[typeof optionalType]>
 }
 
 export interface FragmentFunctionMaybeOptional2<NO_SOURCE extends NSource, A1, A2, RESULT, EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>>(a1: T1, a2: T2): RemapValueSourceTypeWithOptionalType<NO_SOURCE | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>>(a1: T1, a2: T2): RemapValueSourceTypeWithOptionalType<T1[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2>>>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>>(a1: T1, a2: T2): RemapValueSourceTypeWithOptionalType<T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>>(a1: T1, a2: T2): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType]>>
 }
 
 export interface FragmentFunctionMaybeOptional3<NO_SOURCE extends NSource, A1, A2, A3, RESULT, EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<NO_SOURCE | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T1[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3>>>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>>(a1: T1, a2: T2, a3: T3): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType]>>
 }
 
 export interface FragmentFunctionMaybeOptional4<NO_SOURCE extends NSource, A1, A2, A3, A4, RESULT, EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<NO_SOURCE | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType] | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType] | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType] | OptionalTypeOfValue<T4>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType] | OptionalTypeOfValue<T4>>>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3> | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3> | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType] | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType] | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType] | T4[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>>(a1: T1, a2: T2, a3: T3, a4: T4): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType] | T4[typeof optionalType]>>
 }
 
 export interface FragmentFunctionMaybeOptional5<NO_SOURCE extends NSource, A1, A2, A3, A4, A5, RESULT, EXTRA_SOURCE extends NSource = never> {
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<NO_SOURCE | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType] | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType] | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType] | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType] | OptionalTypeOfValue<T4> | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3> | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3> | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType] | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType] | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType] | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends TypeOfArgument<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | T4[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType] | T4[typeof optionalType] | OptionalTypeOfValue<T5>>>
 
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3> | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T3[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType] | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType] | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType] | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends TypeOfArgument<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType] | OptionalTypeOfValue<T4> | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | OptionalTypeOfValue<T3> | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | OptionalTypeOfValue<T3> | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends TypeOfArgument<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | OptionalTypeOfValue<T3> | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T3[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | OptionalTypeOfValue<T2> | T3[typeof optionalType] | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends TypeOfArgument<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T3[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | OptionalTypeOfValue<T2> | T3[typeof optionalType] | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends TypeOfArgument<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T2[typeof source] | T3[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalTypeOfValue<T1> | T2[typeof optionalType] | T3[typeof optionalType] | T4[typeof optionalType] | T5[typeof optionalType]>>
+    /**
+     * The fragment with these arguments, each one a value of its data type, or a value of the query (a column or an
+     * expression). The result is optional when an argument is: an optional value of the query, or a value that is
+     * null or undefined
+     */
     <T1 extends ArgBaseTypeForFn<A1>, T2 extends ArgBaseTypeForFn<A2>, T3 extends ArgBaseTypeForFn<A3>, T4 extends ArgBaseTypeForFn<A4>, T5 extends ArgBaseTypeForFn<A5>>(a1: T1, a2: T2, a3: T3, a4: T4, a5: T5): RemapValueSourceTypeWithOptionalType<T1[typeof source] | T2[typeof source] | T3[typeof source] | T4[typeof source] | T5[typeof source] | EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<T1[typeof optionalType] | T2[typeof optionalType] | T3[typeof optionalType] | T4[typeof optionalType] | T5[typeof optionalType]>>
 }

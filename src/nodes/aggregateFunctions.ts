@@ -8,11 +8,11 @@ import type { OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeStrategy, valueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
 
 /** An aggregate function without a value: `count(*)` */
-export interface AggregateFunctions0ValueSource extends NodeValueSource, HasOperation {
+interface AggregateFunctions0ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof AggregateFunctions0
 }
 
-export const aggregateFunctions0ValueSourceNode: NodeStrategy<AggregateFunctions0ValueSource> = {
+const aggregateFunctions0ValueSourceNode: NodeStrategy<AggregateFunctions0ValueSource> = {
     ...valueSourceNode,
     __hasAggregation() {
         return true
@@ -30,12 +30,12 @@ export function __newAggregateFunctions0ValueSource(operation: keyof AggregateFu
 }
 
 /** An aggregate function of a value: `count`, `sum`, `max`, ... */
-export interface AggregateFunctions1ValueSource extends NodeValueSource, HasOperation {
+interface AggregateFunctions1ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof AggregateFunctions1
     readonly __value: any
 }
 
-export const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions1ValueSource> = {
+const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions1ValueSource> = {
     ...valueSourceNode,
     __hasAggregation() {
         return true
@@ -75,13 +75,13 @@ export function __newAggregateFunctions1ValueSource(operation: keyof AggregateFu
 }
 
 /** `stringConcat`, with its optional separator */
-export interface AggregateFunctions1or2ValueSource extends NodeValueSource, HasOperation {
+interface AggregateFunctions1or2ValueSource extends NodeValueSource, HasOperation {
     readonly __operation: keyof AggregateFunctions1or2
     readonly __value: any
     readonly __separator: string | undefined
 }
 
-export const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFunctions1or2ValueSource> = {
+const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFunctions1or2ValueSource> = {
     ...valueSourceNode,
     __hasAggregation() {
         return true

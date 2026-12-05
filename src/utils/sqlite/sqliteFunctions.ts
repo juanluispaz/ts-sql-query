@@ -70,7 +70,7 @@ import { uuidBlob, uuidStr, uuidV7 } from './sqliteUuidFunctions.js'
 import { dateTimePlusDuration, datePlusDuration, dateWith, dayInMonthOrError, durationAdd, durationNegated, durationPart, durationRound, durationRoundOf, durationSum, durationText, durationTotal, durationTotalOf, instantPlusDuration, roundTo, utcOfEpoch, zonedWall } from './sqliteTemporalFunctions.js'
 
 /** A scalar SQL function */
-export interface SqliteScalarFunction {
+interface SqliteScalarFunction {
     readonly name: string
     readonly arity: number
     readonly deterministic: boolean
@@ -83,7 +83,7 @@ export interface SqliteScalarFunction {
  * An aggregate SQL function, whose state starts as null for each group. With inverse, it is also a window function:
  * inverse takes out of the state a row that leaves the frame, and result gives the value of the current frame too.
  */
-export interface SqliteAggregateFunction {
+interface SqliteAggregateFunction {
     readonly name: string
     readonly arity: number
     readonly step: (state: any, value: unknown) => any

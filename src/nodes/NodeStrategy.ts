@@ -112,7 +112,7 @@ export const valueSourceNode: Omit<NodeStrategy<NodeValueSource>, '__toSql'> = {
     },
 }
 
-export interface ReceiverValueSource extends NodeValueSource {
+interface ReceiverValueSource extends NodeValueSource {
     readonly __valueSource: NodeValueSource
 }
 

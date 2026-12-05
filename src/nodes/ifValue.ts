@@ -82,12 +82,12 @@ function ifValueNode<VS extends IfValueOperation>(node: NodeStrategy<VS>, whenNo
 }
 
 /** A condition that becomes `true` or `false` when it is the neutral (`trueWhenNoValue`, `falseWhenNoValue`) */
-export interface BooleanValueWhenNoValueValueSource extends NodeValueSource, HasOperation {
+interface BooleanValueWhenNoValueValueSource extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: '_true' | '_false'
 }
 
-export const booleanValueWhenNoValueValueSourceNode: NodeStrategy<BooleanValueWhenNoValueValueSource> = {
+const booleanValueWhenNoValueValueSourceNode: NodeStrategy<BooleanValueWhenNoValueValueSource> = {
     ...receiverValueSourceNode,
     __toSql(vs: BooleanValueWhenNoValueValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = vs.__valueSource.__toSql(sqlBuilder, context, forceTypeCast)
@@ -122,12 +122,12 @@ export function __newBooleanValueWhenNoValueValueSource(operation: '_true' | '_f
 }
 
 /** A condition replaced by another one when it is the neutral (`valueWhenNoValue`) */
-export interface ValueWhenNoValueValueSource extends NodeValueSource {
+interface ValueWhenNoValueValueSource extends NodeValueSource {
     readonly __valueSource: NodeValueSource
     readonly __valueWhenNoValue: NodeValueSource & ToSql
 }
 
-export const valueWhenNoValueValueSourceNode: NodeStrategy<ValueWhenNoValueValueSource> = {
+const valueWhenNoValueValueSourceNode: NodeStrategy<ValueWhenNoValueValueSource> = {
     ...valueSourceNode,
     __toSql(vs: ValueWhenNoValueValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = vs.__valueSource.__toSql(sqlBuilder, context, forceTypeCast)
@@ -182,13 +182,13 @@ export function __newValueWhenNoValueValueSource(valueWhenNoValue: NodeValueSour
 }
 
 /** An operation of one operand that becomes the neutral without a value (`equalsIfValue`, `containsIfValue`, ...) */
-export interface SqlOperation1ValueSourceIfValueOrNoop extends NodeValueSource, HasOperation {
+interface SqlOperation1ValueSourceIfValueOrNoop extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: keyof SqlOperation1
     readonly __value: any
 }
 
-export const sqlOperation1ValueSourceIfValueOrNoopNode: NodeStrategy<SqlOperation1ValueSourceIfValueOrNoop> = ifValueNode(sqlOperation1ValueSourceNode, 'neutral', 1)
+const sqlOperation1ValueSourceIfValueOrNoopNode: NodeStrategy<SqlOperation1ValueSourceIfValueOrNoop> = ifValueNode(sqlOperation1ValueSourceNode, 'neutral', 1)
 
 export function __newSqlOperation1ValueSourceIfValueOrNoop(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSourceIfValueOrNoop {
     const vs = __newValueSource<SqlOperation1ValueSourceIfValueOrNoop>(typeClass, optionalType, sqlOperation1ValueSourceIfValueOrNoopNode)
@@ -200,13 +200,13 @@ export function __newSqlOperation1ValueSourceIfValueOrNoop(operation: keyof SqlO
 }
 
 /** `inIfValue` / `notInIfValue`: the neutral without a value */
-export interface SqlOperationInValueSourceIfValueOrNoop extends NodeValueSource, HasOperation {
+interface SqlOperationInValueSourceIfValueOrNoop extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: '_in' | '_notIn'
     readonly __value: any
 }
 
-export const sqlOperationInValueSourceIfValueOrNoopNode: NodeStrategy<SqlOperationInValueSourceIfValueOrNoop> = ifValueNode(sqlOperationInValueSourceNode, 'neutral', 1)
+const sqlOperationInValueSourceIfValueOrNoopNode: NodeStrategy<SqlOperationInValueSourceIfValueOrNoop> = ifValueNode(sqlOperationInValueSourceNode, 'neutral', 1)
 
 export function __newSqlOperationInValueSourceIfValueOrNoop(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationInValueSourceIfValueOrNoop {
     const vs = __newValueSource<SqlOperationInValueSourceIfValueOrNoop>(typeClass, optionalType, sqlOperationInValueSourceIfValueOrNoopNode)
@@ -273,14 +273,14 @@ export function __newSqlOperation1ValueSourceIfValueOrIgnore(operation: keyof Sq
 }
 
 /** An operation of two operands that gives its receiver unchanged without a value (`replaceAllIfValue`, ...) */
-export interface SqlOperation2ValueSourceIfValueOrIgnore extends NodeValueSource, HasOperation {
+interface SqlOperation2ValueSourceIfValueOrIgnore extends NodeValueSource, HasOperation {
     readonly __valueSource: NodeValueSource
     readonly __operation: keyof SqlOperation2
     readonly __value: any
     readonly __value2: any
 }
 
-export const sqlOperation2ValueSourceIfValueOrIgnoreNode: NodeStrategy<SqlOperation2ValueSourceIfValueOrIgnore> = ifValueNode(sqlOperation2ValueSourceNode, 'receiver', 2)
+const sqlOperation2ValueSourceIfValueOrIgnoreNode: NodeStrategy<SqlOperation2ValueSourceIfValueOrIgnore> = ifValueNode(sqlOperation2ValueSourceNode, 'receiver', 2)
 
 export function __newSqlOperation2ValueSourceIfValueOrIgnore(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSourceIfValueOrIgnore {
     const vs = __newValueSource<SqlOperation2ValueSourceIfValueOrIgnore>(typeClass, optionalType, sqlOperation2ValueSourceIfValueOrIgnoreNode)

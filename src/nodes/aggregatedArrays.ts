@@ -10,7 +10,7 @@ import { __sameTypeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { __classOf } from './adaptedTypeClass.js'
 
-export interface AggregatedArrayValueSource extends NodeValueSource {
+interface AggregatedArrayValueSource extends NodeValueSource {
     readonly __aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource
     readonly __aggregatedArrayMode: __AggregatedArrayMode
     /** Set by `allowWhen` / `disallowWhen` */
@@ -19,7 +19,7 @@ export interface AggregatedArrayValueSource extends NodeValueSource {
 }
 
 /** A select used as an aggregated array */
-export interface AggregateSelectValueSource extends AggregatedArrayValueSource {
+interface AggregateSelectValueSource extends AggregatedArrayValueSource {
     readonly __operation: '_inlineSelectAsValue'
     readonly __selectData: InlineSelectData
 }

@@ -13,7 +13,7 @@ import { existingParamContextOf, existingQueryContextOf } from '../../internal/Q
  * the cast written after the placeholder by the query runners that can only type a parameter in the SQL (`pg`, Bun
  * SQL), and the oid of the type the parameter is sent with by the ones whose driver can type it (postgres.js, PGlite).
  */
-export interface PostgreSqlParamType {
+interface PostgreSqlParamType {
     readonly cast: string
     /** Undefined for a type without a fixed oid (one of the user or of an extension) */
     readonly oid: number | undefined

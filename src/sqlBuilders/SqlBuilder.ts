@@ -151,8 +151,6 @@ export interface DeleteData extends WithQueryData {
 export interface SqlBuilder extends SqlOperation {
     _defaultTypeAdapter: DefaultTypeAdapter
     _nextTypeAdapter: DefaultTypeAdapter
-    /** The context the type adapters receive: the one of the construction, or the one of the SQL builder */
-    _typeAdapterContextOf(context?: SqlBuildContext | undefined): TypeAdapterContextImpl
     /**
      * Writes in `into` the type of the value the converted SQL of the value gives for output (the one its
      * transformProjection requests), or the original one when it isn't converted

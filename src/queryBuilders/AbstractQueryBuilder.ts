@@ -630,7 +630,7 @@ export function __rejectedExecution(queryRunner: QueryRunner, source: QueryExecu
 }
 
 // See README.md, "Reading the result"
-export function parseJsonPreservingNumbers(text: string): any {
+function parseJsonPreservingNumbers(text: string): any {
     return JSON.parse(text, numberAsItsSource)
 }
 

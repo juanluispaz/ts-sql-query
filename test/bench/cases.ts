@@ -208,6 +208,26 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'build.mysql-update-reading-columns',
+        description: 'update of 4 columns on MySQL, 3 of them computed from the column they write: the set is analysed for assignments that read each other, and none does',
+        async: false,
+        setup() {
+            const conn = createMySqlConnection()
+            return () => {
+                const query = conn.update(tMySqlCustomer)
+                    .set({
+                        firstName: tMySqlCustomer.firstName.concat(' Jr'),
+                        lastName: tMySqlCustomer.lastName.trim(),
+                        email: 'john@example.com',
+                        companyId: tMySqlCustomer.companyId.add(1),
+                    })
+                    .where(tMySqlCustomer.id.equals(10))
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
         name: 'build.dynamic-condition',
         description: 'select whose where is a dynamicConditionFor filter with or, in, and 5 operators',
         async: false,

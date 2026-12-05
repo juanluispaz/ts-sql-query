@@ -7,7 +7,7 @@ import type { SqlDataType, SqlDataTypeNative } from '../TypeAdapter.js'
  * them, in order, each argument trimmed (`['2', '6']`; `enum('a','b')` gives `["'a'", "'b'"]`); `arrayDimensions`, the
  * `[]` at the end (PostgreSQL).
  */
-export interface NativeTypeParts {
+interface NativeTypeParts {
     readonly key: string
     readonly args: readonly string[]
     readonly arrayDimensions: number

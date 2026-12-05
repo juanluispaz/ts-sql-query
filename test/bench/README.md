@@ -2,7 +2,7 @@
 
 `bench` measures what the library does on every query, without a database: building the SQL, converting the values
 and reading the rows of the result. The queries run on a `MockQueryRunner` that imitates `PgPoolQueryRunner`, on a
-`PostgreSqlConnection` with the tables of [`schema.ts`](./schema.ts); `build.mysql-update` on a `MySqlConnection`, and
+`PostgreSqlConnection` with the tables of [`schema.ts`](./schema.ts); `build.mysql-update` and `build.mysql-update-reading-columns` on a `MySqlConnection`, and
 the `run.*` cases on the real query runner of a pool (`PgPoolQueryRunner`, `MySql2PoolQueryRunner`,
 `MssqlPoolPromiseQueryRunner`) over a stand-in of the pool of its driver (below). For each case it gives the time
 per operation, the bytes allocated per operation (the garbage the GC will have to collect) and the passes of the GC.
@@ -100,6 +100,7 @@ bytes of a few % is real.
 | `build.insert-many` | insert of 20 rows of 7 columns |
 | `build.update-set-variants` | update with `set`, `setIfValue`, `setIfNotSet` and `ignoreIfSet` |
 | `build.mysql-update` | update of 4 columns with a where on MySQL, whose set is checked for assignments that read each other |
+| `build.mysql-update-reading-columns` | update of 4 columns on MySQL, 3 of them computed from the column they write: the set is analysed for assignments that read each other, and none does |
 | `build.dynamic-condition` | where from `dynamicConditionFor` with `or`, `in` and 5 operators |
 | `convert.params-date` | 20 `Date` parameters (`localDate`, `localDateTime`) |
 | `convert.params-decimal` | 20 decimal parameters (`stringDecimal`, `dnumDecimal`) |

@@ -27,7 +27,7 @@ import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem
  * fraction, and no minus sign for a zero (`007.50` is `7.5`, `-0.00` is `0`, `.5` is `0.5`). A text that isn't a plain
  * decimal is left as it is.
  */
-export function canonicalDecimalText(text: string): string {
+function canonicalDecimalText(text: string): string {
     const match = /^(-?)0*(\d*)(?:\.(\d*?)0*)?$/.exec(text)
     if (!match) {
         return text

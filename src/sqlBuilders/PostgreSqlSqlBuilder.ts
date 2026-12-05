@@ -291,6 +291,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
+    override _distinctOrdersOnlyBySelectedExpressions(): boolean {
+        // for SELECT DISTINCT, ORDER BY expressions must appear in select list
+        return true
+    }
     override _supportOrderByColumnAliasInExpression(): boolean {
         // A name inside an order by expression is a column of the from, never an alias: `lower(<alias>)` fails with
         // "column does not exist"

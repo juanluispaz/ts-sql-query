@@ -179,4 +179,89 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })
+
+    test('distinct: order-by-insensitive-of-a-column-of-the-select', async () => {
+        // A distinct select is ordered insensitively by a column it selects: by its name, by the same value source,
+        // with the nulls on the other side, and as an aggregated array (the titles of project 1). Issue 2's title
+        // becomes 'apply fixes', in lower case: insensitively it is the first title.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate()
+
+            const expected = [
+                { title: 'apply fixes' },
+                { title: 'Document /v2/users' },
+                { title: 'Migrate to ESM' },
+                { title: 'Update hero copy' },
+            ]
+            ctx.mockNext(expected)
+            const byName = await ctx.conn.selectDistinctFrom(tIssue)
+                .select({ title: tIssue.title })
+                .orderBy('title', 'insensitive')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct title as title from issue order by lower(title)"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+            assertType<Exact<typeof byName, Array<{ title: string }>>>()
+            expect(byName).toEqual(expected)
+
+            const expectedDesc = [...expected].reverse()
+            ctx.mockNext(expectedDesc)
+            const byValueSource = await ctx.conn.selectDistinctFrom(tIssue)
+                .select({ title: tIssue.title })
+                .orderBy(tIssue.title, 'desc insensitive')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct title as title from issue order by lower(issue.title) desc"`)
+            expect(byValueSource).toEqual(expectedDesc)
+
+            const expectedBodies = [{}, { body: 'Use new tokens' }, { body: 'See ADR-014' }]
+            ctx.mockNext(expectedBodies)
+            const nullsFirst = await ctx.conn.selectDistinctFrom(tIssue)
+                .select({ body: tIssue.body })
+                .orderBy('body', 'desc nulls first insensitive')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct body as body from issue order by body is not null, lower(body) desc"`)
+            assertType<Exact<typeof nullsFirst, Array<{ body?: string }>>>()
+            expect(nullsFirst).toEqual(expectedBodies)
+
+            const titles = ctx.conn.selectDistinctFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .selectOneColumn(tIssue.title)
+                .orderBy('result', 'insensitive')
+                .forUseAsInlineAggregatedArrayValue()
+            ctx.mockNext({ id: 1, titles: '["apply fixes", "Update hero copy"]' })
+            const aggregated = await ctx.conn.selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({ id: tProject.id, titles })
+                .executeSelectOne()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(a_1_.result) from (select distinct title as result from issue where project_id = ?1 order by lower(title)) as a_1_) as titles from project where id = ?2"`)
+            assertType<Exact<typeof aggregated, { id: number; titles: string[] }>>()
+            expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })
+        })
+    })
+
+    test('collation-set: distinct-order-by-insensitive', async () => {
+        // A distinct select ordered with the insensitive collation by a column it selects. Issue 2's title becomes
+        // 'apply fixes', in lower case: insensitively it is the first title.
+        const collated = ctx.withInsensitiveCollation(ctx.exampleInsensitiveCollation)
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate()
+
+            const expected = [
+                { title: 'apply fixes' },
+                { title: 'Document /v2/users' },
+                { title: 'Migrate to ESM' },
+                { title: 'Update hero copy' },
+            ]
+            ctx.mockNext(expected)
+            const result = await collated.selectDistinctFrom(tIssue)
+                .select({ title: tIssue.title })
+                .orderBy('title', 'insensitive')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct title as title from issue order by title collate NOCASE"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+            assertType<Exact<typeof result, Array<{ title: string }>>>()
+            expect(result).toEqual(expected)
+        })
+    })
 })

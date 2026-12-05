@@ -360,6 +360,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendOrderByColumnAlias(entry, query, context)
     }
+    override _distinctOrdersOnlyBySelectedExpressions(): boolean {
+        // Error 145: ORDER BY items must appear in the select list if SELECT DISTINCT is specified
+        return true
+    }
     override _supportOrderByColumnAliasInExpression(): boolean {
         // A name inside an order by expression is a column of the from, never an alias: `lower(<alias>)` is error 207
         return false
@@ -372,10 +376,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * the wrapping `select * from (<compound>)` (see
      * `_needsCompoundNullsEmulationOrderByWrap`), whose input columns ARE the
      * output aliases and where the source column is out of scope, so the bare
-     * alias is both legal and the only thing that resolves.
+     * alias is both legal and the only thing that resolves; the same over the
+     * query that wraps a plain select (`_needsSelectOrderByWrap`).
      */
     private _appendOrderByNullCheckOperand(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (query.__type === 'compound') {
+        if (query.__type === 'compound' || context.orderByOnWrapper) {
             return this._appendOrderByColumnAlias(entry, query, context)
         }
         const selectColumn = this._getOrderBySelectColumnWithParams(entry, query, context)

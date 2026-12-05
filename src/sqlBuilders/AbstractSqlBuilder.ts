@@ -20,7 +20,7 @@ import { TsSqlError, TsSqlProcessingError } from '../TsSqlError.js'
 import { isUtcTimeZoneName } from '../utils/processTimeZone.js'
 import { __durationSqlDataTypeOf, __isIntegerSql, __isJsonDocumentSql, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import type { DurationTotalDate, DurationTotalUnit } from '../utils/temporal/durationTotal.js'
-import type { SqlOperation2ValueSource } from '../nodes/operations.js'
+import type { SqlOperation0ValueSource, SqlOperation2ValueSource } from '../nodes/operations.js'
 import { __temporalIfAvailable } from '../typeSystem/temporal.js'
 import { __dateOfCalendarValue } from '../nodes/dateOfCalendarValue.js'
 import { durationIsoText, durationOfArgument, durationOfParts, durationPartsFor, isZeroDuration, type DurationParts, type DurationPartsSql } from '../utils/temporal/durationValues.js'
@@ -47,6 +47,48 @@ import { ZonedTextInstantOperand, __durationComputedFrom, __isDurationSum, __wit
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
+}
+
+/**
+ * The name of the column of the select that is the value source given, or the text of the same uuid (`asString()` of
+ * the same value source); undefined when there is none
+ */
+function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, prefix: string): string | undefined {
+    for (const property in columns) {
+        const column = columns[property]
+        if (!column) {
+            continue
+        }
+        const name = prefix ? prefix + '.' + property : property
+        if (isValueSource(column)) {
+            if (column === valueSource || isTextOfTheSameUuid(column, valueSource)) {
+                return name
+            }
+        } else {
+            const result = selectColumnNameOf(column as QueryColumns, valueSource, name)
+            if (result !== undefined) {
+                return result
+            }
+        }
+    }
+    return undefined
+}
+
+function isTextOfTheSameUuid(a: AnyValueSource, b: AnyValueSource): boolean {
+    if (!(a instanceof UuidTextType) || !(b instanceof UuidTextType)) {
+        return false
+    }
+    const nodeA = __asNodeValueSource(a) as Partial<SqlOperation0ValueSource>
+    const nodeB = __asNodeValueSource(b) as Partial<SqlOperation0ValueSource>
+    return nodeA.__operation === '_asString' && nodeB.__operation === '_asString' && nodeA.__valueSource === nodeB.__valueSource
+}
+
+/** The column of that name is the text of a uuid in every arm of the query */
+function isUuidTextInEveryArm(select: SelectData, name: string): boolean {
+    if (select.__type === 'compound') {
+        return isUuidTextInEveryArm(select.__firstQuery, name) && isUuidTextInEveryArm(select.__secondQuery, name)
+    }
+    return getQueryColumn(select.__columns, name) instanceof UuidTextType
 }
 
 /** The flattened columns of each arm of a compound query, in order */
@@ -1585,7 +1627,9 @@ export class AbstractSqlBuilder implements SqlBuilder {
             this._setSafeTableOrView(context, undefined)
             context.orderBySafeTableOrView = oldSafeTableOrViewInOrderBy
             context.selectColumnsSql = selectColumnsSql
-            if (distinctConversionWrap || (!needAggregateArrayWrapper && this._needsSelectOrderByWrap(query, context))) {
+            // Inside the wrapper of an aggregated array the wrapper converts nothing, but a distinct select still orders only
+            // by what it selects
+            if (distinctConversionWrap || ((!needAggregateArrayWrapper || this._distinctOrdersOnlyBySelectedExpressions()) && this._needsSelectOrderByWrap(query, context))) {
                 // The order by can't be written over the select, or the distinct must compare the values: the select is
                 // wrapped, and the order by is written over the query that wraps it, where the columns of the select are
                 // the columns of the from
@@ -1689,6 +1733,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     /** The terms of the order by for one entry, with its ordering */
     _appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+        const entryExpression = entry.expression
+        if (context.orderByOnWrapper && query.__type === 'plain' && isValueSource(entryExpression)) {
+            // Over the query that wraps the select only its columns are visible: a value source of the select is its column
+            const name = selectColumnNameOf(query.__columns, entryExpression, '')
+            if (name !== undefined) {
+                entry = { expression: name, order: entry.order }
+            }
+        }
         const ownTerms = this._appendOrderByEntryTerms(entry, query, context)
         if (ownTerms !== undefined) {
             return ownTerms
@@ -1778,7 +1830,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return this._appendOrderByColumnAliasInsensitive(entry, query, context)
     }
     _appendOrderByEmulatedNullsTerm(entry: OrderByEntry, nullCheck: string, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
-        return asExpression ? this._appendOrderByColumnExpression(entry, query, context) + nullCheck : this._appendOrderByNullsTerm(entry, nullCheck, query, context)
+        // Whether the text of a uuid is null doesn't need it as a text
+        const previousUuidTextAsText = context.orderByUuidTextAsText
+        context.orderByUuidTextAsText = true
+        try {
+            return asExpression ? this._appendOrderByColumnExpression(entry, query, context) + nullCheck : this._appendOrderByNullsTerm(entry, nullCheck, query, context)
+        } finally {
+            context.orderByUuidTextAsText = previousUuidTextAsText
+        }
     }
     /**
      * The term that puts the nulls of an entry on the other side where the database has no `nulls first` /
@@ -1837,6 +1896,15 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 context.orderByZonedAsInstant = false
             }
         }
+        if (!context.orderByUuidTextAsText && this._isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
+            // The database would order the uuid, not its text
+            context.orderByUuidTextAsText = true
+            try {
+                return this._appendUuidTextAsText(this._appendOrderByColumnForExpression(entry, query, context))
+            } finally {
+                context.orderByUuidTextAsText = false
+            }
+        }
         const wrapperAlias = context.resultConversionWrapperAlias
         if (wrapperAlias && this._isConvertedOrderByAlias(entry, query, context)) {
             // Over the query that wraps the select, the column of the wrapped query, not the converted one
@@ -1880,8 +1948,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
             // extra, so a bare alias reference is enough.
             return this._appendOrderByColumnAlias(entry, query, context)
         }
-        // The insensitive term wraps the column in an expression (`lower(...)` or `<col> collate <name>`)
-        const wrapped = this._appendOrderByColumnForExpression(entry, query, context)
+        // The insensitive term wraps the column in an expression (`lower(...)` or `<col> collate <name>`), which gives
+        // the text of a uuid as a text
+        const previousUuidTextAsText = context.orderByUuidTextAsText
+        context.orderByUuidTextAsText = true
+        let wrapped: string
+        try {
+            wrapped = this._appendOrderByColumnForExpression(entry, query, context)
+        } finally {
+            context.orderByUuidTextAsText = previousUuidTextAsText
+        }
         if (collation) {
             return this._appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + this._collationName(collation)
         }
@@ -1941,12 +2017,70 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * ...`), because no way of writing it over the select itself is right
      */
     _needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
-        // A distinct select can only order by what it selects, and the converted column is another value that doesn't
-        // order like it: the order by goes over a query that wraps the select, which converts the columns
-        if (query.__type !== 'plain' || !query.__distinct || !query.__orderBy || context.resultConversionDeferred || !this._isCurrentRootQuery(query, context)) {
+        if (query.__type !== 'plain' || !query.__distinct || !query.__orderBy) {
             return false
         }
-        return this._hasOrderByAliasNeedingTheValue(query.__orderBy, query, context)
+        // A distinct select can only order by what it selects, and the converted column is another value that doesn't
+        // order like it: the order by goes over a query that wraps the select, which converts the columns
+        if (!context.resultConversionDeferred && this._isCurrentRootQuery(query, context) && this._hasOrderByAliasNeedingTheValue(query.__orderBy, query, context)) {
+            return true
+        }
+        return this._distinctOrdersOnlyBySelectedExpressions() && this._hasDistinctOrderByTermInExpression(query, context)
+    }
+    /**
+     * The database orders a distinct select only by the expressions it selects: a term of the order by that wraps a
+     * column of the select in an expression (see README.md, "The order by and its wrappers") is rejected
+     */
+    _distinctOrdersOnlyBySelectedExpressions(): boolean {
+        return false
+    }
+    /**
+     * The order by of a distinct select wraps a column of the select in an expression, and each entry is a column of
+     * the select (by its name, or the same value source), so it can be written over a query that wraps the select
+     */
+    _hasDistinctOrderByTermInExpression(query: PlainSelectData, context: SqlBuildContext): boolean {
+        const customization = query.__customization
+        if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
+            // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
+            return false
+        }
+        const orderBy = query.__orderBy!
+        let result = false
+        for (let i = 0, length = orderBy.length; i < length; i++) {
+            const entry = orderBy[i]!
+            const expression = entry.expression
+            let column: AnyValueSource | undefined
+            if (typeof expression === 'string') {
+                column = getQueryColumn(query.__columns, expression)
+            } else if (isValueSource(expression)) {
+                const name = selectColumnNameOf(query.__columns, expression, '')
+                column = name === undefined ? undefined : getQueryColumn(query.__columns, name)
+            }
+            if (!column) {
+                // A raw fragment or an expression that isn't a column of the select refers to the tables
+                return false
+            }
+            if (this._isOrderByTermInExpression(column, entry.order, context)) {
+                result = true
+            }
+        }
+        return result
+    }
+    /** The ordering of a column of the select wraps it in an expression: the text of a uuid, insensitive, nulls emulated */
+    _isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
+        if (this._uuidTextKeepsTheUuidType() && column instanceof UuidTextType && !context.uuidTextsAsText?.has(column)) {
+            return true
+        }
+        if (!order) {
+            return false
+        }
+        if (order.endsWith('insensitive') && this._connectionConfiguration.insensitiveCollation !== '' && __isStringValueSource(__asNodeValueSource(column))) {
+            return true
+        }
+        if (this._supportOrderByNullsFirstLast()) {
+            return false
+        }
+        return order.startsWith('asc nulls last') || order.startsWith('desc nulls first')
     }
     _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         return this._appendCondition(having, context)
@@ -1960,6 +2094,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return result
     }
     _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+        if (!context.orderByUuidTextAsText && this._isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
+            context.orderByUuidTextAsText = true
+            try {
+                return this._appendUuidTextAsText(this._appendOrderByColumnExpression(entry, query, context))
+            } finally {
+                context.orderByUuidTextAsText = false
+            }
+        }
         const expression = entry.expression
         if (typeof expression === 'string') {
             const column = getQueryColumn(query.__columns, expression)
@@ -2059,7 +2201,40 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     /** See README.md, "The order by and its wrappers" */
     _needsCompoundOrderByWrap(query: SelectData): boolean {
-        return this._needsCompoundInsensitiveOrderByWrap(query) || this._needsCompoundExpressionOrderByWrap(query) || this._needsCompoundNullsEmulationOrderByWrap(query) || this._needsCompoundZonedOrderByWrap(query)
+        return this._needsCompoundInsensitiveOrderByWrap(query) || this._needsCompoundExpressionOrderByWrap(query) || this._needsCompoundNullsEmulationOrderByWrap(query) || this._needsCompoundZonedOrderByWrap(query) || this._needsCompoundUuidTextOrderByWrap(query)
+    }
+    /** A compound query can only order by its columns: the text of a uuid is ordered as a text over a query that wraps it */
+    _needsCompoundUuidTextOrderByWrap(query: SelectData): boolean {
+        const orderBy = query.__orderBy
+        if (query.__type !== 'compound' || !orderBy || this._supportFunctionInCompoundOrderBy()) {
+            return false
+        }
+        for (let i = 0, length = orderBy.length; i < length; i++) {
+            if (this._isUuidTextOrderByEntry(orderBy[i]!, query, undefined)) {
+                return true
+            }
+        }
+        return false
+    }
+    /**
+     * The order by names the text of a uuid that keeps the type of the uuid (_uuidTextKeepsTheUuidType): the database
+     * would order it as a uuid. A column of a compound query is one when it is in every arm; a column already converted
+     * to a text (`uuidTextsAsText`) isn't.
+     */
+    _isUuidTextOrderByEntry(entry: OrderByEntry, query: SelectData, uuidTextsAsText: Set<AnyValueSource> | undefined): boolean {
+        if (!this._uuidTextKeepsTheUuidType()) {
+            return false
+        }
+        const expression = entry.expression
+        if (typeof expression !== 'string') {
+            // In a distinct select that can't be ordered over a wrapper, only the expression as it is is in the select
+            return expression instanceof UuidTextType && !(query.__type === 'plain' && query.__distinct && this._distinctOrdersOnlyBySelectedExpressions())
+        }
+        if (query.__type === 'compound') {
+            return isUuidTextInEveryArm(query, expression)
+        }
+        const column = getQueryColumn(query.__columns, expression)
+        return column instanceof UuidTextType && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
     _needsCompoundZonedOrderByWrap(query: SelectData): boolean {

@@ -93,6 +93,7 @@ on them.
 | `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `_buildCompoundCore`, when `_uuidTextKeepsTheUuidType()`; restored in a `finally` |
 | `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `_appendOrderByColumnAlias` and `_appendOrderByEntryTerms` of `SqliteSqlBuilder` |
 | `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `_appendOrderByColumnAlias` |
+| `orderByUuidTextAsText` | The text of a uuid of the order by is being written as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term): it isn't converted there | `_appendOrderByColumnAlias`, `_appendOrderByColumnExpression`, `_appendOrderByEmulatedNullsTerm`, `_appendOrderByColumnAliasInsensitive` |
 | `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
 
 The discipline is the same for every field: **save the old value, set it, write the part, restore it**, even when
@@ -139,7 +140,7 @@ The hooks that shape a query, by topic:
 | `with` | `_buildWith`, `_buildWithValues`, `_withValuesRowConstructorKeyword` (MySQL: `row(...)`), `_appendWithColumns`, `_appendWithKeyword`, `_useInsertSupportWith` |
 | Compound selects | `_appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_uuidTextKeepsTheUuidType` / `_appendUuidTextAsText` |
 | Group by and having | `_buildSelectGroupBy`, `_appendGroupBySelectColumn`, `_appendGroupByPosition`, `_appendHavingCondition`, `_appendSelectColumnReference…` |
-| Order by | `_buildSelectOrderBy`, `_appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `_appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_needsCompound…OrderByWrap` |
+| Order by | `_buildSelectOrderBy`, `_appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `_appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_distinctOrdersOnlyBySelectedExpressions` / `_isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `_isUuidTextOrderByEntry` |
 | Limit and offset | `_buildSelectLimitOffset`, `_supportFetchWithoutOffset`, `_needsOffsetToOrderSubquery` |
 | Insert | `_buildInsertStart` / `_buildInsertInto` / `_buildInsertEnd`, `_buildInsertColumnsAndValues`, `_appendInsertSequenceColumns`, `_buildInsertSelectSource`, `_buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `_buildInsertOnConflictUpdateSetColumns`, `_buildInsertOutput` / `_buildInsertReturning`, `_nextSequenceValue` |
 | Update and delete | `_buildAfterUpdateTable`, `_updateSetPropertiesInOrder`, `_useUpdateOldValueInFrom`, `_buildUpdateFrom`, `_appendUpdateOldValueForUpdate`, `_buildDeleteUsing`, `_build…Output` / `_build…Returning`, `_buildQueryReturning` |
@@ -259,10 +260,18 @@ writing it on the query itself is right:
   (`_supportFunctionInCompoundOrderBy`: only MariaDB and MySQL accept one) or as a `collate`
   (`_supportCollateInCompoundOrderBy`: MariaDB, MySQL, SQLite), a value source or a raw fragment with parameters (not
   on MariaDB and MySQL; a raw fragment without parameters is the user's own term, such as `1`, and stays), a nulls
-  emulation (SQL Server, SQLite before 3.30), a zoned date and time kept as text, or (SQLite) an exact decimal. The
+  emulation (SQL Server, SQLite before 3.30), a zoned date and time kept as text, the text of a uuid (SQL Server), or
+  (SQLite) an exact decimal. The
   compound inside the wrapper is written as it is.
 - **A distinct select** whose order by names a converted result column (see below) whose conversion doesn't order like
   the value (`_needsSelectOrderByWrap`): the order by works on the values, the wrapper converts them.
+- **A distinct select on a database that orders it only by the expressions it selects**
+  (`_distinctOrdersOnlyBySelectedExpressions`: SQL Server, error 145; PostgreSQL) whose order by wraps a column of the
+  select in an expression (`_isOrderByTermInExpression`: the text of a uuid written as a text, an insensitive term, the
+  null check of the nulls emulation), when every entry is a column of the select, by its name or as the same value
+  source (or the `asString()` of the same uuid); otherwise it is written as before. Over the wrapper an entry that is a
+  value source of the select is written as its column (`_appendOrderByEntry`). This wrapper is also written inside
+  the wrapper of an aggregated array.
 - **MySQL**: an order by of a column of the select that is grouped by its position, whose SQL has parameters, used
   inside an expression (`MySqlSqlBuilder._needsSelectOrderByWrap`).
 
@@ -551,8 +560,17 @@ native UUID too; SQL Server's override converts both, as it is, the case doesn't
 
 On MariaDB with a native uuid, `valueWhenNull`, `nullIfValue`, `min` and `max` write each text of a uuid as a char
 (`cast(u as char(36))`): their result is a text, and a UUID neither orders as its text (MariaDB orders a uuid v1 by its
-time) nor compares with another text. The `order by` of the text of a uuid still orders by the uuid on SQL Server and
-MariaDB (pending).
+time) nor compares with another text.
+
+The `order by` of the text of a uuid writes it as a text (`_appendUuidTextAsText`) where the database would order the
+uuid (`_isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a
+compound that is one in every arm; not a column already converted by `uuidTextsAsText`). `_appendOrderByColumnAlias`
+and `_appendOrderByColumnExpression` convert it once, guarded by `orderByUuidTextAsText`; the null check of the
+`nulls first/last` emulation and the insensitive `lower(...)` / `collate` set that flag too, because they don't need
+the text or already give it. On SQL Server a compound select is ordered over a wrapper
+(`_needsCompoundUuidTextOrderByWrap`), and so is a distinct select (see the order by and its wrappers). In a distinct
+select that orders only by what it selects, an `asString()` expression that isn't ordered over a wrapper is left as it
+is, because only then is it the expression of the select.
 
 ### Oracle: `replaceAll` and null
 

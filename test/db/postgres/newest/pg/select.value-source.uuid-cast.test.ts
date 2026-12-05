@@ -235,6 +235,147 @@ describe(ctx.label, () => {
         })
     })
 
+    test('uuid-asString-ordered-by-its-text', async () => {
+        // Issue 2's ref becomes REF_F: as texts REF1 (0a8f...) is before REF_F (f000...), though the last bytes of
+        // REF_F are the smaller, and its version fields too. Issues 3 and 4 have no ref.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ externalRef: REF_F }).where(tIssue.id.equals(2)).executeUpdate()
+
+            const expected = [{ id: 1, ref: REF1 }, { id: 2, ref: REF_F }]
+            ctx.mockNext(expected)
+            const byName = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                .orderBy('ref')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue where project_id = $1 order by ref"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof byName, Array<{ id: number; ref?: string }>>>()
+            expect(byName).toEqual(expected)
+
+            const expectedNullsFirst = [{ id: 3 }, { id: 4 }, { id: 2, ref: REF_F }, { id: 1, ref: REF1 }]
+            ctx.mockNext(expectedNullsFirst)
+            const nullsFirst = await ctx.conn.selectFrom(tIssue)
+                .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                .orderBy('ref', 'desc nulls first')
+                .orderBy('id')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue order by ref desc nulls first, id"`)
+            expect(nullsFirst).toEqual(expectedNullsFirst)
+
+            const expectedNullsLast = [{ id: 1, ref: REF1 }, { id: 2, ref: REF_F }, { id: 3 }, { id: 4 }]
+            ctx.mockNext(expectedNullsLast)
+            const nullsLast = await ctx.conn.selectFrom(tIssue)
+                .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                .orderBy('ref', 'asc nulls last')
+                .orderBy('id')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue order by ref asc nulls last, id"`)
+            expect(nullsLast).toEqual(expectedNullsLast)
+
+            ctx.mockNext([{ id: 2 }, { id: 1 }])
+            const byExpression = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({ id: tIssue.id })
+                .orderBy(tIssue.externalRef.asString(), 'desc')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where project_id = $1 order by issue.external_ref::text desc"`)
+            assertType<Exact<typeof byExpression, Array<{ id: number }>>>()
+            expect(byExpression).toEqual([{ id: 2 }, { id: 1 }])
+
+            ctx.mockNext([{ id: 2, ref: REF_F }, { id: 1, ref: REF1 }])
+            const fromString = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                .orderByFromString('ref desc')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue where project_id = $1 order by ref desc"`)
+            expect(fromString).toEqual([{ id: 2, ref: REF_F }, { id: 1, ref: REF1 }])
+
+            ctx.mockNext(expected)
+            const insensitive = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                .orderBy('ref', 'asc insensitive')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue where project_id = $1 order by lower(external_ref::text) asc"`)
+            expect(insensitive).toEqual(expected)
+
+            ctx.mockNext([{ ref: REF1 }, { ref: REF_F }])
+            const distinct = await ctx.conn.selectDistinctFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({ ref: tIssue.externalRef.asString() })
+                .orderBy('ref')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct external_ref::text as ref from issue where project_id = $1 order by ref"`)
+            assertType<Exact<typeof distinct, Array<{ ref?: string }>>>()
+            expect(distinct).toEqual([{ ref: REF1 }, { ref: REF_F }])
+
+            ctx.mockNext([{ ref: REF_F }, { ref: REF1 }])
+            const distinctByValueSource = await ctx.conn.selectDistinctFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({ ref: tIssue.externalRef.asString() })
+                .orderBy(tIssue.externalRef.asString(), 'desc')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct external_ref::text as ref from issue where project_id = $1 order by issue.external_ref::text desc"`)
+            expect(distinctByValueSource).toEqual([{ ref: REF_F }, { ref: REF1 }])
+
+            ctx.mockNext([{ id: 2, ref: REF_F }, { id: 1, ref: REF1 }])
+            const compound = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                .unionAll(
+                    ctx.conn.selectFrom(tIssue)
+                        .where(tIssue.id.equals(2))
+                        .select({ id: tIssue.id, ref: tIssue.externalRef.asString() })
+                )
+                .orderBy('ref', 'desc')
+                .executeSelectMany()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, external_ref::text as ref from issue where id = $1 union all select id as id, external_ref::text as ref from issue where id = $2 order by ref desc"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+                2,
+              ]
+            `)
+            assertType<Exact<typeof compound, Array<{ id: number; ref?: string }>>>()
+            expect(compound).toEqual([{ id: 2, ref: REF_F }, { id: 1, ref: REF1 }])
+
+            const refs = ctx.conn.subSelectUsing(tProject).from(tIssue)
+                .where(tIssue.projectId.equals(tProject.id))
+                .selectOneColumn(tIssue.externalRef.asString())
+                .orderBy('result')
+                .forUseAsInlineAggregatedArrayValue()
+            ctx.mockNext({ id: 1, refs: '["' + REF1 + '", "' + REF_F + '"]' })
+            const aggregated = await ctx.conn.selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({ id: tProject.id, refs })
+                .executeSelectOne()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ((select json_agg(a_1_.result) from (select external_ref::text as result from issue where project_id = project.id order by result) as a_1_))::text as refs from project where id = $1"`)
+            assertType<Exact<typeof aggregated, { id: number; refs: string[] }>>()
+            expect(aggregated).toEqual({ id: 1, refs: [REF1, REF_F] })
+
+            const distinctRefs = ctx.conn.selectDistinctFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .selectOneColumn(tIssue.externalRef.asString())
+                .orderBy('result', 'desc')
+                .forUseAsInlineAggregatedArrayValue()
+            ctx.mockNext({ id: 1, refs: '["' + REF_F + '", "' + REF1 + '"]' })
+            const distinctAggregated = await ctx.conn.selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({ id: tProject.id, refs: distinctRefs })
+                .executeSelectOne()
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ((select json_agg(a_1_.result) from (select distinct external_ref::text as result from issue where project_id = $1 order by result desc) as a_1_))::text as refs from project where id = $2"`)
+            assertType<Exact<typeof distinctAggregated, { id: number; refs: string[] }>>()
+            expect(distinctAggregated).toEqual({ id: 1, refs: [REF_F, REF1] })
+        })
+    })
+
     test('uuid-asString-computed-text-compared-with-a-text', async () => {
         // A text computed from the text of a uuid (nullIfValue, valueWhenNull, max) compared with a text that isn't a
         // uuid compares the texts: 'abc' is different from the refs of issues 1 and 2, and from REF1, the

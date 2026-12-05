@@ -79,6 +79,11 @@ export class SqlBuildContext {
     orderByDecimalAsReal: boolean = false
     /** A zoned date and time kept as text of the order by is ordered by its instant */
     orderByZonedAsInstant: boolean = false
+    /**
+     * The text of a uuid of the order by is being written as a text, or where it isn't ordered (a null check, an
+     * insensitive term that already orders it as a text): it isn't converted there (_uuidTextKeepsTheUuidType)
+     */
+    orderByUuidTextAsText: boolean = false
 
     /** The last number given by generateUnique */
     private unique = 0

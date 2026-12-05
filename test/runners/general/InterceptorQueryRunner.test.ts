@@ -157,6 +157,29 @@ describe('InterceptorQueryRunner', () => {
         }
     })
 
+    test('execute-in-transaction-keeps-what-is-hidden-on-the-options-of-the-begin', async () => {
+        // What rides hidden on the params of the begin (the context of the query, what a wrapper put there) reaches
+        // the commit and the rollback
+        const hidden = Symbol('hidden')
+        const seen: string[] = []
+        const inner = new MockQueryRunner((type, _query, params) => {
+            seen.push(`${type} ${JSON.stringify(params)} ${(params as any)[hidden]}`)
+            return undefined
+        }, { database: 'postgreSql' })
+        const optsWithHidden = () => {
+            const opts: ['serializable'] = ['serializable']
+            Object.defineProperty(opts, hidden, { value: 'metadata', enumerable: false })
+            return opts
+        }
+        expect(await inner.executeInTransaction(async () => 'r', inner, optsWithHidden())).toBe('r')
+        const bodyFailure = new Error('body')
+        expect(await rejectionOf(inner.executeInTransaction(async () => { throw bodyFailure }, inner, optsWithHidden()))).toBe(bodyFailure)
+        expect(seen).toEqual([
+            'beginTransaction ["serializable"] metadata', 'commit [] metadata',
+            'beginTransaction ["serializable"] metadata', 'rollback [] metadata',
+        ])
+    })
+
     test('execute-in-transaction-without-low-level-transactions', async () => {
         // A runner managing transactions itself: the interceptor still reports
         // begin and commit / rollback around the body.

@@ -334,8 +334,9 @@ own `createBeginTransactionQuery` (`set transaction isolation level ...; start t
 access mode (`sqlServerTransactionAccessMode`), and `MssqlPoolQueryRunner` gives the level to `begin` of mssql.
 
 The connection gives the options of the begin a context of the query. The commit and the rollback of
-`AbstractQueryRunner.executeInTransaction` have no params, as when the user calls them, and carry the context of the
-begin (`noParamsWithTheContextOf`), so a wrapper sees that context on each statement of the transaction.
+`AbstractQueryRunner.executeInTransaction` have no params, as when the user calls them, and keep everything hidden on
+the params of the begin (`noParamsWithTheHiddenPropertiesOf`): its context, and what a wrapper put there, so a wrapper
+sees it on each statement of the transaction.
 
 ### Pool runners
 

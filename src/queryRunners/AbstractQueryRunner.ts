@@ -3,7 +3,7 @@ import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, type TsSqlE
 import { databaseIsolationLevel } from '../utils/transactionIsolationLevel.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
-import { noParamsWithTheContextOf } from '../internal/QueryContextImpl.js'
+import { noParamsWithTheHiddenPropertiesOf } from '../internal/QueryContextImpl.js'
 
 /**
  * The base of every query runner of the library: what all of them do the same way. The promises of the provider
@@ -41,9 +41,9 @@ export abstract class AbstractQueryRunner implements QueryRunner {
     executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
         return outermostQueryRunner.executeBeginTransaction(opts).then(() => {
             return fn().then((r) => {
-                return outermostQueryRunner.executeCommit(noParamsWithTheContextOf(opts)).then(() => r)
+                return outermostQueryRunner.executeCommit(noParamsWithTheHiddenPropertiesOf(opts)).then(() => r)
             }).catch((e) => {
-                return outermostQueryRunner.executeRollback(noParamsWithTheContextOf(opts)).then(() => {
+                return outermostQueryRunner.executeRollback(noParamsWithTheHiddenPropertiesOf(opts)).then(() => {
                     throw e
                 }, (rollbackError) => {
                     // SynchronousPromise also calls this function when the one above throws e

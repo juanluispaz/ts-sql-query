@@ -1,10 +1,11 @@
 import { __withFieldsOf } from '../nodes/durationOfFields.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from '../utils/mySqlMariaDB/mySqlMariaDBOperationsThatNeedParenthesis.js'
 import type { ToSql, SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
 import { getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { AbstractSqlBuilder, ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstantValue, type PlainTemporalDifferenceSql, type SelectColumnSql } from './AbstractSqlBuilder.js'
+import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
@@ -41,6 +42,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return super._buildSelectWithColumnsInfoForCompound(query, context, columnsForInsert, isOutermostQuery, needsGrouping)
     }
     override _operationsThatNeedParenthesis = mySqlMariaDBOperationsThatNeedParenthesis
+    override _useInsertSupportWith(): boolean {
+        // A leading `with ... insert into` is a parse error (ER_PARSE_ERROR); the with goes inside the select of the insert
+        return false
+    }
     /**
      * Compatibility version from which the engine accepts DOUBLE as a cast target
      * (MySQL 8.0.17, MariaDB 10.4.0). Below it, `_appendCastAsDouble` falls back to a
@@ -259,7 +264,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false)
         }
 
-        if (!result && context.aggregateArrayWrapped && (query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems)) {
+        if (!result && context.aggregateArrayWrapped && this._hasOrderBy(query)) {
             // Without a limit MySQL/MariaDB ignore the order by of a derived table, so the aggregated
             // array comes out unordered (still the case on MySQL 26.10 and MariaDB 13.0); the number is
             // the max value of an int.
@@ -639,43 +644,6 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
-    }
-    override _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (typeof value === 'string') {
-            value = value.replace(/\\/g, '\\\\')
-            value = value.replace(/%/g, '\\%')
-            value = value.replace(/_/g, '\\_')
-            return this._appendValue(value, context, typeClass, forceTypeCast)
-        } else {
-            return "replace(replace(replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '\\\\', '\\\\\\\\'), '%', '\\\\%'), '_', '\\\\_')"
-        }
-    }
-    override _escapeRegexpForReplace(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (typeof value === 'string') {
-            return this._appendValue(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), context, typeClass, forceTypeCast)
-        }
-        // MySQL/MariaDB treat backslash as an escape inside string literals, so a single
-        // backslash is written `'\\'` (two in the SQL text) — the same doubling
-        // `_escapeLikeWildcard` does above. Escape the term's backslashes first, then prefix
-        // every other regex metacharacter with one.
-        let sql = this._appendValue(value, context, typeClass, forceTypeCast)
-        sql = "replace(" + sql + ", '\\\\', '\\\\\\\\')"
-        const metachars = '.*+?^${}()|[]'
-        for (let i = 0, length = metachars.length; i < length; i++) {
-            const ch = metachars[i]!
-            sql = "replace(" + sql + ", '" + ch + "', '\\\\" + ch + "')"
-        }
-        return sql
-    }
-    override _escapeRegexpReplacement(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        // MariaDB (like PostgreSQL) treats only the backslash as a replacement metacharacter.
-        // The JS-literal escape matches the base (the escaped term is bound as a param, so it
-        // has no string-literal quirk); only the value-source path needs MySQL/MariaDB's
-        // backslash doubling inside a string literal (see `_escapeRegexpForReplace`).
-        if (typeof value === 'string') {
-            return this._appendValue(value.replace(/\\/g, '\\\\'), context, typeClass, forceTypeCast)
-        }
-        return "replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '\\\\', '\\\\\\\\')"
     }
     override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
         // MySQL/MariaDB `REPLACE` ignores collation, so fold case with `REGEXP_REPLACE`, whose
@@ -1194,15 +1162,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // reported 124. The sub-millisecond part is truncated, not rounded, everywhere else.
         return 'floor(microsecond(' + this._appendSql(valueSource, context, false) + ') / 1000)'
     }
-    /**
-     * MySQL / MariaDB read a backslash inside a string literal as an escape character
-     * (unless `NO_BACKSLASH_ESCAPES` is set), so besides doubling `'` the backslash is
-     * doubled too; otherwise a value ending in `\` would escape the closing quote. With
-     * `NO_BACKSLASH_ESCAPES` a backslash in the value comes out doubled, never unescaped.
-     */
-    override _appendUnsafeLiteralValue(value: string, _context: SqlBuildContext): string {
-        return "'" + value.replace(/\\/g, '\\\\').replace(/'/g, "''") + "'"
-    }
+    // MySQL and MariaDB read a backslash inside a string literal as an escape character (unless `NO_BACKSLASH_ESCAPES`
+    // is set, where a doubled backslash comes out doubled, never unescaped)
+    override _literalBackslash = '\\\\'
     // GROUP_CONCAT only accepts a literal as SEPARATOR: a placeholder there is refused by a
     // server-side prepared statement (it only worked when the driver interpolated the
     // values on the client). The separator comes from a runtime API argument, so it is

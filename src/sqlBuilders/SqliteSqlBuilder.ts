@@ -1,11 +1,12 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { ToSql, SelectData, InsertData, UpdateData, FlatQueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from './SqlBuilder.js'
 import { hasToSql } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { AbstractSqlBuilder, ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql, type SelectColumnSql } from './AbstractSqlBuilder.js'
+import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from '../connections/SqliteConfiguration.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
@@ -897,12 +898,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         // Reads a chain of compound operators from left to right
         return false
     }
-    override _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
-        const result = this._buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
-        if (needsGrouping || query.__limit !== undefined || query.__offset !== undefined || query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) {
-            return 'select * from (' + result + ')'
-        }
-        return result
+    override _wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
+        return 'select * from (' + arm + ')'
     }
     // SQLite accepts `col collate <name>` as a compound ORDER BY term (COLLATE
     // is a modifier on the result column) but rejects `lower(col)` (a function

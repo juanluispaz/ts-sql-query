@@ -26,20 +26,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _isReservedKeyword(word: string): boolean {
         return isMySqlReservedWord(word)
     }
-    override _useInsertSupportWith(): boolean {
-        // MySQL rejects the leading `WITH cte AS (...) INSERT INTO ...`
-        // form at parse time (ER_PARSE_ERROR), but accepts the CTE *inside*
-        // the SELECT of an INSERT ... SELECT (`INSERT INTO t (cols)
-        // WITH cte AS (...) SELECT ...`). Returning false makes the builder
-        // emit that inner-WITH form (the same mechanism Oracle uses).
-        // Verified against mysql:9 (server 9.7).
-        return false
-    }
     override _withValuesRowConstructorKeyword(): string {
-        // MySQL's table value constructor requires the `ROW(...)` row
-        // constructor — the bare `VALUES (a, b)` form the SQL standard
-        // (and every other supported dialect) uses is a parse error.
-        // Verified against mysql:9 (server 9.7).
+        // A table value constructor needs `row(...)`: a bare `values (a, b)` is a parse error
         return 'row'
     }
     override _buildInsertReturning(_query: InsertData, context: SqlBuildContext): string {
@@ -140,12 +128,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
-        // Value source: escape the backslash first (doubled for the MySQL string literal), then
-        // the dollar, so the backslash added for `$` is not doubled again.
-        let sql = this._appendValue(value, context, typeClass, forceTypeCast)
-        sql = "replace(" + sql + ", '\\\\', '\\\\\\\\')"
-        sql = "replace(" + sql + ", '$', '\\\\$')"
-        return sql
+        // The backslash first, so the backslash added for `$` is not doubled again
+        return "replace(" + super._escapeRegexpReplacement(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash + "$')"
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
         if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {

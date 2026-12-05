@@ -1,5 +1,5 @@
 import { instantRoundingOf } from '../utils/temporal/instantOptions.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
 import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
@@ -16,7 +16,7 @@ import { __columnPathsOf } from '../utils/columnPaths.js'
 import type { DefaultTypeAdapter, ProjectionComparison, ProjectionOutput, DataTypeClass } from '../TypeAdapter.js'
 import { CustomBooleanTypeAdapter } from '../TypeAdapter.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { __createSequence, __typeClassOf, __isAggregateValueAsArray, __isAllowWhenAggregateValueAsArray, __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __createSequence, __typeClassOf, __isAggregateValueAsArray, __isAllowWhenAggregateValueAsArray, __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource, type NodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { hasToSql, operationOf } from './SqlBuilder.js'
 import { __getColumnOfObject } from '../utils/Column.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
@@ -26,15 +26,15 @@ import { TsSqlError, TsSqlProcessingError } from '../TsSqlError.js'
 import { isUtcTimeZoneName } from '../utils/processTimeZone.js'
 import { __durationSqlDataTypeOf, __isIntegerSql, __isJsonDocumentSql, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { type DurationTotalDate, type DurationTotalUnit } from '../utils/temporal/durationTotal.js'
-import type { SqlOperation0ValueSource, SqlOperation2ValueSource } from '../nodes/operations.js'
-import { __temporalIfAvailable, type TemporalDuration } from '../typeSystem/temporal.js'
+import type { SqlOperation2ValueSource } from '../nodes/operations.js'
+import { __temporalIfAvailable } from '../typeSystem/temporal.js'
 import { __dateOfCalendarValue } from '../nodes/dateOfCalendarValue.js'
 import { durationIsoText, durationOfArgument, durationOfParts, durationPartsFor, isZeroDuration, type DurationParts, type DurationPartsSql } from '../utils/temporal/durationValues.js'
 import { hasFieldOfTheQuery, isFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFieldOfQuery, type PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import { dateOfStoredTimesOf, dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../utils/temporal/temporalReference.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding } from '../utils/temporal/plainTemporalRounding.js'
 import type { ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
-import { plainTemporalDifferenceOf, type PlainTemporalDifference, type PlainTemporalDifferenceFields } from '../utils/temporal/plainTemporalDifference.js'
+import { plainTemporalDifferenceOf } from '../utils/temporal/plainTemporalDifference.js'
 import { __reusedConstOf } from '../nodes/constants.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import { __getValueSourceOfObject, __isBooleanValueSource, __isStringValueSource } from '../typeSystem/valueSource.js'
@@ -46,14 +46,10 @@ import { UuidTextType } from '../typeSystem/uuidText.js'
 import { __classOf, __adaptedTypeClassOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __isDurationClass, __isIntClass, __isPlainYearMonthClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __durationFieldsOf, __withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
-import { isZonedDateTimeValue } from '../utils/temporal/instantValues.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
-
-/** A column of the select list as it was written, for the group by that refers to it */
-// `name`: the alias of the column; `paramsStart` / `paramsEnd`: the range of the params the column's SQL consumed
-export type SelectColumnSql = { sql: string, name: string, position: number, paramsStart: number, paramsEnd: number, shadowedByGroupByColumn?: boolean | undefined }
+import { ZonedTextInstantOperand, __durationComputedFrom, __isDurationSum, __withChangesOnlyWholeTime, __zonedTextInstantValue, durationFieldNamesInOrder, durationOfFieldsHasPart, groupedSql, isFieldGivenBefore, largestFieldOf, nanosecondsOfNumberFields, nanosecondsOfUnit, negatedSql, secondsOfNanosecondsText, secondsOfNumberFields, secondsWithFraction, timeOfDurationFieldsIsOfTheQuery, unitIndex, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -80,42 +76,11 @@ class OrderByEntryOperand implements ToSql {
         this.query = query
     }
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return (sqlBuilder as unknown as AbstractSqlBuilder)._appendOrderByColumnForExpression(this.entry, this.query, context)
+        return (sqlBuilder as AbstractSqlBuilder)._appendOrderByColumnForExpression(this.entry, this.query, context)
     }
     __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return this.__toSql(sqlBuilder, context)
     }
-}
-
-/** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
-export class ZonedTextInstantOperand implements ToSql {
-    readonly valueSource: ToSql
-    constructor(valueSource: ToSql) {
-        this.valueSource = valueSource
-    }
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return (sqlBuilder as unknown as AbstractSqlBuilder)._zonedToInstant(context, this.valueSource)
-    }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return this.__toSql(sqlBuilder, context)
-    }
-}
-
-/**
- * The other operand of a comparison of a zoned date and time kept as text, as an instant: a Temporal value, its instant
- * (sent as an instant); a value source, its instant; each one of a list; anything else (a null) as it is
- */
-export function __zonedTextInstantValue(value: unknown): unknown {
-    if (isZonedDateTimeValue(value)) {
-        return value.toInstant()
-    }
-    if (isValueSource(value)) {
-        return new ZonedTextInstantOperand(value as unknown as ToSql)
-    }
-    if (Array.isArray(value)) {
-        return value.map(__zonedTextInstantValue)
-    }
-    return value
 }
 
 export class AbstractSqlBuilder implements SqlBuilder {
@@ -361,8 +326,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * with no embedded `'`.
      */
     _appendUnsafeLiteralValue(value: string, _context: SqlBuildContext) {
-        return "'" + value.replace(/'/g, "''") + "'"
+        return "'" + value.replace(/\\/g, this._literalBackslash).replace(/'/g, "''") + "'"
     }
+    /** How a backslash is written inside a string literal of the SQL */
+    _literalBackslash = '\\'
     _getTableOrViewVisibleName(table: AnyTableOrView): string {
         const t = __asTableOrViewRoot(table)
         let result = this._escape(t.__name, false)
@@ -550,7 +517,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return result
     }
     /** The context of the type adapters for what is not part of a construction (see _typeAdapterContextOf) */
-    __typeAdapterContext: TypeAdapterContextImpl | undefined = undefined
+    private __typeAdapterContext: TypeAdapterContextImpl | undefined = undefined
     /**
      * The context of the type adapters for a value read from the database: its requested type is resolved with a
      * projection, which uses the other context of the SQL builder
@@ -563,7 +530,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         return result
     }
-    __typeAdapterReadContext: TypeAdapterContextImpl | undefined = undefined
+    private __typeAdapterReadContext: TypeAdapterContextImpl | undefined = undefined
     /**
      * Prepares the read context for the transformValueFromDB of the value, read where it leaves the database in output
      * (its requested type is the one its transformProjection requests), or, without output, read as it is (its
@@ -618,8 +585,25 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendParam(value, context, typeClass, forceTypeCast)
     }
-    _appendColumnAlias(name: string, _context: SqlBuildContext): string {
-        return this._escape(name, true)
+    _appendColumnAlias(name: string, context: SqlBuildContext): string {
+        if (!this._quoteColumnAliasToKeepItsCase) {
+            return this._escape(name, true)
+        }
+        if (this._isQuotedIdentifier(name)) {
+            // Already quoted by the user, the way the database quotes one
+            return name
+        }
+        if (!context.withGeneratedFinished || context.aggregateArrayWrapped) {
+            // Not quoted in the with clause, nor in the query that wraps an aggregated array
+            return this._escape(name, true)
+        }
+        return this._appendColumnAliasKeepingItsCase(name)
+    }
+    /** The database changes the case of an alias that isn't quoted (PostgreSQL lowers it, Oracle uppers it) */
+    _quoteColumnAliasToKeepItsCase = false
+    /** The alias of a column, written to keep its case (see `_quoteColumnAliasToKeepItsCase`) */
+    _appendColumnAliasKeepingItsCase(name: string): string {
+        return this._forceAsIdentifier(name)
     }
     // The key of a column in a row returned by the database, for the databases that don't keep the whole alias
     _resultColumnKey(name: string): string {
@@ -1026,17 +1010,17 @@ export class AbstractSqlBuilder implements SqlBuilder {
             case 'intersectAll':
                 return ' intersect all '
             case 'except':
-                return ' except '
-            case 'exceptAll':
-                return ' except all '
             case 'minus':
-                return ' except '
+                return ' ' + this._exceptKeyword + ' '
+            case 'exceptAll':
             case 'minusAll':
-                return ' except all '
+                return ' ' + this._exceptKeyword + ' all '
             default:
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid compound operator', operator: compoundOperator }, 'Invalid compound operator: ' + compoundOperator)
         }
     }
+    /** The keyword of `except` (and of `minus`) */
+    _exceptKeyword = 'except'
     /*
      * The operators compose as they are written in the code: a.union(b).intersect(c) is (a union b) intersect c, and
      * a.except(b.union(c)) is a except (b union c). The SQL must say the same, because the database doesn't read a chain
@@ -1056,10 +1040,18 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
         const result = this._buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
-        if (needsGrouping || query.__limit !== undefined || query.__offset !== undefined || query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) {
-            return '(' + result + ')'
+        if (needsGrouping || query.__limit !== undefined || query.__offset !== undefined || this._hasOrderBy(query)) {
+            return this._wrapCompoundArm(result, context)
         }
         return result
+    }
+    /** An arm of a compound query that must be read apart: it orders, limits, or goes before another operator */
+    _wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
+        return '(' + arm + ')'
+    }
+    /** The query has an order by: its entries or a customization of the order by */
+    _hasOrderBy(query: SelectData): boolean {
+        return !!(query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems)
     }
     _buildFromJoins(tables: AnyTableOrView[] | undefined, joins: JoinData[] | undefined, requiredTablesOrViews: Set<AnyTableOrView> | undefined, context: SqlBuildContext): string {
         let fromJoins = ''
@@ -1304,9 +1296,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 if (emitOrderBy) {
                     const oldSafeTableOrViewInOrderBy = context.safeTableOrView
                     const oldResultConversionWrapperAlias = context.resultConversionWrapperAlias
+                    const oldOrderByOnWrapper = context.orderByOnWrapper
                     this._setSafeTableOrView(context, undefined)
                     context.resultConversionWrapperAlias = conversionWrap ? wrapperAlias : undefined
-                    selectQuery += this._buildSelectOrderByForWrapper(query, context)
+                    context.orderByOnWrapper = true
+                    selectQuery += this._buildSelectOrderBy(query, context)
+                    context.orderByOnWrapper = oldOrderByOnWrapper
                     context.resultConversionWrapperAlias = oldResultConversionWrapperAlias
                     this._setSafeTableOrView(context, oldSafeTableOrViewInOrderBy)
                 }
@@ -1577,7 +1572,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 const oldResultConversionWrapperAlias = context.resultConversionWrapperAlias
                 context.orderByOnWrapper = true
                 context.resultConversionWrapperAlias = conversionOnWrapper ? wrapperAlias : undefined
-                selectQuery += this._buildSelectOrderByForWrapper(query, context)
+                selectQuery += this._buildSelectOrderBy(query, context)
                 context.resultConversionWrapperAlias = oldResultConversionWrapperAlias
                 context.orderByOnWrapper = oldOrderByOnWrapper
             } else {
@@ -1993,7 +1988,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * *inside an expression* in the ORDER BY clause (e.g. `order by
      * lower(<alias>)` / `order by <alias> collate <name>`). A bare `order by
      * <alias>` reference works everywhere; the question is only about an alias
-     * wrapped in an expression. Verified against the real engines: Oracle
+     * wrapped in an expression. Oracle
      * resolves it, also when a column of the from has the same name (the alias
      * is quoted); PostgreSQL and SQL Server do not (they resolve any name inside
      * an expression against the input columns and fail with "column does not
@@ -2158,19 +2153,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const column = typeof expression === 'string' ? getQueryColumn(query.__columns, expression) : expression
         return isValueSource(column) && __isZonedDateTimeClass(__classOf(__asNodeValueSource(column as AnyValueSource)))
     }
-    /**
-     * Render the ORDER BY for the outer `select * from (<compound>)` wrapper
-     * emitted when `_needsCompoundInsensitiveOrderByWrap` is `true`. The
-     * wrapper is a plain (non-compound) select, so the case-insensitive term
-     * (`lower(col)` / `col collate <name>`) is legal here even on the dialects
-     * that reject it inside a compound ORDER BY. Defaults to the normal
-     * order-by builder; Oracle overrides it because its `_buildSelectOrderBy`
-     * switches compound queries to ordinal positions, which is not what the
-     * plain wrapper needs.
-     */
-    _buildSelectOrderByForWrapper(query: SelectData, context: SqlBuildContext): string {
-        return this._buildSelectOrderBy(query, context)
-    }
     _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
@@ -2180,9 +2162,24 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         const limit = query.__limit
         if (limit !== null && limit !== undefined) {
+            if (!result && !this._supportFetchWithoutOffset()) {
+                result += ' offset 0 rows'
+            }
             result += ' fetch next ' + this._appendValue(limit, context, __registeredDataType('int'), false) + ' rows only'
         }
+
+        if (!result && this._needsOffsetToOrderSubquery() && this._hasOrderBy(query) && !this._isCurrentRootQuery(query, context)) {
+            result += ' offset 0 rows'
+        }
         return result
+    }
+    /** The database accepts `fetch next` without an `offset` before it */
+    _supportFetchWithoutOffset(): boolean {
+        return true
+    }
+    /** An order by in a select that isn't the root query is honoured only with a row-limiting clause: a noop `offset 0 rows` is written */
+    _needsOffsetToOrderSubquery(): boolean {
+        return false
     }
     /**
      * Whether `INSERT` statements support a leading `WITH` clause (i.e. emit
@@ -2216,7 +2213,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const shape = query.__shape
         let usedColumns: { [name: string]: boolean | undefined } = {}
         let translationToShape: { [columnName: string]: string /* name in shape */ } | undefined
-        if (shape) { // Follow shape order
+        if (shape) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const sets = multiple[i]
                 const properties = Object.getOwnPropertyNames(sets)
@@ -2230,7 +2227,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 }
             }
 
-            // Sort according the shape
             const unorderedUsedColumn = usedColumns
             usedColumns = {}
             translationToShape = {}
@@ -2240,19 +2236,16 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 const columnName: string = shape[property]!
                 const column = __getColumnOfObject(table, columnName)
                 if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
+                    // A property that isn't a column of the table is skipped: the value object can carry more properties
                     continue
                 }
                 if (!(columnName in unorderedUsedColumn)) {
-                    // No value set for that property in the shape
                     continue
                 }
                 usedColumns[columnName] = true
                 translationToShape[columnName] = property
             }
-        } else { // No shape, follow set order
+        } else {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const sets = multiple[i]
                 const properties = Object.getOwnPropertyNames(sets)
@@ -2269,9 +2262,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
         for (let columnName in usedColumns) {
             const column = __getColumnOfObject(table, columnName)
             if (!column) {
-                // Additional property provided in the value object
-                // Skipped because it is not part of the table
-                // This allows to have more complex objects used in the query
                 continue
             }
 
@@ -2294,9 +2284,6 @@ export class AbstractSqlBuilder implements SqlBuilder {
             for (let columnName in usedColumns) {
                 const column = __getColumnOfObject(table, columnName)
                 if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
                     continue
                 }
 
@@ -2432,10 +2419,10 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const nodeColumn = __asDBColumnValueSource(column)
         if (isValueSource(value) && __isDurationClass(__classOf(nodeColumn)) && __isDurationClass(__classOf(__asNodeValueSource(value)))) {
             // A duration of the query kept another way than the column keeps it: in the way of the column
-            const columnText = this._isDurationKeptAsText(column as unknown as ToSql)
+            const columnText = this._isDurationKeptAsText(nodeColumn)
             const duration: ToSql = __asNodeValueSource(value)
             if (columnText !== this._isDurationKeptAsText(duration)) {
-                return columnText ? this._durationIntervalAsText(context, duration) : this._durationTextAsInterval(context, duration, column as unknown as ToSql)
+                return columnText ? this._durationIntervalAsText(context, duration) : this._durationTextAsInterval(context, duration, nodeColumn)
             }
         }
         // A value given for a column of a table takes the type of the column, not the one of its parameter: its parameter
@@ -2589,94 +2576,34 @@ export class AbstractSqlBuilder implements SqlBuilder {
         const table = query.__table
         const shape = query.__shape
         const setColumns = columnsInShape || sets
+        const properties = Object.getOwnPropertyNames(shape || sets)
         let columns = this._appendInsertSequenceColumns(table, setColumns, false, context)
-        if (shape) { // Follow shape order
-            const properties = Object.getOwnPropertyNames(shape)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const columnName = shape[property]!
-                const column = __getColumnOfObject(table, columnName)
-                if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
-                    continue
-                }
-                if (!(property in sets)) {
-                    // No value set for that property in the shape
-                    continue
-                }
-
-                if (columns) {
-                    columns += ', '
-                }
-                columns += this._appendRawColumnName(column, context)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
+            const column = __getColumnOfObject(table, shape ? shape[property]! : property)
+            if (!column || (shape && !(property in sets))) {
+                continue
             }
-        } else { // No shape, follow set order
-            const properties = Object.getOwnPropertyNames(sets)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const column = __getColumnOfObject(table, property)
-                if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
-                    continue
-                }
-
-                if (columns) {
-                    columns += ', '
-                }
-                columns += this._appendRawColumnName(column, context)
+            if (columns) {
+                columns += ', '
             }
+            columns += this._appendRawColumnName(column, context)
         }
 
         let result = ' (' + columns + ')'
         result += this._buildInsertOutput(query, context)
 
         let values = this._appendInsertSequenceColumns(table, setColumns, true, context)
-
-        if (shape) { // Follow shape order
-            const properties = Object.getOwnPropertyNames(shape)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const columnName = shape[property]!
-                const column = __getColumnOfObject(table, columnName)
-                if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
-                    continue
-                }
-                if (!(property in sets)) {
-                    // No value set for that property in the shape
-                    continue
-                }
-
-                if (values) {
-                    values += ', '
-                }
-                const value = sets[property]
-                values += this._appendSetValue(property, rowIndex, column, value, context)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
+            const column = __getColumnOfObject(table, shape ? shape[property]! : property)
+            if (!column || (shape && !(property in sets))) {
+                continue
             }
-        } else { // No shape, follow set order
-            const properties = Object.getOwnPropertyNames(sets)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const column = __getColumnOfObject(table, property)
-                if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
-                    continue
-                }
-
-                if (values) {
-                    values += ', '
-                }
-                const value = sets[property]
-                values += this._appendSetValue(property, rowIndex, column, value, context)
+            if (values) {
+                values += ', '
             }
+            values += this._appendSetValue(property, rowIndex, column, sets[property], context)
         }
 
         result += ' values (' + values + ')'
@@ -2829,37 +2756,14 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (!sets) {
             return result
         }
-        if (shape) { // Follow shape order
-            const properties = Object.getOwnPropertyNames(shape)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const columnName = shape[property]!
-                const column = __getColumnOfObject(table, columnName)
-                if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
-                    continue
-                }
-                if (!(property in sets)) {
-                    // No value set for that property in the shape
-                    continue
-                }
-                result.push({ property, column, value: sets[property] })
+        const properties = Object.getOwnPropertyNames(shape || sets)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
+            const column = __getColumnOfObject(table, shape ? shape[property]! : property)
+            if (!column || (shape && !(property in sets))) {
+                continue
             }
-        } else { // No shape, follow set order
-            const properties = Object.getOwnPropertyNames(sets)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const column = __getColumnOfObject(table, property)
-                if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
-                    continue
-                }
-                result.push({ property, column, value: sets[property] })
-            }
+            result.push({ property, column, value: sets[property] })
         }
         return result
     }
@@ -3019,12 +2923,12 @@ export class AbstractSqlBuilder implements SqlBuilder {
         let updatePrimaryKey = false
         // A dialect can write the assignments in another order (MySQL and MariaDB); undefined keeps the given one
         const orderedProperties = this._updateSetPropertiesInOrder(query, context)
-        if (shape) { // Follow shape order
-            const properties = orderedProperties || Object.getOwnPropertyNames(shape)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
+        const properties = orderedProperties || Object.getOwnPropertyNames(shape || sets)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
+            let column
+            if (shape) {
                 const shapePropertyValue = shape[property]!
-                let column
                 if (typeof shapePropertyValue === 'string') {
                     column = __getColumnOfObject(table, shapePropertyValue)
                     if (!column) {
@@ -3033,53 +2937,25 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 } else {
                     column = shapePropertyValue
                 }
-                if (!__isColumn(column)) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
+                if (!__isColumn(column) || !(property in sets)) {
                     continue
                 }
-                if (!(property in sets)) {
-                    // No value set for that property in the shape
-                    continue
-                }
-
-                const nodeColumn = __asDBColumnValueSource(column)
-                updatePrimaryKey = updatePrimaryKey || nodeColumn.__isPrimaryKey
-
-                if (columns) {
-                    columns += ', '
-                }
-                const value = sets[property]
-
-                columns += this._appendColumnNameForUpdate(column, context)
-                columns += ' = '
-                columns += this._appendSetValue(property, undefined, column, value, context)
-            }
-        } else { // No shape, follow set order
-            const properties = orderedProperties || Object.getOwnPropertyNames(sets)
-            for (let i = 0, length = properties.length; i < length; i++) {
-                const property = properties[i]!
-                const column =  __getColumnOfObject(table, property)
+            } else {
+                column = __getColumnOfObject(table, property)
                 if (!column) {
-                    // Additional property provided in the value object
-                    // Skipped because it is not part of the table
-                    // This allows to have more complex objects used in the query
                     continue
                 }
-    
-                const nodeColumn = __asDBColumnValueSource(column)
-                updatePrimaryKey = updatePrimaryKey || nodeColumn.__isPrimaryKey
-    
-                if (columns) {
-                    columns += ', '
-                }
-                const value = sets[property]
-    
-                columns += this._appendColumnNameForUpdate(column, context)
-                columns += ' = '
-                columns += this._appendSetValue(property, undefined, column, value, context)
             }
+
+            const nodeColumn = __asDBColumnValueSource(column)
+            updatePrimaryKey = updatePrimaryKey || nodeColumn.__isPrimaryKey
+
+            if (columns) {
+                columns += ', '
+            }
+            columns += this._appendColumnNameForUpdate(column, context)
+            columns += ' = '
+            columns += this._appendSetValue(property, undefined, column, sets[property], context)
         }
         if (context.updateOldRowColumns) {
             // Only the values of the set read the row before the update
@@ -3877,7 +3753,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
             value = value.replace(/_/g, '\\_')
             return this._appendValue(value, context, typeClass, forceTypeCast)
         } else {
-            return "replace(replace(replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '\\', '\\\\'), '%', '\\%'), '_', '\\_')"
+            const backslash = this._literalBackslash
+            return "replace(replace(replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "'), '%', '" + backslash + "%'), '_', '" + backslash + "_')"
         }
     }
     // SqlFunction0
@@ -5546,7 +5423,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (!this._isConstOperand(operand)) {
             return operand
         }
-        return __reusedConstOf(operand as unknown as AnyValueSource, this._typesTemporalConsts()) as unknown as ToSql
+        return __asNodeValueSource(__reusedConstOf(operand as NodeValueSource, this._typesTemporalConsts()))
     }
     /** Whether a const of a computation of dates and times is written with its type */
     _typesTemporalConsts(): boolean {
@@ -5665,7 +5542,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
      */
     _differenceConstParts(valueSource: ToSql): { year: number, month: number, day: number, nanoseconds: bigint } | undefined {
         // A const, also one whose placeholder is repeated (its operation is the one of the const)
-        if (!isValueSource(valueSource) || (valueSource as unknown as { __operation?: unknown }).__operation !== '_const') {
+        if (!isValueSource(valueSource) || (valueSource as { __operation?: unknown }).__operation !== '_const') {
             return undefined
         }
         const value = (valueSource as unknown as { __value: unknown }).__value
@@ -6023,7 +5900,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (!operation || (operation.__operation !== '_until' && operation.__operation !== '_since')) {
             return undefined
         }
-        const d = this._differenceSqlOf(operation.__valueSource as unknown as ToSql, operation.__value, operation.__value2, operation.__operation === '_since')
+        const d = this._differenceSqlOf(operation.__valueSource as ToSql, operation.__value, operation.__value2, operation.__operation === '_since')
         return this._differenceIsRoundedToTheCalendar(d) ? undefined : d
     }
     /**
@@ -6080,7 +5957,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             // The functions of the library take each duration whole, writing it once
             let sum = this._durationSumFunctionName() + '(' + this._durationOperandForFunction(context, this._temporalOperand(operand)) + ', '
             if (isValueSource(value)) {
-                sum += this._durationOperandForFunction(context, this._temporalOperand(value as unknown as ToSql))
+                sum += this._durationOperandForFunction(context, this._temporalOperand(__asNodeValueSource(value)))
             } else {
                 const duration = durationOfArgument(value, 'duration')
                 if (!duration) {
@@ -6092,7 +5969,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         }
         let result = this._durationAddFunctionName() + '(' + this._durationPartsForSum(context, this._temporalOperand(operand)) + ', '
         if (isValueSource(value)) {
-            result += this._durationPartsForSum(context, this._temporalOperand(value as unknown as ToSql))
+            result += this._durationPartsForSum(context, this._temporalOperand(__asNodeValueSource(value)))
         } else {
             const duration = durationOfArgument(value, 'duration')
             if (!duration) {
@@ -6702,12 +6579,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
+        const backslash = this._literalBackslash
         let sql = this._appendValue(value, context, typeClass, forceTypeCast)
-        sql = "replace(" + sql + ", '\\', '\\\\')"
+        sql = "replace(" + sql + ", '" + backslash + "', '" + backslash + backslash + "')"
         const metachars = '.*+?^${}()|[]'
         for (let i = 0, length = metachars.length; i < length; i++) {
             const ch = metachars[i]!
-            sql = "replace(" + sql + ", '" + ch + "', '\\" + ch + "')"
+            sql = "replace(" + sql + ", '" + ch + "', '" + backslash + ch + "')"
         }
         return sql
     }
@@ -6728,7 +6606,8 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/\\/g, '\\\\'), context, typeClass, forceTypeCast)
         }
-        return "replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '\\', '\\\\')"
+        const backslash = this._literalBackslash
+        return "replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "')"
     }
     _typedConst(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
         // A const that must carry its type (see _typedOperand)
@@ -6839,13 +6718,13 @@ export class AbstractSqlBuilder implements SqlBuilder {
     }
     _max(context: SqlBuildContext, value: any): string {
         if (this._zonedKeptAsText() && isValueSource(value) && __isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
-            return this._zonedTextMinOrMax('max', context, value as unknown as ToSql)
+            return this._zonedTextMinOrMax('max', context, __asNodeValueSource(value))
         }
         return 'max(' + this._appendSql(value, context, false) + ')'
     }
     _min(context: SqlBuildContext, value: any): string {
         if (this._zonedKeptAsText() && isValueSource(value) && __isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
-            return this._zonedTextMinOrMax('min', context, value as unknown as ToSql)
+            return this._zonedTextMinOrMax('min', context, __asNodeValueSource(value))
         }
         return 'min(' + this._appendSql(value, context, false) + ')'
     }
@@ -6938,11 +6817,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (query.__distinct || query.__groupBy.length > 0 || query.__having) {
             return false
         }
-        if (query.__orderBy || query.__limit !== undefined || query.__offset !== undefined) {
-            return false
-        }
-        const customization = query.__customization
-        if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
+        if (this._hasOrderBy(query) || query.__limit !== undefined || query.__offset !== undefined) {
             return false
         }
         return hasAggregationOfThisQueryColumns(query.__columns, this)
@@ -6974,7 +6849,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return !this._isAggregateArrayOfOneRow(query, _context)
         }
         if (!this._supportOrderByWhenAggregateArray) {
-            if (query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) {
+            if (this._hasOrderBy(query)) {
                 return true
             }
         }
@@ -7084,194 +6959,4 @@ export class AbstractSqlBuilder implements SqlBuilder {
     _appendAggregateArrayClauses(_query: SelectData | undefined, _context: SqlBuildContext): string {
         return ''
     }
-}
-
-/** The seconds and the nanoseconds of a second, as seconds with a fraction: the seconds alone when there are none */
-function secondsWithFraction(seconds: string, nanoseconds: string): string {
-    return nanoseconds === '0' ? seconds : seconds + ' + ' + nanoseconds + ' / 1000000000.0'
-}
-
-/** A field of a duration, as Temporal names it */
-export type DurationField = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
-
-/** The names of the fields of a duration, from the largest */
-const durationFieldNamesInOrder = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
-
-/** The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already */
-function groupedSql(sql: string | undefined): string | undefined {
-    if (sql === undefined || /^-?[\w.$?@:"`]+$/.test(sql)) {
-        return sql
-    }
-    if (sql.startsWith('(') && sql.endsWith(')')) {
-        // In parentheses already when the first one closes at the end
-        let depth = 0
-        for (let i = 0, length = sql.length; i < length; i++) {
-            const char = sql[i]
-            if (char === '(') {
-                depth++
-            } else if (char === ')') {
-                depth--
-                if (depth === 0) {
-                    if (i === length - 1) {
-                        return sql
-                    }
-                    break
-                }
-            }
-        }
-    }
-    return '(' + sql + ')'
-}
-
-/** Whether the field of the query is given too in a field before the one in the position given */
-function isFieldGivenBefore(fields: DurationFieldsGiven, field: unknown, position: number): boolean {
-    for (let i = 0; i < position; i++) {
-        if (fields[durationFieldNamesInOrder[i]!] === field) {
-            return true
-        }
-    }
-    return false
-}
-
-/** Whether a field of the time of a duration (its hours ... nanoseconds) is of the query */
-function timeOfDurationFieldsIsOfTheQuery(fields: DurationFieldsGiven): boolean {
-    for (let i = 4, length = durationFieldNamesInOrder.length; i < length; i++) {
-        const field = fields[durationFieldNamesInOrder[i]!]
-        if (field !== undefined && typeof field !== 'number') {
-            return true
-        }
-    }
-    return false
-}
-
-/** The nanoseconds of the seconds and the fraction of a duration of fields that are numbers */
-function nanosecondsOfNumberFields(fields: DurationFieldsGiven): bigint {
-    return (typeof fields.seconds === 'number' ? BigInt(fields.seconds) * 1_000_000_000n : 0n) + (typeof fields.milliseconds === 'number' ? BigInt(fields.milliseconds) * 1_000_000n : 0n)
-        + (typeof fields.microseconds === 'number' ? BigInt(fields.microseconds) * 1000n : 0n) + (typeof fields.nanoseconds === 'number' ? BigInt(fields.nanoseconds) : 0n)
-}
-
-/** The whole seconds of the time of a duration of fields that are numbers */
-function secondsOfNumberFields(fields: DurationFieldsGiven): number {
-    return numberField(fields.hours, 3600) + numberField(fields.minutes, 60) + numberField(fields.seconds, 1)
-        + Math.trunc((numberField(fields.milliseconds, 1_000_000) + numberField(fields.microseconds, 1000) + numberField(fields.nanoseconds, 1)) / 1_000_000_000)
-}
-
-/** A field that is a number, times its factor; 0 for another field */
-function numberField(field: unknown, factor: number): number {
-    return typeof field === 'number' ? field * factor : 0
-}
-
-/** Whether a field given adds something: a field of the query, or a number that isn't 0 */
-function addsSomething(field: unknown): boolean {
-    return field !== undefined && field !== 0
-}
-
-/** Whether a duration of fields of the query adds something in the part given (see AbstractSqlBuilder._durationOfFieldsPart) */
-function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' | 'D' | 'S' | 'N'): boolean {
-    const ms = fields.milliseconds
-    const us = fields.microseconds
-    const ns = fields.nanoseconds
-    const fractionOfTheQuery = (ms !== undefined && typeof ms !== 'number') || (us !== undefined && typeof us !== 'number') || (ns !== undefined && typeof ns !== 'number')
-    const fractionNumber = (typeof ms === 'number' ? ms * 1_000_000 : 0) + (typeof us === 'number' ? us * 1000 : 0) + (typeof ns === 'number' ? ns : 0)
-    switch (part) {
-        case 'M':
-            return addsSomething(fields.years) || addsSomething(fields.months)
-        case 'D':
-            return addsSomething(fields.weeks) || addsSomething(fields.days)
-        case 'S':
-            return addsSomething(fields.hours) || addsSomething(fields.minutes) || addsSomething(fields.seconds) || fractionOfTheQuery || Math.trunc(fractionNumber / 1_000_000_000) !== 0
-        default:
-            return fractionOfTheQuery || fractionNumber % 1_000_000_000 !== 0
-    }
-}
-
-/** Whether a value source is a duration plus or minus another one */
-export function __isDurationSum(valueSource: ToSql): boolean {
-    if (!isValueSource(valueSource)) {
-        return false
-    }
-    const operation = (__asNodeValueSource(valueSource) as Partial<SqlOperation0ValueSource>).__operation as string | undefined
-    return operation === '_durationAdd' || operation === '_durationSubtract'
-}
-
-/** The index of the largest field of a duration that isn't zero, from 0 (the years) to 9 (the nanoseconds); 10 for zero */
-function largestFieldOf(duration: TemporalDuration): number {
-    const fields = [duration.years, duration.months, duration.weeks, duration.days, duration.hours, duration.minutes, duration.seconds, duration.milliseconds, duration.microseconds, duration.nanoseconds]
-    const index = fields.findIndex(field => field !== 0)
-    return index < 0 ? 10 : index
-}
-
-/** Whether the fields of a with are only an hour, a minute or a second, at least one (see _withWholeTime) */
-export function __withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
-    return given.year === undefined && given.month === undefined && given.day === undefined && given.millisecond === undefined && given.microsecond === undefined && given.nanosecond === undefined
-        && (given.hour !== undefined || given.minute !== undefined || given.second !== undefined)
-}
-
-/** The SQL negated with a minus; between parentheses when it starts with one, since `--` starts a comment */
-function negatedSql(sql: string): string {
-    return sql.startsWith('-') ? '-(' + sql + ')' : '-' + sql
-}
-
-/**
- * The duration a duration is computed from, keeping its storage (an interval, of days to seconds or of years to months,
- * or its text): the one negated or without its sign; undefined for any other value
- */
-export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
-    if (!isValueSource(valueSource)) {
-        return undefined
-    }
-    const operation = __asNodeValueSource(valueSource) as Partial<SqlOperation0ValueSource>
-    if (operation.__operation === '_durationNegated' || operation.__operation === '_durationAbs') {
-        return operation.__valueSource as unknown as ToSql
-    }
-    return undefined
-}
-
-/** The difference of two values of a date, a time or a date and time to write (see _appendDifference) */
-export interface PlainTemporalDifferenceSql {
-    readonly one: ToSql
-    readonly two: ToSql
-    readonly fields: PlainTemporalDifferenceFields
-    readonly difference: PlainTemporalDifference
-    /**
-     * The nanoseconds of the step of the rounding (the smallest unit times the increment); 0 for weeks, months and years,
-     * the units of the calendar
-     */
-    readonly step: bigint
-    /**
-     * The nanoseconds of the unit the whole difference is counted in: a day for a date; for a time or a date and time,
-     * the smallest unit the database keeps (see _temporalTick), or a nanosecond for a step that isn't a multiple of it
-     */
-    readonly tick: bigint
-    /** Whether the whole difference is counted in nanoseconds, for a step that isn't a multiple of the unit of the database */
-    readonly inNanoseconds: boolean
-}
-
-/** The position of each unit, from the year */
-const unitIndex: Record<string, number | undefined> = {
-    year: 0, month: 1, week: 2, day: 3, hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
-}
-
-/** The nanoseconds of each unit of the time, and of the day */
-const nanosecondsOfUnit: Record<string, bigint | undefined> = {
-    day: 86_400_000_000_000n, hour: 3_600_000_000_000n, minute: 60_000_000_000n, second: 1_000_000_000n, millisecond: 1_000_000n, microsecond: 1000n, nanosecond: 1n,
-}
-
-/**
- * The parts of a duration a zoned date and time adds: the months (its years too) and the days (its weeks too) of its
- * date, the interval of its time, and, for a value source, the condition that it has a date (when it may have none)
- */
-export interface ZonedDurationPartsSql {
-    readonly months: string | undefined
-    readonly days: string | undefined
-    readonly seconds: string | undefined
-    readonly hasDate: string | undefined
-}
-
-/** The seconds of a number of nanoseconds, as an exact decimal number */
-export function secondsOfNanosecondsText(nanoseconds: bigint): string {
-    const negative = nanoseconds < 0n
-    const absolute = negative ? -nanoseconds : nanoseconds
-    const fraction = String(absolute % 1_000_000_000n).padStart(9, '0').replace(/0+$/, '')
-    return (negative ? '-' : '') + String(absolute / 1_000_000_000n) + (fraction === '' ? '' : '.' + fraction)
 }

@@ -1,13 +1,14 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from '../utils/sqlServer/sqlServerOperationsThatNeedParenthesis.js'
 import type { ToSql, SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry, HasOperation } from './SqlBuilder.js'
 import { hasToSql } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { CustomBooleanTypeAdapter } from '../TypeAdapter.js'
-import { AbstractSqlBuilder, ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql, type SelectColumnSql } from './AbstractSqlBuilder.js'
+import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from './temporalSql.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
 import { __getColumnOfObject } from '../utils/Column.js'
@@ -291,12 +292,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         return result
     }
-    override _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
-        const result = this._buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
-        if (needsGrouping || query.__limit !== undefined || query.__offset !== undefined || query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) {
-            return 'select * from (' + result + ') _t_' + context.generateUnique() + '_'
-        }
-        return result
+    override _wrapCompoundArm(arm: string, context: SqlBuildContext): string {
+        return 'select * from (' + arm + ') _t_' + context.generateUnique() + '_'
     }
     override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
         // How to index it: http://www.sqlines.com/oracle/function_based_indexes
@@ -332,27 +329,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
         return 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + nullCheck + ', 1, 0)'
     }
-    override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
-        let result = ''
-
-        const limit = query.__limit
-        const offset = query.__offset
-        if (offset !== null && offset !== undefined) {
-            result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false) + ' rows'
-        }
-
-        if (limit !== null && limit !== undefined) {
-            if (!result) {
-                result += ' offset 0 rows'
-            }
-            result += ' fetch next ' + this._appendValue(limit, context, __registeredDataType('int'), false) + ' rows only'
-        }
-
-        if (!result && (query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) && !this._isCurrentRootQuery(query, context)) {
-            // subqueries with order by requires always an offset, this add a noop offset
-            result += ' offset 0 rows'
-        }
-        return result
+    override _supportFetchWithoutOffset(): boolean {
+        return false
+    }
+    override _needsOffsetToOrderSubquery(): boolean {
+        // An order by in a derived table, a subquery or a CTE is rejected without top, offset or for xml (error 1033)
+        return true
     }
     override _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         // T-SQL does not resolve SELECT aliases inside scalar functions in
@@ -369,9 +351,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendOrderByColumnAlias(entry, query, context)
     }
     override _supportOrderByColumnAliasInExpression(): boolean {
-        // T-SQL resolves a name inside an ORDER BY expression against the input
-        // columns, not the SELECT output aliases, so `lower(<alias>)` fails with
-        // error 207 "Invalid column name". Verified against the real engine.
+        // A name inside an order by expression is a column of the from, never an alias: `lower(<alias>)` is error 207
         return false
     }
     /**
@@ -657,16 +637,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "lower('%' + " + term + " + '%')" : "('%' + " + term + " + '%')"
     }
-    // The uuid receiver arm of the six affix-insensitive predicates below: a `uniqueidentifier`
-    // renders UPPERCASE and SQL Server rejects `collate` on a bare `uniqueidentifier`, so when
-    // `insensitiveCollation` is set the receiver is converted to nvarchar(36) FIRST (via
-    // `_appendSqlMaybeUuidParenthesis`) and the forced `collate` applied to the result — mirroring
-    // the four direct insensitive comparisons further down. Before this the uuid arm early-returned
-    // a bare `like` REGARDLESS of `insensitiveCollation`, so on a case-sensitive database — or when
-    // the user set `insensitiveCollation` to force folding — the config was silently dropped and the
-    // match stayed case-sensitive. The bare ('') and unset (default) cases keep today's plain `like`
-    // (correct on the default CI database, where `uniqueidentifier like <nvarchar>` implicitly
-    // converts and folds).
+    // A uuid receiver of the six affix-insensitive predicates below: SQL Server rejects `collate` on a bare
+    // `uniqueidentifier`, so with `insensitiveCollation` it is converted to nvarchar(36) first; without it, a
+    // `uniqueidentifier like <nvarchar>` converts it implicitly
     override _startsWithInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
@@ -1653,7 +1626,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 const oldOrderByOnWrapper = context.orderByOnWrapper
                 this._setSafeTableOrView(context, undefined)
                 context.orderByOnWrapper = true
-                result += this._buildSelectOrderByForWrapper(query, context)
+                result += this._buildSelectOrderBy(query, context)
                 context.orderByOnWrapper = oldOrderByOnWrapper
                 this._setSafeTableOrView(context, oldSafeTableOrView)
             }

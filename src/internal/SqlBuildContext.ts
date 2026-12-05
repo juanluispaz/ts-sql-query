@@ -1,9 +1,12 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import type { SelectColumnSql } from '../sqlBuilders/AbstractSqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import { queryContextOf, type QueryContextImpl } from './QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
+
+/** A column of the select list as it was written, for the group by that refers to it */
+// `name`: the alias of the column; `paramsStart` / `paramsEnd`: the range of the params the column's SQL consumed
+export type SelectColumnSql = { sql: string, name: string, position: number, paramsStart: number, paramsEnd: number, shadowedByGroupByColumn?: boolean | undefined }
 
 /**
  * The state of the construction of the SQL of one query: the params the query runner receives, and what the SQL builder

@@ -1,20 +1,21 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { dateOfStoredTimesOf } from '../utils/temporal/temporalReference.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from '../utils/oracle/oracleOperationsThatNeedParenthesis.js'
-import type { ToSql, InsertData, CompoundOperator, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation, HasOperation } from './SqlBuilder.js'
+import type { ToSql, InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation, HasOperation } from './SqlBuilder.js'
 import { hasToSql, operationOf } from './SqlBuilder.js'
-import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
+import { flattenQueryColumns, queryColumnPosition } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { CustomBooleanTypeAdapter, OracleDateAsTimestampTypeAdapter } from '../TypeAdapter.js'
-import { AbstractSqlBuilder, __durationComputedFrom, type DurationField, type PlainTemporalDifferenceSql, type SelectColumnSql, type ZonedDurationPartsSql } from './AbstractSqlBuilder.js'
+import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { __durationComputedFrom, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
 import type { PlainTemporalRoundingMode } from '../utils/temporal/plainTemporalRounding.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
 import { __getColumnOfObject } from '../utils/Column.js'
-import { __isOperation1, __isOperation1IfValueOrIgnore, type __Operation1ValueSource, __isColumn, __isConst, __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __isOperation1, __isOperation1IfValueOrIgnore, type __Operation1ValueSource, __isColumn, __isConst, __asDBColumnValueSource, __asNodeValueSource, isValueSource, type NodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __durationSqlDataTypeOf, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { isOracleReservedWord } from '../utils/oracle/oracleReservedWords.js'
@@ -264,7 +265,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._isConcatChainNode(value)) {
             right = this._concatChainSql(context, value.__valueSource, value.__value, this._concatChainDropsValue(value))
         } else {
-            const nodeLeft = __asNodeValueSource(valueSource as unknown as AnyValueSource)
+            const nodeLeft = (valueSource as NodeValueSource)
             right = this._appendValueParenthesisExcluding(value, context, __classOf(nodeLeft), '_concat', false)
         }
         return this._concatSql(left, right)
@@ -481,7 +482,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      * toString (a TIMESTAMP WITH TIME ZONE keeps it otherwise)
      */
     _isOracleZonedTextColumn(column: DBColumn): boolean {
-        const typeClass = __classOf(__asNodeValueSource(column as unknown as AnyValueSource))
+        const typeClass = __classOf(__asDBColumnValueSource(column))
         return __isZonedDateTimeClass(typeClass) && __sqlDataTypeOf(typeClass)?.family === 'character string'
     }
     /**
@@ -498,7 +499,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!isValueSource(value)) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
-        return "to_char(" + this._appendSql(value as unknown as ToSql, context, false) + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9TZH:TZM\"[\"TZR\"]\"', 'NLS_DATE_LANGUAGE=AMERICAN')"
+        return "to_char(" + this._appendSql(__asNodeValueSource(value), context, false) + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9TZH:TZM\"[\"TZR\"]\"', 'NLS_DATE_LANGUAGE=AMERICAN')"
     }
     /** The total of a difference is long here: halfEven writes it once (see AbstractSqlBuilder) */
     override _differenceHalfEvenOverTotalOnce(): boolean {
@@ -630,22 +631,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         // Oracle doesn't uses the recursive keyword
         return 'with'
     }
-    override _appendColumnAlias(name: string, context: SqlBuildContext): string {
-        if (this._isQuotedIdentifier(name)) {
-            // Already quoted by the user, the way the database quotes one
-            return name
-        }
-        if (!context.withGeneratedFinished) {
-            // Avoid quote identifiers when the with clause is generated
-            return this._escape(name, true)
-        }
-        if (context.aggregateArrayWrapped) {
-            // Avoid quote identifiers when the aggregate array query wrapper is generated
-            return this._escape(name, true)
-        }
-        // Avoid automatically uppercase identifiers by oracle
-        return this._forceAsIdentifier(name)
-    }
+    override _quoteColumnAliasToKeepItsCase = true
     override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (__sqlFamilyOf(typeClass) === 'uuid' && this._uuidUsesRawFunctions()) {
             return this._uuidToRawFunction() + '(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
@@ -668,157 +654,30 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return this._rawToUuidFunction() + '(' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _appendCompoundOperator(compoundOperator: CompoundOperator, _context: SqlBuildContext): string {
-        switch(compoundOperator) {
-            case 'union':
-                return ' union '
-            case 'unionAll':
-                return ' union all '
-            case 'intersect':
-                return ' intersect '
-            case 'intersectAll':
-                return ' intersect all '
-            case 'except':
-                return ' minus '
-            case 'exceptAll':
-                return ' minus all '
-            case 'minus':
-                return ' minus '
-            case 'minusAll':
-                return ' minus all '
-            default:
-                throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid compound operator', operator: compoundOperator }, 'Invalid compound operator: ' + compoundOperator)
-        }
-    }
+    override _exceptKeyword = 'minus'
     override _compoundIntersectHasPrecedence(): boolean {
         // Reads a chain of compound operators from left to right
         return false
     }
-    override _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
-        const result = this._buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
-        if (needsGrouping || query.__limit !== undefined || query.__offset !== undefined || query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) {
-            return 'select * from (' + result + ')'
-        }
-        return result
+    override _wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
+        return 'select * from (' + arm + ')'
     }
-    override _buildSelectOrderByForWrapper(query: SelectData, context: SqlBuildContext): string {
-        // The wrapper is a plain `select * from (<compound>)`, so order it the
-        // plain way (`lower("col")` / `"col" collate <name>`). The override of
-        // `_buildSelectOrderBy` below would otherwise switch a compound query
-        // to ordinal positions, which can't carry the case-insensitive term.
-        return super._buildSelectOrderBy(query, context)
-    }
-    override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
-        if (query.__type === 'plain') {
-            return super._buildSelectOrderBy(query, context)
-        }
-
-        const customization = query.__customization
-        let orderByColumns = ''
-        if (customization && customization.beforeOrderByItems) {
-            orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
-        }
-
-        const orderBy = query.__orderBy
-        if (orderBy) {
-            const columns: FlatQueryColumns = {}
-            flattenQueryColumns(query.__columns, columns, '')
-            const columnNames = Object.getOwnPropertyNames(columns)
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                if (orderByColumns) {
-                    orderByColumns += ', '
-                }
-                orderByColumns += this._appendCompoundOrderByEntry(orderBy[i]!, columnNames, query, context)
-            }
-        }
-
-        return this._completeSelectOrderBy(orderByColumns, query, context)
-    }
-    /** The terms of the order by of a compound query for one entry: a column of the select is written by its position */
-    _appendCompoundOrderByEntry(entry: OrderByEntry, columnNames: string[], query: SelectData, context: SqlBuildContext): string {
-        const order = entry.order
-        if (!order) {
-            return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context)
-        }
-        switch (order) {
-            case 'asc':
-            case 'desc':
-            case 'asc nulls first':
-            case 'asc nulls last':
-            case 'desc nulls first':
-            case 'desc nulls last' :
-                return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context) + ' ' + order
-            case 'insensitive':
-            case 'asc insensitive':
-            case 'desc insensitive':
-            case 'asc nulls first insensitive':
-            case 'asc nulls last insensitive':
-            case 'desc nulls first insensitive':
-            case 'desc nulls last insensitive': {
-                let sqlOrder = order.substring(0, order.length - 12)
-                if (sqlOrder) {
-                    sqlOrder = ' ' + sqlOrder
-                }
-                return this._appendCompoundOrderByColumnAliasInsensitive(entry, columnNames, query, context) + sqlOrder
-            }
-            default:
-                throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
-        }
-    }
-    _appendCompoundOrderByColumnAlias(entry: OrderByEntry, columnNames: string[], query: SelectData, context: SqlBuildContext): string {
+    override _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const expression = entry.expression
-        const columns = query.__columns
-        if (typeof expression === 'string') {
-            const column = getQueryColumn(columns, expression)
-            if (!column) {
-                throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
+        if (query.__type === 'compound' && !context.orderByOnWrapper && typeof expression === 'string' && !this._hasCustomizedColumns(query)) {
+            // A compound query is ordered by the position of the column; the columns a customization adds come
+            // before, and move the position of every column
+            const position = queryColumnPosition(query.__columns, expression)
+            if (position > 0) {
+                return position + ''
             }
-            if (this._hasCustomizedColumns(query)) {
-                // The columns a customization adds come before, and move the position of every column
-                return this._appendColumnAlias(expression, context)
-            }
-            return (columnNames.indexOf(expression) + 1) + ''
-        } else if (isValueSource(expression)) {
-            const oldSafeTableOrView = context.safeTableOrView
-            this._setSafeTableOrView(context, undefined)
-            const result = this._appendSql(expression, context, false)
-            this._setSafeTableOrView(context, oldSafeTableOrView)
-            return result
-        } else {
-            const oldSafeTableOrView = context.safeTableOrView
-            this._setSafeTableOrView(context, undefined)
-            const result = this._appendRawFragment(expression, context)
-            this._setSafeTableOrView(context, oldSafeTableOrView)
-            return result
         }
+        return super._appendOrderByColumnAlias(entry, query, context)
     }
-    _appendCompoundOrderByColumnAliasInsensitive(entry: OrderByEntry, columnNames: string[], query: SelectData, context: SqlBuildContext): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
-        const stringColumn = this._isStringOrderByColumn(entry, query)
-        if (!stringColumn) {
-            // Ignore the insensitive term, it do nothing
-            return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context)
-        } else if (collation) {
-            return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context) + ' collate ' + collation
-        } else if (collation === '') {
-            return this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context)
-        } else {
-            return 'lower(' + this._appendCompoundOrderByColumnAlias(entry, columnNames, query, context) + ')'
-        }
-    } 
-    override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
-        let result = super._buildSelectLimitOffset(query, context)
-
-        if (!result && (query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems) && !this._isCurrentRootQuery(query, context)) {
-            // Oracle needs a row-limiting clause to honour an ORDER BY in a subquery, and
-            // this noop offset supplies one. Without it the ordering is either ignored — in
-            // a CTE body or a derived table — or rejected outright: a scalar subquery in the
-            // select list carrying a bare ORDER BY is an ORA-00907. Both follow from the
-            // same rule, so the gate is the position (any non-root select), the same one
-            // SQL Server uses for its identical workaround.
-            result += ' offset 0 rows'
-        }
-        return result
+    override _needsOffsetToOrderSubquery(): boolean {
+        // Without a row-limiting clause the order by of a subquery is ignored in a CTE body or a derived table, and a
+        // scalar subquery in the select list with a bare order by is an ORA-00907
+        return true
     }
     override _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.__multiple

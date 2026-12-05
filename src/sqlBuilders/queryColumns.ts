@@ -51,6 +51,35 @@ export function flattenQueryColumns(columns: QueryColumns, target: FlatQueryColu
     }
 }
 
+/** The position, from 1, of a column of the select in the select list (the order of `flattenQueryColumns`), or 0 when it isn't there */
+export function queryColumnPosition(columns: QueryColumns, name: string): number {
+    const result = queryColumnPositionFrom(columns, name, '', 0)
+    return result > 0 ? result : 0
+}
+
+// The position of the column when it is found; otherwise, minus the number of columns walked
+function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: string, walked: number): number {
+    for (let prop in columns) {
+        const column = columns[prop]!
+        if (!isUsableValue(prop, column, columns)) {
+            continue
+        }
+        if (isValueSource(column)) {
+            walked++
+            if (prefix + prop === name) {
+                return walked
+            }
+        } else {
+            const result = queryColumnPositionFrom(column, name, prefix + prop + '.', walked)
+            if (result > 0) {
+                return result
+            }
+            walked = -result
+        }
+    }
+    return -walked
+}
+
 export function isAllowedQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue) {
     for (let prop in columns) {
         const column = columns[prop]!

@@ -1,9 +1,10 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../utils/temporal/plainTemporalValues.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { ToSql, SelectData, WithValuesData } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { AbstractSqlBuilder, secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type SelectColumnSql, type ZonedDurationPartsSql } from './AbstractSqlBuilder.js'
+import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../utils/temporal/plainTemporalRounding.js'
 import { instantRoundingOf } from '../utils/temporal/instantOptions.js'
@@ -70,9 +71,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return 'cbrt(' + this._appendSql(valueSource, context, false) + ')'
     }
     override _useUpdateOldValueInFrom(): boolean {
-        // PostgreSQL 18 added native OLD/NEW qualifiers to the RETURNING clause
-        // (INSERT/UPDATE/DELETE/MERGE), so the FROM-subquery trick used by older
-        // versions to capture pre-update values is no longer needed.
+        // From PostgreSQL 18 the returning reads the values before the update with `old.`
         return this._connectionConfiguration.compatibilityVersion < 18_000_000
     }
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
@@ -88,22 +87,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendRawColumnName(column, context)
     }
-    override _appendColumnAlias(name: string, context: SqlBuildContext): string {
-        if (this._isQuotedIdentifier(name)) {
-            // Already quoted by the user, the way the database quotes one
-            return name
-        }
-        if (!context.withGeneratedFinished) {
-            // Avoid quote identifiers when the with clause is generated
-            return this._escape(name, true)
-        }
-        if (context.aggregateArrayWrapped) {
-            // Avoid quote identifiers when the aggregate array query wrapper is generated
-            return this._escape(name, true)
-        }
+    override _quoteColumnAliasToKeepItsCase = true
+    override _appendColumnAliasKeepingItsCase(name: string): string {
         name = this._resultColumnKey(name)
         if (name.toLocaleLowerCase() !== name) {
-            // Avoid automatically lowercase identifiers by postgresql when it contains uppercase characters
             return this._forceAsIdentifier(name)
         }
         return this._escape(name, true)
@@ -293,9 +280,8 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return result
     }
     override _supportOrderByColumnAliasInExpression(): boolean {
-        // PostgreSQL resolves a name inside an ORDER BY expression against the
-        // input columns, not the SELECT output aliases, so `lower(<alias>)`
-        // fails with "column does not exist". Verified against the real engine.
+        // A name inside an order by expression is a column of the from, never an alias: `lower(<alias>)` fails with
+        // "column does not exist"
         return false
     }
     override _replaceAllInsensitive(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
@@ -494,7 +480,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * the instant of the text, a timestamptz, and its zone the one in brackets (see _pgZoneOf)
      */
     override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
-        if (__isZonedDateTimeClass(__classOf(__asNodeValueSource(column as unknown as AnyValueSource)))) {
+        if (__isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
             return "split_part(" + super._appendColumnName(column, context) + ", '[', 1)::timestamptz"
         }
         return super._appendColumnName(column, context)
@@ -504,7 +490,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * value computed in the query, its instant in UTC with a Z, followed by its zone in brackets
      */
     override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (!__isZonedDateTimeClass(__classOf(__asNodeValueSource(column as unknown as AnyValueSource)))) {
+        if (!__isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
         if (isZonedDateTimeValue(value)) {
@@ -513,9 +499,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (!isValueSource(value)) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
-        const zone = this._pgZoneText(this._pgZoneOf(context, value as unknown as ToSql))
+        const zone = this._pgZoneText(this._pgZoneOf(context, __asNodeValueSource(value)))
         const bracketed = zone.startsWith("'") ? "'[" + zone.slice(1, -1) + "]'" : "'[' || " + zone + " || ']'"
-        return "(to_char(" + this._appendSqlParenthesis(value as unknown as ToSql, context, false) + " at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') || " + bracketed + ')'
+        return "(to_char(" + this._appendSqlParenthesis(__asNodeValueSource(value), context, false) + " at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') || " + bracketed + ')'
     }
     /**
      * The zone of a zoned date and time, as `at time zone` takes it (see _zonedTimeZoneSql): the one of the operation
@@ -524,7 +510,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * has no zone the query knows
      */
     _pgZoneOf(context: SqlBuildContext, zoned: ToSql): string {
-        let node: any = isValueSource(zoned) ? __asNodeValueSource(zoned as unknown as AnyValueSource) : undefined
+        let node: any = isValueSource(zoned) ? __asNodeValueSource(zoned as AnyValueSource) : undefined
         while (node) {
             if (__isColumn(node)) {
                 // A column keeps its zone in brackets after its date and time (see _appendColumnName)
@@ -1004,7 +990,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _instantToZoned(context: SqlBuildContext, valueSource: ToSql, _value: any, _typeClass: DataTypeClass): string {
         const sql = this._appendSql(valueSource, context, this._isConstOperand(valueSource))
         // A parameter with its type, and the instant of a zoned date and time, are already a timestamptz
-        if (/^\$\d+::timestamptz$/.test(sql) || (isValueSource(valueSource) && (__asNodeValueSource(valueSource as unknown as AnyValueSource) as { __operation?: unknown }).__operation === '_zonedToInstant')) {
+        if (/^\$\d+::timestamptz$/.test(sql) || (isValueSource(valueSource) && (__asNodeValueSource(valueSource as AnyValueSource) as { __operation?: unknown }).__operation === '_zonedToInstant')) {
             return sql
         }
         return (/^(?:[\w."]+|\$\d+)$/.test(sql) ? sql : '(' + sql + ')') + '::timestamptz'
@@ -1041,7 +1027,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 // Only whether the column is converted is asked
                 return 'zonedDateTime'
             }
-            return this._pgZonedText(value, sql, this._pgZoneText(this._pgZoneOf(context, value as unknown as ToSql)))
+            return this._pgZonedText(value, sql, this._pgZoneText(this._pgZoneOf(context, __asNodeValueSource(value))))
         }
         return super._appendResultColumnProjection(value, sql, context)
     }
@@ -1089,7 +1075,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             // Only whether the value is converted is asked
             return 'zonedDateTime'
         }
-        const zone = this._pgZoneText(this._pgZoneOf(context, value as unknown as ToSql))
+        const zone = this._pgZoneText(this._pgZoneOf(context, __asNodeValueSource(value)))
         if (!zone.startsWith("'") && !zone.startsWith("interval '") && /^a_\d+_\./.test(sql)) {
             throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'PostgreSQL keeps no time zone with a value: a zoned date and time whose zone is the one of the text of a column can\'t be in an aggregated array with distinct, an order by, a limit or an offset')
         }

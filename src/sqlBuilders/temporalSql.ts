@@ -1,0 +1,231 @@
+import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
+import type { SqlOperation0ValueSource } from '../nodes/operations.js'
+import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
+import type { TemporalDuration } from '../typeSystem/temporal.js'
+import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { isZonedDateTimeValue } from '../utils/temporal/instantValues.js'
+import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../utils/temporal/plainTemporalDifference.js'
+import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
+import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import type { SqlBuilder, ToSql } from './SqlBuilder.js'
+
+/** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
+export class ZonedTextInstantOperand implements ToSql {
+    readonly valueSource: ToSql
+    constructor(valueSource: ToSql) {
+        this.valueSource = valueSource
+    }
+    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
+        return (sqlBuilder as AbstractSqlBuilder)._zonedToInstant(context, this.valueSource)
+    }
+    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
+        return this.__toSql(sqlBuilder, context)
+    }
+}
+
+/**
+ * The other operand of a comparison of a zoned date and time kept as text, as an instant: a Temporal value, its instant
+ * (sent as an instant); a value source, its instant; each one of a list; anything else (a null) as it is
+ */
+export function __zonedTextInstantValue(value: unknown): unknown {
+    if (isZonedDateTimeValue(value)) {
+        return value.toInstant()
+    }
+    if (isValueSource(value)) {
+        return new ZonedTextInstantOperand(__asNodeValueSource(value))
+    }
+    if (Array.isArray(value)) {
+        return value.map(__zonedTextInstantValue)
+    }
+    return value
+}
+
+/** The seconds and the nanoseconds of a second, as seconds with a fraction: the seconds alone when there are none */
+export function secondsWithFraction(seconds: string, nanoseconds: string): string {
+    return nanoseconds === '0' ? seconds : seconds + ' + ' + nanoseconds + ' / 1000000000.0'
+}
+
+/** A field of a duration, as Temporal names it */
+export type DurationField = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'milliseconds' | 'microseconds' | 'nanoseconds'
+
+/** The names of the fields of a duration, from the largest */
+export const durationFieldNamesInOrder = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
+
+/** The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already */
+export function groupedSql(sql: string | undefined): string | undefined {
+    if (sql === undefined || /^-?[\w.$?@:"`]+$/.test(sql)) {
+        return sql
+    }
+    if (sql.startsWith('(') && sql.endsWith(')')) {
+        // In parentheses already when the first one closes at the end
+        let depth = 0
+        for (let i = 0, length = sql.length; i < length; i++) {
+            const char = sql[i]
+            if (char === '(') {
+                depth++
+            } else if (char === ')') {
+                depth--
+                if (depth === 0) {
+                    if (i === length - 1) {
+                        return sql
+                    }
+                    break
+                }
+            }
+        }
+    }
+    return '(' + sql + ')'
+}
+
+/** Whether the field of the query is given too in a field before the one in the position given */
+export function isFieldGivenBefore(fields: DurationFieldsGiven, field: unknown, position: number): boolean {
+    for (let i = 0; i < position; i++) {
+        if (fields[durationFieldNamesInOrder[i]!] === field) {
+            return true
+        }
+    }
+    return false
+}
+
+/** Whether a field of the time of a duration (its hours ... nanoseconds) is of the query */
+export function timeOfDurationFieldsIsOfTheQuery(fields: DurationFieldsGiven): boolean {
+    for (let i = 4, length = durationFieldNamesInOrder.length; i < length; i++) {
+        const field = fields[durationFieldNamesInOrder[i]!]
+        if (field !== undefined && typeof field !== 'number') {
+            return true
+        }
+    }
+    return false
+}
+
+/** The nanoseconds of the seconds and the fraction of a duration of fields that are numbers */
+export function nanosecondsOfNumberFields(fields: DurationFieldsGiven): bigint {
+    return (typeof fields.seconds === 'number' ? BigInt(fields.seconds) * 1_000_000_000n : 0n) + (typeof fields.milliseconds === 'number' ? BigInt(fields.milliseconds) * 1_000_000n : 0n)
+        + (typeof fields.microseconds === 'number' ? BigInt(fields.microseconds) * 1000n : 0n) + (typeof fields.nanoseconds === 'number' ? BigInt(fields.nanoseconds) : 0n)
+}
+
+/** The whole seconds of the time of a duration of fields that are numbers */
+export function secondsOfNumberFields(fields: DurationFieldsGiven): number {
+    return numberField(fields.hours, 3600) + numberField(fields.minutes, 60) + numberField(fields.seconds, 1)
+        + Math.trunc((numberField(fields.milliseconds, 1_000_000) + numberField(fields.microseconds, 1000) + numberField(fields.nanoseconds, 1)) / 1_000_000_000)
+}
+
+/** A field that is a number, times its factor; 0 for another field */
+function numberField(field: unknown, factor: number): number {
+    return typeof field === 'number' ? field * factor : 0
+}
+
+/** Whether a field given adds something: a field of the query, or a number that isn't 0 */
+function addsSomething(field: unknown): boolean {
+    return field !== undefined && field !== 0
+}
+
+/** Whether a duration of fields of the query adds something in the part given (see AbstractSqlBuilder._durationOfFieldsPart) */
+export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' | 'D' | 'S' | 'N'): boolean {
+    const ms = fields.milliseconds
+    const us = fields.microseconds
+    const ns = fields.nanoseconds
+    const fractionOfTheQuery = (ms !== undefined && typeof ms !== 'number') || (us !== undefined && typeof us !== 'number') || (ns !== undefined && typeof ns !== 'number')
+    const fractionNumber = (typeof ms === 'number' ? ms * 1_000_000 : 0) + (typeof us === 'number' ? us * 1000 : 0) + (typeof ns === 'number' ? ns : 0)
+    switch (part) {
+        case 'M':
+            return addsSomething(fields.years) || addsSomething(fields.months)
+        case 'D':
+            return addsSomething(fields.weeks) || addsSomething(fields.days)
+        case 'S':
+            return addsSomething(fields.hours) || addsSomething(fields.minutes) || addsSomething(fields.seconds) || fractionOfTheQuery || Math.trunc(fractionNumber / 1_000_000_000) !== 0
+        default:
+            return fractionOfTheQuery || fractionNumber % 1_000_000_000 !== 0
+    }
+}
+
+/** Whether a value source is a duration plus or minus another one */
+export function __isDurationSum(valueSource: ToSql): boolean {
+    if (!isValueSource(valueSource)) {
+        return false
+    }
+    const operation = (__asNodeValueSource(valueSource) as Partial<SqlOperation0ValueSource>).__operation as string | undefined
+    return operation === '_durationAdd' || operation === '_durationSubtract'
+}
+
+/** The index of the largest field of a duration that isn't zero, from 0 (the years) to 9 (the nanoseconds); 10 for zero */
+export function largestFieldOf(duration: TemporalDuration): number {
+    const fields = [duration.years, duration.months, duration.weeks, duration.days, duration.hours, duration.minutes, duration.seconds, duration.milliseconds, duration.microseconds, duration.nanoseconds]
+    const index = fields.findIndex(field => field !== 0)
+    return index < 0 ? 10 : index
+}
+
+/** Whether the fields of a with are only an hour, a minute or a second, at least one (see _withWholeTime) */
+export function __withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
+    return given.year === undefined && given.month === undefined && given.day === undefined && given.millisecond === undefined && given.microsecond === undefined && given.nanosecond === undefined
+        && (given.hour !== undefined || given.minute !== undefined || given.second !== undefined)
+}
+
+/** The SQL negated with a minus; between parentheses when it starts with one, since `--` starts a comment */
+export function negatedSql(sql: string): string {
+    return sql.startsWith('-') ? '-(' + sql + ')' : '-' + sql
+}
+
+/**
+ * The duration a duration is computed from, keeping its storage (an interval, of days to seconds or of years to months,
+ * or its text): the one negated or without its sign; undefined for any other value
+ */
+export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
+    if (!isValueSource(valueSource)) {
+        return undefined
+    }
+    const operation = __asNodeValueSource(valueSource) as Partial<SqlOperation0ValueSource>
+    if (operation.__operation === '_durationNegated' || operation.__operation === '_durationAbs') {
+        return operation.__valueSource as ToSql
+    }
+    return undefined
+}
+
+/** The difference of two values of a date, a time or a date and time to write (see _appendDifference) */
+export interface PlainTemporalDifferenceSql {
+    readonly one: ToSql
+    readonly two: ToSql
+    readonly fields: PlainTemporalDifferenceFields
+    readonly difference: PlainTemporalDifference
+    /**
+     * The nanoseconds of the step of the rounding (the smallest unit times the increment); 0 for weeks, months and years,
+     * the units of the calendar
+     */
+    readonly step: bigint
+    /**
+     * The nanoseconds of the unit the whole difference is counted in: a day for a date; for a time or a date and time,
+     * the smallest unit the database keeps (see _temporalTick), or a nanosecond for a step that isn't a multiple of it
+     */
+    readonly tick: bigint
+    /** Whether the whole difference is counted in nanoseconds, for a step that isn't a multiple of the unit of the database */
+    readonly inNanoseconds: boolean
+}
+
+/** The position of each unit, from the year */
+export const unitIndex: Record<string, number | undefined> = {
+    year: 0, month: 1, week: 2, day: 3, hour: 4, minute: 5, second: 6, millisecond: 7, microsecond: 8, nanosecond: 9,
+}
+
+/** The nanoseconds of each unit of the time, and of the day */
+export const nanosecondsOfUnit: Record<string, bigint | undefined> = {
+    day: 86_400_000_000_000n, hour: 3_600_000_000_000n, minute: 60_000_000_000n, second: 1_000_000_000n, millisecond: 1_000_000n, microsecond: 1000n, nanosecond: 1n,
+}
+
+/**
+ * The parts of a duration a zoned date and time adds: the months (its years too) and the days (its weeks too) of its
+ * date, the interval of its time, and, for a value source, the condition that it has a date (when it may have none)
+ */
+export interface ZonedDurationPartsSql {
+    readonly months: string | undefined
+    readonly days: string | undefined
+    readonly seconds: string | undefined
+    readonly hasDate: string | undefined
+}
+
+/** The seconds of a number of nanoseconds, as an exact decimal number */
+export function secondsOfNanosecondsText(nanoseconds: bigint): string {
+    const negative = nanoseconds < 0n
+    const absolute = negative ? -nanoseconds : nanoseconds
+    const fraction = String(absolute % 1_000_000_000n).padStart(9, '0').replace(/0+$/, '')
+    return (negative ? '-' : '') + String(absolute / 1_000_000_000n) + (fraction === '' ? '' : '.' + fraction)
+}

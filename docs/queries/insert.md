@@ -296,7 +296,7 @@ The executed query is:
     ```mariadb
     insert into audit_event ()
     values ()
-    returning audit_event.id
+    returning id
     ```
 === "MySQL"
     ```mysql

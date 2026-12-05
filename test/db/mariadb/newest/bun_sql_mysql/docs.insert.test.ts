@@ -685,7 +685,7 @@ describe(ctx.label, () => {
                 .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning ledger_entry.entry_no"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning entry_no"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof entryNo, number>>()
             expect(typeof entryNo).toBe('number')

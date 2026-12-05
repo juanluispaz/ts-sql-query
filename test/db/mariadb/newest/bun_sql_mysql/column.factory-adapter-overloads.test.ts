@@ -84,7 +84,7 @@ describe(ctx.label, () => {
                 .returningLastInsertedId()
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning ledger_entry.entry_no"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning entry_no"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof newId, number>>()
             // mock-only: the real DB id advances across rollback tests, so its

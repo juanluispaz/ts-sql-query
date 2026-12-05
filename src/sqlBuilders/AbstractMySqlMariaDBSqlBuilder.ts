@@ -298,6 +298,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     override _buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string {
         this._ensureRootQuery(query, context)
+        const oldSafeTableOrView = context.safeTableOrView
+        const oldFakeNameOf = context.fakeNamesOf
+        context.fakeNamesOf = undefined
+        this._setSafeTableOrView(context, query.__table)
+
         const customization = query.__customization
         let insertQuery = ''
         if (customization && customization.beforeQuery) {
@@ -305,6 +310,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         insertQuery += this._buildInsertInto(query, context) + ' () values ()'
         insertQuery += this._buildInsertEnd(query, context)
+
+        this._setSafeTableOrView(context, oldSafeTableOrView)
+        context.fakeNamesOf = oldFakeNameOf
         this._resetRootQuery(query, context)
         return insertQuery
     }

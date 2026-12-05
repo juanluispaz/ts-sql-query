@@ -36,7 +36,7 @@ describe(ctx.label, () => {
             // referencing the missing relation.
             thrownError = e
         }
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into defaults_only_table_only_for_sql_test () values () returning defaults_only_table_only_for_sql_test.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into defaults_only_table_only_for_sql_test () values () returning id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {
             expect((thrownError as Error).message).toMatch(/defaults_only_table_only_for_sql_test|doesn't exist|does not exist/)
@@ -63,7 +63,7 @@ describe(ctx.label, () => {
                 .defaultValues()
                 .returning({ amount: tLedgerEntry.amount })
                 .executeInsertMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning ledger_entry.amount as amount"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning amount as amount"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof rows, Array<{ amount: number }>>>()
             expect(rows).toEqual([{ amount: 10 }])
@@ -80,7 +80,7 @@ describe(ctx.label, () => {
                 .defaultValues()
                 .returningOneColumn(tLedgerEntry.amount)
                 .executeInsertMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning ledger_entry.amount as result"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning amount as result"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof rows, number[]>>()
             expect(rows).toEqual([10])
@@ -98,7 +98,7 @@ describe(ctx.label, () => {
                 .defaultValues()
                 .returningLastInsertedId()
                 .executeInsert()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning ledger_entry.entry_no"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into ledger_entry () values () returning entry_no"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof id, number>>()
             if (ctx.realDbEnabled) {

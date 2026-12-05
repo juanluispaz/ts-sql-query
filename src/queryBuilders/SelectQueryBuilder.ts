@@ -43,7 +43,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     __customization?: SelectCustomization<any> | undefined
 
     __oneColumn = false
-    __requiredResult?: boolean | undefined
+    protected __requiredResult?: boolean | undefined
 
 
     __subSelectUsing?: AnyTableOrView[] | undefined
@@ -85,7 +85,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
             return this.__rejectExecution(source, e)
         }
     }
-    __executeSelectMany(source: QueryExecutionSource): Promise<any> {
+    private __executeSelectMany(source: QueryExecutionSource): Promise<any> {
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
@@ -98,7 +98,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         const source = new QueryExecutionSource('Query executed at')
         return this.__executeSelectMany(source)
     }
-    abstract __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string
+    protected abstract __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string
     /**
      * Strips from a copy of the select data everything that only describes the page, so
      * what remains is the same query counting every matching row.
@@ -174,7 +174,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         return this.__sqlBuilder._isValue(value)
     }
 
-    __getColumnFromColumnsObject(prop: string): AnyValueSource | undefined {
+    protected __getColumnFromColumnsObject(prop: string): AnyValueSource | undefined {
         return getQueryColumn(this.__columns, prop)
     }
 
@@ -226,7 +226,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         result.__addOrderBy(column, mode)
         return result
     }
-    __addOrderBy(column: any, mode?: OrderByMode) {
+    private __addOrderBy(column: any, mode?: OrderByMode) {
         this.__orderBy!.push({expression: column, order: mode || null})
     }
     orderByFromString(orderBy: string): any {
@@ -411,7 +411,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
 
         this.__registerRequiredColumnInSelect(sqlBuilder, requiredColumns, newOnly)
     }
-    abstract __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
+    protected abstract __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
     __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
         const subSelectUsing = this.__subSelectUsing
         if (!subSelectUsing) {
@@ -443,7 +443,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     abstract __isAllowed(sqlBuilder: HasIsValue): boolean
     abstract __hasAggregation(sqlBuilder: HasIsValue): boolean
 
-    abstract __asSelectData(): SelectData & AbstractSelect
+    protected abstract __asSelectData(): SelectData & AbstractSelect
     override __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._buildInlineSelect(this.__asSelectData(), context)
     }
@@ -465,7 +465,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         } else {
             aggregatedArrayColumns = this.__columns
         }
-        const result = __createAggregateSelect(selectData.__asSelectData() as any, aggregatedArrayColumns, 'ResultObject', 'required')
+        const result = __createAggregateSelect((selectData as AbstractSelect).__asSelectData() as any, aggregatedArrayColumns, 'ResultObject', 'required')
         if (this.__projectOptionalValuesAsNullable) {
             return result.projectingOptionalValuesAsNullable()
         } else {
@@ -482,20 +482,6 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
 
 let lastRecursiveSelect = 0
 
-/** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
-function __recursivePartOn(anchor: SelectQueryBuilder, view: WithViewImpl, on: IValueSource<any, BooleanType, any>): any {
-    const result = new SelectQueryBuilder(anchor.__sqlBuilder, anchor.__tablesOrViews, false)
-    result.__columns = anchor.__columns
-    result.__joins = anchor.__joins.concat({
-        __joinType: 'join',
-        __tableOrView: view,
-        __on: asAlwaysIfValueSource(on)
-    })
-    result.__subSelectUsing = anchor.__subSelectUsing
-    result.__projectOptionalValuesAsNullable = anchor.__projectOptionalValuesAsNullable
-    return result
-}
-
 export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSelectData, SelectExpression<any, any, any, any, any>, SubSelectExpression<any, any>, ConnectByExpression<any, any, any, any, any> {
     __type: 'plain' = 'plain'
     __distinct: boolean
@@ -511,14 +497,14 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     __havingColumnNames?: Set<AnyValueSource> | undefined
     __requiredTablesOrViews?: Set<AnyTableOrView> | undefined
 
-    __hasOptionalJoin = false
+    private __hasOptionalJoin = false
 
     // See README.md, "Building the SQL" (the recursive select)
-    __recursiveAnchor?: SelectQueryBuilder | undefined
-    __recursiveFn?: ((view: any) => any) | undefined
-    __recursiveOn?: boolean | undefined
-    __recursiveUnionAll?: boolean | undefined
-    __recursiveSelect?: SelectQueryBuilder | undefined
+    private __recursiveAnchor?: SelectQueryBuilder | undefined
+    private __recursiveFn?: ((view: any) => any) | undefined
+    private __recursiveOn?: boolean | undefined
+    private __recursiveUnionAll?: boolean | undefined
+    private __recursiveSelect?: SelectQueryBuilder | undefined
 
     constructor(sqlBuilder: SqlBuilder, tables: Array<AnyTableOrView>, distinct: boolean) {
         super(sqlBuilder)
@@ -527,10 +513,53 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     }
 
     override __derive(): this {
-        return new SelectQueryBuilderCopy(this) as this
+        return new SelectQueryBuilder.__Copy(this) as this
     }
 
-    __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    /** The copy constructor of `__derive`: see "A query is immutable" in the README of this folder */
+    private static readonly __Copy = function SelectQueryBuilderCopy(this: SelectQueryBuilder, source: SelectQueryBuilder) {
+        this.__sqlBuilder = source.__sqlBuilder
+        this.__columns = source.__columns
+        this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+        this.__query = ''
+        this.__params = []
+        this.__withsGenerated = false
+        this[isSelectQueryObject] = true
+        this.__orderBy = source.__orderBy
+        this.__orderingSiblingsOnly = source.__orderingSiblingsOnly
+        this.__limit = source.__limit
+        this.__offset = source.__offset
+        this.__withs = []
+        this.__customization = source.__customization
+        this.__oneColumn = source.__oneColumn
+        this.__requiredResult = source.__requiredResult
+        this.__subSelectUsing = source.__subSelectUsing
+        this.__asInlineAggregatedArrayValue = source.__asInlineAggregatedArrayValue
+        this.__type = source.__type
+        this.__distinct = source.__distinct
+        this.__tablesOrViews = source.__tablesOrViews
+        this.__joins = source.__joins
+        this.__where = source.__where
+        this.__startWith = source.__startWith
+        this.__connectBy = source.__connectBy
+        this.__connectByNoCycle = source.__connectByNoCycle
+        this.__having = source.__having
+        this.__groupBy = source.__groupBy
+        this.__groupByColumnNames = source.__groupByColumnNames
+        this.__havingColumnNames = source.__havingColumnNames
+        this.__requiredTablesOrViews = undefined
+        this.__hasOptionalJoin = source.__hasOptionalJoin
+        this.__recursiveAnchor = source.__recursiveAnchor
+        this.__recursiveFn = source.__recursiveFn
+        this.__recursiveOn = source.__recursiveOn
+        this.__recursiveUnionAll = source.__recursiveUnionAll
+        this.__recursiveSelect = undefined
+    } as unknown as QueryCopyConstructor<SelectQueryBuilder>
+    static {
+        SelectQueryBuilder.__Copy.prototype = SelectQueryBuilder.prototype
+    }
+
+    protected override __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             __registerRequiredColumn(tablesOrViews[i], sqlBuilder, requiredColumns, onlyForTablesOrViews)
@@ -552,7 +581,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         }
     }
 
-    __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
+    protected override __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
         if (this.__recursiveAnchor) {
             return (this.__asSelectData() as SelectQueryBuilder).__buildSelectCount(countAll, context)
         }
@@ -649,7 +678,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     optionalLeftOuterJoin(source: ForUseInLeftJoin<any>): any {
         return this.__join('leftOuterJoin', source as any, true)
     }
-    __join(joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional: boolean): any {
+    private __join(joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional: boolean): any {
         const result = this.__derive()
         const join: JoinData = {
             __joinType: joinType,
@@ -683,7 +712,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         result.__having = this.__having ? this.__having.and(having) : having
         return result
     }
-    __createSelectColumnReferences(columns: QueryColumns): any {
+    private __createSelectColumnReferences(columns: QueryColumns): any {
         // Each column of the select, referred to as a column of the select when it is written in the having (the
         // same SQL with the same parameters, or its alias where the database requires it)
         const result: any = {}
@@ -799,6 +828,20 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         return result
     }
 
+    /** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
+    private static __recursivePartOn(anchor: SelectQueryBuilder, view: WithViewImpl, on: IValueSource<any, BooleanType, any>): any {
+        const result = new SelectQueryBuilder(anchor.__sqlBuilder, anchor.__tablesOrViews, false)
+        result.__columns = anchor.__columns
+        result.__joins = anchor.__joins.concat({
+            __joinType: 'join',
+            __tableOrView: view,
+            __on: asAlwaysIfValueSource(on)
+        })
+        result.__subSelectUsing = anchor.__subSelectUsing
+        result.__projectOptionalValuesAsNullable = anchor.__projectOptionalValuesAsNullable
+        return result
+    }
+
     recursiveUnion(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
         return this.__recursive(fn, false, false)
     }
@@ -837,7 +880,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         internalView.__ignoreWith = true
         let recursivePart
         if (this.__recursiveOn) {
-            recursivePart = __recursivePartOn(anchor, internalView, this.__recursiveFn!(internalView))
+            recursivePart = SelectQueryBuilder.__recursivePartOn(anchor, internalView, this.__recursiveFn!(internalView))
         } else {
             recursivePart = this.__recursiveFn!(internalView)
         }
@@ -960,7 +1003,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         return recursiveView as any
     }
 
-    __asSelectData(): SelectData & AbstractSelect {
+    protected override __asSelectData(): SelectData & AbstractSelect {
         if (this.__recursiveAnchor) {
             let recursiveSelect = this.__recursiveSelect
             if (!recursiveSelect) {
@@ -1057,7 +1100,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
 
         return requiredTableOrView
     }
-    __generateWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    private __generateWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             __addWiths(tablesOrViews[i], sqlBuilder, withs)
@@ -1313,46 +1356,6 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
     }
 }
 
-const SelectQueryBuilderCopy = function SelectQueryBuilderCopy(this: SelectQueryBuilder, source: SelectQueryBuilder) {
-    this.__sqlBuilder = source.__sqlBuilder
-    this.__columns = source.__columns
-    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
-    this.__query = ''
-    this.__params = []
-    this.__withsGenerated = false
-    this[isSelectQueryObject] = true
-    this.__orderBy = source.__orderBy
-    this.__orderingSiblingsOnly = source.__orderingSiblingsOnly
-    this.__limit = source.__limit
-    this.__offset = source.__offset
-    this.__withs = []
-    this.__customization = source.__customization
-    this.__oneColumn = source.__oneColumn
-    this.__requiredResult = source.__requiredResult
-    this.__subSelectUsing = source.__subSelectUsing
-    this.__asInlineAggregatedArrayValue = source.__asInlineAggregatedArrayValue
-    this.__type = source.__type
-    this.__distinct = source.__distinct
-    this.__tablesOrViews = source.__tablesOrViews
-    this.__joins = source.__joins
-    this.__where = source.__where
-    this.__startWith = source.__startWith
-    this.__connectBy = source.__connectBy
-    this.__connectByNoCycle = source.__connectByNoCycle
-    this.__having = source.__having
-    this.__groupBy = source.__groupBy
-    this.__groupByColumnNames = source.__groupByColumnNames
-    this.__havingColumnNames = source.__havingColumnNames
-    this.__requiredTablesOrViews = undefined
-    this.__hasOptionalJoin = source.__hasOptionalJoin
-    this.__recursiveAnchor = source.__recursiveAnchor
-    this.__recursiveFn = source.__recursiveFn
-    this.__recursiveOn = source.__recursiveOn
-    this.__recursiveUnionAll = source.__recursiveUnionAll
-    this.__recursiveSelect = undefined
-} as unknown as QueryCopyConstructor<SelectQueryBuilder>
-SelectQueryBuilderCopy.prototype = SelectQueryBuilder.prototype
-
 export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, CompoundSelectData, Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
     __type: 'compound' = 'compound'
     __firstQuery: SelectData
@@ -1394,15 +1397,43 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
     }
 
     override __derive(): this {
-        return new CompoundSelectQueryBuilderCopy(this) as this
+        return new CompoundSelectQueryBuilder.__Copy(this) as this
     }
 
-    __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    /** The copy constructor of `__derive`: see "A query is immutable" in the README of this folder */
+    private static readonly __Copy = function CompoundSelectQueryBuilderCopy(this: CompoundSelectQueryBuilder, source: CompoundSelectQueryBuilder) {
+        this.__sqlBuilder = source.__sqlBuilder
+        this.__columns = source.__columns
+        this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+        this.__query = ''
+        this.__params = []
+        this.__withsGenerated = false
+        this[isSelectQueryObject] = true
+        this.__orderBy = source.__orderBy
+        this.__orderingSiblingsOnly = source.__orderingSiblingsOnly
+        this.__limit = source.__limit
+        this.__offset = source.__offset
+        this.__withs = []
+        this.__customization = source.__customization
+        this.__oneColumn = source.__oneColumn
+        this.__requiredResult = source.__requiredResult
+        this.__subSelectUsing = source.__subSelectUsing
+        this.__asInlineAggregatedArrayValue = source.__asInlineAggregatedArrayValue
+        this.__type = source.__type
+        this.__firstQuery = source.__firstQuery
+        this.__compoundOperator = source.__compoundOperator
+        this.__secondQuery = source.__secondQuery
+    } as unknown as QueryCopyConstructor<CompoundSelectQueryBuilder>
+    static {
+        CompoundSelectQueryBuilder.__Copy.prototype = CompoundSelectQueryBuilder.prototype
+    }
+
+    protected override __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         __registerRequiredColumn(this.__firstQuery, sqlBuilder, requiredColumns, onlyForTablesOrViews)
         __registerRequiredColumn(this.__secondQuery, sqlBuilder, requiredColumns, onlyForTablesOrViews)
     }
 
-    __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
+    protected override __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
         const data = {...this.__asSelectData()}
         this.__dropPaginationForCount(data)
 
@@ -1425,14 +1456,14 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
         }
         return this.__sqlBuilder._buildSelect(selectCountData, context)
     }
-    __asSelectData(): SelectData & AbstractSelect {
+    protected override __asSelectData(): SelectData & AbstractSelect {
         if (!this.__withsGenerated) {
             this.__withsGenerated = true
             this.__generateWiths(this.__sqlBuilder, this.__withs)
         }
         return this
     }
-    __generateWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    private __generateWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         const firstQueryWiths = this.__firstQuery.__withs
         for (let i = 0, length = firstQueryWiths.length; i < length; i++) {
             __addWiths(firstQueryWiths[i], sqlBuilder, withs)
@@ -1582,31 +1613,6 @@ export class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql,
         return false
     }
 }
-
-const CompoundSelectQueryBuilderCopy = function CompoundSelectQueryBuilderCopy(this: CompoundSelectQueryBuilder, source: CompoundSelectQueryBuilder) {
-    this.__sqlBuilder = source.__sqlBuilder
-    this.__columns = source.__columns
-    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
-    this.__query = ''
-    this.__params = []
-    this.__withsGenerated = false
-    this[isSelectQueryObject] = true
-    this.__orderBy = source.__orderBy
-    this.__orderingSiblingsOnly = source.__orderingSiblingsOnly
-    this.__limit = source.__limit
-    this.__offset = source.__offset
-    this.__withs = []
-    this.__customization = source.__customization
-    this.__oneColumn = source.__oneColumn
-    this.__requiredResult = source.__requiredResult
-    this.__subSelectUsing = source.__subSelectUsing
-    this.__asInlineAggregatedArrayValue = source.__asInlineAggregatedArrayValue
-    this.__type = source.__type
-    this.__firstQuery = source.__firstQuery
-    this.__compoundOperator = source.__compoundOperator
-    this.__secondQuery = source.__secondQuery
-} as unknown as QueryCopyConstructor<CompoundSelectQueryBuilder>
-CompoundSelectQueryBuilderCopy.prototype = CompoundSelectQueryBuilder.prototype
 
 /** The usable property of the object with the given name in lower case; with several, the last one */
 function usablePropertyInLowerCase(object: any, nameInLowerCase: string): string | undefined {

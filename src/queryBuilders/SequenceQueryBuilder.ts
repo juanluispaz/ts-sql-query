@@ -5,7 +5,7 @@ import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export class SequenceQueryBuilder implements Sequence<any> {
     __sequenceName: string
-    __typeClass: DataTypeClass
+    private __typeClass: DataTypeClass
     __typeAdapter: TypeAdapter | undefined
 
     constructor(sequenceName: string, typeClass: DataTypeClass, typeAdapter: TypeAdapter | undefined) {

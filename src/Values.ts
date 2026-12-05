@@ -29,7 +29,7 @@ class ValuesRoot extends TableOrViewRoot implements WithValuesData {
     /** The rows, each one with the value of every column */
     readonly __values: object[]
     /** The values a copy (`as`, `forUseInLeftJoinAs`) was made from: the `with` the query writes */
-    declare readonly __source?: ValuesRoot | undefined
+    private declare __source?: ValuesRoot | undefined
 
     constructor(name: string, values: object[]) {
         super(name)
@@ -38,7 +38,7 @@ class ValuesRoot extends TableOrViewRoot implements WithValuesData {
 
     /** A copy with the same rows, written with the `with` of the values it was made from */
     __copy(): ValuesRoot {
-        const result = __inCreation(new (this.constructor as new (name: string, values: object[]) => ValuesRoot)(this.__name, this.__values))
+        const result = new (this.constructor as new (name: string, values: object[]) => ValuesRoot)(this.__name, this.__values)
         result.__source = this.__source || this
         result.__setColumnsName(result as any, '')
         return result

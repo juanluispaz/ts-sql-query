@@ -153,7 +153,31 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return __expandColumnNames(this.__table, this.__shape, columns)
     }
     override __derive(): this {
-        return new UpdateQueryBuilderCopy(this) as this
+        return new UpdateQueryBuilder.__Copy(this) as this
+    }
+
+    /** The copy constructor of `__derive`: see "A query is immutable" in the README of this folder */
+    private static readonly __Copy = function UpdateQueryBuilderCopy(this: UpdateQueryBuilder, source: UpdateQueryBuilder) {
+        this.__sqlBuilder = source.__sqlBuilder
+        this.__columns = source.__columns
+        this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+        this.__query = ''
+        this.__params = []
+        this.__withsGenerated = false
+        this.__table = source.__table
+        this.__shape = source.__shape
+        this.__sets = source.__sets
+        this.__where = source.__where
+        this.__allowNoWhere = source.__allowNoWhere
+        this.__withs = []
+        this.__customization = source.__customization
+        this.__oldValues = source.__oldValues
+        this.__froms = source.__froms
+        this.__joins = source.__joins
+        this.__oneColumn = source.__oneColumn
+    } as unknown as QueryCopyConstructor<UpdateQueryBuilder>
+    static {
+        UpdateQueryBuilder.__Copy.prototype = UpdateQueryBuilder.prototype
     }
 
     shapedAs(shape: any): any {
@@ -330,7 +354,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return result
     }
 
-    __generateWiths(): void {
+    protected override __generateWiths(): void {
         if (this.__withsGenerated) {
             return
         }
@@ -442,24 +466,3 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return false
     }
 }
-
-const UpdateQueryBuilderCopy = function UpdateQueryBuilderCopy(this: UpdateQueryBuilder, source: UpdateQueryBuilder) {
-    this.__sqlBuilder = source.__sqlBuilder
-    this.__columns = source.__columns
-    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
-    this.__query = ''
-    this.__params = []
-    this.__withsGenerated = false
-    this.__table = source.__table
-    this.__shape = source.__shape
-    this.__sets = source.__sets
-    this.__where = source.__where
-    this.__allowNoWhere = source.__allowNoWhere
-    this.__withs = []
-    this.__customization = source.__customization
-    this.__oldValues = source.__oldValues
-    this.__froms = source.__froms
-    this.__joins = source.__joins
-    this.__oneColumn = source.__oneColumn
-} as unknown as QueryCopyConstructor<UpdateQueryBuilder>
-UpdateQueryBuilderCopy.prototype = UpdateQueryBuilder.prototype

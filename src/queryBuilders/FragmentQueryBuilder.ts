@@ -6,8 +6,8 @@ import { Argument } from '../typeSystem/arguments.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export class FragmentQueryBuilder {
-    __typeClass: DataTypeClass
-    __adapter: TypeAdapter | undefined
+    private __typeClass: DataTypeClass
+    private __adapter: TypeAdapter | undefined
     __optionalType: OptionalType
     __isAggregate: boolean
 

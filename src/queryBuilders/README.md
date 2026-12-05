@@ -62,16 +62,18 @@ const byId = base.select({ id: tCustomer.id })
 ### `__derive` and the copy constructors
 
 A method starts with `const result = this.__derive()`, changes `result` and returns it. `__derive` is abstract in
-`AbstractQueryBuilder`; each class of statement implements it with `new <Class>Copy(this)`, a **copy constructor**
-next to the class:
+`AbstractQueryBuilder`; each class of statement implements it with `new <Class>.__Copy(this)`, a **copy constructor**
+kept as a private static of the class:
 
 ```ts
-const SelectQueryBuilderCopy = function SelectQueryBuilderCopy(this: SelectQueryBuilder, source: SelectQueryBuilder) {
+private static readonly __Copy = function SelectQueryBuilderCopy(this: SelectQueryBuilder, source: SelectQueryBuilder) {
     this.__sqlBuilder = source.__sqlBuilder
     this.__columns = source.__columns
     ...
 } as unknown as QueryCopyConstructor<SelectQueryBuilder>
-SelectQueryBuilderCopy.prototype = SelectQueryBuilder.prototype
+static {
+    SelectQueryBuilder.__Copy.prototype = SelectQueryBuilder.prototype
+}
 ```
 
 It is a plain function called with `new` whose prototype is the one of the class (`QueryCopyConstructor`), so the copy
@@ -89,6 +91,8 @@ classes it extends included, by name, in the order a constructor of the class cr
   `[resultType]`, `[columnsType]`, ...) are written with `declare`: they don't exist at run time, and the copy doesn't
   write them. The one symbol field that exists, `[isSelectQueryObject]` of the selects (how a select is recognised, see
   [`symbols.ts`](../utils/symbols.ts)), is written by the copy.
+- It lives in the body of the class, not next to it, so that it can write the fields that are `private` or
+  `protected` (a function outside the class can't).
 
 The classes with a copy constructor are `SelectQueryBuilder`, `CompoundSelectQueryBuilder`, `InsertQueryBuilder`,
 `UpdateQueryBuilder` and `DeleteQueryBuilder`. `AbstractMutationQueryBuilder` creates no field (its abstract fields only

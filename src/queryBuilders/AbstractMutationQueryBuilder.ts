@@ -11,7 +11,7 @@ export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder 
     abstract __oneColumn?: boolean | undefined
 
     abstract query(): string
-    abstract __generateWiths(): void
+    protected abstract __generateWiths(): void
 
     params(): any[] {
         if (!this.__query) {

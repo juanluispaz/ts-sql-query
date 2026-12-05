@@ -108,7 +108,28 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
     }
 
     override __derive(): this {
-        return new DeleteQueryBuilderCopy(this) as this
+        return new DeleteQueryBuilder.__Copy(this) as this
+    }
+
+    /** The copy constructor of `__derive`: see "A query is immutable" in the README of this folder */
+    private static readonly __Copy = function DeleteQueryBuilderCopy(this: DeleteQueryBuilder, source: DeleteQueryBuilder) {
+        this.__sqlBuilder = source.__sqlBuilder
+        this.__columns = source.__columns
+        this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+        this.__query = ''
+        this.__params = []
+        this.__withsGenerated = false
+        this.__table = source.__table
+        this.__where = source.__where
+        this.__allowNoWhere = source.__allowNoWhere
+        this.__withs = []
+        this.__customization = source.__customization
+        this.__using = source.__using
+        this.__joins = source.__joins
+        this.__oneColumn = source.__oneColumn
+    } as unknown as QueryCopyConstructor<DeleteQueryBuilder>
+    static {
+        DeleteQueryBuilder.__Copy.prototype = DeleteQueryBuilder.prototype
     }
 
     where(condition: ILogicalValueSource<any, any>): any {
@@ -141,7 +162,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         return __addOnToLastJoin(this, condition)
     }
 
-    __generateWiths(): void {
+    protected override __generateWiths(): void {
         if (this.__withsGenerated) {
             return
         }
@@ -235,21 +256,3 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         return false
     }
 }
-
-const DeleteQueryBuilderCopy = function DeleteQueryBuilderCopy(this: DeleteQueryBuilder, source: DeleteQueryBuilder) {
-    this.__sqlBuilder = source.__sqlBuilder
-    this.__columns = source.__columns
-    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
-    this.__query = ''
-    this.__params = []
-    this.__withsGenerated = false
-    this.__table = source.__table
-    this.__where = source.__where
-    this.__allowNoWhere = source.__allowNoWhere
-    this.__withs = []
-    this.__customization = source.__customization
-    this.__using = source.__using
-    this.__joins = source.__joins
-    this.__oneColumn = source.__oneColumn
-} as unknown as QueryCopyConstructor<DeleteQueryBuilder>
-DeleteQueryBuilderCopy.prototype = DeleteQueryBuilder.prototype

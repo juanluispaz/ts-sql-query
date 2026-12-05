@@ -16,7 +16,7 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
     readonly __sqlBuilder: SqlBuilder
     readonly __selectData: SelectData
     /** The `with` a copy (`as`, `forUseInLeftJoinAs`) was made from: the one the query writes */
-    declare readonly __originalWith?: WithViewImpl | undefined
+    private declare __originalWith?: WithViewImpl | undefined
     /** The view of a recursive select used inside its own recursive member: it writes no `with` of its own */
     declare readonly __ignoreWith?: boolean | undefined
     declare readonly __recursive?: boolean | undefined
@@ -33,14 +33,26 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         createColumnsFrom(sqlBuilder, columns, this as any, this, true)
     }
 
+    /** A copy of a with view under another alias; the query writes the with of the original */
+    private static __copyOf(withView: WithViewImpl, as: string) {
+        const copy = new WithViewImpl(withView.__sqlBuilder, withView.__name, withView.__selectData)
+        const result = __inCreation(copy)
+        if (withView.__generatedName !== undefined) {
+            result.__generatedName = withView.__generatedName
+        }
+        result.__as = as
+        copy.__originalWith = withView
+        return result
+    }
+
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return copyOf(this, as) as any
+        return WithViewImpl.__copyOf(this, as) as any
     }
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
         return this.forUseInLeftJoinAs('') as any
     }
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        const result = copyOf(this, as)
+        const result = WithViewImpl.__copyOf(this, as)
         result.__forUseInLeftJoin = true
         __setColumnsForLeftJoin(result as any)
         return result as any
@@ -72,15 +84,4 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         // As __isAllowed: an aggregate inside the select of the with is one of the with.
         return (this.__selectData as unknown as { __hasAggregation(sqlBuilder: HasIsValue): boolean }).__hasAggregation(sqlBuilder)
     }
-}
-
-/** A copy of a with view under another alias; the query writes the with of the original */
-function copyOf(withView: WithViewImpl, as: string) {
-    const result = __inCreation(new WithViewImpl(withView.__sqlBuilder, withView.__name, withView.__selectData))
-    if (withView.__generatedName !== undefined) {
-        result.__generatedName = withView.__generatedName
-    }
-    result.__as = as
-    result.__originalWith = withView
-    return result
 }

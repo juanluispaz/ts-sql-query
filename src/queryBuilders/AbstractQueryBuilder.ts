@@ -29,11 +29,11 @@ type OneColumnManyRowsQueryType = 'selectOneColumnManyRows' | 'insertReturningOn
 export abstract class AbstractQueryBuilder {
     __sqlBuilder: SqlBuilder
     __columns?: QueryColumns | undefined
-    __projectOptionalValuesAsNullable?: boolean | undefined
+    protected __projectOptionalValuesAsNullable?: boolean | undefined
 
-    __query = ''
-    __params: any[] = []
-    __withsGenerated = false
+    protected __query = ''
+    protected __params: any[] = []
+    protected __withsGenerated = false
 
     constructor(sqlBuilder: SqlBuilder) {
         this.__sqlBuilder = sqlBuilder
@@ -55,7 +55,7 @@ export abstract class AbstractQueryBuilder {
     }
 
     // See README.md, "Executing a query and reading its rows"
-    __rejectExecution(source: QueryExecutionSource, error: unknown, query: string = this.__query): Promise<any> {
+    protected __rejectExecution(source: QueryExecutionSource, error: unknown, query: string = this.__query): Promise<any> {
         const queryRunner = this.__sqlBuilder._queryRunner
         if (!query && !(error instanceof TsSqlError)) {
             return queryRunner.createRejectedPromise(error)
@@ -67,7 +67,7 @@ export abstract class AbstractQueryBuilder {
      * Executes the query that gives at most one row: the value of its only column (`oneColumn`), or the object of the
      * row. Without a row it gives null, or a NO_RESULT error when the row is required.
      */
-    __executeOneRow(source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnOneRowQueryType, rowQueryType: OneRowQueryType, required: boolean): Promise<any> {
+    protected __executeOneRow(source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnOneRowQueryType, rowQueryType: OneRowQueryType, required: boolean): Promise<any> {
         if (oneColumn) {
             return this.__sqlBuilder._queryRunner.executeQuery(oneColumnQueryType, this.__query, executionParams).then((value) => {
                 const valueSource = this.__columns!['result']!
@@ -99,7 +99,7 @@ export abstract class AbstractQueryBuilder {
     }
 
     /** Executes the query that gives many rows: the value of its only column of each one (`oneColumn`), or their objects */
-    __executeManyRows(source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnManyRowsQueryType, rowsQueryType: ManyRowsQueryType): Promise<any[]> {
+    protected __executeManyRows(source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnManyRowsQueryType, rowsQueryType: ManyRowsQueryType): Promise<any[]> {
         if (oneColumn) {
             return this.__sqlBuilder._queryRunner.executeQuery(oneColumnQueryType, this.__query, executionParams).then((values) => {
                 const valueSource = this.__columns!['result']!
@@ -136,7 +136,7 @@ export abstract class AbstractQueryBuilder {
     }
 
     /** `operation` and `done` are the verb and its participle in the messages: `'insert'`, `'inserted'` */
-    __checkRowCount(source: QueryExecutionSource, count: number, min: number | undefined, max: number | undefined, operation: string, done: string): void {
+    protected __checkRowCount(source: QueryExecutionSource, count: number, min: number | undefined, max: number | undefined, operation: string, done: string): void {
         if (min !== undefined && count < min) {
             throw new TsSqlQueryExecutionError(source, { reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The " + operation + " operation didn't " + operation + " the minimum of " + min + " row(s)")
         }
@@ -151,7 +151,7 @@ export abstract class AbstractQueryBuilder {
      * without output, as it is. The path of its column, for the errors, is `columnPrefix + column`, written only when
      * there is an error
      */
-    __transformValueFromDB(valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, columnPrefix: string, column: string | undefined, index?: number, count?: boolean) {
+    protected __transformValueFromDB(valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, columnPrefix: string, column: string | undefined, index?: number, count?: boolean) {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (valueSource instanceof UuidTextType && typeof value === 'string' && this.__sqlBuilder._lowerCaseUuidTextReceived()) {
             // The text of a uuid, which the database gives in upper case
@@ -194,7 +194,7 @@ export abstract class AbstractQueryBuilder {
     }
 
     /** `read` is the number of the reading of the result of an execution, taken from `readNumber` when it starts */
-    __transformRow(row: any, read: number, index?: number): any {
+    private __transformRow(row: any, read: number, index?: number): any {
         const columns = this.__columns!
         return this.__transformRootObject(!!this.__projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', read, index)
     }
@@ -203,7 +203,7 @@ export abstract class AbstractQueryBuilder {
      * The value of the only column of a query that selects or returns one column: an aggregated array goes through the
      * same handling it gets as a property of an object (its JSON parsed, and each element transformed)
      */
-    __transformOneColumnValue(valueSource: AnyValueSource, value: any, read: number, index?: number): any {
+    private __transformOneColumnValue(valueSource: AnyValueSource, value: any, read: number, index?: number): any {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (nodeValueSource.__aggregatedArrayColumns) {
             return this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, '', valueSource, value, read, index)
@@ -211,7 +211,7 @@ export abstract class AbstractQueryBuilder {
         return this.__transformValueFromDB(valueSource, value, 'resultColumn', '', undefined, index)
     }
     /** The object of a row, or of an element of an aggregated array (output aggregatedArrayValue) */
-    __transformRootObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
+    private __transformRootObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
         const result: any = {}
         for (let prop in columns) {
             const valueSource = columns[prop]!
@@ -239,7 +239,7 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    __transformAggregatedArray(projectOptionalValuesAsNullable: boolean, errorPrefix: string, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
+    private __transformAggregatedArray(projectOptionalValuesAsNullable: boolean, errorPrefix: string, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (value === null || value === undefined) {
             if (nodeValueSource.__optionalType === 'required') {
@@ -332,7 +332,7 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    __transformProjectedObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, pathPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
+    private __transformProjectedObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, pathPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
         // The rules of ../complexProjections/projectionRules.ts; see README.md, "Reading the result"
         const result: any = {}
         let keepObject = false
@@ -409,7 +409,7 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    __getOldValueOfColumns(columns: QueryColumns | undefined): AnyTableOrView | undefined {
+    protected __getOldValueOfColumns(columns: QueryColumns | undefined): AnyTableOrView | undefined {
         for (const property in columns) {
             const column = columns[property]!
             if (!isUsableValue(property, column, columns)) {
@@ -430,7 +430,7 @@ export abstract class AbstractQueryBuilder {
         return undefined
     }
 
-    __getValuesForInsertOfColumns(columns: { [property: string]: any } | undefined): AnyTableOrView | undefined {
+    protected __getValuesForInsertOfColumns(columns: { [property: string]: any } | undefined): AnyTableOrView | undefined {
         for (const property in columns) {
             const column = columns[property]!
             if (isValueSource(column)) {
@@ -443,7 +443,7 @@ export abstract class AbstractQueryBuilder {
         return undefined
     }
 
-    __registerTableOrViewOfColumns(columns: QueryColumns | undefined, requiredTablesOrViews: Set<AnyTableOrView>) {
+    protected __registerTableOrViewOfColumns(columns: QueryColumns | undefined, requiredTablesOrViews: Set<AnyTableOrView>) {
         for (const property in columns) {
             const column = columns[property]!
             if (!isUsableValue(property, column, columns)) {
@@ -457,7 +457,7 @@ export abstract class AbstractQueryBuilder {
         }
     }
 
-    __registerTableOrViewWithOfColumns(columns: QueryColumns | undefined, withs: IWithView<any>[]) {
+    protected __registerTableOrViewWithOfColumns(columns: QueryColumns | undefined, withs: IWithView<any>[]) {
         for (const property in columns) {
             const column = columns[property]!
             if (!isUsableValue(property, column, columns)) {
@@ -471,7 +471,7 @@ export abstract class AbstractQueryBuilder {
         }
     }
 
-    __registerRequiredColumnOfColumns(columns: QueryColumns | undefined, requiredColumns: Set<DBColumn>, newOnly: Set<AnyTableOrView>) {
+    protected __registerRequiredColumnOfColumns(columns: QueryColumns | undefined, requiredColumns: Set<DBColumn>, newOnly: Set<AnyTableOrView>) {
         for (const property in columns) {
             const column = columns[property]!
             if (!isUsableValue(property, column, columns)) {

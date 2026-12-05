@@ -30,7 +30,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     __shape?: { [property: string] : string } | undefined
     __sets: { [property: string]: any } = {}
     __multiple?: { [property: string]: any }[] | undefined
-    __isMultiple: boolean = false
+    private __isMultiple: boolean = false
     __idColumn?: DBColumn | undefined
     __from?: SelectData | undefined
     __withs: Array<IWithView<any>> = []
@@ -52,7 +52,38 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     }
 
     override __derive(): this {
-        return new InsertQueryBuilderCopy(this) as this
+        return new InsertQueryBuilder.__Copy(this) as this
+    }
+
+    /** The copy constructor of `__derive`: see "A query is immutable" in the README of this folder */
+    private static readonly __Copy = function InsertQueryBuilderCopy(this: InsertQueryBuilder, source: InsertQueryBuilder) {
+        this.__sqlBuilder = source.__sqlBuilder
+        this.__columns = source.__columns
+        this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
+        this.__query = ''
+        this.__params = []
+        this.__withsGenerated = false
+        this.__table = source.__table
+        this.__shape = source.__shape
+        this.__sets = source.__sets
+        this.__multiple = source.__multiple
+        this.__isMultiple = source.__isMultiple
+        this.__idColumn = source.__idColumn
+        this.__from = source.__from
+        this.__withs = []
+        this.__customization = source.__customization
+        this.__onConflictOnConstraint = source.__onConflictOnConstraint
+        this.__onConflictOnColumns = source.__onConflictOnColumns
+        this.__onConflictOnColumnsWhere = source.__onConflictOnColumnsWhere
+        this.__onConflictDoNothing = source.__onConflictDoNothing
+        this.__onConflictUpdateShape = source.__onConflictUpdateShape
+        this.__onConflictUpdateSets = source.__onConflictUpdateSets
+        this.__onConflictUpdateWhere = source.__onConflictUpdateWhere
+        this.__valuesForInsert = source.__valuesForInsert
+        this.__oneColumn = source.__oneColumn
+    } as unknown as QueryCopyConstructor<InsertQueryBuilder>
+    static {
+        InsertQueryBuilder.__Copy.prototype = InsertQueryBuilder.prototype
     }
 
     executeInsert(min?: number, max?: number): Promise<any> {
@@ -713,7 +744,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return result
     }
 
-    __generateWiths(): void {
+    protected override __generateWiths(): void {
         if (this.__withsGenerated) {
             return
         }
@@ -908,33 +939,5 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         return false
     }
 }
-
-const InsertQueryBuilderCopy = function InsertQueryBuilderCopy(this: InsertQueryBuilder, source: InsertQueryBuilder) {
-    this.__sqlBuilder = source.__sqlBuilder
-    this.__columns = source.__columns
-    this.__projectOptionalValuesAsNullable = source.__projectOptionalValuesAsNullable
-    this.__query = ''
-    this.__params = []
-    this.__withsGenerated = false
-    this.__table = source.__table
-    this.__shape = source.__shape
-    this.__sets = source.__sets
-    this.__multiple = source.__multiple
-    this.__isMultiple = source.__isMultiple
-    this.__idColumn = source.__idColumn
-    this.__from = source.__from
-    this.__withs = []
-    this.__customization = source.__customization
-    this.__onConflictOnConstraint = source.__onConflictOnConstraint
-    this.__onConflictOnColumns = source.__onConflictOnColumns
-    this.__onConflictOnColumnsWhere = source.__onConflictOnColumnsWhere
-    this.__onConflictDoNothing = source.__onConflictDoNothing
-    this.__onConflictUpdateShape = source.__onConflictUpdateShape
-    this.__onConflictUpdateSets = source.__onConflictUpdateSets
-    this.__onConflictUpdateWhere = source.__onConflictUpdateWhere
-    this.__valuesForInsert = source.__valuesForInsert
-    this.__oneColumn = source.__oneColumn
-} as unknown as QueryCopyConstructor<InsertQueryBuilder>
-InsertQueryBuilderCopy.prototype = InsertQueryBuilder.prototype
 
 const DEFAULT_VALUES = {}

@@ -333,7 +333,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             // A time without date is the one of 1970-01-01
             const text = kind === 'time' && !containsDate(value) ? '1970-01-01 ' + value : value
-            if (containsTimezone(value)) {
+            if (containsTimezone(text)) {
                 result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, false)) : sqliteDateOfText(text, false)
             } else if (this.__sqliteTextWithoutZoneIsUtc(dateTimeFormat)) {
                 result = kind === 'date' ? utcDateOnly(sqliteDateOfText(text, true)) : sqliteDateOfText(text, true)
@@ -634,8 +634,13 @@ function utcDateOnly(value: Date): Date {
 const timezoneAtEnd = /(([\+\-]\d\d?(:\d\d?)?)|Z)$/
 const dateAtStart = /^\d+-\d\d?-\d\d?(\s|T)/
 
-function containsTimezone(value: string): boolean {
-    return timezoneAtEnd.test(value)
+/**
+ * Whether the text of a date ends with an offset (`Z`, `+09:00`): read with the pattern of the text of a date, so the
+ * day of a date without time (`2024-01-15`) isn't taken for an offset; a text of another form, by its end
+ */
+function containsTimezone(text: string): boolean {
+    const match = sqliteDateTextPattern.exec(text.trim())
+    return match ? match[8] !== undefined : timezoneAtEnd.test(text)
 }
 
 function containsDate(value: string): boolean {

@@ -6,16 +6,16 @@ import { __addWiths, __hasAggregation, __isAllowed } from '../utils/ITableOrView
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable, DeleteReturningColumns } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
-import { AbstractQueryBuilder, type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
-import type { DBColumn } from '../utils/Column.js'
+import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf } from './AbstractQueryBuilder.js'
+import { AbstractMutationQueryBuilder } from './AbstractMutationQueryBuilder.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
-export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDataDiscovery, ToSql, DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
+export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements IQueryDataDiscovery, ToSql, DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -50,12 +50,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             })
             if (min !== undefined || max !== undefined) {
                 result = result.then((count) => {
-                    if (min !== undefined && count < min) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The delete operation didn't delete the minimum of " + min + " row(s)")
-                    }
-                    if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, {reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The delete operation deleted more than the maximum of " + max + " row(s)")
-                    }
+                    this.__checkRowCount(source, count, min, max, 'delete')
                     return count
                 })
             }
@@ -69,32 +64,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
-            let result
-            if (this.__oneColumn) {
-                result = this.__sqlBuilder._queryRunner.executeQuery('deleteReturningOneColumnOneRow', this.__query, executionParams).then((value) => {
-                    const valueSource = this.__columns!['result']!
-                    if (!isValueSource(valueSource)) {
-                        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
-                    }
-                    if (value === undefined) {
-                        return null
-                    }
-                    return this.__transformOneColumnValue(valueSource, value)
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            } else {
-                result = this.__sqlBuilder._queryRunner.executeQuery('deleteReturningOneRow', this.__query, executionParams).then((row) => {
-                    if (row) {
-                        return this.__transformRow(row)
-                    } else {
-                        return null
-                    }
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            }
-            return result
+            return this.__executeOneRow(source, executionParams, this.__oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', false)
         } catch (e) {
             return this.__rejectExecution(source, e)
         }
@@ -104,32 +74,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
-            let result
-            if (this.__oneColumn) {
-                result = this.__sqlBuilder._queryRunner.executeQuery('deleteReturningOneColumnOneRow', this.__query, executionParams).then((value) => {
-                    const valueSource = this.__columns!['result']!
-                    if (!isValueSource(valueSource)) {
-                        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
-                    }
-                    if (value === undefined) {
-                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                    }
-                    return this.__transformOneColumnValue(valueSource, value)
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            } else {
-                result = this.__sqlBuilder._queryRunner.executeQuery('deleteReturningOneRow', this.__query, executionParams).then((row) => {
-                    if (row) {
-                        return this.__transformRow(row)
-                    } else {
-                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                    }
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            }
-            return result
+            return this.__executeOneRow(source, executionParams, this.__oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', true)
         } catch (e) {
             return this.__rejectExecution(source, e)
         }
@@ -139,48 +84,10 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
-            let result
-            if (this.__oneColumn) {
-                result = this.__sqlBuilder._queryRunner.executeQuery('deleteReturningOneColumnManyRows', this.__query, executionParams).then((values) => {
-                    const valueSource = this.__columns!['result']!
-                    if (!isValueSource(valueSource)) {
-                        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
-                    }
-
-                    const length = values.length
-                    const output = new Array(length)
-                    for (let i = 0; i < length; i++) {
-                        let value = values[i]
-                        if (value === undefined) {
-                            value = null
-                        }
-                        output[i] = this.__transformOneColumnValue(valueSource, value, i)
-                    }
-                    return output
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            } else {
-                result = this.__sqlBuilder._queryRunner.executeQuery('deleteReturningManyRows', this.__query, executionParams).then((rows) => {
-                    const length = rows.length
-                    const output = new Array(length)
-                    for (let index = 0; index < length; index++) {
-                        output[index] = this.__transformRow(rows[index], index)
-                    }
-                    return output
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            }
+            let result = this.__executeManyRows(source, executionParams, this.__oneColumn, 'deleteReturningOneColumnManyRows', 'deleteReturningManyRows')
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
-                    const count = rows.length
-                    if (min !== undefined && count < min) {
-                        throw new TsSqlQueryExecutionError(source, { reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The delete operation didn't delete the minimum of " + min + " row(s)")
-                    }
-                    if (max !== undefined && count > max) {
-                        throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The delete operation deleted more than the maximum of " + max + " row(s)")
-                    }
+                    this.__checkRowCount(source, rows.length, min, max, 'delete')
                     return rows
                 })
             }
@@ -189,7 +96,7 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             return this.__rejectExecution(source, e)
         }
     }
-    query(): string {
+    override query(): string {
         this.__finishJoin()
         if (this.__query) {
             return this.__query
@@ -198,21 +105,11 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
         this.__query = this.__sqlBuilder._buildDelete(this, new SqlBuildContext(this.__params))
         return this.__query
     }
-    params(): any[] {
-        this.__finishJoin()
-        if (!this.__query) {
-            this.query()
-        }
-        return this.__params
-    }
 
-    __toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+    override __toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         this.__finishJoin()
         this.__generateWiths()
         return this.__sqlBuilder._buildDelete(this, context)
-    }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this.__toSql(sqlBuilder, context, forceTypeCast)
     }
 
     override __derive(): this {
@@ -348,20 +245,6 @@ export class DeleteQueryBuilder extends AbstractQueryBuilder implements IQueryDa
             const withView = withViews[i]!
             __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
         }
-    }
-    __registerTableOrView(_sqlBuilder: HasIsValue, _requiredTablesOrViews: Set<AnyTableOrView>): void {
-        // do nothing because it is not possible to add external dependency
-    }
-    __registerRequiredColumn(_sqlBuilder: HasIsValue, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        // do nothing because it is not possible to add external dependency
-    }
-    __getOldValues(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        // old values fake table is not possible to be used here
-        return undefined
-    }
-    __getValuesForInsert(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        // values for insert fake table is not possible to be used here
-        return undefined
     }
     __isAllowed(sqlBuilder: HasIsValue): boolean {
         let result = __asTableOrViewRoot(this.__table).__isAllowed(sqlBuilder)

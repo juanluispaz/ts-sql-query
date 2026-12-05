@@ -71,70 +71,17 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
 
     executeSelectNoneOrOne(): Promise<any> {
         const source = new QueryExecutionSource('Query executed at')
-        try {
-            this.query()
-            const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
-            let result
-            if (this.__oneColumn) {
-                result = this.__sqlBuilder._queryRunner.executeQuery('selectOneColumnOneRow', this.__query, executionParams).then((value) => {
-                    const valueSource = this.__columns['result']!
-                    if (!isValueSource(valueSource)) {
-                        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
-                    }
-                    if (value === undefined) {
-                        return null
-                    }
-                    return this.__transformOneColumnValue(valueSource, value)
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            } else {
-                result = this.__sqlBuilder._queryRunner.executeQuery('selectOneRow', this.__query, executionParams).then((row) => {
-                    if (row) {
-                        return this.__transformRow(row)
-                    } else {
-                        return null
-                    }
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            }
-            return result
-        } catch (e) {
-            return this.__rejectExecution(source, e)
-        }
+        return this.__executeSelectOneRow(source, false)
     }
     executeSelectOne(): Promise<any> {
         const source = new QueryExecutionSource('Query executed at')
+        return this.__executeSelectOneRow(source, true)
+    }
+    __executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
-            let result
-            if (this.__oneColumn) {
-                result = this.__sqlBuilder._queryRunner.executeQuery('selectOneColumnOneRow', this.__query, executionParams).then((value) => {
-                    const valueSource = this.__columns['result']!
-                    if (!isValueSource(valueSource)) {
-                        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
-                    }
-                    if (value === undefined) {
-                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                    }
-                    return this.__transformOneColumnValue(valueSource, value)
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            } else {
-                result = this.__sqlBuilder._queryRunner.executeQuery('selectOneRow', this.__query, executionParams).then((row) => {
-                    if (row) {
-                        return this.__transformRow(row)
-                    } else {
-                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                    }
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            }
-            return result
+            return this.__executeOneRow(source, executionParams, this.__oneColumn, 'selectOneColumnOneRow', 'selectOneRow', required)
         } catch (e) {
             return this.__rejectExecution(source, e)
         }
@@ -143,40 +90,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         try {
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
-            let result
-            if (this.__oneColumn) {
-                result = this.__sqlBuilder._queryRunner.executeQuery('selectOneColumnManyRows', this.__query, executionParams).then((values) => {
-                    const valueSource = this.__columns['result']!
-                    if (!isValueSource(valueSource)) {
-                        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
-                    }
-
-                    const length = values.length
-                    const output = new Array(length)
-                    for (let i = 0; i < length; i++) {
-                        let value = values[i]
-                        if (value === undefined) {
-                            value = null
-                        }
-                        output[i] = this.__transformOneColumnValue(valueSource, value, i)
-                    }
-                    return output
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            } else {
-                result = this.__sqlBuilder._queryRunner.executeQuery('selectManyRows', this.__query, executionParams).then((rows) => {
-                    const length = rows.length
-                    const output = new Array(length)
-                    for (let index = 0; index < length; index++) {
-                        output[index] = this.__transformRow(rows[index], index)
-                    }
-                    return output
-                }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
-                })
-            }
-            return result
+            return this.__executeManyRows(source, executionParams, this.__oneColumn, 'selectOneColumnManyRows', 'selectManyRows')
         } catch (e) {
             return this.__rejectExecution(source, e)
         }

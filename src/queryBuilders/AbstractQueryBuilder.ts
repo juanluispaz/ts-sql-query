@@ -25,6 +25,11 @@ export interface QueryCopyConstructor<T> {
     prototype: T
 }
 
+type OneRowQueryType = 'selectOneRow' | 'insertReturningOneRow' | 'updateReturningOneRow' | 'deleteReturningOneRow'
+type OneColumnOneRowQueryType = 'selectOneColumnOneRow' | 'insertReturningOneColumnOneRow' | 'updateReturningOneColumnOneRow' | 'deleteReturningOneColumnOneRow'
+type ManyRowsQueryType = 'selectManyRows' | 'insertReturningManyRows' | 'updateReturningManyRows' | 'deleteReturningManyRows'
+type OneColumnManyRowsQueryType = 'selectOneColumnManyRows' | 'insertReturningOneColumnManyRows' | 'updateReturningOneColumnManyRows' | 'deleteReturningOneColumnManyRows'
+
 export abstract class AbstractQueryBuilder {
     __sqlBuilder: SqlBuilder
     __columns?: QueryColumns | undefined
@@ -70,6 +75,89 @@ export abstract class AbstractQueryBuilder {
             return queryRunner.createRejectedPromise(error)
         }
         return queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, queryRunner.getErrorReason(error), error))
+    }
+
+    /**
+     * Executes the query that gives at most one row: the value of its only column (`oneColumn`), or the object of the
+     * row. Without a row it gives null, or a NO_RESULT error when the row is required.
+     */
+    __executeOneRow(source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnOneRowQueryType, rowQueryType: OneRowQueryType, required: boolean): Promise<any> {
+        if (oneColumn) {
+            return this.__sqlBuilder._queryRunner.executeQuery(oneColumnQueryType, this.__query, executionParams).then((value) => {
+                const valueSource = this.__columns!['result']!
+                if (!isValueSource(valueSource)) {
+                    throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
+                }
+                if (value === undefined) {
+                    if (required) {
+                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
+                    }
+                    return null
+                }
+                return this.__transformOneColumnValue(valueSource, value)
+            }).catch((e) => {
+                throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+            })
+        }
+        return this.__sqlBuilder._queryRunner.executeQuery(rowQueryType, this.__query, executionParams).then((row) => {
+            if (row) {
+                return this.__transformRow(row)
+            }
+            if (required) {
+                throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
+            }
+            return null
+        }).catch((e) => {
+            throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+        })
+    }
+
+    /** Executes the query that gives many rows: the value of its only column of each one (`oneColumn`), or their objects */
+    __executeManyRows(source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnManyRowsQueryType, rowsQueryType: ManyRowsQueryType): Promise<any[]> {
+        if (oneColumn) {
+            return this.__sqlBuilder._queryRunner.executeQuery(oneColumnQueryType, this.__query, executionParams).then((values) => {
+                const valueSource = this.__columns!['result']!
+                if (!isValueSource(valueSource)) {
+                    throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
+                }
+
+                const length = values.length
+                const output = new Array(length)
+                for (let i = 0; i < length; i++) {
+                    let value = values[i]
+                    if (value === undefined) {
+                        value = null
+                    }
+                    output[i] = this.__transformOneColumnValue(valueSource, value, i)
+                }
+                return output
+            }).catch((e) => {
+                throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+            })
+        }
+        return this.__sqlBuilder._queryRunner.executeQuery(rowsQueryType, this.__query, executionParams).then((rows) => {
+            const length = rows.length
+            const output = new Array(length)
+            for (let index = 0; index < length; index++) {
+                output[index] = this.__transformRow(rows[index], index)
+            }
+            return output
+        }).catch((e) => {
+            throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+        })
+    }
+
+    /**
+     * Checks the number of rows an insert, update or delete changed (its `operation`) against the minimum and the
+     * maximum asked for
+     */
+    __checkRowCount(source: QueryExecutionSource, count: number, min: number | undefined, max: number | undefined, operation: string): void {
+        if (min !== undefined && count < min) {
+            throw new TsSqlQueryExecutionError(source, { reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The " + operation + " operation didn't " + operation + " the minimum of " + min + " row(s)")
+        }
+        if (max !== undefined && count > max) {
+            throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The " + operation + " operation " + operation + "d more than the maximum of " + max + " row(s)")
+        }
     }
 
     __isValue<T>(value: T): value is NonNullable<T> {

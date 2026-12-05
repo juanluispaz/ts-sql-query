@@ -92,7 +92,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             this.query()
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             if (!this.__hasColumnsToSet()) {
-                return this.__sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update due no sets'))
+                return this.__sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'))
             }
             return this.__executeOneRow(source, executionParams, this.__oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
         } catch (e) {

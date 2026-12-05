@@ -262,7 +262,7 @@ class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
 **The stack trace will look like**:
 
 ```
-Query executed at
+QueryExecutionSource: Query executed at
     at CompoundSelectQueryBuilder.executeSelectMany (ts-sql-query/src/queryBuilders/SelectQueryBuilder.ts:187:24)
     at myFunction (myFolder/myFile.ts:112:10)
     at myOuterFunction (myFolder/myFile.ts:147:23)

@@ -178,7 +178,11 @@ the tables (a table never carries an aggregate). The joins of the update and the
 
 Each `execute*` method follows the same steps:
 
-1. `new QueryExecutionSource('Query executed at')`: the stack of the user's call, kept for the errors.
+1. `new QueryExecutionSource('Query executed at')`: the stack of the user's call, kept for the errors. The engine
+   captures the frames there but formats the text of `stack` only when something reads it (an error, a query runner
+   that reads `executionStack`); formatting it costs more than the rest of a mocked execution, so nothing reads it on
+   the way of a query that succeeds. Its first line is the standard one of an `Error`:
+   `QueryExecutionSource: Query executed at`.
 2. `this.query()`.
 3. `__setQueryMetadata(source, this.__params, sqlBuilder, resultColumns, this.__customization)`: the params of this
    execution, a copy of `__params` with a context of its own (where it was executed, the columns of the result, the

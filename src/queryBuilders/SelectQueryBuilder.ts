@@ -1043,7 +1043,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         let whileIterationCount = 0
         do {
             if (whileIterationCount > 1000) {
-                throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unable to discover optional joins' }, 'Unable to discover all optional joins, it is taking so much iterations')
+                throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unable to discover optional joins' }, 'Unable to discover all optional joins, it is taking too many iterations')
             }
             registeredCount = updatedCount
             for (let i = 0, length = joins.length; i < length; i++) {

@@ -343,7 +343,7 @@ describe(ctx.label, () => {
         await functionRequestingTheQuery(connection)
 
         const stack = observed[0]!.stack
-        expect(stack).toMatch(/^Query executed at\n/)
+        expect(stack).toMatch(/^QueryExecutionSource: Query executed at\n/)
         expect(stack).toContain('executeSelectOne')
         expect(stack).toContain('functionRequestingTheQuery')
     })

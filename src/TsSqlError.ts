@@ -502,7 +502,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
         }
         additionalErrors.push(additional)
         this.stack = this.stack + '\n-------------------------------------------------------------\n'
-            + 'An additional error happens during the ' + name + ' processing in another handler.\n'
+            + 'An additional error happened during the ' + name + ' processing in another handler.\n'
             + 'Additional error: ' + (additional instanceof Error ? additional.stack : additional)
         return this
     }
@@ -516,9 +516,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
 export class QueryExecutionSource extends Error {
     constructor(message: string) {
         super(message)
-        if (this.stack) {
-            this.stack = this.stack.substring('Error: '.length)
-        }
+        // Don't read `stack` here: the engine would format it on every execution (src/queryBuilders/README.md)
         this.name = "QueryExecutionSource"
     }
 }

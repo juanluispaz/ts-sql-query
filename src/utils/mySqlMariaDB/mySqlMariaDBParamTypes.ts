@@ -57,14 +57,37 @@ function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | u
 }
 
 /**
- * The params as the drivers of MySQL and MariaDB receive them (see mySqlMariaDBParamValue), from the type of each parameter
- * kept in the params. The params of the query keep the value the connection handed; a copy is returned when a value
- * changes.
+ * Whether the value is an array or a plain object (of a type of the user without a conversion, like a JSON), sent as its
+ * JSON text: the drivers would write an array as a list of values (`'a', 'b'`, which changes the shape of the SQL) and an
+ * object as `'[object Object]'` (mysql2), or read it as GeoJSON (mariadb)
+ */
+function isSentAsJson(value: unknown): value is object {
+    if (value === null || typeof value !== 'object') {
+        return false
+    }
+    if (Array.isArray(value)) {
+        return true
+    }
+    const prototype = Object.getPrototypeOf(value)
+    return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * The params as the drivers of MySQL and MariaDB receive them (see mySqlMariaDBParamValue, and isSentAsJson), from the
+ * type of each parameter kept in the params. The params of the query keep the value the connection handed; a copy is
+ * returned when a value changes.
  */
 export function mySqlMariaDBDriverParams(params: any[]): any[] {
     let result: any[] | undefined = undefined
     for (let i = 0, length = params.length; i < length; i++) {
         const value = params[i]
+        if (isSentAsJson(value)) {
+            if (!result) {
+                result = params.slice()
+            }
+            result[i] = JSON.stringify(value)
+            continue
+        }
         const param = existingParamContextOf(params, i)
         const requestedType = param?.requestedType
         // A Temporal value without zone goes as its text, with all the digits of its fraction of a second; an instant

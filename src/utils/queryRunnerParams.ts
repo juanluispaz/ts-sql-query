@@ -6,6 +6,7 @@ import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { checkOracleParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
+import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
 import { bunSqlMySqlSendsAsText, mySqlMariaDBPlaceholder } from './mySqlMariaDB/mySqlMariaDBParamTypes.js'
 import { isPostgreSqlZonedParam, postgreSqlParamTypeOfSqlDataType, postgreSqlPlaceholder, postgreSqlZonedTimeCast } from './postgreSql/postgreSqlParamTypes.js'
 import { sqlServerPlaceholder } from './sqlServer/sqlServerParamTypes.js'
@@ -110,11 +111,13 @@ const noopDB: ParamBinding = (params, value, type) => {
 /**
  * Adds an out parameter of Oracle (a RETURNING ... INTO), as its query runners and MockQueryRunner imitating them do in
  * addOutParam: an OUT bind (oracledb's BIND_OUT, 3003) named after the property it fills, and its placeholder; its type
- * is in its context, written by the library before, or the type given for one added by hand
+ * is in its context, written by the library before, or the type given for one added by hand, and its context marks it as
+ * an OUT bind of the library (oracleOutBindParam)
  */
 export function oracleOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-    paramContextWithType(params, params.length, type)
     const index = params.length
+    const param = paramContextWithType(params, index, type) ?? queryParamContextOf(params, index)
+    param.setMetadata(oracleOutBindParam, true)
     if (name) {
         params.push({ dir: 3003 /*oracledb.BIND_OUT*/, as: name })
     } else {

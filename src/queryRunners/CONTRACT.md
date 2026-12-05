@@ -47,7 +47,9 @@ Three places own the work. What decides where a thing goes is **whether it condi
   database runs: **a runner never post-processes the generated SQL**. At execution it only adjusts what it passes to the
   driver for the params. The one exception: Oracle executes a statement with binds with a comment of their types at
   its end (`/* binds: tn */`), so the statement cache of oracledb, which keeps the types of a statement by its text,
-  keeps each combination of types apart.
+  keeps each combination of types apart. That comment has only a letter for each type the library binds with, or the
+  number of any other type, or `?` for a type without a number: nothing of a value, nor of a type given as text,
+  reaches the SQL text.
 - A runner never changes the meaning of a value. A runner that can't do its part does nothing, and the library works
   as before.
 - **The values in the database are in UTC**: a value without zone has the digits of the UTC getters of its `Date`,
@@ -199,7 +201,9 @@ only calls it through `next` if it wants), and its result is not validated again
 for the built-in types without adapter, and anything for a value with an adapter or of
 a type of the user whose family converts nothing. Every runner is written for that: at execution it converts only a valid `Date` of a
 temporal type or a Temporal value without zone, and `addParam` checks a decimal only when it is plain decimal text; anything else is
-sent as it is.
+sent as it is, except that no runner lets the driver read a value as something else than a value: on MySQL and
+MariaDB an array or a plain object goes as its JSON text, and on Oracle an object inside a bind descriptor of its own
+(§2.4).
 
 Every conversion of a Temporal value reads `Temporal` from the global object when the value is converted (the runtime's,
 or a polyfill's), never when a module is loaded; without it a value of `plainDate`, `plainTime`, `plainDateTime`,
@@ -269,11 +273,19 @@ What the drivers of each database receive, as a copy of the params when a value 
   8601 text with the sign of a negative duration in each field (`P-1DT-2H`: PostgreSQL rejects `-P1DT2H`) and its weeks
   as days (PostgreSQL has none).
 - **MySQL / MariaDB** (every runner): the same for a `Date` of a temporal type, `YYYY-MM-DD`, `HH:MM:SS.mmm`,
-  `YYYY-MM-DD HH:MM:SS.mmm`, with a space and no offset.
+  `YYYY-MM-DD HH:MM:SS.mmm`, with a space and no offset. An array or a plain object (a value of a type of the user
+  without a conversion, like one taken from a JSON) as its JSON text (`JSON.stringify`): the drivers write the values
+  in the text of the query, and would write an array as a list of values (`'a', 'b'`, which changes the shape of the
+  SQL), an object as `'[object Object]'` (mysql2) or one with a GeoJSON `type` as a geometry (mariadb). A `Date`, a
+  `Buffer` or `Uint8Array`, a Temporal value and an instance of any other class go as above or as they are.
 - **SQLite**: a boolean as `1` / `0`, the value SQLite stores for it, on better-sqlite3, node:sqlite and sqlite-wasm,
   which reject a JavaScript boolean; bun:sqlite and Bun SQL SQLite take the params as they are and bind a boolean as
   `1` / `0` themselves.
-- **Oracle** (every runner): a valid `Date` of a temporal type is bound as `DB_TYPE_DATE` (a `localDate`, at 00:00 UTC
+- **Oracle** (every runner): only the OUT binds of a RETURNING that the library adds (`addOutParam`) are given to
+  oracledb as bind descriptors; any other object of the params that oracledb doesn't bind as a value by itself (a
+  `Date`, a `Buffer` or `Uint8Array`) goes inside a descriptor of its own, `{ val: value }`, so oracledb never reads a
+  value (a JSON with `val`, `dir` or `type`) as a descriptor: `{ "val": "x" }` isn't sent as `'x'`, and
+  `{ "dir": 3003 }` isn't an OUT bind. A valid `Date` of a temporal type is bound as `DB_TYPE_DATE` (a `localDate`, at 00:00 UTC
   of its UTC day; a `localTime` or `localDateTime` of whole seconds of a `DATE` column, marked by
   `OracleDateAsTimestampTypeAdapter`) or `DB_TYPE_TIMESTAMP` (a `localTime`, a `localDateTime`, also a marked one with
   a fraction, which a `DATE` would lose in a comparison) with its UTC digits; a `null` of a `DATE` column as a `DATE`.
@@ -296,7 +308,7 @@ What the drivers of each database receive, as a copy of the params when a value 
 | `MariaDBQueryRunner`, `MariaDBPoolQueryRunner` | `query({ ...queryOptions, sql }, params)` with the values above | — |
 | `BunSqlMySqlQueryRunner` | `sql.unsafe(query, params)` with the values above, a bigint beyond 64 bits (signed or unsigned), which Bun SQL can't bind, as its text | — |
 | `MssqlPoolQueryRunner`, `MssqlPoolPromiseQueryRunner` | `request.input('<i>', type, value)` for each param, then `request.query(query)`. Type: `driverTypeOf` (a factory or a type with arguments) → by its SQL data type → by its data type → a type of the user without a SQL data type infers it from the value (a string is `NVarChar`) → a param without type infers it from the value (a `Date` is `DateTime2`). tedious writes a `Date` with the UTC getters (`useUTC`, true by default) | `ISqlTypeFactory` / `ISqlType` |
-| `OracleDBQueryRunner`, `OracleDBPoolQueryRunner`, `OracleDBPoolPromiseQueryRunner` | `execute(query, binds, options)`, binds by name `{ '0': …, '1': … }`: the type `driverTypeOf` gives → `{ val, type }`; in `executeProcedure`, or in any query with `booleanStorage: 'boolean'`, a boolean param (`1`/`0`/null, or a boolean) → `{ val: true/false/null, type: DB_TYPE_BOOLEAN }` (PL/SQL has BOOLEAN on every version); a boolean RETURNING OUT bind gets `DB_TYPE_BOOLEAN` only with `booleanStorage: 'boolean'` (with `'number'` it has no type and comes back as text); a temporal `Date` as above; a Temporal value without zone as its text (§2.5); a `Temporal.Duration` as its ISO 8601 text with its weeks as days (Oracle has none; the placeholder converts it, §2.5); a null of a number or temporal type → `{ val: null, type }`; else the value. `executeFunction` binds as any other query. RETURNING OUT binds (`{ dir: BIND_OUT, type }`): a declared type gets it with a `maxSize`; a `localDate`, `localTime` or `localDateTime` one `DB_TYPE_TIMESTAMP_TZ`; any other (a text, a number, a `plain…` value, whose RETURNING writes its text, a duration, which comes back as the text Oracle gives an interval) no type and a `maxSize`, so it comes back as text. `maxSize` is the one `driverTypeOf` gives (`{ type, maxSize }`), else the `returningMaxSize` of the runner, else 32767. A `Lob` OUT value (a CLOB `driverTypeOf` gives) is read whole | `DbType` or `{ type, maxSize }`, also for OUT binds |
+| `OracleDBQueryRunner`, `OracleDBPoolQueryRunner`, `OracleDBPoolPromiseQueryRunner` | `execute(query, binds, options)`, binds by name `{ '0': …, '1': … }`: the type `driverTypeOf` gives → `{ val, type }`; in `executeProcedure`, or in any query with `booleanStorage: 'boolean'`, a boolean param (`1`/`0`/null, or a boolean) → `{ val: true/false/null, type: DB_TYPE_BOOLEAN }` (PL/SQL has BOOLEAN on every version); a boolean RETURNING OUT bind gets `DB_TYPE_BOOLEAN` only with `booleanStorage: 'boolean'` (with `'number'` it has no type and comes back as text); a temporal `Date` as above; a Temporal value without zone as its text (§2.5); a `Temporal.Duration` as its ISO 8601 text with its weeks as days (Oracle has none; the placeholder converts it, §2.5); a null of a number or temporal type → `{ val: null, type }`; another object, but a `Date` or a binary, → `{ val: value }`; else the value. `executeFunction` binds as any other query. RETURNING OUT binds (`{ dir: BIND_OUT, type }`): a declared type gets it with a `maxSize`; a `localDate`, `localTime` or `localDateTime` one `DB_TYPE_TIMESTAMP_TZ`; any other (a text, a number, a `plain…` value, whose RETURNING writes its text, a duration, which comes back as the text Oracle gives an interval) no type and a `maxSize`, so it comes back as text. `maxSize` is the one `driverTypeOf` gives (`{ type, maxSize }`), else the `returningMaxSize` of the runner, else 32767. A `Lob` OUT value (a CLOB `driverTypeOf` gives) is read whole | `DbType` or `{ type, maxSize }`, also for OUT binds |
 | `BetterSqlite3QueryRunner` | `prepare(query).all/run({ 1: p0, 2: p1, … })` | — |
 | `BunSqliteQueryRunner` | `prepare(query).all/run(...params)` | — |
 | `NodeSqliteQueryRunner` | `prepare(query).all/run(...params)` | — |
@@ -304,7 +316,9 @@ What the drivers of each database receive, as a copy of the params when a value 
 | `Sqlite3WasmOO1QueryRunner` | `selectObjects(query, params)` / `exec({ sql, bind })` | — |
 | `MockQueryRunner` | nothing to a driver: the user's executor gets the SQL and params the named runner builds | — |
 
-Tests: `test/runners/oracle/OracleDBOutBinds.test.ts`, `test/runners/oracle/OracleDBReturningAndProcedures.test.ts`, and
+Tests: `test/runners/oracle/OracleDBOutBinds.test.ts`, `test/runners/oracle/OracleDBReturningAndProcedures.test.ts`,
+`test/runners/oracle/OracleDBObjectValues.test.ts`, `test/runners/mysql/ObjectValuesSentAsJson.test.ts`,
+`test/runners/mariadb/ObjectValuesSentAsJson.test.ts`, and
 the tests of each runner in `test/runners/<db>/`. The wrappers (`ChainedQueryRunner` and its subclasses) delegate
 `addParam` and `addOutParam`, with their type, to the runner they wrap.
 
@@ -332,7 +346,7 @@ After `transformValueToDB` without adapter, `addParam` and the work of execution
 | zonedDateTime | its instant, as an instant (its zone is written in the query); forced: `timestamptz` | its RFC 9557 text, a string | its RFC 9557 text, `NVarChar` | text of the wall clock of its instant in UTC, as an instant, the placeholder `(from_tz(to_timestamp(:N, fmt), '+00:00') at time zone '<its zone>')`, its zone written by its name (Oracle takes no bind there) | its RFC 9557 text, a string |
 | duration, of an interval | ISO 8601 text, a sign in each field, weeks as days; forced: `interval` | — | — | text ISO 8601, weeks as days, the placeholder `to_dsinterval(:N)`, or `to_yminterval(:N)` for a year-to-month column | — |
 | duration, as its ISO 8601 text | text | text | `NVarChar` | text | text |
-| a type of the user whose family converts nothing | as given; forced: type of the JS value or none | as given | a string `NVarChar`, otherwise inferred from the value | as given | as given (a boolean `1`/`0`, except bun:sqlite and Bun SQL) |
+| a type of the user whose family converts nothing | as given; forced: type of the JS value or none | as given; an array or a plain object as its JSON text | a string `NVarChar`, otherwise inferred from the value | as given; an object other than a `Date` or a binary as `{ val: value }` | as given (a boolean `1`/`0`, except bun:sqlite and Bun SQL) |
 | null of a built-in type (or of a family that converts) | forced: the type's cast/OID | null | the type's type | typed by its type (number, timestamp), otherwise untyped | null |
 
 ### 2.6 The SQL data type of a parameter

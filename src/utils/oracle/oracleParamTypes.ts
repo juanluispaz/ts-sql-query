@@ -1,7 +1,7 @@
 import type { DataTypeClass } from '../../TypeAdapter.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../exactDecimalParams.js'
 import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
-import { oracleDateParam, oracleZonedParam } from './oracleParamMetadata.js'
+import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
 import { dateOfStoredTimesOf } from '../temporal/temporalReference.js'
 import { pad } from '../calendar.js'
@@ -97,6 +97,11 @@ export function oracleTemporalBind(value: unknown, requestedType: DataTypeClass 
         return { val: processInUtc ? value : new OracleUtcDigitsDate(value.getTime()), type: ofDate && value.getUTCMilliseconds() === 0 ? 'date' : 'timestamp' }
     }
     return undefined
+}
+
+/** Whether the parameter at that index is an OUT bind of a RETURNING that the library added (oracleOutBindParam) */
+export function isOracleOutBindParam(params: any[], index: number): boolean {
+    return existingParamContextOf(params, index)?.getMetadata(oracleOutBindParam) === true
 }
 
 /** Whether the parameter at that index is a localDateTime or a localTime of a database outside UTC (oracleZonedParam) */

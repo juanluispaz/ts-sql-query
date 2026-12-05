@@ -10,7 +10,7 @@ import { oracleSessionTimeZone } from '../../utils/oracle/oracleSessionTimeZone.
 import { oracleOutParam, queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
 import type { DataTypeClass, SqlDataType } from '../../TypeAdapter.js'
 import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
-import { isOracleDoubleBeyondNumber, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from '../../utils/oracle/oracleParamTypes.js'
+import { isOracleDoubleBeyondNumber, isOracleOutBindParam, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from '../../utils/oracle/oracleParamTypes.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../utils/temporal/durationValues.js'
 import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../utils/exactDecimalValues.js'
 import { isPlainTemporalClass } from '../../utils/temporal/plainTemporalValues.js'
@@ -199,7 +199,9 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * value (`:0`, `:1`, …), and binding by name gives every occurrence of a placeholder the same value, so the same
      * placeholder can be repeated in the query (an array binds one value per occurrence, in the order of the text).
      * A parameter driverTypeOf gives a DbType is bound with it. With resolveOutBinds, a
-     * RETURNING OUT bind also gets the DbType of its column. The params of the query are not changed.
+     * RETURNING OUT bind also gets the DbType of its column. Only the OUT binds the library added are bind descriptors:
+     * any other object is a value, given as `{ val: value }`, so oracledb never reads one (a JSON with `dir` or `type`)
+     * as a descriptor. The params of the query are not changed.
      */
     protected bindParams(params: any[], resolveOutBinds: boolean = false, procedure: boolean = false): Record<string, any> {
         const driverTypeOf = this.config?.driverTypeOf
@@ -212,7 +214,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             const value = params[i]
             const param = existingParamContextOf(params, i)
             const requestedType = param?.requestedType
-            const outBind = resolveOutBinds && value && typeof value === 'object' && value.dir === oracleDb.BIND_OUT
+            const outBind = resolveOutBinds && isOracleOutBindParam(params, i)
             const declaredBind = driverTypeOf && param ? driverTypeOf(param, outBind ? undefined : value) : undefined
             const declared = isOracleDBBindType(declaredBind) ? declaredBind.type : declaredBind
             if (outBind) {
@@ -293,7 +295,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                     continue
                 }
             }
-            result[i] = value
+            result[i] = value !== null && typeof value === 'object' && !(value instanceof Date) && !(value instanceof Uint8Array) && !isOracleOutBindParam(params, i) ? { val: value } : value
         }
         return result
     }
@@ -370,7 +372,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         const queryContext = existingQueryContextOf(params)
         for (let i = 0, length = params.length; i < length; i++) {
             const param = params[i]
-            if (!param || typeof param !== 'object' || param.dir !== oracleDb.BIND_OUT) {
+            if (!param || typeof param !== 'object' || !isOracleOutBindParam(params, i)) {
                 continue
             }
             const name: string = param.as || ''
@@ -477,13 +479,27 @@ function repeated(code: string, times: number): string {
 
 /**
  * The letter of a bind, by the type oracledb binds it with: the one it is given, or the one it infers from the value
- * (a number `n`, a text `t`, a date `d`, a boolean `b`, a binary `x`, an object `j`, a null `-`); empty for an OUT bind
+ * (see valueCode); empty for an OUT bind. An object other than a Date or a binary is a bind descriptor bindParams made
  */
 function bindCode(bind: any): string {
-    if (bind === null || bind === undefined) {
+    if (bind === null || typeof bind !== 'object' || bind instanceof Date || bind instanceof Uint8Array) {
+        return valueCode(bind)
+    }
+    if (bind.dir === oracleDb.BIND_OUT) {
+        return ''
+    }
+    return bind.type === undefined ? valueCode(bind.val) : dbTypeCode(bind.type)
+}
+
+/**
+ * The letter of a value, by the type oracledb infers from it: a number `n`, a text `t`, a date `d`, a boolean `b`, a
+ * binary `x`, any other object `j`, a null `-`
+ */
+function valueCode(value: unknown): string {
+    if (value === null || value === undefined) {
         return '-'
     }
-    switch (typeof bind) {
+    switch (typeof value) {
         case 'number':
         case 'bigint':
             return 'n'
@@ -492,22 +508,19 @@ function bindCode(bind: any): string {
         case 'boolean':
             return 'b'
     }
-    if (bind instanceof Date) {
+    if (value instanceof Date) {
         return 'd'
     }
-    if (bind instanceof Uint8Array) {
+    if (value instanceof Uint8Array) {
         return 'x'
-    }
-    if (typeof bind === 'object' && ('val' in bind || 'dir' in bind)) {
-        if (bind.dir === oracleDb.BIND_OUT) {
-            return ''
-        }
-        return bind.type === undefined ? bindCode(bind.val) : dbTypeCode(bind.type)
     }
     return 'j'
 }
 
-/** The letter of a type a bind is given with: one for each type the library gives, and its number for any other */
+/**
+ * The letter of a type a bind is given with: one for each type the library gives, and for any other its number, or `?`
+ * when it has none: nothing of the type that isn't an integer reaches the text of the statement
+ */
 function dbTypeCode(type: DbType | number | string): string {
     switch (type) {
         case oracleDb.DB_TYPE_NUMBER: return 'n'
@@ -525,7 +538,8 @@ function dbTypeCode(type: DbType | number | string): string {
         case oracleDb.DB_TYPE_RAW: return 'x'
         case oracleDb.DB_TYPE_BLOB: return 'B'
     }
-    return '[' + (typeof type === 'object' ? (type as { num?: number }).num ?? String(type) : String(type)) + ']'
+    const num: unknown = typeof type === 'object' && type !== null ? (type as { num?: unknown }).num : type
+    return typeof num === 'number' && Number.isInteger(num) ? '[' + num + ']' : '?'
 }
 
 /** Whether what driverTypeOf gives is a DbType with a maxSize, and not a DbType alone */

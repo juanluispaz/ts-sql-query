@@ -3,4 +3,4 @@
 export {
     type PgLiteQueryRunnerConfig,
     PgLiteQueryRunner,
-} from '../../../queryRunners/PgLiteQueryRunner.js'
+} from '../../../queryRunners/postgreSql/PgLiteQueryRunner.js'

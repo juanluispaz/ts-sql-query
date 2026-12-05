@@ -701,7 +701,7 @@ re-export files of `src/exports/` (see
 [`runners/general/PackageExports.test.ts`](runners/general/PackageExports.test.ts)),
 and a test imports a name from the module those files re-export it from
 (`src/Table.ts`, `src/connections/PostgreSqlConnection.ts`,
-`src/queryRunners/*.ts`, `src/TypeAdapter.ts`, …), or from the entry file
+`src/queryRunners/**/*.ts`, `src/TypeAdapter.ts`, …), or from the entry file
 itself when what it checks is the entry (`types.public-surface`). The
 `./__UNSUPPORTED__/*` wildcard escape hatch is **not** part of the public
 surface for the tests: if a test needs something only reachable through

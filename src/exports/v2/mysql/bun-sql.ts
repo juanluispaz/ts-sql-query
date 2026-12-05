@@ -3,4 +3,4 @@
 export {
     type BunSqlMySqlQueryRunnerConfig,
     BunSqlMySqlQueryRunner,
-} from '../../../queryRunners/BunSqlMySqlQueryRunner.js'
+} from '../../../queryRunners/mySqlMariaDB/BunSqlMySqlQueryRunner.js'

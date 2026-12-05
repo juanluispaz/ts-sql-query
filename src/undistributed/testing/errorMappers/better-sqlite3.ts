@@ -3,4 +3,4 @@
 export {
     getBetterSqlite3ErrorReason,
     isBetterSqlite3Error,
-} from '../../../queryRunners/connectorErrorMappers/BetterSqlite3ErrorMapper.js'
+} from '../../../queryRunners/sqlite/errorMappers/BetterSqlite3ErrorMapper.js'

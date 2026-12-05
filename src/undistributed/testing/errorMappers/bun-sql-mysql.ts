@@ -3,4 +3,4 @@
 export {
     getBunSqlMySqlErrorReason,
     isBunSqlMySqlAnyError,
-} from '../../../queryRunners/connectorErrorMappers/BunSqlMySqlErrorMapper.js'
+} from '../../../queryRunners/mySqlMariaDB/errorMappers/BunSqlMySqlErrorMapper.js'

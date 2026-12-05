@@ -195,7 +195,7 @@ Thin file. Calls the matching factory in `runners.ts`, exports `ctx`:
 // test/db/postgres/newest/pg/setup.ts (trimmed)
 import { Pool } from 'pg'
 import { createPgTestContext } from '../../runners.js'
-import { PgPoolQueryRunner } from '../../../../../src/queryRunners/PgPoolQueryRunner.js'
+import { PgPoolQueryRunner } from '../../../../../src/queryRunners/postgreSql/PgPoolQueryRunner.js'
 
 export const ctx = createPgTestContext({
     label: 'newest / pg',

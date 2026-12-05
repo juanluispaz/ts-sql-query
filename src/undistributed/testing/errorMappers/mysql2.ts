@@ -3,4 +3,4 @@
 export {
     getMySql2ErrorReason,
     isMySql2Error,
-} from '../../../queryRunners/connectorErrorMappers/MySql2ErrorMapper.js'
+} from '../../../queryRunners/mySqlMariaDB/errorMappers/MySql2ErrorMapper.js'

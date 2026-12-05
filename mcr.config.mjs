@@ -23,9 +23,9 @@ const filter = {
     '**/node_modules/**': false,
     '**/test/**': false,
     ...(scope === 'runners'
-        ? { '**/src/queryRunners/*/**': false, '**/src/queryRunners/**': true, '**/src/utils/transactionIsolationLevel.ts': true, '**/src/**': false }
+        ? { '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/**': true, '**/src/utils/transactionIsolationLevel.ts': true, '**/src/**': false }
         : scope === 'mappers'
-            ? { '**/src/queryRunners/connectorErrorMappers/**': true, '**/src/queryRunners/databaseErrorMappers/**': true, '**/src/**': false }
+            ? { '**/src/queryRunners/**/errorMappers/**': true, '**/src/**': false }
         : scope === 'all'
             ? { '**/src/**': true }
             : { '**/src/queryRunners/**': false, '**/src/utils/transactionIsolationLevel.ts': false, '**/src/**': true }),

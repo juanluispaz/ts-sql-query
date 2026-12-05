@@ -3,4 +3,4 @@
 export {
     getBunSqlPostgresErrorReason,
     isBunSqlPostgresError,
-} from '../../../queryRunners/connectorErrorMappers/BunSqlPostgresErrorMapper.js'
+} from '../../../queryRunners/postgreSql/errorMappers/BunSqlPostgresErrorMapper.js'

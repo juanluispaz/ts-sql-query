@@ -3,4 +3,4 @@
 export {
     getNodeSqliteErrorReason,
     isNodeSqliteError,
-} from '../../../queryRunners/connectorErrorMappers/NodeSqliteErrorMapper.js'
+} from '../../../queryRunners/sqlite/errorMappers/NodeSqliteErrorMapper.js'

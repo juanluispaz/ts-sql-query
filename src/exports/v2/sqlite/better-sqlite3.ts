@@ -4,4 +4,4 @@ export {
     registerSqliteFunctions,
     type BetterSqlite3QueryRunnerConfig,
     BetterSqlite3QueryRunner,
-} from '../../../queryRunners/BetterSqlite3QueryRunner.js'
+} from '../../../queryRunners/sqlite/BetterSqlite3QueryRunner.js'

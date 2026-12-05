@@ -3,4 +3,4 @@
 export {
     getSqlite3WasmOO1ErrorReason,
     isSqlite3WasmOO1Error,
-} from '../../../queryRunners/connectorErrorMappers/Sqlite3WasmOO1ErrorMapper.js'
+} from '../../../queryRunners/sqlite/errorMappers/Sqlite3WasmOO1ErrorMapper.js'

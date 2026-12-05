@@ -3,4 +3,4 @@
 export {
     getOracleDBErrorReason,
     isOracleDBError,
-} from '../../../queryRunners/connectorErrorMappers/OracleDBErrorMapper.js'
+} from '../../../queryRunners/oracle/errorMappers/OracleDBErrorMapper.js'

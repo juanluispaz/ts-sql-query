@@ -4,14 +4,14 @@ export {
     type OracleDBQueryRunnerConfig,
     type OracleDBBindType,
     OracleDBQueryRunner,
-} from '../../../queryRunners/OracleDBQueryRunner.js'
+} from '../../../queryRunners/oracle/OracleDBQueryRunner.js'
 
 export {
     type OracleDBPoolQueryRunnerConfig,
     OracleDBPoolQueryRunner,
-} from '../../../queryRunners/OracleDBPoolQueryRunner.js'
+} from '../../../queryRunners/oracle/OracleDBPoolQueryRunner.js'
 
 export {
     type OracleDBPoolPromiseQueryRunnerConfig,
     OracleDBPoolPromiseQueryRunner,
-} from '../../../queryRunners/OracleDBPoolPromiseQueryRunner.js'
+} from '../../../queryRunners/oracle/OracleDBPoolPromiseQueryRunner.js'

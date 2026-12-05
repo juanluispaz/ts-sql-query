@@ -3,9 +3,9 @@
 export {
     type PgQueryRunnerConfig,
     PgQueryRunner,
-} from '../../../queryRunners/PgQueryRunner.js'
+} from '../../../queryRunners/postgreSql/PgQueryRunner.js'
 
 export {
     type PgPoolQueryRunnerConfig,
     PgPoolQueryRunner,
-} from '../../../queryRunners/PgPoolQueryRunner.js'
+} from '../../../queryRunners/postgreSql/PgPoolQueryRunner.js'

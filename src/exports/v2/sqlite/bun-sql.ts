@@ -2,4 +2,4 @@
 
 export {
     BunSqlSqliteQueryRunner,
-} from '../../../queryRunners/BunSqlSqliteQueryRunner.js'
+} from '../../../queryRunners/sqlite/BunSqlSqliteQueryRunner.js'

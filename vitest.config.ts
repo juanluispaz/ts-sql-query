@@ -72,20 +72,20 @@ export default defineConfig({
             //     bunfig.toml's `coveragePathIgnorePatterns` so both runners
             //     report on the same set of files. The runners are excluded
             //     because their driver code would dilute the library's signal.
-            //   * runners: the query runners alone (the error-mapper folders
+            //   * runners: the query runners alone (the errorMappers/ folders
             //     are not part of it), plus the src/utils/ file only the
             //     runners use (the isolation-level translation), as a
             //     separate report.
-            //   * mappers: the two error-mapper folders alone, as a separate
+            //   * mappers: the errorMappers/ folders alone, as a separate
             //     report.
             //   * all: every file under src/ but the legacy examples.
             ...(process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'runners'
-                ? { include: ['src/queryRunners/*.ts', 'src/utils/transactionIsolationLevel.ts'] }
+                ? { include: ['src/queryRunners/**/*.ts', 'src/utils/transactionIsolationLevel.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'mappers'
-                    ? { include: ['src/queryRunners/connectorErrorMappers/*.ts', 'src/queryRunners/databaseErrorMappers/*.ts'] }
+                    ? { include: ['src/queryRunners/**/errorMappers/*.ts'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'all'
                     ? { include: ['src/**/*.ts'] }
-                    : { exclude: ['test/**', 'src/queryRunners/*', 'src/queryRunners/connectorErrorMappers/*', 'src/queryRunners/databaseErrorMappers/*', 'src/utils/transactionIsolationLevel.ts'] }),
+                    : { exclude: ['test/**', 'src/queryRunners/**', 'src/utils/transactionIsolationLevel.ts'] }),
             reportsDirectory: '.test-report/coverage',
         },
     },

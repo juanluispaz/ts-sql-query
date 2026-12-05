@@ -4,4 +4,4 @@ export {
     registerSqliteFunctions,
     type NodeSqliteQueryRunnerConfig,
     NodeSqliteQueryRunner,
-} from '../../../queryRunners/NodeSqliteQueryRunner.js'
+} from '../../../queryRunners/sqlite/NodeSqliteQueryRunner.js'

@@ -4,4 +4,4 @@ export {
     registerSqliteFunctions,
     type BunSqliteQueryRunnerConfig,
     BunSqliteQueryRunner,
-} from '../../../queryRunners/BunSqliteQueryRunner.js'
+} from '../../../queryRunners/sqlite/BunSqliteQueryRunner.js'

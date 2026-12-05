@@ -21,8 +21,9 @@ detect_runtime() {
 # --coverage-scope (`runners` | `mappers` | `all`) and echo its path.
 # Everything else is copied from the repo's bunfig.toml (the `library` scope).
 # bun only takes the ignore patterns from its config file, so `runners` lists
-# everything under src/ that is NOT a top-level src/queryRunners/*.ts file, and
-# `mappers` everything that is NOT in the two error-mapper folders.
+# everything under src/ that is NOT a query runner (src/queryRunners/**, without
+# the errorMappers/ folders), and `mappers` everything that is NOT in an
+# errorMappers/ folder of src/queryRunners/.
 #
 #   Args: <scope>
 write_scoped_bunfig() {
@@ -30,7 +31,7 @@ write_scoped_bunfig() {
     case "$scope" in
         all) patterns='"test/**"' ;;
         runners)
-            patterns='"test/**", "src/queryRunners/connectorErrorMappers/**", "src/queryRunners/databaseErrorMappers/**"'
+            patterns='"test/**", "src/queryRunners/errorMappers/**", "src/queryRunners/*/errorMappers/**"'
             # src/utils/transactionIsolationLevel.ts belongs to the runners
             # (only they use it): every other file of src/utils is ignored.
             for entry in src/* src/utils/*; do
@@ -44,6 +45,11 @@ write_scoped_bunfig() {
                 name="${entry#src/}"
                 [ "$name" = "queryRunners" ] && continue
                 if [ -d "$entry" ]; then patterns="$patterns, \"src/$name/**\""; else patterns="$patterns, \"src/$name\""; fi
+            done
+            for entry in src/queryRunners/*/; do
+                name="${entry#src/queryRunners/}"; name="${name%/}"
+                [ "$name" = "errorMappers" ] && continue
+                patterns="$patterns, \"src/queryRunners/$name/*.ts\""
             done ;;
         *) echo "write_scoped_bunfig: unsupported scope '$scope'" >&2; return 2 ;;
     esac

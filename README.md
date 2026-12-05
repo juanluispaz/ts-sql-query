@@ -211,7 +211,7 @@ TypeScript consumers must use `moduleResolution: "node16"`, `"nodenext"` or `"bu
 
 ### Escape hatch for advanced use cases
 
-If you need to reach into anything that isn't on the public list — abstract base classes (`AbstractSqlBuilder`, `AbstractQueryRunner`, `ManagedTransactionQueryRunner`, …), the per-database error mappers under `queryRunners/databaseErrorMappers/`, the expression/builder internals, etc. — every file in the package remains importable under the `ts-sql-query/__UNSUPPORTED__/<original/path>` prefix:
+If you need to reach into anything that isn't on the public list — abstract base classes (`AbstractSqlBuilder`, `AbstractQueryRunner`, `ManagedTransactionQueryRunner`, …), the per-database error mappers under `queryRunners/<database>/errorMappers/`, the expression/builder internals, etc. — every file in the package remains importable under the `ts-sql-query/__UNSUPPORTED__/<original/path>` prefix:
 
 ```ts
 // Public, stable
@@ -220,7 +220,7 @@ import { Table } from 'ts-sql-query'
 // Unsupported, no stability guarantees
 import { AbstractSqlBuilder } from 'ts-sql-query/__UNSUPPORTED__/sqlBuilders/AbstractSqlBuilder'
 import { ManagedTransactionQueryRunner } from 'ts-sql-query/__UNSUPPORTED__/queryRunners/ManagedTransactionQueryRunner'
-import { PostgresErrorMapper } from 'ts-sql-query/__UNSUPPORTED__/queryRunners/databaseErrorMappers/PostgresErrorMapper'
+import { PostgresErrorMapper } from 'ts-sql-query/__UNSUPPORTED__/queryRunners/postgreSql/errorMappers/PostgresErrorMapper'
 ```
 
 Anything imported through `__UNSUPPORTED__/` may change, break or disappear in any release, including patch releases. The `__UNSUPPORTED__/` prefix is mandatory — the natural paths (e.g. `ts-sql-query/sqlBuilders/...`) remain blocked.

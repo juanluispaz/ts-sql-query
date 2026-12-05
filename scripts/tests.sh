@@ -377,16 +377,16 @@ Coverage flags
   --coverage-scope <library|runners|mappers|all>
         Which source the coverage report measures. `library` (default)
         is the library without its query runners: src/ minus
-        src/queryRunners/* and the two error-mapper
-        folders — the scope every coverage:report* /
+        src/queryRunners/** (the runners and their
+        errorMappers/ folders) — the scope every coverage:report* /
         coverage:for-discover-tests* script drives. `runners` is the
-        query runners only (src/queryRunners/*.ts, without the
-        connectorErrorMappers / databaseErrorMappers folders): a
+        query runners only (src/queryRunners/**/*.ts, without the
+        errorMappers/ folders): a
         separate report so the runners' driver code doesn't dilute the
         library's. It only means something with the connectors running
         against their real engines (--docker/--wasm/--native). `mappers`
-        is the two error-mapper folders only (connectorErrorMappers /
-        databaseErrorMappers), the same way. `all` is
+        is the errorMappers/ folders of src/queryRunners/ only,
+        the same way. `all` is
         every file under src/ but the legacy examples (library, runners
         and error mappers in one report). Works under both runners:
         under bun test `runners` / `mappers` / `all` need --mode sequential (bun's

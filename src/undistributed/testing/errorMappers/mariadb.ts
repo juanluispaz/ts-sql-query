@@ -3,4 +3,4 @@
 export {
     getMariaDbErrorReason,
     isMariaDbError,
-} from '../../../queryRunners/connectorErrorMappers/MariaDBErrorMapper.js'
+} from '../../../queryRunners/mySqlMariaDB/errorMappers/MariaDBErrorMapper.js'

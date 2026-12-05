@@ -85,8 +85,8 @@ the Bun runners are skipped. `--use-node` forces Node under `bun run`, and
 
 ## The error scenarios
 
-The `error.*` tests check the error mappers (`connectorErrorMappers/`,
-`databaseErrorMappers/`) on real errors. Each scenario in
+The `error.*` tests check the error mappers (the `errorMappers/` folders of
+`src/queryRunners/`) on real errors. Each scenario in
 `lib/errorScenarios.ts` provokes one error on the engine — a duplicate key,
 a missing table, a deadlock or a lock timeout between two sessions, a
 statement cancelled from another session — and states the `errorReason` it

@@ -2,4 +2,4 @@
 
 export {
     BunSqlPostgresQueryRunner,
-} from '../../../queryRunners/BunSqlPostgresQueryRunner.js'
+} from '../../../queryRunners/postgreSql/BunSqlPostgresQueryRunner.js'

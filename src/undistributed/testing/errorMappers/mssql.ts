@@ -3,4 +3,4 @@
 export {
     getMssqlErrorReason,
     isMssqlError,
-} from '../../../queryRunners/connectorErrorMappers/MssqlErrorMapper.js'
+} from '../../../queryRunners/sqlServer/errorMappers/MssqlErrorMapper.js'

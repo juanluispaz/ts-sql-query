@@ -4,4 +4,4 @@ export {
     registerSqliteFunctions,
     type Sqlite3WasmOO1QueryRunnerConfig,
     Sqlite3WasmOO1QueryRunner,
-} from '../../../queryRunners/Sqlite3WasmOO1QueryRunner.js'
+} from '../../../queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.js'

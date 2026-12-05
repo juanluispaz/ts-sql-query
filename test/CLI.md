@@ -785,7 +785,7 @@ faster than vitest on Bun for the mock-only library passes. `--ui` implies
 
 ### Coverage of the query runners
 
-The query runners (`src/queryRunners/*.ts`) are out of the default scope on
+The query runners (`src/queryRunners/**/*.ts`) are out of the default scope on
 purpose: their driver code only runs against a real engine and would dilute
 the library's report. They have a report of their own:
 
@@ -812,8 +812,8 @@ to see what the cells add on top.
 
 ### Coverage of the error mappers
 
-The error mappers (`src/queryRunners/connectorErrorMappers/`,
-`src/queryRunners/databaseErrorMappers/`) turn a driver's error into an
+The error mappers (the `errorMappers/` folders of `src/queryRunners/`, one
+per database and `src/queryRunners/errorMappers/`) turn a driver's error into an
 `errorReason`; they are in neither the library nor the runners scope, and
 have a report of their own, over the same query-runner tests (their
 `error.*` scenarios provoke real errors on each engine, see
@@ -876,9 +876,9 @@ both write `index.html`).
 
 | Scope | Measures |
 |---|---|
-| `library` (default) | `src/` without the query runners (`src/queryRunners/*`), the two error-mapper folders and `src/utils/transactionIsolationLevel.ts` (only the runners use it) — the library's own code |
-| `runners` | the query runners alone (`src/queryRunners/*.ts`, without the error-mapper folders), plus `src/utils/transactionIsolationLevel.ts` — see [Coverage of the query runners](#coverage-of-the-query-runners) |
-| `mappers` | the two error-mapper folders alone — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
+| `library` (default) | `src/` without the query runners and their error mappers (`src/queryRunners/**`) and `src/utils/transactionIsolationLevel.ts` (only the runners use it) — the library's own code |
+| `runners` | the query runners alone (`src/queryRunners/**/*.ts`, without the `errorMappers/` folders), plus `src/utils/transactionIsolationLevel.ts` — see [Coverage of the query runners](#coverage-of-the-query-runners) |
+| `mappers` | the `errorMappers/` folders of `src/queryRunners/` alone — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
 | `all` | every file under `src/` but the legacy examples |
 
 `test/**` is never measured. The scopes live in three project config files

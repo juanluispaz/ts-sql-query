@@ -3,4 +3,4 @@
 export {
     getBunSqliteErrorReason,
     isBunSqliteError,
-} from '../../../queryRunners/connectorErrorMappers/BunSqliteErrorMapper.js'
+} from '../../../queryRunners/sqlite/errorMappers/BunSqliteErrorMapper.js'

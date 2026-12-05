@@ -170,7 +170,7 @@ Source of truth:
 - Use production code in `src`, not tests, examples, or generated site output.
 - Start with `src/TsSqlError.ts`; it defines all valid `reason` names, subtype fields, and filled-field shapes.
 - Rebuild native database mappings from:
-  - `src/queryRunners/databaseErrorMappers/*`
+  - `src/queryRunners/*/errorMappers/*`
   - query runners that add driver-specific or connector-specific reasons outside mapper files
   - transaction/concurrency guards in query runners and connection abstractions
   - direct driver signals such as pool errors, `tarn.TimeoutError`, and connector messages

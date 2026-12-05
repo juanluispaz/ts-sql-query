@@ -3,9 +3,9 @@
 export {
     type MssqlPoolQueryRunnerConfig,
     MssqlPoolQueryRunner,
-} from '../../../queryRunners/MssqlPoolQueryRunner.js'
+} from '../../../queryRunners/sqlServer/MssqlPoolQueryRunner.js'
 
 export {
     type MssqlPoolPromiseQueryRunnerConfig,
     MssqlPoolPromiseQueryRunner,
-} from '../../../queryRunners/MssqlPoolPromiseQueryRunner.js'
+} from '../../../queryRunners/sqlServer/MssqlPoolPromiseQueryRunner.js'

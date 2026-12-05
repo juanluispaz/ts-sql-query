@@ -3,4 +3,4 @@
 export {
     getPgLiteErrorReason,
     isPgLiteError,
-} from '../../../queryRunners/connectorErrorMappers/PgLiteErrorMapper.js'
+} from '../../../queryRunners/postgreSql/errorMappers/PgLiteErrorMapper.js'

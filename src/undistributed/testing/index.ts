@@ -18,27 +18,27 @@ export {
 export {
     getMySqlMariaDbEngineErrorReason,
     isMySqlMariaDbEngineError,
-} from '../../queryRunners/databaseErrorMappers/MySqlMariaDBErrorMapper.js'
+} from '../../queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorMapper.js'
 
 export {
     type OracleEngineError,
     getOracleEngineErrorReason,
-} from '../../queryRunners/databaseErrorMappers/OracleErrorMapper.js'
+} from '../../queryRunners/oracle/errorMappers/OracleErrorMapper.js'
 
 export {
     type PostgresEngineError,
     getPostgresEngineErrorReason,
-} from '../../queryRunners/databaseErrorMappers/PostgresErrorMapper.js'
+} from '../../queryRunners/postgreSql/errorMappers/PostgresErrorMapper.js'
 
 export {
     type SqlServerEngineError,
     getSqlServerEngineErrorReason,
-} from '../../queryRunners/databaseErrorMappers/SqlServerErrorMapper.js'
+} from '../../queryRunners/sqlServer/errorMappers/SqlServerErrorMapper.js'
 
 export {
     type SqliteEngineError,
     getSqliteEngineErrorReason,
-} from '../../queryRunners/databaseErrorMappers/SqliteErrorMapper.js'
+} from '../../queryRunners/sqlite/errorMappers/SqliteErrorMapper.js'
 
 // The internal types and classes of the type system
 export {

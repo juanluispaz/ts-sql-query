@@ -216,8 +216,9 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
 
     test('a-double-a-number-cant-hold-is-bound-as-a-binary-double', async () => {
         // dump() gives the type Oracle received: Typ=2 a NUMBER, Typ=101 a BINARY_DOUBLE. A NUMBER holds from 1e-130 to
-        // below 1e126; any other double (an infinity, NaN, a value beyond that range) goes as a BINARY_DOUBLE, and
-        // every other one stays a NUMBER, read from its text (0.1 is .1, not .10000000000000001)
+        // below 1e126, and oracledb rejects a value whose last significant digit is at 1e-131 or below (1.5e-130); any
+        // other double (an infinity, NaN, a value beyond that range) goes as a BINARY_DOUBLE, and every other one stays
+        // a NUMBER, read from its text (0.1 is .1, not .10000000000000001)
         async function sent(value: number): Promise<unknown> {
             const params: any[] = []
             const placeholder = runner!.addParam(params, value, 'double')
@@ -231,6 +232,10 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         expect(await sent(0.1)).toEqual({ type: 'Typ=2 L', text: '.1', plus: '.3' })
         expect(await sent(9.99e125)).toEqual({ type: 'Typ=2 L', text: '9.990000000000000000000000000000000E+125', plus: '9.990000000000000000000000000000000E+125' })
         expect(await sent(1e-130)).toEqual({ type: 'Typ=2 L', text: '1.000000000000000000000000000000000E-130', plus: '.2' })
+        expect(await sent(1.5e-130)).toEqual({ type: 'Typ=101', text: '1.4999999999999999E-130', plus: '2.0000000000000001E-001' })
+        expect(await sent(-1.5e-130)).toEqual({ type: 'Typ=101', text: '-1.4999999999999999E-130', plus: '2.0000000000000001E-001' })
+        expect(await sent(1.2345678901234567e-120)).toEqual({ type: 'Typ=101', text: '1.2345678901234567E-120', plus: '2.0000000000000001E-001' })
+        expect(await sent(1.2345678901234567e-114)).toEqual({ type: 'Typ=2 L', text: '1.234567890123456700000000000000000E-114', plus: '.2' })
         expect(await sent(0)).toEqual({ type: 'Typ=2 L', text: '0', plus: '.2' })
     })
 })

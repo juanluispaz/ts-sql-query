@@ -1,12 +1,13 @@
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { __fitsInANumberSql } from './dataTypes.js'
-import { BooleanType } from './logical.js'
+import { BooleanConditionType, BooleanType } from './logical.js'
 import { DoubleType, IntType } from './number.js'
 import { IntegersType, RealsType } from './numeric.js'
 import { DecimalsType, DnumDecimalsType } from './decimals.js'
 import { ScaledBigIntsType } from './scaledBigInts.js'
 import { StringType } from './strings.js'
 import { UuidsType } from './uuids.js'
+import { UuidTextType } from './uuidText.js'
 import { LocalDatesType, LocalDateTimesType, LocalTimesType } from './localDates.js'
 import { PlainDatesType, PlainDateTimesType, PlainTimesType } from './plainDates.js'
 import { DurationsType } from './durations.js'
@@ -16,6 +17,7 @@ import { PlainMonthDaysType, PlainYearMonthsType } from './plainYearMonths.js'
 import { AggregatedArraysType } from './aggregatedArrays.js'
 import { EnumType } from './enum.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
+import { __classOf } from '../nodes/adaptedTypeClass.js'
 
 // The families a class is of, as bits: computed the first time a class is asked, and kept in the class itself
 const BOOLEAN = 1 << 0
@@ -41,6 +43,8 @@ const DURATIONS = 1 << 19
 const INSTANTS = 1 << 20
 const ZONED_DATE_TIMES = 1 << 21
 const AGGREGATED_ARRAYS = 1 << 22
+const BOOLEAN_CONDITIONS = 1 << 23
+const UUID_TEXTS = 1 << 24
 
 /** Where a class keeps its families; the class it was computed for, since a class inherits the statics of the class it extends */
 const familiesKey: unique symbol = Symbol('dataTypeFamilies')
@@ -126,6 +130,12 @@ function computeFamilies(typeClass: DataTypeClass): number {
     if (extendsClass(typeClass, AggregatedArraysType)) {
         families |= AGGREGATED_ARRAYS
     }
+    if (extendsClass(typeClass, BooleanConditionType)) {
+        families |= BOOLEAN_CONDITIONS
+    }
+    if (extendsClass(typeClass, UuidTextType)) {
+        families |= UUID_TEXTS
+    }
     return families
 }
 
@@ -146,6 +156,17 @@ function isOf(typeClass: DataTypeClass, family: number): boolean {
 
 export function __isBooleanClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, BOOLEAN)
+}
+/** The boolean of a condition (BooleanConditionType), only for the run time: its SQL is a condition */
+export function __isBooleanConditionClass(typeClass: DataTypeClass): boolean {
+    return isOf(typeClass, BOOLEAN_CONDITIONS)
+}
+/**
+ * Whether the value source is written as a condition: the boolean of a condition, but not the reference to a column of
+ * a select that is one (the select list writes it as a value)
+ */
+export function __isCondition(valueSource: object): boolean {
+    return __isBooleanConditionClass(__classOf(valueSource)) && !(valueSource as { readonly __selectColumnReference?: unknown }).__selectColumnReference
 }
 /**
  * An int, a number of JavaScript: an IntType, or an integer (IntegersType) whose SQL data type fits in a number (an int
@@ -213,6 +234,10 @@ export function __isStringClass(typeClass: DataTypeClass): boolean {
 }
 export function __isUuidClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, UUIDS)
+}
+/** The text of a uuid (UuidTextType), only for the run time: its SQL is the uuid */
+export function __isUuidTextClass(typeClass: DataTypeClass): boolean {
+    return isOf(typeClass, UUID_TEXTS)
 }
 export function __isLocalDateClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, LOCAL_DATES)

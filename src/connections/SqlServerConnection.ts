@@ -8,6 +8,7 @@ import type { TransactionIsolationLevel } from '../Connection.js'
 import { type Default, DefaultImpl } from '../expressions/Default.js'
 import type { SqlDataType, TypeAdapterProjectionContext } from '../TypeAdapter.js'
 import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../typeSystem/dataTypes.js'
+import { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
 
 export abstract class SqlServerConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'sqlServer', NAME>> {
     /**
@@ -51,9 +52,14 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
         if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
             // The JSON SQL Server writes (for json path, json_arrayagg, json_object) keeps 16 significant digits of a
             // float, and no JSON function takes a number written by hand: a float goes as the text of style 3, every
-            // digit, in a JSON string. Of two columns, a real and a float of the same value give different text
+            // digit, in a JSON string; the JSON the library writes takes that text as a JSON number. Of two columns, a
+            // real and a float of the same value give different text
             context.comparison = 'columnEquality'
-            return 'convert(nvarchar(41), ' + sql + ', 3)'
+            const result = 'convert(nvarchar(41), ' + sql + ', 3)'
+            if (context instanceof TypeAdapterContextImpl) {
+                context.jsonNumberProjection = result
+            }
+            return result
         }
         return super.transformProjection(sql, context)
     }

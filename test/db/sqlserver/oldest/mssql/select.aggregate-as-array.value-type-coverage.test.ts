@@ -392,6 +392,35 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: SQL Server's json_arrayagg and for json path have no DISTINCT, so the connection doesn't offer aggregateAsArrayOfOneColumnDistinct nor aggregateAsArrayDistinct.
     /*
+    test('aggregate-of-double-of-integer-and-real-values-as-distinct-array', async () => {
+        // Two rows whose double is 2: the column in one, and the fallback of valueWhenNull,
+        // the parameter 2, in the other: the distinct aggregate keeps one value.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: null }).where(tIssue.id.equals(2)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, hours: [2] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumnDistinct(tIssue.estimatedHours.valueWhenNull(2)),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            expect(rows).toEqual([{ projectId: 1, hours: [2] }])
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: SQL Server's json_arrayagg and for json path have no DISTINCT, so the connection doesn't offer aggregateAsArrayOfOneColumnDistinct nor aggregateAsArrayDistinct.
+    /*
     test('aggregate-of-object-with-full-precision-double-as-distinct-array', async () => {
         // Two rows with the same double that needs 17 significant digits to be read back:
         // the distinct aggregate of objects keeps one, with every digit.

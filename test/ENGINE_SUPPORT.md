@@ -585,9 +585,10 @@ string, not a JSON array), so this is deliberately **not** a
 
 **What this means for tests** — the `aggregate-as-array*`,
 `aggregate-nested-object`, `docs:aggregate-as-object-array` and every
-inline-aggregated-array test (also the tests that end with one, like
-`distinct: order-by-insensitive-of-a-column-of-the-select` and
-`uuid-asString-ordered-by-its-text`) is commented out with `// NOT-SUPPORTED: see
+inline-aggregated-array test (also
+`distinct: order-by-insensitive-of-a-column-of-the-select-as-aggregated-array` and
+`uuid-asString-ordered-by-its-text-as-aggregated-array`, whose orderings without an
+aggregated array run live in the tests of the same name without the suffix) is commented out with `// NOT-SUPPORTED: see
 ENGINE_SUPPORT.md` on the MariaDB cells below 10.5 (`10_004_000` / `10_003_003` /
 `oldest`) and runs live on MariaDB 10.5+ (`10_005_000` and `newest`) and the
 other dialects — keyed to the engine version, not the `newest` label. Stays
@@ -954,8 +955,11 @@ Verified against real `mysql:5.7` (5.7.44): the inline aggregate-as-array querie
 **What this means for tests** — the affected cases in
 `select.aggregate-as-array-inline-wrapped`, `docs.aggregate-as-object-array`,
 `select.compound`, `select.runtime-value-coverage`, the ordered aggregated array of
-`config.type-adapter.transform-projection-decoded` and the aggregated arrays of
-`select.value-source.uuid-cast` → `uuid-asString-ordered-by-its-text` are commented out with
+`config.type-adapter.transform-projection-decoded`, the inline array ordered by a double of
+`select.aggregate-as-array.value-type-coverage` →
+`aggregate-of-object-with-double-as-inline-array-ordered-by-the-double` and the aggregated
+arrays of `select.value-source.uuid-cast` → `uuid-asString-ordered-by-its-text-as-aggregated-array`
+are commented out with
 `// NOT-SUPPORTED: see ENGINE_SUPPORT.md` on any cell whose engine is below MySQL
 8.0.14 (today only the 5.7 `oldest` cell) and run live on the rest — keyed to the
 real engine version, not the `newest` label. A correlated CTE (`subSelectUsing(...)…forUseInQueryAs`)

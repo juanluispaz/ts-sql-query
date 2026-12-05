@@ -207,31 +207,39 @@ describe(ctx.label, () => {
     })
 
     test('marshalling/double-beyond-the-range-of-a-number-roundtrip', async () => {
-        // A double far beyond the range of a decimal number (1e300) and one far below it
-        // (-2.5e-300), written, compared and read back exactly.
+        // A double far beyond the range of a decimal number (1e300), one far below it
+        // (-2.5e-300), and ones whose last digit is below that range (1.5e-130, -1.5e-130,
+        // 1.2345678901234567e-120), written, compared and read back exactly.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: 1e300 }).where(tIssue.id.equals(1)).executeUpdate()
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: -2.5e-300 }).where(tIssue.id.equals(2)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 1.5e-130 }).where(tIssue.id.equals(3)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: -1.5e-130 }).where(tIssue.id.equals(4)).executeUpdate()
 
-            ctx.mockNext([{ id: 1, hours: 1e300, value: 1e300 }, { id: 2, hours: -2.5e-300, value: 1e300 }])
+            ctx.mockNext([{ id: 1, hours: 1e300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 2, hours: -2.5e-300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 3, hours: 1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }, { id: 4, hours: -1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }])
             const rows = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.estimatedHours.in([1e300, -2.5e-300]))
-                .select({ id: tIssue.id, hours: tIssue.estimatedHours, value: ctx.conn.const(1e300, 'double') })
+                .where(tIssue.estimatedHours.in([1e300, -2.5e-300, 1.5e-130, -1.5e-130]))
+                .select({ id: tIssue.id, hours: tIssue.estimatedHours, value: ctx.conn.const(1e300, 'double'), small: ctx.conn.const(1.2345678901234567e-120, 'double') })
                 .orderBy('id')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours as hours, $1::float8 as value from issue where estimated_hours in ($2, $3) order by id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, estimated_hours as hours, $1::float8 as value, $2::float8 as small from issue where estimated_hours in ($3, $4, $5, $6) order by id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1e+300,
+                1.2345678901234567e-120,
                 1e+300,
                 -2.5e-300,
+                1.5e-130,
+                -1.5e-130,
               ]
             `)
-            assertType<Exact<typeof rows, Array<{ id: number; hours?: number; value: number }>>>()
-            expect(rows).toEqual([{ id: 1, hours: 1e300, value: 1e300 }, { id: 2, hours: -2.5e-300, value: 1e300 }])
+            assertType<Exact<typeof rows, Array<{ id: number; hours?: number; value: number; small: number }>>>()
+            expect(rows).toEqual([{ id: 1, hours: 1e300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 2, hours: -2.5e-300, value: 1e300, small: 1.2345678901234567e-120 }, { id: 3, hours: 1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }, { id: 4, hours: -1.5e-130, value: 1e300, small: 1.2345678901234567e-120 }])
         })
     })
 

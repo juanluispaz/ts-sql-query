@@ -94,7 +94,7 @@ its receiver (`__valueSource`): it reaches what its receiver reaches. A node spr
 changes:
 
 ```ts
-export const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
+const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
     ...receiverValueSourceNode,
     __toSql(vs, sqlBuilder, context) { return sqlBuilder[vs.__operation](context, vs.__valueSource) },
 }

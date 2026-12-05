@@ -241,8 +241,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
-    /*
     test('uuid-asString-ordered-by-its-text', async () => {
         // Issue 2's ref becomes REF_F: as texts REF1 (0a8f...) is before REF_F (f000...), though the last bytes of
         // REF_F are the smaller, and its version fields too. Issues 3 and 4 have no ref.
@@ -353,6 +351,18 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof compound, Array<{ id: number; ref?: string }>>>()
             expect(compound).toEqual([{ id: 2, ref: REF_F }, { id: 1, ref: REF1 }])
+        })
+    })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
+    test('uuid-asString-ordered-by-its-text-as-aggregated-array', async () => {
+        // The texts of the refs of project 1 in an aggregated array, ordered by their text, and distinct in
+        // descending order. Issue 2's ref becomes REF_F: as texts REF1 (0a8f...) is before REF_F (f000...), though
+        // the last bytes of REF_F are the smaller, and its version fields too.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ externalRef: REF_F }).where(tIssue.id.equals(2)).executeUpdate()
 
             const refs = ctx.conn.subSelectUsing(tProject).from(tIssue)
                 .where(tIssue.projectId.equals(tProject.id))

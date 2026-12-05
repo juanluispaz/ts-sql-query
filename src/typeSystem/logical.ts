@@ -125,13 +125,6 @@ export abstract class BooleanConditionType extends BooleanType {
     }
 }
 
-/**
- * Whether the value source is written as a condition: the boolean of a condition, but not the reference to a column of
- * a select that is one (the select list writes it as a value)
- */
-export function __isCondition(valueSource: unknown): boolean {
-    return valueSource instanceof BooleanConditionType && !(valueSource as { readonly __selectColumnReference?: unknown }).__selectColumnReference
-}
 
 
 /** The root of the conditions */

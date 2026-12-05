@@ -180,12 +180,10 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
-    /*
     test('distinct: order-by-insensitive-of-a-column-of-the-select', async () => {
         // A distinct select is ordered insensitively by a column it selects: by its name, by the same value source,
-        // with the nulls on the other side, and as an aggregated array (the titles of project 1). Issue 2's title
-        // becomes 'apply fixes', in lower case: insensitively it is the first title.
+        // and with the nulls on the other side. Issue 2's title becomes 'apply fixes', in lower case: insensitively it
+        // is the first title.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate()
@@ -224,6 +222,17 @@ describe(ctx.label, () => {
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct body as body from issue order by body is not null, lower(body) desc"`)
             assertType<Exact<typeof nullsFirst, Array<{ body?: string }>>>()
             expect(nullsFirst).toEqual(expectedBodies)
+        })
+    })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
+    test('distinct: order-by-insensitive-of-a-column-of-the-select-as-aggregated-array', async () => {
+        // The distinct titles of project 1 in an aggregated array, ordered insensitively by the column it selects.
+        // Issue 2's title becomes 'apply fixes', in lower case: insensitively it is the first title.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ title: 'apply fixes' }).where(tIssue.id.equals(2)).executeUpdate()
 
             const titles = ctx.conn.selectDistinctFrom(tIssue)
                 .where(tIssue.projectId.equals(1))

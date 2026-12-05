@@ -14,13 +14,12 @@ import type { ITable } from '../utils/ITableOrView.js'
 import { isSqlServerReservedWord } from '../utils/sqlServer/sqlServerReservedWords.js'
 import { __isJsonDocumentSql, __sqlDataTypeDescribes, __sqlFamilyOf, __temporalFieldsOf } from '../typeSystem/dataTypes.js'
 import { type AnyValueSource, type IExecutableSelectQuery, type __AggregatedArrayColumns, __isBooleanValueSource, __isLocalDateTimeValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
-import { UuidTextType } from '../typeSystem/uuidText.js'
-import { __isCondition } from '../typeSystem/logical.js'
+import { __isUuidText } from './uuidTextSql.js'
 import { __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __classOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../utils/temporal/durationValues.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
+import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 
@@ -123,7 +122,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     _isUuid(value: any): boolean {
         if (isValueSource(value)) {
             const nodeValue = __asNodeValueSource(value)
-            if (__isUuidValueSource(nodeValue) || value instanceof UuidTextType) {
+            if (__isUuidValueSource(nodeValue) || __isUuidTextClass(__classOf(nodeValue))) {
                 return true
             }
         }
@@ -559,13 +558,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // (`isnull(varchar(3) null, 'abcdef')` is 'abc'); `coalesce` has the type of the widest operand, as on the other
         // databases. It evaluates its first argument twice, the receiver, almost always a column
         let result = 'coalesce('
-        if (valueSource instanceof UuidTextType) {
+        if (__isUuidText(valueSource)) {
             result += this._uuidAsText(this._appendSql(valueSource, context, false))
         } else {
             result += this._appendSql(valueSource, context, false)
         }
         result += ', '
-        if (value instanceof UuidTextType) {
+        if (__isUuidText(value)) {
             result += this._uuidAsText(this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
         } else {
             result += this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
@@ -575,8 +574,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     // A uniqueidentifier compared with a text converts the text to a uniqueidentifier, which fails for one that isn't a uuid
     override _nullIfValue(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        const receiverIsUuidText = valueSource instanceof UuidTextType
-        const valueIsUuidText = value instanceof UuidTextType
+        const receiverIsUuidText = __isUuidText(valueSource)
+        const valueIsUuidText = __isUuidText(value)
         if (!receiverIsUuidText && !valueIsUuidText) {
             return super._nullIfValue(context, valueSource, value, typeClass)
         }
@@ -1442,14 +1441,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     // The text of a uuid is compared as a text, as on the other databases, not in the order of a uniqueidentifier
     override _max(context: SqlBuildContext, value: any): string {
         const valueSource: ToSql = value
-        if (valueSource instanceof UuidTextType) {
+        if (__isUuidText(valueSource)) {
             return 'max(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
         }
         return super._max(context, value)
     }
     override _min(context: SqlBuildContext, value: any): string {
         const valueSource: ToSql = value
-        if (valueSource instanceof UuidTextType) {
+        if (__isUuidText(valueSource)) {
             return 'min(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
         }
         return super._min(context, value)
@@ -1709,11 +1708,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         let result: string
 
-        // A number leaf is converted with room for any decimal(38): 38 digits, the sign, the point and a leading
-        // zero. The length-less convert defaults to nvarchar(30), and a number of the user mapped to a wide decimal
-        // column overflows it
         const converted = this._isConvertedAggregatedArrayValue(valueSource) ? this._appendAggregatedArrayValueProjection(valueSource, sql, context) : undefined
-        if (family === 'approximate numeric' && converted === 'convert(nvarchar(41), ' + sql + ', 3)') {
+        if (converted !== undefined && converted === this._typeAdapterContextOf(undefined).jsonNumberProjection) {
             // The text of every digit of a float the connection gives (style 3) is a JSON number: written as it is
             result = converted
         } else if (converted !== undefined) {
@@ -1726,6 +1722,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             // number, as a JSON number for a double
             result = family === 'exact numeric' ? `'"' + convert(nvarchar(41), ` + sql + `, 2) + '"'` : 'convert(nvarchar(41), ' + sql + ', 2)'
         } else if (family === 'boolean' || (family === 'exact numeric' && sqlDataType!.scale === 0 && sqlDataType!.bytes !== undefined && sqlDataType!.bytes <= 4)) {
+            // A number leaf is converted with room for any decimal(38): 38 digits, the sign, the point and a leading
+            // zero. The length-less convert defaults to nvarchar(30), and a number of the user mapped to a wide
+            // decimal column overflows it
             result = 'convert(nvarchar(41), ' + sql + ')'
         } else if (family === 'approximate numeric') {
             // A convert of a float without a style keeps 6 significant digits; style 3 gives it back exactly, in
@@ -1799,14 +1798,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendJsonValue(valueSource, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
     }
     override _appendFragmentParam(value: AnyValueSource, context: SqlBuildContext): string {
-        if (value instanceof UuidTextType) {
+        if (__isUuidText(value)) {
             // The SQL around it is the user's: the text of the uuid is written as it leaves the database
             return this._uuidAsText(this._appendConditionSql(value, context, false))
         }
         return this._appendConditionSql(value, context, false)
     }
     override _appendRawFragmentParam(value: AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext): string {
-        if (value instanceof UuidTextType) {
+        if (__isUuidText(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }
         return this._appendSql(value, context, false)

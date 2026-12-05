@@ -25,21 +25,35 @@ export function checkOracleParam(index: number, value: unknown, requestedType: D
 }
 
 /**
- * Whether a double, about to be bound, is a value a NUMBER can't hold: an infinity, a NaN, or a finite value from 1e126
- * or, apart from 0, below 1e-130. oracledb binds a number as a NUMBER, which rejects those (NJS-115), or sends an
- * infinity as a NUMBER Oracle reads as another number or rejects (ORA-03089): they go as a BINARY_DOUBLE. Every other
- * double stays a NUMBER, which Oracle reads as its text: as a BINARY_DOUBLE, 0.1 would be the number
- * 0.10000000000000001 in a NUMBER column and in the arithmetic with a NUMBER
+ * Whether a double, about to be bound, is a value a NUMBER can't hold: an infinity, a NaN, a finite value from 1e126,
+ * or a value whose last significant digit is at 1e-131 or below (1.5e-130, 1.2345678901234567e-120, not 1e-130).
+ * oracledb binds a number as a NUMBER, which rejects those (NJS-115: the driver writes the text of the number, and
+ * rejects it by the position of its last digit), or sends an infinity as a NUMBER Oracle reads as another number or
+ * rejects (ORA-03089): they go as a BINARY_DOUBLE. Every other double stays a NUMBER, which Oracle reads as its text: as
+ * a BINARY_DOUBLE, 0.1 would be the number 0.10000000000000001 in a NUMBER column and in the arithmetic with a NUMBER
  */
 export function isOracleDoubleBeyondNumber(value: unknown, requestedType: DataTypeClass | undefined): boolean {
     if (typeof value !== 'number' || value === 0) {
         return false
     }
     const magnitude = Math.abs(value)
-    if (magnitude >= 1e-130 && magnitude < 1e126) {
+    // From 1e-110, the 17 significant digits of a double end above 1e-131
+    if (magnitude < 1e126 && (magnitude >= 1e-110 || exponentOfLastDigit(magnitude) > -131)) {
         return false
     }
     return __typeSqlDataTypeOf(requestedType)?.family === 'approximate numeric'
+}
+
+/** The power of 10 of the last significant digit of a positive double below 1e-6, which JavaScript writes with an exponent */
+function exponentOfLastDigit(magnitude: number): number {
+    const text = String(magnitude)
+    const exponentPosition = text.indexOf('e')
+    let exponent = Number(text.substring(exponentPosition + 1))
+    const pointPosition = text.indexOf('.')
+    if (pointPosition >= 0) {
+        exponent -= exponentPosition - pointPosition - 1
+    }
+    return exponent
 }
 
 /**

@@ -251,11 +251,12 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         const sqlDataType = declared !== undefined && __sqlDataTypeDescribes(declared, context.requestedType) ? declared : __typeSqlDataTypeOf(context.requestedType)
         if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
             // The JSON functions write a real with 15 significant digits: it goes as the JSON number of its 17 (printf
-            // gives at most 16 without '!'). printf gives 0.0 of a null, Inf of an infinity (json() reads it only
-            // from SQLite 3.42) and a number of a text: those, and an integer, written by the JSON function. Of two
-            // columns, an integer and a real of the same value give different SQL
+            // gives at most 16 without '!'). An integer goes the same way, as the double it is, so that a distinct
+            // keeps one of 2 and 2.0, as SQLite compares them. printf gives 0.0 of a null, Inf of an infinity (json()
+            // reads it only from SQLite 3.42) and a number of a text: those are written by the JSON function. The JSON
+            // text keeps which values are equal, not their order
             context.comparison = 'columnEquality'
-            return "case when typeof(" + sql + ") = 'real' and abs(" + sql + ") < 9e999 then json(printf('%!.17g', " + sql + ")) else " + sql + ' end'
+            return "case when typeof(" + sql + ") in ('real', 'integer') and abs(" + sql + ") < 9e999 then json(printf('%!.17g', " + sql + ")) else " + sql + ' end'
         }
         return super.transformProjection(sql, context)
     }

@@ -331,6 +331,8 @@ describe(ctx.label, () => {
         })
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — aggregateAsArray emits json_arrayagg over a correlated derived table, which needs MySQL 8.0.14+ (outer references in derived tables); MySQL 5.7 rejects it (1054).
+    /*
     test('aggregate-of-object-with-double-as-inline-array-ordered-by-the-double', async () => {
         // The inline aggregated array of objects ordered by a double: 1e-5, 2 and 10 are in
         // numeric order, and in another order as text ('1e-05', '10', '2').
@@ -364,6 +366,7 @@ describe(ctx.label, () => {
             expect(row).toEqual({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
         })
     })
+    */
 
     // NOT-APPLICABLE: MySQL's JSON_ARRAYAGG rejects DISTINCT, so the connection doesn't offer aggregateAsArrayOfOneColumnDistinct nor aggregateAsArrayDistinct.
     /*
@@ -388,6 +391,35 @@ describe(ctx.label, () => {
             expect(ctx.lastParams).toMatchInlineSnapshot()
             assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
             expect(rows).toEqual([{ projectId: 1, hours: [0.30000000000000004] }])
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: MySQL's JSON_ARRAYAGG rejects DISTINCT, so the connection doesn't offer aggregateAsArrayOfOneColumnDistinct nor aggregateAsArrayDistinct.
+    /*
+    test('aggregate-of-double-of-integer-and-real-values-as-distinct-array', async () => {
+        // Two rows whose double is 2: the column in one, and the fallback of valueWhenNull,
+        // the parameter 2, in the other: the distinct aggregate keeps one value.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: null }).where(tIssue.id.equals(2)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, hours: [2] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumnDistinct(tIssue.estimatedHours.valueWhenNull(2)),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            expect(rows).toEqual([{ projectId: 1, hours: [2] }])
         })
     })
     */

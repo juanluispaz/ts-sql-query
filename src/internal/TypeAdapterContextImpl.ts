@@ -44,6 +44,12 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
     valueSentToDB: unknown = undefined
     output: ProjectionOutput = 'resultColumn'
     comparison: ProjectionComparison = 'value'
+    /**
+     * The SQL the connection's transformProjection returned as the text of a JSON number, which the JSON written by
+     * the library takes as it is (a float inside an aggregated array on SQL Server); the SQL of the projection is that
+     * text only when it is the same SQL (a type adapter can wrap it)
+     */
+    jsonNumberProjection: string | undefined = undefined
 
     constructor(connectionConfiguration: ConnectionConfiguration, builtQueryContext?: QueryContextImpl | undefined) {
         this.connectionConfiguration = connectionConfiguration
@@ -89,6 +95,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
         this.startConversion(originalType)
         this.output = output
         this.comparison = 'value'
+        this.jsonNumberProjection = undefined
     }
     /**
      * Prepares the context for the transformValueFromDB of a value of that original type; its requested type is the one

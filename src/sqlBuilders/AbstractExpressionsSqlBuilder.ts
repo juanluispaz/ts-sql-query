@@ -7,8 +7,7 @@ import { __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __isIntegerSql, __sqlFamilyOf } from '../typeSystem/dataTypes.js'
 import { type AnyValueSource, type IExecutableDeleteQuery, type IExecutableInsertQuery, type IExecutableSelectQuery, type IExecutableUpdateQuery, __isBooleanValueSource } from '../typeSystem/valueSource.js'
-import { UuidTextType } from '../typeSystem/uuidText.js'
-import { UuidTextAsTextOperand, __hasUuidText, __isUuidOperand, __uuidTextAsTextValue } from './uuidTextSql.js'
+import { UuidTextAsTextOperand, __hasUuidText, __isUuidOperand, __isUuidText, __uuidTextAsTextValue } from './uuidTextSql.js'
 import { __classOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -39,14 +38,14 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (!this._uuidTextKeepsTheUuidType()) {
             return false
         }
-        if (valueSource instanceof UuidTextType) {
+        if (__isUuidText(valueSource)) {
             return orders || !__isUuidOperand(value)
         }
         return __hasUuidText(value)
     }
     /** The receiver of a comparison of the text of a uuid as a text (_uuidTextComparedAsText) */
     _uuidTextAsTextReceiver(valueSource: ToSql): ToSql {
-        if (valueSource instanceof UuidTextType) {
+        if (__isUuidText(valueSource)) {
             return new UuidTextAsTextOperand(valueSource)
         }
         return valueSource

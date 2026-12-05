@@ -5,7 +5,7 @@ import type { FlatQueryColumns, InsertData, SelectData, ToSql } from './SqlBuild
 import type { DBColumn } from '../utils/Column.js'
 import { isMariaDBReservedWord } from '../utils/mySqlMariaDB/mariaDBReservedWords.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
-import { UuidTextType } from '../typeSystem/uuidText.js'
+import { __isUuidText } from './uuidTextSql.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
@@ -38,7 +38,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return this._getUuidStrategy() === 'uuid' && this._connectionConfiguration.compatibilityVersion >= 10_007_000
     }
     _isUuidText(value: unknown): boolean {
-        return value instanceof UuidTextType
+        return __isUuidText(value)
     }
     _appendUuidTextAsChar(sql: string): string {
         return 'cast(' + sql + ' as char(36))'

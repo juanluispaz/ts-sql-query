@@ -15,9 +15,9 @@ import type { SqlOperation0ValueSource } from '../nodes/operations.js'
 import { type AnyValueSource, type __AggregatedArrayColumns, __isBooleanValueSource, __isStringValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { ILogicalValueSource, IValueSource } from '../typeSystem/base.js'
-import { UuidTextType } from '../typeSystem/uuidText.js'
+import { __isUuidText } from './uuidTextSql.js'
 import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
-import { __isDurationClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
+import { __isDurationClass, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
@@ -53,7 +53,7 @@ function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, 
 }
 
 function isTextOfTheSameUuid(a: AnyValueSource, b: AnyValueSource): boolean {
-    if (!(a instanceof UuidTextType) || !(b instanceof UuidTextType)) {
+    if (!__isUuidTextClass(__classOf(a)) || !__isUuidTextClass(__classOf(b))) {
         return false
     }
     const nodeA = __asNodeValueSource(a) as Partial<SqlOperation0ValueSource>
@@ -66,7 +66,7 @@ function isUuidTextInEveryArm(select: SelectData, name: string): boolean {
     if (select.__type === 'compound') {
         return isUuidTextInEveryArm(select.__firstQuery, name) && isUuidTextInEveryArm(select.__secondQuery, name)
     }
-    return getQueryColumn(select.__columns, name) instanceof UuidTextType
+    return __isUuidText(getQueryColumn(select.__columns, name))
 }
 
 /** The flattened columns of each arm of a compound query, in order */
@@ -447,7 +447,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             for (let i = 0, length = arms.length; i < length; i++) {
                 const value = arms[i]![name]
                 if (value) {
-                    if (value instanceof UuidTextType) {
+                    if (__isUuidText(value)) {
                         uuidText = true
                     } else {
                         otherText = true
@@ -457,7 +457,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             if (uuidText && otherText) {
                 for (let i = 0, length = arms.length; i < length; i++) {
                     const value = arms[i]![name]
-                    if (value instanceof UuidTextType) {
+                    if (value && __isUuidText(value)) {
                         if (!result) {
                             result = new Set()
                         }
@@ -1199,7 +1199,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     /** The ordering of a column of the select wraps it in an expression: the text of a uuid, insensitive, nulls emulated */
     _isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
-        if (this._uuidTextKeepsTheUuidType() && column instanceof UuidTextType && !context.uuidTextsAsText?.has(column)) {
+        if (this._uuidTextKeepsTheUuidType() && __isUuidTextClass(__classOf(column)) && !context.uuidTextsAsText?.has(column)) {
             return true
         }
         if (!order) {
@@ -1357,13 +1357,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const expression = entry.expression
         if (typeof expression !== 'string') {
             // In a distinct select that can't be ordered over a wrapper, only the expression as it is is in the select
-            return expression instanceof UuidTextType && !(query.__type === 'plain' && query.__distinct && this._distinctOrdersOnlyBySelectedExpressions())
+            return __isUuidText(expression) && !(query.__type === 'plain' && query.__distinct && this._distinctOrdersOnlyBySelectedExpressions())
         }
         if (query.__type === 'compound') {
             return isUuidTextInEveryArm(query, expression)
         }
         const column = getQueryColumn(query.__columns, expression)
-        return column instanceof UuidTextType && !uuidTextsAsText?.has(column)
+        return column !== undefined && __isUuidText(column) && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
     _needsCompoundZonedOrderByWrap(query: SelectData): boolean {

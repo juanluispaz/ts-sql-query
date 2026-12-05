@@ -359,6 +359,8 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('aggregate-of-object-with-double-as-inline-array-ordered-by-the-double', async () => {
         // The inline aggregated array of objects ordered by a double: 1e-5, 2 and 10 are in
         // numeric order, and in another order as text ('1e-05', '10', '2').
@@ -392,7 +394,10 @@ describe(ctx.label, () => {
             expect(row).toEqual({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
         })
     })
+    */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('aggregate-of-full-precision-double-column-as-distinct-array', async () => {
         // Two rows with the same double that needs 17 significant digits to be read back:
         // the distinct aggregate keeps one, with every digit.
@@ -420,7 +425,44 @@ describe(ctx.label, () => {
             expect(rows).toEqual([{ projectId: 1, hours: [0.30000000000000004] }])
         })
     })
+    */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
+    test('aggregate-of-double-of-integer-and-real-values-as-distinct-array', async () => {
+        // Two rows whose double is 2: the column in one, and the fallback of valueWhenNull,
+        // the parameter 2, in the other: the distinct aggregate keeps one value.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: null }).where(tIssue.id.equals(2)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, hours: [2] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumnDistinct(tIssue.estimatedHours.valueWhenNull(2)),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(distinct ifnull(estimated_hours, ?)) as char) as hours from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                2,
+                1,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            expect(rows).toEqual([{ projectId: 1, hours: [2] }])
+        })
+    })
+    */
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('aggregate-of-object-with-full-precision-double-as-distinct-array', async () => {
         // Two rows with the same double that needs 17 significant digits to be read back:
         // the distinct aggregate of objects keeps one, with every digit.
@@ -448,6 +490,7 @@ describe(ctx.label, () => {
             expect(rows).toEqual([{ projectId: 1, issues: [{ hours: 0.30000000000000004 }] }])
         })
     })
+    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
     /*

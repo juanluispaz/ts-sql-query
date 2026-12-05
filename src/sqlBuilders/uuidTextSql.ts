@@ -1,7 +1,8 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import { UuidTextType } from '../typeSystem/uuidText.js'
+import { __classOf } from '../nodes/adaptedTypeClass.js'
+import { __isUuidTextClass } from '../typeSystem/dataTypeQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SelectData, SqlBuilder, ToSql } from './SqlBuilder.js'
 import { isSelectQueryObject } from '../utils/symbols.js'
@@ -18,6 +19,11 @@ export class UuidTextAsTextOperand implements ToSql {
     __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return this.__toSql(sqlBuilder, context)
     }
+}
+
+/** The value is the text of a uuid in the database (`asString()`, UuidTextType) */
+export function __isUuidText(value: unknown): boolean {
+    return isValueSource(value) && __isUuidTextClass(__classOf(value))
 }
 
 // The text of a uuid as the databases accept it as a uuid and give it: other forms (braces, no hyphens) aren't its text
@@ -47,7 +53,7 @@ export function __isUuidOperand(value: unknown): boolean {
         return true
     }
     if (isValueSource(value)) {
-        return value instanceof UuidTextType || __isUuidValueSource(__asNodeValueSource(value))
+        return __isUuidTextClass(__classOf(value)) || __isUuidValueSource(__asNodeValueSource(value))
     }
     return false
 }
@@ -63,12 +69,12 @@ function isSelectOfUuid(select: SelectData): boolean {
 
 /** The operand is the text of a uuid in the database, or a list with one */
 export function __hasUuidText(value: unknown): boolean {
-    if (value instanceof UuidTextType) {
+    if (__isUuidText(value)) {
         return true
     }
     if (Array.isArray(value)) {
         for (let i = 0, length = value.length; i < length; i++) {
-            if (value[i] instanceof UuidTextType) {
+            if (__isUuidText(value[i])) {
                 return true
             }
         }
@@ -78,7 +84,7 @@ export function __hasUuidText(value: unknown): boolean {
 
 /** The operand of a comparison with the text of a uuid in the database written as a text; each one of a list */
 export function __uuidTextAsTextValue(value: unknown): unknown {
-    if (value instanceof UuidTextType) {
+    if (__isUuidText(value)) {
         return new UuidTextAsTextOperand(value as unknown as ToSql)
     }
     if (Array.isArray(value) && __hasUuidText(value)) {

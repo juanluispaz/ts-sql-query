@@ -174,13 +174,9 @@ export function doubleFromDB(value: unknown, type: string): number {
         return value
     }
     if (typeof value === 'string') {
-        // Accept scientific notation and the leading-dot form (`.5`). Scientific is how
-        // a lossless float→text arrives: SQL Server's `convert(nvarchar, x, 3)` — the
-        // only lossless float conversion, used by the compat JSON-aggregate fallback —
-        // emits e.g. `1.2345678900000000e+002`, which travels back as a JSON number and
-        // is restored exactly by the lossless parser. The leading-dot form
-        // is defensive for a scalar number a driver may render without a leading zero.
-        // `+value` parses every accepted form back to the exact double.
+        // Scientific notation is how SQL Server gives every digit of a float inside an aggregated array (the text of
+        // style 3, `1.2345678900000000e+002`); the leading dot (`.5`), a number a driver may write without its leading
+        // zero. `+value` reads each of them as the exact double
         if (!doubleText.test(value)) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid double value received from the db: ' + String(value))
         }

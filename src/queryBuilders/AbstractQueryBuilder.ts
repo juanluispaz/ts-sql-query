@@ -9,8 +9,8 @@ import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../in
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { ProjectionOutput } from '../TypeAdapter.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import { UuidTextType } from '../typeSystem/uuidText.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, __typeAdapterOf } from '../nodes/adaptedTypeClass.js'
+import { __isUuidTextClass } from '../typeSystem/dataTypeQuestions.js'
 import { BooleanConditionType, BooleanType } from '../typeSystem/logical.js'
 import { DoubleType, IntType } from '../typeSystem/number.js'
 import { LocalDateTimeType, LocalDateType, LocalTimeType } from '../typeSystem/localDates.js'
@@ -158,7 +158,7 @@ export abstract class AbstractQueryBuilder {
      */
     protected __transformValueFromDB(valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, columnPrefix: string, column: string | undefined, index?: number, count?: boolean) {
         const nodeValueSource = __asNodeValueSource(valueSource)
-        if (valueSource instanceof UuidTextType && typeof value === 'string' && this.__sqlBuilder._lowerCaseUuidTextReceived()) {
+        if (__isUuidTextClass(__classOf(valueSource)) && typeof value === 'string' && this.__sqlBuilder._lowerCaseUuidTextReceived()) {
             // The text of a uuid, which the database gives in upper case
             value = value.toLowerCase()
         }

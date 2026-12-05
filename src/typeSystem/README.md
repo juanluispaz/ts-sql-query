@@ -179,7 +179,9 @@ result, the base declares it through a type that asks the data type, like `Coale
   condition goes and turns into a value elsewhere (`__isCondition`); it has the methods only the conditions have
   (`trueWhenNoValue`, ...), so no boolean value has them. A projected column (of a `with`, of a compound select, a
   select used as a value) has the data type the select projects: the text of a uuid is still the uuid, the boolean
-  of a condition is a value (`__projectedTypeClassOf`).
+  of a condition is a value (`__projectedTypeClassOf`). The SQL builders ask for them with the questions
+  `__isUuidTextClass`, `__isBooleanConditionClass` and `__isCondition` of [`dataTypeQuestions.ts`](./dataTypeQuestions.ts), never with
+  `instanceof`.
 - A value source has two axes apart: its data type (its class) and its **node**: how it is written and what it
   reaches in the tree (a constant, a function of a value source, a fragment, a column, an aggregate, ...). The nodes are
   in [`src/nodes/`](../nodes/README.md), which explains them; a method of a class creates its result with the function of
@@ -482,7 +484,7 @@ extend them.
    (`extendsClass`) and keeps them as the bits of a number on the class itself, under a hidden symbol together with the
    class they were computed for (a subclass inherits the statics of the class it extends, so it must not take its
    parent's); a frozen class computes them on each call. A new family needs its constant (a bit: a number holds 31,
-   23 are used), its line in `computeFamilies`, and its question with `isOf(typeClass, ITS_BIT)`; without its line in
+   25 are used), its line in `computeFamilies`, and its question with `isOf(typeClass, ITS_BIT)`; without its line in
    `computeFamilies` the question answers no for every class. Asking `prototype instanceof` on each call was a third of
    the time to build a query on Node (V8 makes it slow over many classes), which is why it is done once.
 4. Its cases in `test/runners/general/DataTypeOperations.test.ts` (operands and results) and, when its class converts

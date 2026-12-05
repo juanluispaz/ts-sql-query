@@ -230,7 +230,7 @@ describe(ctx.label, () => {
                 .groupBy('projectId')
                 .executeSelectMany())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -286,7 +286,7 @@ describe(ctx.label, () => {
                 .groupBy('projectId')
                 .executeSelectMany())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -318,7 +318,7 @@ describe(ctx.label, () => {
                 .select({ id: tProject.id, issues })
                 .executeSelectOne())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(json_object('id', id, 'hours', case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end)) from issue where project_id = project.id) as issues from project where id = ?1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(json_object('id', id, 'hours', case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end)) from issue where project_id = project.id) as issues from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -353,7 +353,7 @@ describe(ctx.label, () => {
                 .select({ id: tProject.id, issues })
                 .executeSelectOne())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(json_object('id', a_1_.id, 'hours', case when typeof(a_1_.hours) = 'real' and abs(a_1_.hours) < 9e999 then json(printf('%!.17g', a_1_.hours)) else a_1_.hours end)) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours) as a_1_) as issues from project where id = ?1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(json_object('id', a_1_.id, 'hours', case when typeof(a_1_.hours) in ('real', 'integer') and abs(a_1_.hours) < 9e999 then json(printf('%!.17g', a_1_.hours)) else a_1_.hours end)) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours) as a_1_) as issues from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -381,7 +381,7 @@ describe(ctx.label, () => {
                 .groupBy('projectId')
                 .executeSelectMany())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(distinct case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(distinct case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -389,6 +389,37 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
             expect(rows).toEqual([{ projectId: 1, hours: [0.30000000000000004] }])
+        })
+    })
+
+    test('aggregate-of-double-of-integer-and-real-values-as-distinct-array', async () => {
+        // Two rows whose double is 2: the column in one, and the fallback of valueWhenNull,
+        // the parameter 2, in the other: the distinct aggregate keeps one value.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            sync(ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(1)).executeUpdate())
+            ctx.mockNext(1)
+            sync(ctx.conn.update(tIssue).set({ estimatedHours: null }).where(tIssue.id.equals(2)).executeUpdate())
+
+            ctx.mockNext([{ projectId: 1, hours: [2] }])
+            const rows = sync(ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumnDistinct(tIssue.estimatedHours.valueWhenNull(2)),
+                })
+                .groupBy('projectId')
+                .executeSelectMany())
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(distinct case when typeof(ifnull(estimated_hours, ?1)) in ('real', 'integer') and abs(ifnull(estimated_hours, ?1)) < 9e999 then json(printf('%!.17g', ifnull(estimated_hours, ?1))) else ifnull(estimated_hours, ?1) end) as hours from issue where project_id = ?2 group by project_id"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                2,
+                1,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            expect(rows).toEqual([{ projectId: 1, hours: [2] }])
         })
     })
 
@@ -409,7 +440,7 @@ describe(ctx.label, () => {
                 .groupBy('projectId')
                 .executeSelectMany())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(distinct json_object('hours', case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end)) as issues from issue where project_id = ?1 group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(distinct json_object('hours', case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end)) as issues from issue where project_id = ?1 group by project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -528,7 +559,7 @@ describe(ctx.label, () => {
                 .groupBy('projectId')
                 .executeSelectMany())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(json_object('views', view_count, 'externalRef', external_ref, 'estimatedHours', case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end)) as issues from issue where project_id = ?1 group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(json_object('views', view_count, 'externalRef', external_ref, 'estimatedHours', case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end)) as issues from issue where project_id = ?1 group by project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -659,7 +690,7 @@ describe(ctx.label, () => {
                 .groupBy('projectId')
                 .executeSelectMany())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(case when typeof(estimated_hours) = 'real' and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_group_array(case when typeof(estimated_hours) in ('real', 'integer') and abs(estimated_hours) < 9e999 then json(printf('%!.17g', estimated_hours)) else estimated_hours end) as hours from issue where project_id = ?1 group by project_id"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -726,7 +757,7 @@ describe(ctx.label, () => {
                 .select({ id: tProject.id, hours })
                 .executeSelectOne())
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(case when typeof(a_1_.result) = 'real' and abs(a_1_.result) < 9e999 then json(printf('%!.17g', a_1_.result)) else a_1_.result end) from (select estimated_hours as result from issue where project_id = project.id order by result) as a_1_) as hours from project where id = ?1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(case when typeof(a_1_.result) in ('real', 'integer') and abs(a_1_.result) < 9e999 then json(printf('%!.17g', a_1_.result)) else a_1_.result end) from (select estimated_hours as result from issue where project_id = project.id order by result) as a_1_) as hours from project where id = ?1"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -926,7 +957,7 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id, amounts })
             .executeSelectOne())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(case when typeof(a_1_.result) = 'real' and abs(a_1_.result) < 9e999 then json(printf('%!.17g', a_1_.result)) else a_1_.result end) from (select billed_amount as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as amounts from issue where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_group_array(case when typeof(a_1_.result) in ('real', 'integer') and abs(a_1_.result) < 9e999 then json(printf('%!.17g', a_1_.result)) else a_1_.result end) from (select billed_amount as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as amounts from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -949,7 +980,7 @@ describe(ctx.label, () => {
             .groupBy('issueId')
             .executeSelectMany())
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as issueId, json_group_array(case when typeof(billed_amount) = 'real' and abs(billed_amount) < 9e999 then json(printf('%!.17g', billed_amount)) else billed_amount end) as amounts from issue_worklog where issue_id = ?1 group by issue_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_id as issueId, json_group_array(case when typeof(billed_amount) in ('real', 'integer') and abs(billed_amount) < 9e999 then json(printf('%!.17g', billed_amount)) else billed_amount end) as amounts from issue_worklog where issue_id = ?1 group by issue_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

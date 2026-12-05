@@ -13,11 +13,14 @@ interface QueryWithJoins {
     __derive(): this
 }
 
-export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['__joinType'], tableOrView: AnyTableOrView): T {
+export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional?: boolean): T {
     const result = query.__derive()
     const join: JoinData = {
         __joinType: joinType,
         __tableOrView: tableOrView
+    }
+    if (optional) {
+        join.__optional = true
     }
     const joins = query.__joins
     result.__joins = joins ? joins.concat(join) : [join]

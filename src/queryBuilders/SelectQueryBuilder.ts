@@ -18,7 +18,7 @@ import { type NumberType, IntType } from '../typeSystem/number.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
-import { __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
+import { __addJoin, __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 
 abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQueryDataDiscovery, IExecutableSelectQuery<any, any, any> {
     declare [source]: any
@@ -679,16 +679,10 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         return this.__join('leftOuterJoin', source as any, true)
     }
     private __join(joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional: boolean): any {
-        const result = this.__derive()
-        const join: JoinData = {
-            __joinType: joinType,
-            __tableOrView: tableOrView
-        }
+        const result = __addJoin(this, joinType, tableOrView, optional)
         if (optional) {
-            join.__optional = true
             result.__hasOptionalJoin = true
         }
-        result.__joins = this.__joins.concat(join)
         return result
     }
     on(condition: ILogicalValueSource<any, any>): any {

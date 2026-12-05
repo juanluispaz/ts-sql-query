@@ -91,3 +91,14 @@ export function getOptionalType3(a: AnyType | NodeValueSource, b: any, c: any): 
     return result
 }
 
+/**
+ * Whether an int with the operand given (of an operation, or the fallback of a null) gives a double: a value source of
+ * the double class given, or a number given as a value with a fraction (TypeScript can't tell 2 from 2.5, the value
+ * decides). The caller gives the class because the type system can't always import it (see nullable.ts)
+ */
+export function __intOperandIsDouble(value: unknown, doubleClass: abstract new (...args: any) => unknown): boolean {
+    if (isValueSource(value)) {
+        return value instanceof doubleClass
+    }
+    return typeof value === 'number' && !Number.isInteger(value)
+}

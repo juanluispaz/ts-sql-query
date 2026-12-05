@@ -6,7 +6,7 @@ import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import { __registerRequiredColumn } from '../utils/queryDataDiscovery.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../TsSqlError.js'
 import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../internal/QueryContextImpl.js'
-import type { QueryResultColumn } from '../queryRunners/QueryRunner.js'
+import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { ProjectionOutput } from '../TypeAdapter.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
@@ -56,11 +56,7 @@ export abstract class AbstractQueryBuilder {
 
     // See README.md, "Executing a query and reading its rows"
     protected __rejectExecution(source: QueryExecutionSource, error: unknown, query: string = this.__query): Promise<any> {
-        const queryRunner = this.__sqlBuilder._queryRunner
-        if (!query && !(error instanceof TsSqlError)) {
-            return queryRunner.createRejectedPromise(error)
-        }
-        return queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, queryRunner.getErrorReason(error), error))
+        return __rejectedExecution(this.__sqlBuilder._queryRunner, source, error, query)
     }
 
     /**
@@ -614,6 +610,14 @@ export function __setQueryMetadata<PARAMS extends any[]>(source: Error, params: 
     queryContext.executionMetadata = queryMetadata?.queryExecutionMetadata
     queryContext.isSelectPageCount = !!isSelectPageCountQuery
     return executionParams
+}
+
+// See README.md, "Executing a query and reading its rows": the query has SQL when it isn't empty
+export function __rejectedExecution(queryRunner: QueryRunner, source: QueryExecutionSource, error: unknown, query: string | undefined): Promise<any> {
+    if (!query && !(error instanceof TsSqlError)) {
+        return queryRunner.createRejectedPromise(error)
+    }
+    return queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, queryRunner.getErrorReason(error), error))
 }
 
 // See README.md, "Reading the result"

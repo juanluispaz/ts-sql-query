@@ -24,7 +24,7 @@ import type { DynamicConditionExtension, DynamicConditionExpression, Filterable 
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { CustomizedTableOrView } from '../utils/tableOrViewUtils.js'
-import { __setQueryMetadata, __unnamedResultColumn } from '../queryBuilders/AbstractQueryBuilder.js'
+import { __rejectedExecution, __setQueryMetadata, __unnamedResultColumn } from '../queryBuilders/AbstractQueryBuilder.js'
 import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSource, NWithDB } from '../utils/sourceName.js'
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -886,7 +886,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return this.__rejectExecution(source, e, query)
+            return __rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
         }
     }
 
@@ -951,21 +951,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return this.__rejectExecution(source, e, query)
+            return __rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
         }
-    }
-
-    /**
-     * Same rule as the execute methods of the query builders: the failure goes through the
-     * promise, and an error that isn't of the library while building the call comes from
-     * the code of the application, so it arrives as it is.
-     */
-    private __rejectExecution(source: QueryExecutionSource, error: unknown, query: string | undefined): Promise<any> {
-        const queryRunner = this.__sqlBuilder._queryRunner
-        if (query === undefined && !(error instanceof TsSqlError)) {
-            return queryRunner.createRejectedPromise(error)
-        }
-        return queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, queryRunner.getErrorReason(error), error))
     }
 
     /**

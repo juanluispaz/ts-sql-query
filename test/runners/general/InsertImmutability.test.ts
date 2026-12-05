@@ -2,7 +2,9 @@
 // the same on the update of an on conflict) leaves the insert it comes from as it was: its SQL and its params are the
 // same before and after, and each derived insert has its own, apart from the others derived from the same one. A query
 // keeps its SQL once built, so the insert they come from is built only after deriving them, and compared with a twin
-// built before.
+// built before. The disallow* methods only check: the insert they are called on keeps its rows and the SQL and params
+// it already built (the same params array), whether the check passes or throws, and the Error given is touched only
+// when it is thrown.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table } from '../../../src/exports/v2/index.js'
@@ -45,6 +47,17 @@ function built(query: { query(): string, params(): unknown[] }): Built {
 }
 
 const noValue: number | null = null
+
+type DisallowedError = Error & { disallowedProperty?: string, disallowedIndex?: number }
+
+function thrownBy(fn: () => unknown): unknown {
+    try {
+        fn()
+    } catch (e) {
+        return e
+    }
+    return undefined
+}
 
 describe('InsertImmutability', () => {
     test('an-insert-of-one-row-derived-leaves-its-origin-as-it-was', () => {
@@ -197,5 +210,86 @@ describe('InsertImmutability', () => {
             sql: 'insert into item (name) values (?1), (?2) on conflict do nothing',
             params: ['a', 'b'],
         })
+    })
+
+    test('the-disallow-methods-leave-an-insert-of-one-row-as-it-was', () => {
+        const base = conn.insertInto(tItem).set({ name: 'a', rank: 1 })
+        const sql = base.query()
+        const params = base.params()
+        const error: DisallowedError = new Error('Not allowed')
+
+        const checked = base
+            .disallowIfSet(error, 'note')
+            .disallowIfNotSet(error, 'name')
+            .disallowIfValue(error, 'note')
+            .disallowIfNoValue(error, 'name', 'rank')
+            .disallowAnyOtherSet(error, 'name', 'rank')
+
+        expect(error.disallowedProperty).toBeUndefined()
+        expect(base.query()).toBe(sql)
+        expect(base.params()).toBe(params)
+        expect(built(checked)).toEqual({
+            sql: 'insert into item (name, rank) values ($1, $2)',
+            params: ['a', 1],
+        })
+
+        expect(thrownBy(() => base.disallowIfSet(error, 'rank'))).toBe(error)
+        expect(error.disallowedProperty).toBe('rank')
+        expect(thrownBy(() => base.disallowAnyOtherSet('Only the name', 'name'))).toMatchObject({ disallowedProperty: 'rank' })
+        expect(base.query()).toBe(sql)
+        expect(base.params()).toBe(params)
+        expect(params).toEqual(['a', 1])
+    })
+
+    test('the-disallow-methods-leave-an-insert-of-several-rows-as-it-was', () => {
+        const base = conn.insertInto(tItem).values([{ name: 'a', rank: 1 }, { name: 'b', note: 'x' }])
+        const sql = base.query()
+        const params = base.params()
+        const error: DisallowedError = new Error('Not allowed')
+
+        const checked = base
+            .disallowIfNotSet(error, 'name')
+            .disallowIfNoValue(error, 'name')
+            .disallowAnyOtherSet(error, 'name', 'rank', 'note')
+
+        expect(error.disallowedProperty).toBeUndefined()
+        expect(base.query()).toBe(sql)
+        expect(base.params()).toBe(params)
+        expect(built(checked)).toEqual({
+            sql: 'insert into item (name, rank, note) values ($1, $2, $3), ($4, $5, $6)',
+            params: ['a', 1, null, 'b', null, 'x'],
+        })
+
+        expect(thrownBy(() => base.disallowIfValue(error, 'note'))).toBe(error)
+        expect(error).toMatchObject({ disallowedProperty: 'note', disallowedIndex: 1 })
+        expect(base.query()).toBe(sql)
+        expect(base.params()).toBe(params)
+        expect(params).toEqual(['a', 1, null, 'b', null, 'x'])
+    })
+
+    test('the-disallow-methods-leave-an-insert-with-on-conflict-as-it-was', () => {
+        const base = conn.insertInto(tItem).set({ name: 'a', rank: 1 })
+            .onConflictOn(tItem.name).doUpdateSet({ rank: 2, note: 'n' })
+        const sql = base.query()
+        const params = base.params()
+        const error: DisallowedError = new Error('Not allowed')
+
+        const checked = base
+            .disallowIfNotSet(error, 'rank')
+            .disallowAnyOtherSet(error, 'rank', 'note')
+
+        expect(error.disallowedProperty).toBeUndefined()
+        expect(base.query()).toBe(sql)
+        expect(base.params()).toBe(params)
+        expect(built(checked)).toEqual({
+            sql: 'insert into item (name, rank) values ($1, $2) on conflict (name) do update set rank = $3, note = $4',
+            params: ['a', 1, 2, 'n'],
+        })
+
+        expect(thrownBy(() => base.disallowIfValue(error, 'note'))).toBe(error)
+        expect(error.disallowedProperty).toBe('note')
+        expect(base.query()).toBe(sql)
+        expect(base.params()).toBe(params)
+        expect(params).toEqual(['a', 1, 2, 'n'])
     })
 })

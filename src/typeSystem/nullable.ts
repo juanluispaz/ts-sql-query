@@ -12,7 +12,7 @@ import type { DoubleType, IntType, NumberType } from './number.js'
 import type { ColumnMarkersOf } from './valueSource.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { __sameTypeClassOf, __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { getOptionalType2 } from '../nodes/operands.js'
+import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __newSqlOperationIsNullValueSource } from '../nodes/operations.js'
 import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf } from '../nodes/valueSourceRoot.js'
 import { __adaptedTypeClassOf, __keptClassOf, __sqlDataTypeOf, __classOf, __computedClassOf } from '../nodes/adaptedTypeClass.js'
@@ -114,12 +114,9 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         // is sent as one. Only an int widens: a double, a bigint or a number of the user is already its own data type,
         // and the types accept only a fallback of it.
         if (vs instanceof (__registeredDataType('int') as unknown as abstract new () => unknown)) {
-            if (isValueSource(value)) {
-                if (value instanceof (__registeredDataType('double') as unknown as abstract new () => unknown)) {
-                    typeClass = __registeredDataType('double')
-                }
-            } else if (typeof value === 'number' && !Number.isInteger(value)) {
-                typeClass = __registeredDataType('double')
+            const doubleClass = __registeredDataType('double')
+            if (__intOperandIsDouble(value, doubleClass as unknown as abstract new () => unknown)) {
+                typeClass = doubleClass
             }
         }
         // The value is the one of the receiver or of the fallback: the receiver's type adapter, when the data type

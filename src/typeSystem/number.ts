@@ -6,11 +6,11 @@ import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, An
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass, operandTypeName, typeName, valueOperandClass } from '../utils/symbols.js'
 import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { getOptionalType2 } from '../nodes/operands.js'
+import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
 import { __computedClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { isValueSource, __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 
 /*
  * The numbers of JavaScript: int and double work together, in the group `number`: an operand of one can be the other,
@@ -381,8 +381,8 @@ function promotedNumberOperation(valueSource: AnyType, value: any, operation: ke
     if (vs instanceof DoubleType) {
         return __operation1(vs, operation, value, sameType(vs, DoubleType))
     }
-    if (isValueSource(value) ? value instanceof IntType : Number.isInteger(value)) {
-        return __newSqlOperation1ValueSource(operation, vs, value, sameType(vs, IntType), getOptionalType2(vs, value))
+    if (__intOperandIsDouble(value, DoubleType)) {
+        return __newSqlOperation1ValueSource(operation, vs, value, DoubleType, getOptionalType2(vs, value))
     }
-    return __newSqlOperation1ValueSource(operation, vs, value, DoubleType, getOptionalType2(vs, value))
+    return __newSqlOperation1ValueSource(operation, vs, value, sameType(vs, IntType), getOptionalType2(vs, value))
 }

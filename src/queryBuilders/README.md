@@ -43,7 +43,7 @@ its own (`union`, the recursive select).
 | [`UpdateQueryBuilder.ts`](./UpdateQueryBuilder.ts) | The update, with its `from` and its joins |
 | [`DeleteQueryBuilder.ts`](./DeleteQueryBuilder.ts) | The delete, with its `using` and its joins |
 | [`sets.ts`](./sets.ts) | The modes of the methods about the values to set (`IF_VALUE`, `IF_SET`, ...) and the functions that apply them |
-| [`joins.ts`](./joins.ts) | The joins of the update and the delete, and the checks over a list of joins that the select shares |
+| [`joins.ts`](./joins.ts) | The joins of the select, the update and the delete, and the checks over a list of joins |
 | [`FragmentQueryBuilder.ts`](./FragmentQueryBuilder.ts) | The builders of fragments of SQL (`sql\`...\``) and of the functions made of fragments |
 | [`DynamicConditionBuilder.ts`](./DynamicConditionBuilder.ts) | The condition made from a dynamic filter (`dynamicConditionFor(...).withValues(filter)`) |
 | [`SequenceQueryBuilder.ts`](./SequenceQueryBuilder.ts) | A sequence: its `nextValue()` and `currentValue()` |
@@ -210,8 +210,9 @@ Each `execute*` method follows the same steps:
 (`createRejectedPromise`): the runners of synchronous databases only work with theirs. An error of the driver becomes a
 `TsSqlQueryExecutionError` with the reason the runner reads from it (`getErrorReason`). An error thrown while building
 the query is caught by the `try` of the `execute*` method and goes through `__rejectExecution`: an error that isn't of
-the library, thrown before the query has SQL, comes from the user's code (an error given to `allowWhen`, a
-`transformValueToDB` of their own) and arrives as it is.
+the library, thrown before the query has SQL (its text is still empty), comes from the user's code (an error given to
+`allowWhen`, a `transformValueToDB` of their own) and arrives as it is. The function under it, `__rejectedExecution`,
+is shared with `executeProcedure` and `executeFunction` of the connection.
 
 **Nothing to send.** Some executions resolve without sending a query: an insert of `values([])` (`[]`, `0`, `null`, or
 `NO_RESULT` for `executeInsertOne`), an update with no column to set (`0`, `null`, `[]`, or `NO_COLUMN_SETS` for
@@ -369,8 +370,8 @@ join is in `__joins` as soon as it is written, and the checks that don't build t
 the query it comes from as it was
 ([`UpdateDeleteJoins.test.ts`](../../test/runners/general/UpdateDeleteJoins.test.ts)).
 
-The select writes its joins itself (`__join`), because it also has the optional joins: an `optional*Join` marks the
-join `__optional` and the select `__hasOptionalJoin`. Its `on` is `__addOnToLastJoin` too, which keeps the mark.
+The select adds its joins with `__addJoin` too; an `optional*Join` asks it to mark the join `__optional`, and marks the
+select `__hasOptionalJoin` itself (`__join`). Its `on` is `__addOnToLastJoin` too, which keeps the mark.
 
 ## The values to set (`sets.ts`)
 

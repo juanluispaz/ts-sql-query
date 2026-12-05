@@ -72,20 +72,19 @@ export default defineConfig({
             //     bunfig.toml's `coveragePathIgnorePatterns` so both runners
             //     report on the same set of files. The runners are excluded
             //     because their driver code would dilute the library's signal.
-            //   * runners: the query runners alone (the errorMappers/ folders
-            //     are not part of it), plus the src/utils/ file only the
-            //     runners use (the isolation-level translation), as a
-            //     separate report.
+            //   * runners: the query runners and what only they use (the
+            //     errorMappers/ folders are not part of it), as a separate
+            //     report.
             //   * mappers: the errorMappers/ folders alone, as a separate
             //     report.
             //   * all: every file under src/ but the legacy examples.
             ...(process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'runners'
-                ? { include: ['src/queryRunners/**/*.ts', 'src/queryRunners/transactionIsolationLevel.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
+                ? { include: ['src/queryRunners/**/*.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'mappers'
                     ? { include: ['src/queryRunners/**/errorMappers/*.ts'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'all'
                     ? { include: ['src/**/*.ts'] }
-                    : { exclude: ['test/**', 'src/queryRunners/**', 'src/queryRunners/transactionIsolationLevel.ts'] }),
+                    : { exclude: ['test/**', 'src/queryRunners/**'] }),
             reportsDirectory: '.test-report/coverage',
         },
     },

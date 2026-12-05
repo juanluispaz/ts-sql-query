@@ -5,10 +5,10 @@
 # The list scopes coverage to the library without its query runners:
 #   * test/**          — test infrastructure and the test files
 #                        themselves.
-#   * src/queryRunners/** (the runners and their errorMappers/ folders) — driver code,
-#     measured on their own by `--coverage-scope runners` / `mappers`
-#     (src/queryRunners/transactionIsolationLevel.ts too: only the runners use it).
+#   * src/queryRunners/** (the runners, what only they use and their errorMappers/
+#     folders) — driver code, measured on their own by `--coverage-scope runners` /
+#     `mappers`.
 [test]
 # Force UTC before any test module loads (see test/lib/setupTimezone.ts).
 preload = ["./test/lib/setupTimezone.ts"]
-coveragePathIgnorePatterns = ["test/**", "src/queryRunners/**", "src/queryRunners/transactionIsolationLevel.ts"]
+coveragePathIgnorePatterns = ["test/**", "src/queryRunners/**"]

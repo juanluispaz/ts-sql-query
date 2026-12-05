@@ -32,11 +32,9 @@ write_scoped_bunfig() {
         all) patterns='"test/**"' ;;
         runners)
             patterns='"test/**", "src/queryRunners/errorMappers/**", "src/queryRunners/*/errorMappers/**"'
-            # src/utils/transactionIsolationLevel.ts belongs to the runners
-            # (only they use it): every other file of src/utils is ignored.
-            for entry in src/* src/utils/*; do
+            for entry in src/*; do
                 name="${entry#src/}"
-                case "$name" in queryRunners|utils|utils/transactionIsolationLevel.ts) continue ;; esac
+                [ "$name" = "queryRunners" ] && continue
                 if [ -d "$entry" ]; then patterns="$patterns, \"src/$name/**\""; else patterns="$patterns, \"src/$name\""; fi
             done ;;
         mappers)

@@ -3,4 +3,4 @@
 export {
     getPostgresJsErrorReason,
     isPostgresJsError,
-} from '../../../queryRunners/connectorErrorMappers/PostgresErrorMapper.js'
+} from '../../../queryRunners/connectorErrorMappers/PostgresJsErrorMapper.js'

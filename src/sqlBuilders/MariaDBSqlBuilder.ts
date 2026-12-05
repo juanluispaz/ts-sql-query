@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaBDSqlBuilder.js'
+import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
 import type { FlatQueryColumns, InsertData, SelectData, ToSql } from './SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import { isMariaDBReservedWord } from '../utils/mySqlMariaDB/mariaDBReservedWords.js'

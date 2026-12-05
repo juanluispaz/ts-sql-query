@@ -3,7 +3,7 @@
 import { SQL } from 'bun'
 import type { TsSqlErrorReason } from '../../TsSqlError.js'
 import type { DatabaseType } from '../QueryRunner.js'
-import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, isMySqlMariaDbEngineErrorCode } from '../databaseErrorMappers/MySqlMariaDbErrorMapper.js'
+import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, isMySqlMariaDbEngineErrorCode } from '../databaseErrorMappers/MySqlMariaDBErrorMapper.js'
 
 /**
  * An error Bun SQL raises for MySQL or MariaDB (its `SQL.MySQLError` class), with a code and, from the server, an error

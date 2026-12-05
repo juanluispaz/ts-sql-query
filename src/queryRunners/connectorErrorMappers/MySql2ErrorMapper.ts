@@ -1,6 +1,6 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import type { DatabaseType } from '../QueryRunner.js'
-import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, getMySqlMariaDbErrorNumberFromCode, isMySqlMariaDbEngineErrorCode } from '../databaseErrorMappers/MySqlMariaDbErrorMapper.js'
+import { getMySqlMariaDbEngineErrorReason, getMySqlMariaDbErrorCodeName, getMySqlMariaDbErrorNumberFromCode, isMySqlMariaDbEngineErrorCode } from '../databaseErrorMappers/MySqlMariaDBErrorMapper.js'
 import { withDatabaseErrorNumber } from '../databaseErrorMappers/errorReasonUtils.js'
 
 /**

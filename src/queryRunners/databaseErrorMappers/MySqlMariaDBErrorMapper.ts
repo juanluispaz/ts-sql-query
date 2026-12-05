@@ -1,7 +1,7 @@
 import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../TsSqlError.js'
 import type { DatabaseType } from '../QueryRunner.js'
 import { withDatabaseErrorNumber } from './errorReasonUtils.js'
-import * as ErrorCodes from './MySqlMariaDbErrorCodes.js'
+import * as ErrorCodes from './MySqlMariaDBErrorCodes.js'
 
 // MySQL and MariaDB reuse numeric ranges with different meanings. Keep these
 // engine-specific numeric sets gated by the selected database, but still honor an
@@ -76,7 +76,7 @@ export function getMySqlMariaDbEngineErrorReason(error: MySqlMariaDbEngineError)
 
 /**
  * Gives the reason of the error number, or `undefined` when there is no number or it isn't one handled. A number in a
- * group of `MySqlMariaDbErrorCodes` counts only when it means that on the engine of the connection (see
+ * group of `MySqlMariaDBErrorCodes` counts only when it means that on the engine of the connection (see
  * `hasMySqlSemanticErrorNumber` and `hasMariaDbSemanticErrorNumber`).
  */
 function getMySqlMariaDbErrorReasonFromNumber(

@@ -18,7 +18,7 @@ export {
 export {
     getMySqlMariaDbEngineErrorReason,
     isMySqlMariaDbEngineError,
-} from '../../queryRunners/databaseErrorMappers/MySqlMariaDbErrorMapper.js'
+} from '../../queryRunners/databaseErrorMappers/MySqlMariaDBErrorMapper.js'
 
 export {
     type OracleEngineError,

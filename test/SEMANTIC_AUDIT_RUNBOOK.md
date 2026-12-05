@@ -152,7 +152,7 @@ disagreement *is* the finding. Every time:
 
 ```bash
 bun run tests:where-is --search _second --for emission-bug
-for f in AbstractSqlBuilder PostgreSqlSqlBuilder AbstractMySqlMariaBDSqlBuilder \
+for f in AbstractSqlBuilder PostgreSqlSqlBuilder AbstractMySqlMariaDBSqlBuilder \
          OracleSqlBuilder SqlServerSqlBuilder SqliteSqlBuilder; do
   echo "── $f"; awk '/_theMethod\(params/,/^    }$/' src/sqlBuilders/$f.ts
 done

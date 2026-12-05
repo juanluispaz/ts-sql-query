@@ -4,7 +4,7 @@ import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './Abstra
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { Sql, ReservedSql, TransactionSql, Parameter } from 'postgres'
-import { getPostgresJsErrorReason, isPostgresJsError } from './connectorErrorMappers/PostgresErrorMapper.js'
+import { getPostgresJsErrorReason, isPostgresJsError } from './connectorErrorMappers/PostgresJsErrorMapper.js'
 import { plainTemporalResultColumns } from '../utils/temporal/plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../utils/postgreSql/postgreSqlParamTypes.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'

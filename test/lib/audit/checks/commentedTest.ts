@@ -10,15 +10,16 @@
 // — explaining why it is off.
 // The reason is mandatory.
 //
-// Detection is comment-scoped (TS scanner, so strings/code that merely contain
+// Detection is comment-scoped (`allComments`, so strings/code that merely contain
 // `test(` are not mistaken for a comment): a comment whose text holds a
 // `test(…)` / `it(…)` call is a commented-out test; it is satisfied when that
 // comment — or a reason comment within 3 lines above it (the usual marker line
 // sitting above a `/* … */` block) — carries one of the markers followed by a
 // reason.
 
-import ts from 'typescript6'
+import type ts from 'typescript6'
 import type { Finding } from '../types.js'
+import { allComments } from '../ast.js'
 import { DISABLED_TEST_REASON } from '../reasons.js'
 
 // A commented-out test call: `test('name', …)` / `it.skip('name', …)` etc. The
@@ -53,20 +54,9 @@ export function checkCommentedTests(sf: ts.SourceFile, file: string): Finding[] 
 }
 
 function scanComments(sf: ts.SourceFile): Cmt[] {
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, /*skipTrivia*/ false, ts.LanguageVariant.Standard, sf.text)
-    const out: Cmt[] = []
-    let tok = scanner.scan()
-    while (tok !== ts.SyntaxKind.EndOfFileToken) {
-        if (tok === ts.SyntaxKind.SingleLineCommentTrivia || tok === ts.SyntaxKind.MultiLineCommentTrivia) {
-            const start = scanner.getTokenPos()
-            const end = scanner.getTextPos()
-            out.push({
-                startLine: sf.getLineAndCharacterOfPosition(start).line + 1,
-                endLine: sf.getLineAndCharacterOfPosition(end).line + 1,
-                text: scanner.getTokenText(),
-            })
-        }
-        tok = scanner.scan()
-    }
-    return out
+    return allComments(sf).map((c) => ({
+        startLine: sf.getLineAndCharacterOfPosition(c.pos).line + 1,
+        endLine: sf.getLineAndCharacterOfPosition(c.end).line + 1,
+        text: sf.text.slice(c.pos, c.end),
+    }))
 }

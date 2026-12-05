@@ -28,8 +28,8 @@
 //                            `mock-only`.
 //
 // Engine: AST for the `.skip`/`.todo`/`.skipIf`/`.runIf` access (so a string or
-// comment mentioning them is never matched) + the TS scanner to find the
-// reason-marker comments. No type checker. Anchor: 0 for both — clean preventive
+// comment mentioning them is never matched) + `allComments` (via `markerLines`)
+// to find the reason-marker comments. No type checker. Anchor: 0 for both — clean preventive
 // gates.
 
 import ts from 'typescript6'
@@ -53,25 +53,9 @@ function rootIdentifier(node: ts.Expression): string | null {
     return ts.isIdentifier(cur) ? cur.text : null
 }
 
-// Lines (1-based) carrying a reason marker comment (TODO[BUG]/TODO[LIMITATION]/NOT-APPLICABLE).
-function reasonLinesOf(sf: ts.SourceFile): Set<number> {
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, /*skipTrivia*/ false, ts.LanguageVariant.Standard, sf.text)
-    const lines = new Set<number>()
-    let tok = scanner.scan()
-    while (tok !== ts.SyntaxKind.EndOfFileToken) {
-        if (tok === ts.SyntaxKind.SingleLineCommentTrivia || tok === ts.SyntaxKind.MultiLineCommentTrivia) {
-            if (DISABLED_TEST_REASON.test(scanner.getTokenText())) {
-                lines.add(sf.getLineAndCharacterOfPosition(scanner.getTokenPos()).line + 1)
-            }
-        }
-        tok = scanner.scan()
-    }
-    return lines
-}
-
 export function checkRegistrationSkip(sf: ts.SourceFile, file: string): Finding[] {
     const out: Finding[] = []
-    const reasonLines = reasonLinesOf(sf)
+    const reasonLines = markerLines(sf, DISABLED_TEST_REASON)
     const naLines = markerLines(sf, NOT_APPLICABLE_OR_BUG_REASON)
     const hasReasonNear = (line: number): boolean => {
         for (let l = line - 3; l <= line; l++) if (reasonLines.has(l)) return true

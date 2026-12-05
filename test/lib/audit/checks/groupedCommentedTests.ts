@@ -11,14 +11,15 @@
 // block — one commented-out test per comment, each with its own marker — and
 // `commented-test-reason` then enforces a marker on every one.
 //
-// Detection (TS scanner, comment-scoped — so a string or live code that merely
+// Detection (`allComments`, comment-scoped — so a string or live code that merely
 // contains `test(` is never matched): a SINGLE comment node whose text holds TWO
 // OR MORE test calls. Per-node by design, so a normal `//`-per-line commented-out
 // test (one `test(` on one of its lines) is never flagged; only a multi-test
 // `/* … */` block (or two calls crammed on one comment line) is.
 
-import ts from 'typescript6'
+import type ts from 'typescript6'
 import type { Finding } from '../types.js'
+import { allComments } from '../ast.js'
 
 // Same shape as commentedTest.ts `TEST_CALL` / markerPlacement.ts
 // `COMMENT_TEST_CALL` (matched closing quote + a trailing `,`/`)` so prose like
@@ -46,17 +47,8 @@ export function checkGroupedCommentedTests(sf: ts.SourceFile, file: string): Fin
 }
 
 function scanComments(sf: ts.SourceFile): Cmt[] {
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, /*skipTrivia*/ false, ts.LanguageVariant.Standard, sf.text)
-    const out: Cmt[] = []
-    let tok = scanner.scan()
-    while (tok !== ts.SyntaxKind.EndOfFileToken) {
-        if (tok === ts.SyntaxKind.SingleLineCommentTrivia || tok === ts.SyntaxKind.MultiLineCommentTrivia) {
-            out.push({
-                startLine: sf.getLineAndCharacterOfPosition(scanner.getTokenPos()).line + 1,
-                text: scanner.getTokenText(),
-            })
-        }
-        tok = scanner.scan()
-    }
-    return out
+    return allComments(sf).map((c) => ({
+        startLine: sf.getLineAndCharacterOfPosition(c.pos).line + 1,
+        text: sf.text.slice(c.pos, c.end),
+    }))
 }

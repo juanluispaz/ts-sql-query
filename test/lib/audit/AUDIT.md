@@ -113,7 +113,7 @@ The TypeScript compiler API is the motor.
   `skipped-test-reason`, `skip-real-db`, `misplaced-marker`, `tautology`,
   `no-assertion-runtime`, `empty-catch`, `weak-boolean`, `weak-matcher`,
   `close-to`, `no-op-expect`, `non-deterministic-input`, `manual-connection`) need only
-  `ts.SourceFile` ASTs (or the TS scanner),
+  `ts.SourceFile` ASTs,
   no type checker, so they stay fast over the whole matrix.
   Even `uuid-literal` (anchored on the string's *shape*, not its static type)
   and `as-any` (which tolerates named patterns rather than resolving intent)
@@ -126,17 +126,14 @@ The TypeScript compiler API is the motor.
 The TypeScript 6 API (the `typescript6` dev dependency — TypeScript 7 has no stable
 programmatic API yet), same choice the [indexer](../codeIndexer/CODE_INDEXER.md) made.
 
-**A known blind spot of the scanner.** Four checks enumerate comments with a
-raw `ts.createScanner` loop: `commented-test-reason` ([`commentedTest.ts`](checks/commentedTest.ts)),
-`grouped-commented-tests` ([`groupedCommentedTests.ts`](checks/groupedCommentedTests.ts)),
-the registration-skip rules ([`registrationSkip.ts`](checks/registrationSkip.ts)) and the
-suppression-comment rules ([`suppressions.ts`](checks/suppressions.ts)). A scanner
-without the parser can pair the backticks of a template literal wrongly (a file
-with many inline snapshots, a template-literal test name): from that point to
-the end of the file it sees no comment. A green from those checks in such a file
-can be an accident. `allComments` of [`ast.ts`](ast.ts) reads the comments from the
-parsed tree and doesn't have this problem; moving the four checks to it closes
-the gap.
+**Comments come from the parsed tree.** Every check that reads comments takes
+them from `allComments` of [`ast.ts`](ast.ts) (directly or through `markerLines`),
+which reads the comment ranges of the trivia of each token of the parsed tree.
+Never enumerate them with a raw `ts.createScanner` loop: a scanner without the
+parser pairs the backticks of a template literal wrongly (a template with `${…}`,
+a template-literal test name, many inline snapshots), and from that point to the
+end of the file it reports no comment, or reports as a comment a `//` or `/*`
+written inside a template. A green over such a file would be an accident.
 
 **Exclusions** mirror the symmetry check: skip `domain/` and
 `types.negative/` dirs, the `documentation` connector, the `general` db, and
@@ -769,7 +766,7 @@ boundaries nobody in this repo will close and erase the signal "this test is ali
 in another cell". Pick by **future**: a `TODO[*]` means work HERE that could
 re-enable the test *here*; the other two mean it will only ever run *elsewhere*.
 
-Detection is comment-scoped — the TS **scanner** enumerates comments, so a
+Detection is comment-scoped — `allComments` enumerates comments, so a
 string or live code that merely contains `test(` is never mistaken for one. A
 comment whose text holds a `test(…)` / `it(…)` call is a commented-out test; it
 is satisfied when that comment, or one of the four markers within 3 lines above
@@ -809,8 +806,8 @@ which `commented-test-reason` enforces a distinct reason on every one. So the tw
 rules compose: this one forbids the block, that one fills each split with a reason.
 
 **Anchor — the SHAPE, comment-scoped (no type checker)**, in
-[`checks/groupedCommentedTests.ts`](./checks/groupedCommentedTests.ts): the TS
-scanner enumerates comments (so a string or live code that merely contains
+[`checks/groupedCommentedTests.ts`](./checks/groupedCommentedTests.ts):
+`allComments` enumerates comments (so a string or live code that merely contains
 `test(` is never matched, same `TEST_CALL`-with-trailing-`,`/`)` shape as
 `commented-test-reason`), and a **single comment node** whose text holds **two or
 more** test calls is flagged. **Per node by design**: a normal `//`-per-line
@@ -969,8 +966,8 @@ suppresses whatever sits on the next line wholesale. An agent that can't build a
 query through the public typed API can reach for a `@ts-ignore` or an
 `eslint-disable` just as readily as for an `as any`.
 
-Produced by one pass ([`checks/suppressions.ts`](./checks/suppressions.ts), TS
-scanner — so a string or live code that merely contains the text is never
+Produced by one pass ([`checks/suppressions.ts`](./checks/suppressions.ts),
+`allComments` — so a string or live code that merely contains the text is never
 mistaken for a directive, no type checker). They are **split into one rule per
 mechanism** (project decision) so each carries its own severity and was
 promoted independently; all four are `error` today.
@@ -1017,7 +1014,7 @@ than inside its body. Two distinct mechanisms, **split into two rules** (the sam
 per-mechanism decision as the suppression family) so each tunes severity
 independently. Produced by [`checks/registrationSkip.ts`](./checks/registrationSkip.ts)
 (AST for the `.skip`/`.todo`/`.skipIf`/`.runIf` access — so a string or comment
-mentioning them is never matched — plus the TS scanner for the TODO-reason
+mentioning them is never matched — plus `allComments` for the TODO-reason
 comments; no type checker).
 
 - **`skipped-test-reason`** — `test.skip` / `it.skip` / `describe.skip` /
@@ -1056,8 +1053,8 @@ scope, inside a helper, or floating in prose belongs to none of those and reads
 as a phantom marking. This rule is the **inverse** of the consumers: it flags a
 marker that no test-detection window would associate with a test.
 
-"At a test" ([`checks/markerPlacement.ts`](./checks/markerPlacement.ts), TS
-scanner + AST) is: in a live test's leading comments (taken from TS trivia, so a
+"At a test" ([`checks/markerPlacement.ts`](./checks/markerPlacement.ts),
+`allComments` + AST) is: in a live test's leading comments (taken from TS trivia, so a
 tall multi-line `// TODO[BUG]:` block directly above the test counts in full) or
 inside its body; in a `describe`'s leading comments / header (a group-level
 marker, NOT its whole body — a file-wrapping `describe` must not whitelist

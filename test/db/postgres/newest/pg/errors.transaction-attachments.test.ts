@@ -96,14 +96,11 @@ describe(ctx.label, () => {
     })
 
     test('after-rollback-deferred-throw-attaches-transaction-error', async () => {
-        // Body throws → transaction enters rollback path. The
-        // registered `executeAfterNextRollback` hook also throws.
-        // `callDeferredFunctions` wraps the hook's error as a new
-        // `TsSqlQueryExecutionError`; since the outer transaction
-        // also produced an error, the wrapper calls
-        // `attachTransactionError(transactionError)`. We verify
-        // `transactionError` is
-        // populated on the deferred-hook error.
+        // The body throws, so the transaction rolls back, and the
+        // function registered with `executeAfterNextRollback` throws
+        // too. Its error is wrapped in a `TsSqlQueryExecutionError`
+        // that carries, in `transactionError`, the error of the
+        // transaction it ran after.
         const connection = ctx.conn
         let caught: unknown
 
@@ -123,10 +120,10 @@ describe(ctx.label, () => {
         expect(caught).toBeInstanceOf(Error)
         expect(caught).toBeInstanceOf(TsSqlQueryExecutionError)
         if (caught instanceof TsSqlQueryExecutionError) {
-            // The SURFACED error is the body's wrapped error; the
-            // deferred-fn-wrapper landed in `additionalErrors[0]`,
-            // and THAT wrapper carries `transactionError` (the raw
-            // body error passed through PromiseUtils).
+            // The error thrown is the body's, wrapped; the error of the
+            // function run after the rollback is in `additionalErrors[0]`,
+            // and it carries in `transactionError` the body's error, the
+            // one the deferred functions of the transaction received.
             expect(caught.additionalErrors).toBeDefined()
             expect(caught.additionalErrors).toHaveLength(1)
             const additional = caught.additionalErrors?.[0]

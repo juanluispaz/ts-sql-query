@@ -25,14 +25,15 @@
 //                            (`no-unused-vars`, …) — tracked separately so the
 //                            type-soundness bucket stays clean.
 //
-// Engine: the TS scanner enumerates comments (so a string or live code that
+// Engine: `allComments` enumerates the comments of the parsed tree (so a string or live code that
 // merely contains the text is never mistaken for a directive), no type checker.
 // `checkSuppressions` runs over the walked cells; `tsIgnoreOnly` restricts it to
 // the `ts-ignore` rule for the negative-type cells (the only rule that scans
 // there).
 
-import ts from 'typescript6'
+import type ts from 'typescript6'
 import type { Finding } from '../types.js'
+import { allComments } from '../ast.js'
 
 const TS_IGNORE = /@ts-ignore\b|@ts-nocheck\b/
 const TS_EXPECT_ERROR = /@ts-expect-error\b/
@@ -44,19 +45,10 @@ const TYPE_LINT = /\bno-explicit-any\b|\bno-unsafe-[a-z-]+\b|\bban-ts-comment\b/
 interface Cmt { line: number, text: string }
 
 function scanComments(sf: ts.SourceFile): Cmt[] {
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, /*skipTrivia*/ false, ts.LanguageVariant.Standard, sf.text)
-    const out: Cmt[] = []
-    let tok = scanner.scan()
-    while (tok !== ts.SyntaxKind.EndOfFileToken) {
-        if (tok === ts.SyntaxKind.SingleLineCommentTrivia || tok === ts.SyntaxKind.MultiLineCommentTrivia) {
-            out.push({
-                line: sf.getLineAndCharacterOfPosition(scanner.getTokenPos()).line + 1,
-                text: scanner.getTokenText(),
-            })
-        }
-        tok = scanner.scan()
-    }
-    return out
+    return allComments(sf).map((c) => ({
+        line: sf.getLineAndCharacterOfPosition(c.pos).line + 1,
+        text: sf.text.slice(c.pos, c.end),
+    }))
 }
 
 // Does an `eslint-disable*` directive target a type-soundness lint (or disable

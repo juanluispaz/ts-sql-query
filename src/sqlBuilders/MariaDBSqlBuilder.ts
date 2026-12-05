@@ -32,8 +32,10 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     /**
      * A uuid is in a native UUID column (MariaDB 10.7+): an expression whose operands are a UUID and a text that isn't
      * a uuid has the type UUID, and gives NULL for that text (ifnull, coalesce, case, greatest, the columns of a union;
-     * measured on 13.0.2). The text of a uuid (`asString()`) is then written as a char where it meets another text, and as it is
-     * everywhere else.
+     * measured on 13.0.2), and a UUID doesn't order as its text. The text of a uuid (`asString()`) is then written as a
+     * char where it meets another text and where a text is computed from it with its SQL (`valueWhenNull`,
+     * `nullIfValue`, `min`, `max`: the result is a text, compared or ordered later as a text), and as it is everywhere
+     * else.
      */
     _hasNativeUuid(): boolean {
         return this._getUuidStrategy() === 'uuid' && this._connectionConfiguration.compatibilityVersion >= 10_007_000
@@ -45,15 +47,34 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return 'cast(' + sql + ' as char(36))'
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        if (this._hasNativeUuid()) {
-            const receiverIsUuidText = this._isUuidText(valueSource)
-            if (receiverIsUuidText !== this._isUuidText(value)) {
-                const receiver = this._appendSql(valueSource, context, false)
-                const fallback = this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
-                return 'ifnull(' + (receiverIsUuidText ? this._appendUuidTextAsChar(receiver) : receiver) + ', ' + (receiverIsUuidText ? fallback : this._appendUuidTextAsChar(fallback)) + ')'
-            }
+        if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
+            return this._appendUuidTextFunction2AsChar('ifnull(', context, valueSource, value, typeClass)
         }
         return super._valueWhenNull(context, valueSource, value, typeClass)
+    }
+    override _nullIfValue(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
+            return this._appendUuidTextFunction2AsChar('nullif(', context, valueSource, value, typeClass)
+        }
+        return super._nullIfValue(context, valueSource, value, typeClass)
+    }
+    /** A function of two operands, each text of a uuid written as a char (see _hasNativeUuid) */
+    _appendUuidTextFunction2AsChar(functionStart: string, context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        const receiver = this._appendSql(valueSource, context, false)
+        const operand = this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return functionStart + (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) + ', ' + (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) + ')'
+    }
+    override _max(context: SqlBuildContext, value: any): string {
+        if (this._hasNativeUuid() && this._isUuidText(value)) {
+            return 'max(' + this._appendUuidTextAsChar(this._appendSql(value, context, false)) + ')'
+        }
+        return super._max(context, value)
+    }
+    override _min(context: SqlBuildContext, value: any): string {
+        if (this._hasNativeUuid() && this._isUuidText(value)) {
+            return 'min(' + this._appendUuidTextAsChar(this._appendSql(value, context, false)) + ')'
+        }
+        return super._min(context, value)
     }
     override _uuidTextKeepsTheUuidType(): boolean {
         return this._hasNativeUuid()

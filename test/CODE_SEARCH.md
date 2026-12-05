@@ -195,8 +195,10 @@ to hide it (`--chain none`).
 > part (`type W<T> = T & Extra`, where `T` is skipped), carry no members: when an inherited member seems to be
 > missing, check whether the chain passes through one of them.
 
-> **`--version-gates` lists only literal comparisons** (`compatibilityVersion <op> <number>`). A breakpoint
-> kept in a constant and compared elsewhere isn't listed: grep the number literals too.
+> **`--version-gates` lists only a property compared with a number literal** (`<x>.compatibilityVersion <op>
+> <number>`). A bare `compatibilityVersion` (a parameter, as in the functions of the SQL data types of the
+> connections and of `src/utils/`) or a breakpoint that isn't a literal (`compatibilityVersion < (mariaDB ?
+> 11_007_000 : 9_000_000)`) isn't listed: grep `compatibilityVersion` too.
 
 > **Caveats — five first-class categories, two scopes.** A disabled test (commented-out or `.skip`) still
 > counts for symmetry, so it carries one of **four distinct markers**, by cause and *future* — plus a

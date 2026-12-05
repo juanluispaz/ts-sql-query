@@ -29,6 +29,7 @@ abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static o
 const UUID_VALUE = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
 const REF1 = '0a8f9c1e-1111-4222-8333-444455556666' // issue 1
 const REF2 = '7b3e9d20-2222-4c55-9b66-dddd00009999' // issue 2
+const REF_F = 'f0000000-0000-4000-8000-000000000003'
 const SIGNING_KEY1 = '0a8f9c1e-1111-4222-8333-444455556666' // release 1
 const SIGNING_KEY3 = '7b3e9d20-2222-4c55-9b66-dddd00009999' // release 3
 
@@ -209,24 +210,83 @@ describe(ctx.label, () => {
     })
 
     test('uuid-asString-max-and-min', async () => {
-        // The refs of project 1 are REF1 and REF2; as text REF1 is the first.
-        const expected = [{ smallest: REF1, largest: REF2 }]
-        ctx.mockNext(expected)
-        const rows = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select({
-                smallest: ctx.conn.min(tIssue.externalRef.asString()),
-                largest: ctx.conn.max(tIssue.externalRef.asString()),
-            })
+        // Issue 2's ref becomes REF_F: as texts REF1 (0a8f...) is the first and REF_F (f000...) the last, though
+        // the last bytes of REF_F are the smaller.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            sync(ctx.conn.update(tIssue).set({ externalRef: REF_F }).where(tIssue.id.equals(2)).executeUpdate())
+            const expected = [{ smallest: REF1, largest: REF_F }]
+            ctx.mockNext(expected)
+            const rows = sync(ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    smallest: ctx.conn.min(tIssue.externalRef.asString()),
+                    largest: ctx.conn.max(tIssue.externalRef.asString()),
+                })
+                .executeSelectMany())
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(external_ref) as smallest, max(external_ref) as largest from issue where project_id = ?1"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ smallest?: string; largest?: string }>>>()
+            expect(rows).toEqual(expected)
+        })
+    })
+
+    test('uuid-asString-computed-text-compared-with-a-text', async () => {
+        // A text computed from the text of a uuid (nullIfValue, valueWhenNull, max) compared with a text that isn't a
+        // uuid compares the texts: 'abc' is different from the refs of issues 1 and 2, and from REF1, the
+        // fallback of issues 3 and 4, whose ref is null.
+        ctx.mockNext([{ id: 1 }, { id: 2 }])
+        const kept = sync(ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().nullIfValue('none').notEquals('abc'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
             .executeSelectMany())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(external_ref) as smallest, max(external_ref) as largest from issue where project_id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where nullif(external_ref, ?1) <> ?2 order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "none",
+            "abc",
+          ]
+        `)
+        assertType<Exact<typeof kept, Array<{ id: number }>>>()
+        expect(kept).toEqual([{ id: 1 }, { id: 2 }])
+
+        ctx.mockNext([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
+        const withFallback = sync(ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().valueWhenNull(ctx.conn.const(REF1, 'uuid').asString()).notEquals('abc'))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where ifnull(external_ref, ?1) <> ?2 order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            "abc",
+          ]
+        `)
+        assertType<Exact<typeof withFallback, Array<{ id: number }>>>()
+        expect(withFallback).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
+
+        ctx.mockNext([{ projectId: 1, largest: REF2 }])
+        const groups = sync(ctx.conn.selectFrom(tIssue)
+            .where(tIssue.projectId.equals(1))
+            .groupBy(tIssue.projectId)
+            .having(ctx.conn.max(tIssue.externalRef.asString()).notEquals('abc'))
+            .select({ projectId: tIssue.projectId, largest: ctx.conn.max(tIssue.externalRef.asString()) })
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, max(external_ref) as largest from issue where project_id = ?1 group by project_id having max(external_ref) <> ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
+            "abc",
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ smallest?: string; largest?: string }>>>()
-        expect(rows).toEqual(expected)
+        assertType<Exact<typeof groups, Array<{ projectId: number; largest?: string }>>>()
+        expect(groups).toEqual([{ projectId: 1, largest: REF2 }])
     })
 
     test('uuid-asString-compared-with-a-text-that-is-not-a-uuid', async () => {
@@ -385,7 +445,7 @@ describe(ctx.label, () => {
 
     test('uuid-asString-equals-a-uuid', async () => {
         // A text in the form of a uuid, or the text of another uuid: REF1 is issue 1's, REF1 and REF2 are the two refs,
-        // and each ref equals its own text.
+        // each ref equals its own text, and REF1 is the signing key of release 1.
         ctx.mockNext([{ id: 1 }])
         const equal = sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.externalRef.asString().equals(REF1))
@@ -418,6 +478,17 @@ describe(ctx.label, () => {
             .executeSelectMany())
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref = external_ref order by id"`)
         expect(itself).toEqual([{ id: 1 }, { id: 2 }])
+
+        ctx.mockNext([{ id: 1 }])
+        const inASelect = sync(ctx.conn.selectFrom(tIssue)
+            .where(tIssue.externalRef.asString().in(ctx.conn.selectFrom(tProjectRelease)
+                .where(tProjectRelease.id.equals(1))
+                .selectOneColumn(tProjectRelease.signingKey.asString())))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref in (select signing_key as result from project_release where id = ?1) order by id"`)
+        expect(inASelect).toEqual([{ id: 1 }])
     })
 
     test('uuid-asString-equalsInsensitive-with-a-text-that-is-not-a-uuid-and-a-collation', async () => {

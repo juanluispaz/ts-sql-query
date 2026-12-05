@@ -3,7 +3,8 @@ import { __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { UuidTextType } from '../typeSystem/uuidText.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
-import type { SqlBuilder, ToSql } from './SqlBuilder.js'
+import type { SelectData, SqlBuilder, ToSql } from './SqlBuilder.js'
+import { isSelectQueryObject } from '../utils/symbols.js'
 
 /** The text of a uuid written as a text, as an operand of a comparison (see _uuidTextComparedAsText) */
 export class UuidTextAsTextOperand implements ToSql {
@@ -24,7 +25,8 @@ const uuidText = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 
 /**
  * The operand of an equality with the text of a uuid is a uuid too, and the database can compare it as a uuid: a null,
- * the text of a uuid written in the query, a uuid, the text of a uuid in the database, or a list of them
+ * the text of a uuid written in the query, a uuid, the text of a uuid in the database, a list of them, or a select of
+ * one of them
  */
 export function __isUuidOperand(value: unknown): boolean {
     if (value === null || value === undefined) {
@@ -32,6 +34,9 @@ export function __isUuidOperand(value: unknown): boolean {
     }
     if (typeof value === 'string') {
         return uuidText.test(value)
+    }
+    if ((value as { [isSelectQueryObject]?: true })[isSelectQueryObject]) {
+        return isSelectOfUuid(value as SelectData)
     }
     if (Array.isArray(value)) {
         for (let i = 0, length = value.length; i < length; i++) {
@@ -45,6 +50,15 @@ export function __isUuidOperand(value: unknown): boolean {
         return value instanceof UuidTextType || __isUuidValueSource(__asNodeValueSource(value))
     }
     return false
+}
+
+/** The column of a select of one column is a uuid in every arm of a compound select */
+function isSelectOfUuid(select: SelectData): boolean {
+    if (select.__type === 'compound') {
+        return isSelectOfUuid(select.__firstQuery) && isSelectOfUuid(select.__secondQuery)
+    }
+    const column = select.__columns['result']
+    return select.__oneColumn && isValueSource(column) && __isUuidOperand(column)
 }
 
 /** The operand is the text of a uuid in the database, or a list with one */

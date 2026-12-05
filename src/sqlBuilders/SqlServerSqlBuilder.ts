@@ -142,9 +142,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._uuidAsText(sql)
     }
     /**
-     * The text of a uniqueidentifier that leaves the database as text (projected, concatenated, cut...). SQL Server
-     * writes it in upper case: it is lowered, as the other databases give it, unless `useUpperCaseUuid`. Where the text
-     * is only compared (equality, like, length) the case doesn't matter and it is converted as it is.
+     * The text of a uniqueidentifier that leaves the database as text (projected, concatenated, cut...) or is compared
+     * as a text. SQL Server writes it in upper case: it is lowered, as the other databases give it, unless
+     * `useUpperCaseUuid`. Where the case can't matter (the length, `lower`, `upper`, a comparison with an insensitive
+     * collation) `_appendSqlMaybeUuid` converts it without `lower`.
      */
     _uuidAsText(sql: string): string {
         if (this._connectionConfiguration.useUpperCaseUuid) {

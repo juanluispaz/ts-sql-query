@@ -146,8 +146,7 @@ export interface ILogicalValueSource<SOURCE extends NSource, OPTIONAL_TYPE exten
 }
 
 /** What a position that takes a condition or a boolean value accepts (and, or) */
-export interface ILogicalValue extends ILogicalValueSource<any, any> {
-}
+export type ILogicalValue = ILogicalValueSource<any, any>
 
 /** What a position that takes an int or a double accepts */
 export type INumberValue = IValueWithType<`type:${string}:number:`>

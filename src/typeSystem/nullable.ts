@@ -1,4 +1,5 @@
-import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf } from './base.js'
+import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf, BaseType } from './base.js'
+import type { nullableType } from '../utils/symbols.js'
 import { type SqlDataType, type TypeAdapter, OracleDateAsTimestampTypeAdapter } from '../TypeAdapter.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'
@@ -85,8 +86,17 @@ function samePlainValue(a: unknown, b: unknown): boolean {
     return properties === 0
 }
 
+/**
+ * Any data type whose value can be null, as a position that takes a data type asks for it (`column`, `const`): its mark,
+ * not the methods of NullableType, so TypeScript doesn't compare them; a condition has no mark
+ */
+export interface AnyNullableType extends BaseType<any> {
+    [nullableType]: true
+}
+
 /** A data type whose value can be null */
 export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE_TYPE> {
+    declare [nullableType]: true
     static override readonly [filterOperation] = exposeFilterOperations(this, ValueSourceBaseType, ['isNull', 'isNotNull'])
     declare [filterOperation]: (typeof NullableType)[typeof filterOperation]
 
@@ -96,9 +106,9 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * sources given to it: without them it is a constant SQL, valid in any query
      */
     protected fragmentWithType<TYPE extends DataTypeName>(type: TYPE, required: 'required', adapter?: TypeAdapter): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'required'>
-    protected fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'required'>
+    protected fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'required'>
     protected fragmentWithType<TYPE extends DataTypeName>(type: TYPE, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'optional'>
-    protected fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'optional'>
+    protected fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'optional'>
     protected fragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
         return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter)
     }
@@ -108,14 +118,14 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * given to the method, used in a fragment (`this.fragmentWithType('boolean', 'required').sql\`${this} > ${this.const(n, 'int')}\``)
      */
     protected const<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE>, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'required'>
-    protected const<TYPE extends NullableType<any>>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'required'>
+    protected const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'required'>
     protected const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
         return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
     }
 
     /** A value of a data type that can be null, for a method of a class of a data type of the user, as `optionalConst` of the connection */
     protected optionalConst<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE> | null | undefined, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'optional'>
-    protected optionalConst<TYPE extends NullableType<any>>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'optional'>
+    protected optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'optional'>
     protected optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
         return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
     }

@@ -234,8 +234,10 @@ An input position never takes a full value source: it takes a light interface wi
 | `IValueWithType<OPERAND_NTYPE>` | a value source whose NType matches (the operand of `equals`, `add`, ...) |
 | `IValueSource<SOURCE, TYPE, OPTIONAL_TYPE>` = `IValueSourceOfOperand<SOURCE, TYPE[operandTypeName], OPTIONAL_TYPE>` | a value source of the data type, with a source and an optionality |
 | `INumberValue`, `IStringValue`, `IBooleanValue` | an int or double, a text, a boolean value |
-| `ILogicalValue`, `ILogicalValueSource<S, O>` | a boolean or a condition (`and`, `or`) |
+| `ILogicalValueSource<S, O>`, `ILogicalValue` (= `ILogicalValueSource<any, any>`) | a boolean or a condition (`and`, `or`) |
 | `IAnyComparableValueSource<S>` | a value source of any data type with an order (`max`, `min`) |
+| `IAnyAdditiveValueSource<S>` | a value source of any number that works only with itself (`sum`, `average`) |
+| `AnyNullableType` (on a data type, not a value source) | a data type whose value can be null, not a condition (`column`, `const`, `fragmentWithType`, `sequence`, ...): the mark `[nullableType]` of `NullableType`, not its methods |
 
 - **The operand NType** (`[operandTypeName]`) is the NType itself, or the pattern of the group for a number
   (`` `type:${string}:number:` ``). It is what makes an `int` accept a `double` without any special rule.

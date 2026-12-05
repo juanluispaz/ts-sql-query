@@ -1,6 +1,6 @@
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import type { NullableType } from './nullable.js'
+import type { AnyNullableType } from './nullable.js'
 import type { TypeClass } from './base.js'
 
 /** The class of each data type, by its type name: the built-in ones and the ones the user registers */
@@ -18,7 +18,7 @@ type InternalDataTypeName = 'condition'
  * Registering the same class again does nothing; another class with a type name already registered (one of the
  * library, like `int`, too) is an error, as a class without a type name of its own.
  */
-export function registerDataType<TYPE extends NullableType<any>>(dataType: TypeClass<TYPE>): void
+export function registerDataType<TYPE extends AnyNullableType>(dataType: TypeClass<TYPE>): void
 export function registerDataType(dataType: DataTypeClass): void {
     const value: unknown = dataType
     if (typeof value !== 'function' || !Object.hasOwn(value, 'type') || typeof dataType.type !== 'string' || !dataType.type) {

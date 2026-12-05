@@ -1,4 +1,5 @@
-import type { ForUseInLeftJoin, HasSource, IRawFragment, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../utils/ITableOrView.js'
+import type { ForUseInLeftJoin, HasSource, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../utils/ITableOrView.js'
+import type { RawFragment } from '../utils/RawFragment.js'
 import type { WithView } from '../utils/tableOrViewUtils.js'
 import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy, recursivePartShape } from '../utils/symbols.js'
 import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../utils/sourceName.js'
@@ -21,23 +22,23 @@ export type OrderByMode = 'asc' | 'desc' | 'asc nulls first' | 'asc nulls last' 
 /** The customization of a select; SCOPE is what its fragments can refer to */
 export interface SelectCustomization<SCOPE extends HasSource<any>> {
     /** Raw SQL right after the `select` keyword, before the `distinct`: for a hint or a modifier, never a column */
-    afterSelectKeyword?: IRawFragment<SCOPE[typeof source]>
+    afterSelectKeyword?: RawFragment<SCOPE[typeof source]>
     /** Raw SQL before the columns, after the `distinct`: for a hint or a modifier, never a column */
-    beforeColumns?: IRawFragment<SCOPE[typeof source]>
+    beforeColumns?: RawFragment<SCOPE[typeof source]>
     /** A `window` clause; the library writes the `window` keyword */
-    customWindow?: IRawFragment<SCOPE[typeof source]>
+    customWindow?: RawFragment<SCOPE[typeof source]>
     /** An item of the `order by`, before the items of `orderBy` */
-    beforeOrderByItems?: IRawFragment<SCOPE[typeof source]>
+    beforeOrderByItems?: RawFragment<SCOPE[typeof source]>
     /** An item of the `order by`, after the items of `orderBy` */
-    afterOrderByItems?: IRawFragment<SCOPE[typeof source]>
+    afterOrderByItems?: RawFragment<SCOPE[typeof source]>
     /** Raw SQL at the beginning of the query, before the `with` */
-    beforeQuery?: IRawFragment<SCOPE[typeof source]>
+    beforeQuery?: RawFragment<SCOPE[typeof source]>
     /** Raw SQL at the end of the query, after the `limit` and the `offset` */
-    afterQuery?: IRawFragment<SCOPE[typeof source]>
+    afterQuery?: RawFragment<SCOPE[typeof source]>
     /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL before its opening parenthesis */
-    beforeWithQuery?: IRawFragment<SCOPE[typeof source]>
+    beforeWithQuery?: RawFragment<SCOPE[typeof source]>
     /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL after its closing parenthesis */
-    afterWithQuery?: IRawFragment<SCOPE[typeof source]>
+    afterWithQuery?: RawFragment<SCOPE[typeof source]>
     /**
      * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
      * It doesn't change the SQL
@@ -53,13 +54,13 @@ export interface SelectCustomization<SCOPE extends HasSource<any>> {
 /** The customization of a compound select; SCOPE is what its fragments can refer to */
 export interface CompoundSelectCustomization<SCOPE extends HasSource<any>> {
     /** Raw SQL at the beginning of the compound select */
-    beforeQuery?: IRawFragment<SCOPE[typeof source]>
+    beforeQuery?: RawFragment<SCOPE[typeof source]>
     /** Raw SQL at the end of the compound select */
-    afterQuery?: IRawFragment<SCOPE[typeof source]>
+    afterQuery?: RawFragment<SCOPE[typeof source]>
     /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL before its opening parenthesis */
-    beforeWithQuery?: IRawFragment<SCOPE[typeof source]>
+    beforeWithQuery?: RawFragment<SCOPE[typeof source]>
     /** When the select is used as a view of a `with` (`forUseInQueryAs`), raw SQL after its closing parenthesis */
-    afterWithQuery?: IRawFragment<SCOPE[typeof source]>
+    afterWithQuery?: RawFragment<SCOPE[typeof source]>
     /**
      * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
      * It doesn't change the SQL
@@ -798,7 +799,7 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
          * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
          * are added in that order
          */
-        (column: IRawFragment<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+        (column: RawFragment<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
     }
     : 'select' extends CLAUSES
     ? {
@@ -819,7 +820,7 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
          * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
          * are added in that order
          */
-        (column: IRawFragment<ScopeOf<FROM, REQUIRED>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
+        (column: RawFragment<ScopeOf<FROM, REQUIRED>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
     }
     : {
         /**
@@ -833,7 +834,7 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
          * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
          * are added in that order
          */
-        (column: IRawFragment<ScopeOf<FROM, REQUIRED>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
+        (column: RawFragment<ScopeOf<FROM, REQUIRED>>, mode?: OrderByMode): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
     }
 
 type CompoundOrderByFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = {
@@ -854,7 +855,7 @@ type CompoundOrderByFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectCl
      * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
      * Called several times, the items are added in that order. It applies to the whole compound select
      */
-    (column: IRawFragment<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+    (column: RawFragment<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
 }
 
 // --- Hierarchical queries (Oracle)

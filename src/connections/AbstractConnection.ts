@@ -38,7 +38,7 @@ import type { IAnyComparableValueSource } from '../typeSystem/comparable.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import { Argument } from '../typeSystem/arguments.js'
 import type { AnyTypeClass, IValueSource, IValueWithType, OptionalityOf, RemapValueSourceTypeWithOptionalType, SourceOf, TypeClass, ValueSource, ValueTypeOf } from '../typeSystem/base.js'
-import type { NullableType } from '../typeSystem/nullable.js'
+import type { AnyNullableType } from '../typeSystem/nullable.js'
 import { type AlwaysIfValueSource, type IfValueSource, BooleanConditionType, BooleanType } from '../typeSystem/logical.js'
 import type { FragmentExpression } from '../typeSystem/fragments.js'
 import { LocalDateTimeType, LocalTimeType, LocalDateType } from '../typeSystem/localDates.js'
@@ -541,7 +541,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * A value given from JavaScript, sent as a parameter, of the data type given (by its name or its class), converted
      * by the type adapter given. It can't be null or undefined: `optionalConst` takes them
      */
-    const<TYPE extends NullableType<any>>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>
+    const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>
     const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
     }
@@ -555,7 +555,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * As `const`, a value given from JavaScript that can be null or undefined, sent as a parameter (null for both): the
      * value source is optional
      */
-    optionalConst<TYPE extends NullableType<any>>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
+    optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
     optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
     }
@@ -622,7 +622,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * rejects (`MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`); with `'optional'` it resolves with null. A name that is a
      * reserved word is written as it is. On SQLite the function exists only when it is registered in the driver
      */
-    protected executeFunction<TYPE extends NullableType<any>>(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): Promise<ValueTypeOf<TYPE>>
+    protected executeFunction<TYPE extends AnyNullableType>(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): Promise<ValueTypeOf<TYPE>>
     /**
      * Calls the function of the database with the parameters given, value sources like `this.const(...)`, in a select
      * of its own, and resolves with its result, read as a value of the data type given. With `'required'` a null result
@@ -636,7 +636,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * rejects (`MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`); with `'optional'` it resolves with null. A name that is a
      * reserved word is written as it is. On SQLite the function exists only when it is registered in the driver
      */
-    protected executeFunction<TYPE extends NullableType<any>>(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Promise<ValueTypeOf<TYPE> | null>
+    protected executeFunction<TYPE extends AnyNullableType>(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Promise<ValueTypeOf<TYPE> | null>
     protected executeFunction(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: string | AnyTypeClass, required: string, adapter?: TypeAdapter): Promise<any> {
         const source = new QueryExecutionSource('Query executed at')
         let query: string | undefined
@@ -685,7 +685,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * the type adapter given: its `sql` template writes the SQL, where a value in `${...}` goes as a parameter and a
      * value source as its SQL
      */
-    fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'required'>
+    fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'required'>
     /**
      * Starts a fragment of SQL of the data type given (by its name or its class), required or optional, converted by
      * the type adapter given: its `sql` template writes the SQL, where a value in `${...}` goes as a parameter and a
@@ -697,7 +697,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * the type adapter given: its `sql` template writes the SQL, where a value in `${...}` goes as a parameter and a
      * value source as its SQL
      */
-    fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
+    fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
     fragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
         return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter)
     }
@@ -711,7 +711,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * An argument of a fragment built with `buildFragmentWithArgs*`, of the data type given: it takes a value, sent as
      * a parameter, or a value source of that type, like a column. A `'required'` one doesn't take null or undefined
      */
-    protected arg<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): Argument<TYPE, 'required', 'combined'>
+    protected arg<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): Argument<TYPE, 'required', 'combined'>
     /**
      * An argument of a fragment built with `buildFragmentWithArgs*`, of the data type given: it takes a value, sent as
      * a parameter, or a value source of that type, like a column. A `'required'` one doesn't take null or undefined
@@ -721,7 +721,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * An argument of a fragment built with `buildFragmentWithArgs*`, of the data type given: it takes a value, sent as
      * a parameter, or a value source of that type, like a column. A `'required'` one doesn't take null or undefined
      */
-    protected arg<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'combined'>
+    protected arg<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'combined'>
     protected arg(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
         return new Argument(__dataTypeClassFrom(type), required, 'combined', adapter)
     }
@@ -737,7 +737,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * sent as a parameter, not a value source. An optional one without a value leaves out a fragment of
      * `buildFragmentWithArgsIfValue`
      */
-    protected valueArg<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): Argument<TYPE, 'required', 'value'>
+    protected valueArg<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): Argument<TYPE, 'required', 'value'>
     /**
      * An argument of a fragment built with `buildFragmentWithArgs*`, of the data type given, that takes only a value,
      * sent as a parameter, not a value source. An optional one without a value leaves out a fragment of
@@ -749,7 +749,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * sent as a parameter, not a value source. An optional one without a value leaves out a fragment of
      * `buildFragmentWithArgsIfValue`
      */
-    protected valueArg<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'value'>
+    protected valueArg<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'value'>
     protected valueArg(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
         return new Argument(__dataTypeClassFrom(type), required, 'value', adapter)
     }
@@ -890,7 +890,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * a `group by` or the `on` of a join, and `executeSelectPage` and `groupByNonAggregatedColumns` treat it as an
      * aggregate
      */
-    aggregateFragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'required', NAggregate<DB>>
+    aggregateFragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'required', NAggregate<DB>>
     /**
      * As `fragmentWithType`, for a fragment that is an aggregate: as `count` or `sum`, it doesn't compile in a `where`,
      * a `group by` or the `on` of a join, and `executeSelectPage` and `groupByNonAggregatedColumns` treat it as an
@@ -902,7 +902,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * a `group by` or the `on` of a join, and `executeSelectPage` and `groupByNonAggregatedColumns` treat it as an
      * aggregate
      */
-    aggregateFragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional', NAggregate<DB>>
+    aggregateFragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional', NAggregate<DB>>
     aggregateFragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
         return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter, true)
     }

@@ -67,7 +67,3 @@ export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLef
 export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE> {
     [type]: 'resolvedShape'
 }
-
-export interface IRawFragment<SOURCE extends NSource> extends HasSource<SOURCE> {
-    [type]: 'rawFragment'
-}

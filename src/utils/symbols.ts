@@ -26,6 +26,7 @@ export const operandTypeName: unique symbol = Symbol('operandTypeName')
 export const valueSourceType: unique symbol = Symbol('valueSourceType')
 export const comparableValueSource: unique symbol = Symbol('comparableValueSource')
 export const additiveValueSource: unique symbol = Symbol('additiveValueSource')
+export const nullableType: unique symbol = Symbol('nullableType')
 // The data types a family gives in what its bases declare, so a base doesn't name a data type that extends it
 // The class a value source computed from one of this data type gets, when it is not the same (the text of a uuid gives a
 // text): a static of the class

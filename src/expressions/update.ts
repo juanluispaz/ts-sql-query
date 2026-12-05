@@ -1,4 +1,5 @@
-import type { ForUseInLeftJoin, HasSource, IRawFragment, ITableOrView, OfDB, OfSameDB, ResolvedShape } from '../utils/ITableOrView.js'
+import type { ForUseInLeftJoin, HasSource, ITableOrView, OfDB, OfSameDB, ResolvedShape } from '../utils/ITableOrView.js'
+import type { RawFragment } from '../utils/RawFragment.js'
 import type { from, source, using, type, resultType } from '../utils/symbols.js'
 import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup } from '../complexProjections/columnGroups.js'
 import type { ColumnPathsOf, ColumnsForSetOf, ColumnsForSetOfWithShape, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, ResolveShape } from '../utils/tableOrViewUtils.js'
@@ -13,11 +14,11 @@ import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '.
 
 export interface UpdateCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `update` keyword, for a hint or a modifier of your database */
-    afterUpdateKeyword?: IRawFragment<USING[typeof source]>
+    afterUpdateKeyword?: RawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
-    beforeQuery?: IRawFragment<USING[typeof source]>
+    beforeQuery?: RawFragment<USING[typeof source]>
     /** Raw SQL at the end of the query */
-    afterQuery?: IRawFragment<USING[typeof source]>
+    afterQuery?: RawFragment<USING[typeof source]>
     /**
      * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
      * It doesn't change the SQL

@@ -1,4 +1,4 @@
-import type { HasSource, IRawFragment, OfDB, ResolvedShape } from '../utils/ITableOrView.js'
+import type { HasSource, OfDB, ResolvedShape } from '../utils/ITableOrView.js'
 import type { columnsType, from, source, using, type, resultType } from '../utils/symbols.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { InputOfColumn, InputOfOptionalColumn, InsertInputOfGroup, InsertValuesOfGroup, PartialInputOfGroup, SelectForInsertOfGroup, ShapeOfColumns, UpdateValuesOfGroup } from '../complexProjections/columnGroups.js'
@@ -15,11 +15,11 @@ import type { CompileError, NeedsRequiredColumns, NotOnThisDatabase } from '../u
 
 export interface InsertCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `insert` keyword, for a hint or a modifier of your database */
-    afterInsertKeyword?: IRawFragment<USING[typeof source]>
+    afterInsertKeyword?: RawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
-    beforeQuery?: IRawFragment<USING[typeof source]>
+    beforeQuery?: RawFragment<USING[typeof source]>
     /** Raw SQL at the end of the query */
-    afterQuery?: IRawFragment<USING[typeof source]>
+    afterQuery?: RawFragment<USING[typeof source]>
     /**
      * A name for the execution of the query: a query runner reads it as `getQueryContext(query, params).executionName`.
      * It doesn't change the SQL

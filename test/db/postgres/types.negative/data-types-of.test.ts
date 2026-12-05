@@ -6,7 +6,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../lib/assertType.js'
 import { DBConnection } from '../domain/connection.js'
-import { EnumType, IntegersType, IntType, ScaledBigIntsType, ScaledBigIntType, StringType, type ScaledBigInt, Table } from '#ts-sql-query'
+import { EnumType, IntegersType, IntType, ScaledBigIntsType, ScaledBigIntType, StringType, type ScaledBigInt, Table, type DataTypeOf, type DataTypeOfClass } from '#ts-sql-query'
 
 type Activity = 'coding' | 'review' | 'meeting'
 type Units = number & { readonly __units: unique symbol }
@@ -56,7 +56,19 @@ const ofOfString = () => StringType.of('Code')
 const ofOfScaled = () => ScaledBigIntType.of('Price', 2)
 const ofScale = ScaledBigIntType.of(2)
 
+// Rule: the data type of a column is one whose value can be null; a condition ignored without a value (of
+// equalsIfValue) isn't one (functions never called).
+const minutesIfValue = tWorklog.minutes.equalsIfValue(5 as Units)
+declare const IfConditionType: DataTypeOfClass<DataTypeOf<typeof minutesIfValue>>
+const conditionAsColumn = () => new class TCondition extends Table<DBConnection, 'TCondition'> {
+    // @ts-expect-error a condition isn't the data type of a column
+    flag = this.column('flag', IfConditionType)
+    // @ts-expect-error nor of an optional column
+    optionalFlag = this.optionalColumn('optional_flag', IfConditionType)
+    constructor() { super('condition') }
+}()
+
 test('compile-time-only', () => {
-    void [activityValue, otherActivity, anyActivityValue, unitsValue, plainNumber, withoutValues, undefinedValues, valueOutside, integerWithOption, scaledWithoutScale, ofOfInt, ofOfString, ofOfScaled, ofScale]
+    void [activityValue, otherActivity, anyActivityValue, unitsValue, plainNumber, withoutValues, undefinedValues, valueOutside, integerWithOption, scaledWithoutScale, ofOfInt, ofOfString, ofOfScaled, ofScale, conditionAsColumn]
     expect(true).toBe(true)
 })

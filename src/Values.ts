@@ -16,7 +16,7 @@ import { TsSqlProcessingError } from './TsSqlError.js'
 import type { AnyValueSource } from './typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from './typeSystem/dataTypeNames.js'
 import type { AnyTypeClass, IValueSource, TypeClass, ValueSource } from './typeSystem/base.js'
-import type { NullableType } from './typeSystem/nullable.js'
+import type { AnyNullableType } from './typeSystem/nullable.js'
 import type { FragmentExpression } from './typeSystem/fragments.js'
 // Registers the data types of the library (the only module with side effects)
 import './typeSystem/registerDataTypes.js'
@@ -123,7 +123,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * Declares a required column of the values, with the data type given by its name, like `'int'`, or its class,
      * converted by the type adapter given, if any: each row gives its value, by the name of the property
      */
-    protected column<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'> & Column
+    protected column<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'> & Column
     protected column(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         // A `Values` view is writable: each real column receives a value in the
         // provided rows, so it must carry the writable-column marker (like a
@@ -141,7 +141,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * Declares an optional column of the values, with the data type given by its name, like `'int'`, or its class,
      * converted by the type adapter given, if any: a row can leave it out, or give null
      */
-    protected optionalColumn<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
+    protected optionalColumn<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
     protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return __asOptionalColumn(__declaredColumn(this, '', type, adapter))
     }
@@ -157,7 +157,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected virtualColumnFromFragment<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
+    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
     protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return __virtualColumnFromFragment(type, fn, 'required', adapter)
     }
@@ -173,7 +173,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected optionalVirtualColumnFromFragment<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
+    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return __virtualColumnFromFragment(type, fn, 'optional', adapter)
     }

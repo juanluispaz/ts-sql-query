@@ -5,7 +5,7 @@ import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'
 import type { NDB, NNoTableOrViewRequired } from '../utils/sourceName.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../typeSystem/dataTypeNames.js'
 import type { AnyTypeClass, TypeClass, ValueSource } from '../typeSystem/base.js'
-import type { NullableType } from '../typeSystem/nullable.js'
+import type { AnyNullableType } from '../typeSystem/nullable.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 
 export abstract class AbstractAdvancedConnection<DB extends NDB> extends AbstractConnection<DB> {
@@ -20,7 +20,7 @@ export abstract class AbstractAdvancedConnection<DB extends NDB> extends Abstrac
      * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
      * insert
      */
-    protected sequence<TYPE extends NullableType<any>>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>>
+    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
         return new SequenceQueryBuilder(name, __dataTypeClassFrom(type), adapter)
     }

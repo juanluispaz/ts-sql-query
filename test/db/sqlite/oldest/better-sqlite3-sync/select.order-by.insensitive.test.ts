@@ -26,7 +26,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tAppUser, tIssue, tProject } from '../../domain/connection.js'
+import { tAppUser, tIssue, tProject, tCountry } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { sync } from '../../../../../src/exports/v2/index.js'
 
@@ -238,6 +238,47 @@ describe(ctx.label, () => {
             assertType<Exact<typeof aggregated, { id: number; titles: string[] }>>()
             expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })
         })
+    })
+
+    test('distinct: order-by-a-column-of-a-table-of-the-select', async () => {
+        // A distinct select of a whole table, alone or inside an object, ordered by one of its columns: as it is,
+        // insensitively, and by a column of the table in the object
+        const expected = [
+            { code: 'JP', name: 'Japan', region: 'Asia' },
+            { code: 'GB', name: 'United Kingdom', region: 'Europe' },
+            { code: 'US', name: 'United States', region: 'Americas' },
+        ]
+        ctx.mockNext(expected)
+        const byColumn = sync(ctx.conn.selectDistinctFrom(tCountry)
+            .select(tCountry)
+            .orderBy(tCountry.name)
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as code, name as name, region as region from country order by country.name"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof byColumn, Array<{ code: string; name: string; region: string }>>>()
+        expect(byColumn).toEqual(expected)
+
+        ctx.mockNext(expected)
+        const insensitive = sync(ctx.conn.selectDistinctFrom(tCountry)
+            .select(tCountry)
+            .orderBy(tCountry.name, 'insensitive')
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as code, name as name, region as region from country order by lower(country.name)"`)
+        expect(insensitive).toEqual(expected)
+
+        const expectedByRegion = [
+            { country: { code: 'GB', name: 'United Kingdom', region: 'Europe' } },
+            { country: { code: 'JP', name: 'Japan', region: 'Asia' } },
+            { country: { code: 'US', name: 'United States', region: 'Americas' } },
+        ]
+        ctx.mockNext(expectedByRegion.map(row => ({ 'country.code': row.country.code, 'country.name': row.country.name, 'country.region': row.country.region })))
+        const inObject = sync(ctx.conn.selectDistinctFrom(tCountry)
+            .select({ country: tCountry })
+            .orderBy(tCountry.region, 'desc insensitive')
+            .executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as "country.code", name as "country.name", region as "country.region" from country order by lower(country.region) desc"`)
+        assertType<Exact<typeof inObject, Array<{ country: { code: string; name: string; region: string } }>>>()
+        expect(inObject).toEqual(expectedByRegion)
     })
 
     test('collation-set: distinct-order-by-insensitive', async () => {

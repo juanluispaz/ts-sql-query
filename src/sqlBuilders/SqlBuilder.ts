@@ -172,6 +172,8 @@ export interface SqlBuilder extends SqlOperation {
     _connectionConfiguration: ConnectionConfiguration
     /** The small id of the class of the connection, the index of what is kept per class of connection */
     _connectionClassId: number
+    /** The class of the connection escapes with the library's escape, isReservedKeyword and forceAsIdentifier: the escaped names are kept */
+    _keepsEscapedNames: boolean
     _checkConnectionConfiguration(): void
     _isDatabaseOutsideUtc(): boolean
     /** Whether the database keeps a time zone with each value and computes with its rules: a zonedDateTime */

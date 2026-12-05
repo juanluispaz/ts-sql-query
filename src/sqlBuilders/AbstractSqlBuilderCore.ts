@@ -50,6 +50,7 @@ export abstract class AbstractSqlBuilderCore {
     _queryRunner!: QueryRunner
     _connectionConfiguration!: ConnectionConfiguration
     _connectionClassId!: number
+    _keepsEscapedNames!: boolean
     _operationsThatNeedParenthesis(): OperationsThatNeedParenthesis {
         return operationsThatNeedParenthesis
     }
@@ -179,6 +180,9 @@ export abstract class AbstractSqlBuilderCore {
     }
     /** The name of the column escaped (strict), kept on the column */
     _escapedColumnName(nodeColumn: { __name: string }): string {
+        if (!this._keepsEscapedNames) {
+            return this._escape(nodeColumn.__name, true)
+        }
         const connectionClassId = this._connectionClassId
         let escaped = keptEscapedName(nodeColumn, escapedNameKey, connectionClassId)
         if (escaped === undefined) {
@@ -189,6 +193,9 @@ export abstract class AbstractSqlBuilderCore {
     }
     /** The alias of the table or view escaped (strict), kept on it */
     _escapedTableOrViewAlias(tableRoot: { __as?: string | undefined }): string {
+        if (!this._keepsEscapedNames) {
+            return this._escape(tableRoot.__as!, true)
+        }
         const connectionClassId = this._connectionClassId
         let escaped = keptEscapedName(tableRoot, escapedAliasKey, connectionClassId)
         if (escaped === undefined) {
@@ -201,6 +208,9 @@ export abstract class AbstractSqlBuilderCore {
     _escapedTableOrViewName(tableRoot: { __name: string, __generatedName?: boolean | undefined }, context: SqlBuildContext): string {
         if (tableRoot.__generatedName) {
             return this._escape(context.generatedNameOf(tableRoot.__name), false)
+        }
+        if (!this._keepsEscapedNames) {
+            return this._escape(tableRoot.__name, false)
         }
         const connectionClassId = this._connectionClassId
         let escaped = keptEscapedName(tableRoot, escapedNameKey, connectionClassId)

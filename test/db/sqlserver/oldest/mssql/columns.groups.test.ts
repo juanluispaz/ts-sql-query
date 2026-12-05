@@ -89,6 +89,16 @@ class ValuesGrouped extends Values<DBConnection, 'valuesGrouped'> {
     after = this.column('string')
 }
 
+class TCountryGrouped extends Table<DBConnection, 'TCountryGrouped'> {
+    code = this.primaryKey('code', 'string')
+    info = {
+        name: this.column('name', 'string'),
+        region: this.column('region', 'string'),
+    }
+    constructor() { super('country') }
+}
+const tCountryGrouped = new TCountryGrouped()
+
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
@@ -533,6 +543,52 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped as (select * from (values (@0, @1, @2, @3)) as valuesGrouped(id, [location.projectId], [location.number], after)) select issue.id as id, valuesGrouped.[location.projectId] as [location.projectId], valuesGrouped.[location.number] as [location.number] from issue left join valuesGrouped on valuesGrouped.id = issue.id where issue.id in (@4, @5) order by id"`)
         expect(rows).toEqual(expected)
         assertType<Exact<typeof rows, { id: number; location?: { projectId: number; number: number } }[]>>()
+    })
+
+    test('distinct-select-of-a-table-with-groups-ordered-by-a-column-of-a-group', async () => {
+        // A distinct select of a whole table with groups, ordered by a column of a group
+        const expected = [
+            { code: 'JP', info: { name: 'Japan', region: 'Asia' } },
+            { code: 'GB', info: { name: 'United Kingdom', region: 'Europe' } },
+            { code: 'US', info: { name: 'United States', region: 'Americas' } },
+        ]
+        ctx.mockNext(expected.map(row => ({ code: row.code, 'info.name': row.info.name, 'info.region': row.info.region })))
+        const countries = await ctx.conn.selectDistinctFrom(tCountryGrouped)
+            .select(tCountryGrouped)
+            .orderBy(tCountryGrouped.info.name, 'insensitive')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct code as code, name as [info.name], region as [info.region] from country) as o_1_ order by lower([info.name])"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof countries, Array<{ code: string; info: { name: string; region: string } }>>>()
+        expect(countries).toEqual(expected)
+    })
+
+    test('distinct-select-of-values-with-groups-ordered-by-a-column-of-a-group', async () => {
+        // A distinct select of whole values with groups, ordered by a column of a group, and insensitively by another column
+        const values = Values.create(ValuesGrouped, 'valuesGrouped', [
+            { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
+            { id: 2, location: { projectId: 2, number: 2 }, after: 'Y' },
+        ])
+        const expectedValues = [
+            { id: 2, location: { projectId: 2, number: 2 }, after: 'Y' },
+            { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
+        ]
+        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
+        const rows = await ctx.conn.selectDistinctFrom(values)
+            .select(values)
+            .orderBy(values.location.number, 'desc')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped as (select * from (values (@0, @1, @2, @3), (@4, @5, @6, @7)) as valuesGrouped(id, [location.projectId], [location.number], after)) select distinct id as id, [location.projectId] as [location.projectId], [location.number] as [location.number], after as after from valuesGrouped order by valuesGrouped.[location.number] desc"`)
+        assertType<Exact<typeof rows, Array<{ id: number; location: { projectId: number; number: number }; after: string }>>>()
+        expect(rows).toEqual(expectedValues)
+
+        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
+        const byText = await ctx.conn.selectDistinctFrom(values)
+            .select(values)
+            .orderBy(values.after, 'desc insensitive')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped as (select * from (values (@0, @1, @2, @3), (@4, @5, @6, @7)) as valuesGrouped(id, [location.projectId], [location.number], after)) select * from (select distinct id as id, [location.projectId] as [location.projectId], [location.number] as [location.number], after as after from valuesGrouped) as o_1_ order by lower(after) desc"`)
+        expect(byText).toEqual(expectedValues)
     })
 
     test('update-from-values-with-groups', async () => {

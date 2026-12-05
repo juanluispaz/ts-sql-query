@@ -541,6 +541,55 @@ describe(ctx.label, () => {
     })
     */
 
+    test('distinct-select-of-a-table-with-groups-ordered-by-a-column-of-a-group', async () => {
+        // A distinct select of a whole table with groups, ordered by a column of a group
+        const expected = [
+            { code: 'JP', info: { name: 'Japan', region: 'Asia' } },
+            { code: 'GB', info: { name: 'United Kingdom', region: 'Europe' } },
+            { code: 'US', info: { name: 'United States', region: 'Americas' } },
+        ]
+        ctx.mockNext(expected.map(row => ({ code: row.code, 'info.name': row.info.name, 'info.region': row.info.region })))
+        const countries = await ctx.conn.selectDistinctFrom(tCountryGrouped)
+            .select(tCountryGrouped)
+            .orderBy(tCountryGrouped.info.name, 'insensitive')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select distinct code as code, name as \`info.name\`, region as \`info.region\` from country order by lower(country.name)"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof countries, Array<{ code: string; info: { name: string; region: string } }>>>()
+        expect(countries).toEqual(expected)
+    })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
+    /*
+    test('distinct-select-of-values-with-groups-ordered-by-a-column-of-a-group', async () => {
+        // A distinct select of whole values with groups, ordered by a column of a group, and insensitively by another column
+        const values = Values.create(ValuesGrouped, 'valuesGrouped', [
+            { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
+            { id: 2, location: { projectId: 2, number: 2 }, after: 'Y' },
+        ])
+        const expectedValues = [
+            { id: 2, location: { projectId: 2, number: 2 }, after: 'Y' },
+            { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
+        ]
+        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
+        const rows = await ctx.conn.selectDistinctFrom(values)
+            .select(values)
+            .orderBy(values.location.number, 'desc')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        assertType<Exact<typeof rows, Array<{ id: number; location: { projectId: number; number: number }; after: string }>>>()
+        expect(rows).toEqual(expectedValues)
+
+        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
+        const byText = await ctx.conn.selectDistinctFrom(values)
+            .select(values)
+            .orderBy(values.after, 'desc insensitive')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(byText).toEqual(expectedValues)
+    })
+    */
+
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
     /*
     test('update-from-values-with-groups', async () => {

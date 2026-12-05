@@ -3,7 +3,7 @@ import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import type { OrderByMode } from '../expressions/select.js'
 import type { ToSql, SqlBuilder, SelectData, PlainSelectData, CompoundSelectData, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
 import { hasToSql, getWithData, hasWithData, isWithValuesData } from './queryData.js'
-import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns } from './queryColumns.js'
+import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns, isUsableValue } from './queryColumns.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { DefaultImpl } from '../expressions/Default.js'
 import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
@@ -34,7 +34,7 @@ function isIntersectOperator(operator: CompoundOperator): boolean {
 function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, prefix: string): string | undefined {
     for (const property in columns) {
         const column = columns[property]
-        if (!column) {
+        if (!isUsableValue(property, column, columns)) {
             continue
         }
         const name = prefix ? prefix + '.' + property : property

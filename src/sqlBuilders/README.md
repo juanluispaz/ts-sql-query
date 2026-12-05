@@ -630,9 +630,11 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   (`_escapedTableOrViewName`, not for a generated name) and of its alias (`_escapedTableOrViewAlias`) is computed once
   and kept on the column or the table itself, under a symbol, not enumerable, in an array indexed by
   `_connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
-  [utils](../utils/README.md#the-native-name-of-a-sql-data-type-kept)): what `escape` gives depends on the database
-  and on the overrides of the class of the connection (`escape`, `isReservedKeyword`, `forceAsIdentifier`), not on
-  the instance. It is read only as an own property, so a copy made with `Object.create` doesn't read the one of its
+  [utils](../utils/README.md#the-native-name-of-a-sql-data-type-kept)): what the library's `escape` gives depends
+  only on the database. A connection whose class overrides `escape`, `isReservedKeyword` or `forceAsIdentifier`
+  (the documentation invites it, and an override can depend on the instance, like its `compatibilityVersion`) keeps
+  nothing: `_keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
+  A kept name is read only as an own property, so a copy made with `Object.create` doesn't read the one of its
   prototype; an object that can't be extended keeps nothing. A name used once (a `with`, a forced alias) is escaped
   each time.
 - **A builder doesn't change the data it reads**, except `_buildInsertFromSelect` (see "Insert"): keep its `finally`.

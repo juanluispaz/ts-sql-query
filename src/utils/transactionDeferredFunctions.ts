@@ -8,11 +8,11 @@ export function callDeferredFunctions<T>(name: 'before next commit' | 'after nex
     return internalCallDeferredFunctions(false, name, fns, result, source, transactionError, throwError)
 }
 
-export function callDeferredFunctionsStoppingOnError<T>(name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
+export function callDeferredFunctionsStoppingOnError<T>(name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | false | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
     return internalCallDeferredFunctions(true, name, fns, result, source, transactionError, throwError)
 }
 
-function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
+function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | false | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
     if (!fns) {
         if (throwError) {
             throw throwError

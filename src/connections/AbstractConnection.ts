@@ -210,7 +210,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         sqlBuilder._connectionConfiguration = this as any
     }
 
-    private beforeCommit?: Array<() => void | Promise<void>> | null | undefined
+    // The states of the lists: see README.md, "The deferred functions"
+    private beforeCommit?: Array<() => void | Promise<void>> | null | false | undefined
     private onCommit?: Array<() => void | Promise<void>> | null | undefined
     private onRollback?: Array<() => void | Promise<void>> | null | undefined
     private transactionMetadata?: Map<unknown, unknown> | undefined
@@ -276,6 +277,9 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         }
         if (this.beforeCommit === null) {
             throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit inside an executeBeforeNextCommit')
+        }
+        if (this.beforeCommit === false) {
+            throw new TsSqlProcessingError( { reason: 'NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED' }, 'You cannot call executeBeforeNextCommit after a commit the database rejected: the functions before the next commit already ran in it, and the transaction is still open')
         }
         if (!this.beforeCommit) {
             this.beforeCommit = []
@@ -464,8 +468,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }
             throw e
         }
+        const beforeCommit = this.beforeCommit
         try {
-            const beforeCommit = this.beforeCommit
             if (beforeCommit) {
                 this.beforeCommit = null
                 let result
@@ -483,9 +487,11 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                                 this.onCommit = null
                                 return callDeferredFunctions('after next commit', onCommit, undefined, source)
                             }, (e) => {
+                                this.beforeCommit = false
                                 throw this.__executionErrorOf(source, e, false)
                             })
                         } catch (e) {
+                            this.beforeCommit = false
                             throw this.__executionErrorOf(source, e, false)
                         }
                     }).then(() => {
@@ -499,11 +505,17 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 this.onCommit = null
                 return callDeferredFunctions('after next commit', onCommit, undefined, source)
             }, (e) => {
+                if (beforeCommit) {
+                    this.beforeCommit = false
+                }
                 throw this.__executionErrorOf(source, e, false)
             }).then(() => {
                 this.popTransactionStack()
             }, popWhenCommitted)
         } catch (e) {
+            if (beforeCommit) {
+                this.beforeCommit = false
+            }
             return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
         }
     }
@@ -2294,7 +2306,7 @@ export type SourceOfAggregatedArray<TYPE> = GetDataToProjectSource<TYPE>
 
 /** The lists of a transaction kept while a transaction begun inside it runs */
 interface TransactionLists {
-    beforeCommit: Array<() => void | Promise<void>> | null | undefined
+    beforeCommit: Array<() => void | Promise<void>> | null | false | undefined
     onCommit: Array<() => void | Promise<void>> | null | undefined
     onRollback: Array<() => void | Promise<void>> | null | undefined
     transactionMetadata: Map<unknown, unknown> | undefined

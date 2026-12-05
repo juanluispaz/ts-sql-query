@@ -162,8 +162,10 @@ transaction open.
   error, with the error of the rollback attached (`attachRollbackError`, or `attachAdditionalError` for a function of
   after next rollback that failed). A commit the database rejects leaves the transaction open: the lists of after next
   commit and after next rollback stay, and no function of after next rollback runs; the functions of before next
-  commit have already run, and their list stays `null` until the transaction ends, so a second `commit()` doesn't run
-  them again and `executeBeforeNextCommit` is refused. Once the database committed, the transaction has ended, even if
+  commit have already run, and their list becomes `false` until the transaction ends, so a second `commit()` doesn't
+  run them again and `executeBeforeNextCommit` is refused, saying so. Only the rejection of the commit itself sets it:
+  when a function of before next commit fails, the rollback has already ended the transaction and restored the saved
+  lists. Once the database committed, the transaction has ended, even if
   a function of after next commit fails.
 - `rollback` runs the functions of after next rollback whether the rollback succeeds or fails.
 
@@ -171,15 +173,18 @@ transaction open.
 
 `executeBeforeNextCommit`, `executeAfterNextCommit`, `executeAfterNextRollback` and `getTransactionMetadata` keep their
 lists and their map on the connection (`beforeCommit`, `onCommit`, `onRollback`, `transactionMetadata`). Each list has
-three states:
+three states, and the one of before next commit a fourth:
 
 - `undefined`: no function registered;
 - an array: the functions registered;
 - `null`: its functions are running. Registering a function then throws
   `NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED`; which registrations are refused inside which list is in each method.
+- `false`, only the list of before next commit: its functions ran in a commit the database rejected, and the
+  transaction is still open. `executeBeforeNextCommit` throws `NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED` with a
+  message that says so, and a second `commit()` doesn't run them again.
 
 A transaction begun while another one has lists (a nested transaction, or one begun from a deferred function) saves
-them in `transactionStack`, with the `null` of a list being run, and gets its own; they come back when it ends
+them in `transactionStack`, with the `null` of a list being run or the `false` of one already run, and gets its own; they come back when it ends
 (`popTransactionStack`, which leaves every list `undefined` when nothing was saved).
 
 How the functions run is [`transactionDeferredFunctions.ts`](../utils/transactionDeferredFunctions.ts):
@@ -366,7 +371,7 @@ at the top level beyond constants of their own (patterns, tables of names).
   `InterceptorQueryRunner`), or, without a provider at hand, the two go in separate `then`s (as in
   `transactionDeferredFunctions.ts`).
 - **The state of a transaction is the query runner's**: the connection keeps only the deferred lists. A commit the
-  database rejects leaves them in place, the one of before next commit as `null` (its functions already ran).
+  database rejects leaves them in place, the one of before next commit as `false` (its functions already ran).
 - **A localDate read is at 10:00 UTC**, in every database; a date of SQLite is read in the zone the format says, never
   through `new Date(text)` of a date without time.
 

@@ -95,7 +95,7 @@ try {
 }
 ```
 
-A `commit` that fails leaves the transaction open, so the `rollback` of this example is also what ends it in that case. Calling `commit` or `rollback` with no transaction open rejects with `NOT_IN_TRANSACTION`.
+A `commit` that fails leaves the transaction open, so the `rollback` of this example is also what ends it in that case. When the database rejects the commit, the functions given to [`executeBeforeNextCommit`](#before-the-commit-work-that-belongs-to-the-transaction) have already run: a second `commit` doesn't run them again, and registering another one throws until the transaction ends (see [registering from inside one of these functions](#registering-from-inside-one-of-these-functions)). Calling `commit` or `rollback` with no transaction open rejects with `NOT_IN_TRANSACTION`.
 
 ## What happens on an error
 
@@ -483,10 +483,10 @@ The error of a function is wrapped in a `TsSqlQueryExecutionError` with reason `
 
 While the functions of one kind are running, no more of that kind can be registered for the same transaction:
 
-- An `executeBeforeNextCommit` function can register `executeAfterNextCommit` and `executeAfterNextRollback` functions, but not another `executeBeforeNextCommit` one.
+- An `executeBeforeNextCommit` function can register `executeAfterNextCommit` and `executeAfterNextRollback` functions, but not another `executeBeforeNextCommit` one. The same holds after a `commit` the database rejected, while the transaction is still open: its `executeBeforeNextCommit` functions already ran in that commit, and a second `commit` doesn't run them again.
 - An `executeAfterNextCommit` or `executeAfterNextRollback` function runs when its transaction has ended, so registering there throws `NOT_IN_TRANSACTION` (or, when that transaction was nested in another one that is still running, `NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED`). A transaction it begins with `connection.transaction(...)` is a new one, with its own functions.
 
-Registering one of the kind that is running throws a `TsSqlProcessingError` with reason `NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED`.
+Registering one of the kind that is running, or an `executeBeforeNextCommit` one after a rejected commit, throws a `TsSqlProcessingError` with reason `NESTED_DEFERRING_IN_TRANSACTION_NOT_SUPPORTED`.
 
 ### Code that may run with or without a transaction
 

@@ -108,7 +108,16 @@ An empty text to look for (`replaceAll('', 'X')`) puts the replacement at every 
 
 ## UUID management
 
-In SQL Server, UUIDs are stored in columns of type `uniqueidentifier`, which SQL Server gives in upper case. `ts-sql-query` gives a uuid in lower case, as the other databases do: a uuid read is lowered, the text of a uuid (`asString()`) read as a column of the result is lowered too, and where that text is transformed in the query (concatenated, cut, trimmed, aggregated with `stringConcat`, replaced, collated, in `valueWhenNull`, in a column of a `union` whose other select has another text, or as a value of a fragment) the query writes `lower(convert(nvarchar(36), ...))`. Where the text is only compared (an equality, `like`, `length`) it is written `convert(nvarchar(36), ...)`, because the case doesn't change the result.
+In SQL Server, UUIDs are stored in columns of type `uniqueidentifier`, which SQL Server gives in upper case. `ts-sql-query` gives a uuid in lower case, as the other databases do: a uuid read is lowered, and so is the text of a uuid (`asString()`) wherever the query uses it as a text. There the query writes `lower(convert(nvarchar(36), ...))`:
+
+- read as a column of the result, or ordered by;
+- transformed: concatenated, cut, trimmed, aggregated with `stringConcat`, `min` or `max`, collated, in `valueWhenNull` or `nullIfValue`, in a column of a `union` whose other select has another text, or as a value of a fragment;
+- in a `replaceAll`: the text where it looks, the text to look for and the replacement;
+- compared with a text that isn't a uuid (`equals('none')`, a text column, a list with such a text), and in every comparison that orders (`lessThan`, `between`, …), because a `uniqueidentifier` doesn't order as its text.
+
+An equality or an `in` with a uuid (a text in the form of a uuid, another uuid or its text, or a select of uuids) compares the two `uniqueidentifier` values without converting them, so the index of the column can be used: `tRecord.id.asString().equals('0a8f…')` is written `id = @0`. Where the case can't change the result, the text is written `convert(nvarchar(36), ...)`, without `lower`: in `length`, `upper` and `lower`, and in the insensitive operations and the insensitive order by when `insensitiveCollation` is set. The insensitive `like` operations without it (`startsWithInsensitive`, `containsInsensitive`, …) use the column as it is.
+
+`asString().equals(text)` compares texts when the text isn't a uuid, so it follows the collation of the database, as any other text does; with the default collation, case-insensitive, `'NONE'` equals `'none'`. A text in the form of a uuid is compared as a uuid, so `'0A8F…'` equals `'0a8f…'` whatever the collation. To compare a uuid, compare the uuid column: `tRecord.id.equals('0a8f…')`.
 
 ```ts
 const code = await connection.selectFrom(tRecord)

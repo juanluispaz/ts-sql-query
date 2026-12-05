@@ -479,6 +479,8 @@ class DBConnection extends OracleConnection<'DBConnection'> {
 }
 ```
 
+The text of a uuid, `asString()`, is a text: `tRecord.id.asString().equals(text)` compares texts, so it follows the collation, as any other text does. With the default collation, `BINARY`, `'0A8F…'` is different from `'0a8f…'`, the text the library gives. To compare a uuid, compare the uuid column: `tRecord.id.equals('0a8f…')` compares the uuids and finds the same rows on every database.
+
 !!! tip "Generating UUIDs"
 
     For **chronologically sortable** primary keys, generate **UUID v7** in the application and use the `'custom-functions'` strategy: it keeps the 16 bytes as they are, so v7's leading timestamp keeps the inserts at the end of the index of the primary key. The default `'built-in'` strategy can't store a v7 (or v1) uuid: Oracle's `UUID_TO_RAW` accepts version 4 only and rejects the others with `ORA-62432`. With **UUID v4** (random, no clustering benefit) `'built-in'` works as it is; Oracle 23.9 also has a `UUID()` function that gives a v4, useful as the `DEFAULT` of a column. There is no server-side v7 generator. See the [column types](../../configuration/data-types.md) page for more context.

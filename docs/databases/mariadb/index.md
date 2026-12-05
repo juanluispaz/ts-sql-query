@@ -164,6 +164,8 @@ class DBConnection extends MariaDBConnection<'DBConnection'> {
 }
 ```
 
+The text of a uuid, `asString()`, is a text: `tRecord.id.asString().equals(text)` compares texts, so it follows the collation, as any other text does. With the default collation, case-insensitive, `'NONE'` equals `'none'`. With `'uuid'`, a text in the form of a uuid is compared as a uuid, so `'0A8F…'` equals `'0a8f…'` whatever the collation; with `'string'` and `'string as sent'` it is compared as a text, equal with the default collation and different with a case-sensitive one. To compare a uuid, compare the uuid column: `tRecord.id.equals('0a8f…')` compares the uuids and finds the same rows on every database.
+
 !!! tip "Generating UUIDs"
 
     Prefer **UUID v7** over UUID v4. MariaDB's native `UUID` type stores UUIDs with version ≥ 6 in canonical byte order ([MDEV-29959](https://jira.mariadb.org/browse/MDEV-29959), since MariaDB 10.10.6 / 10.11.5 — predates the RFC 9562 publication), so v7 keeps its chronological ordering on the primary-key index. MariaDB 11.7+ also exposes a server-side `UUID_v7()` function. As a general rule, generating the UUID in the database as a column `DEFAULT` is preferred over generating it in application code; the latter is the fallback when the value must be known before the `INSERT`. See the [column types](../../configuration/data-types.md) page for more context.

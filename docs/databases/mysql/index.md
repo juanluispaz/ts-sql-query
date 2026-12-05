@@ -131,6 +131,8 @@ class DBConnection extends MySqlConnection<'DBConnection'> {
 }
 ```
 
+The text of a uuid, `asString()`, is a text: `tRecord.id.asString().equals(text)` compares texts, so it follows the collation, as any other text does. With the default collation, case-insensitive, `'0A8F…'` equals `'0a8f…'`; with a case-sensitive one they are different. To compare a uuid, compare the uuid column: `tRecord.id.equals('0a8f…')` compares the uuids, can use the index of the column, and finds the same rows on every database.
+
 !!! tip "Generating UUIDs"
 
     Prefer **UUID v7** over UUID v4. With the `'binary'` strategy on MySQL 8+, the bytes are stored in canonical order, so a UUID v7 keeps its chronological ordering on the primary-key index. MySQL has no server-side v7 generator (its built-in `UUID()` returns v1, which does not preserve sortability under the canonical byte order of the `'binary'` strategy), so v7 must be generated in the application — the only exception to the general rule of preferring database-side generation that is laid out in the [column types](../../configuration/data-types.md) page.

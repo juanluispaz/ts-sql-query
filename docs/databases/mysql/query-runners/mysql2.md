@@ -100,6 +100,15 @@ So large integers need nothing: a `bigint` column is exact, and an `int` column 
 
 **Required and not checked**: the server's `time_zone` in UTC, which is the zone of the database, and the session left in it: a `TIMESTAMP` column and `now()` follow the session. mysql2 sets no session zone. The query runner can't read either without a query of its own. See [The zone of the database and the session](../../../advanced/dates-and-times/column-kinds-and-session.md#the-zone-of-the-database-and-the-session).
 
+!!! warning "The values are written in the text of the query, escaped with a backslash"
+
+    mysql2 doesn't send the values apart from the query: before sending it, it writes each value inside the text of the query, as a literal, and escapes a quote in a text with a backslash (`it's` is written `'it\'s'`). That escape protects the value only while the server reads the backslash as an escape. It doesn't protect it, and a text that comes from a request can become SQL, when:
+
+    - the `sql_mode` has `NO_BACKSLASH_ESCAPES`, set on the server or in the session: the backslash is then an ordinary character, and the quote after it ends the text;
+    - the connection uses a multibyte character set, like `gbk`, `big5`, `sjis` or `cp932`, where the backslash can become part of the character before it.
+
+    mysql2 doesn't take either into account. In those cases use the [mariadb](../../mariadb/query-runners/mariadb.md) driver, which follows the mode of the session and the character set, or [Bun SQL for MySQL](bun_sql_mysql.md). This applies to MySQL and MariaDB alike.
+
 A date outside the calendar, that the SQL mode `ALLOW_INVALID_DATES` keeps, or a zero date, kept without `NO_ZERO_DATE`, is rejected when it's read: see [A value outside the calendar](../../../configuration/dates-as-date.md#a-value-outside-the-calendar).
 
 ## Inside a transaction something else manages

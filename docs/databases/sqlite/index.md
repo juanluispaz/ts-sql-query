@@ -264,6 +264,8 @@ class DBConnection extends SqliteConnection<'DBConnection'> {
 }
 ```
 
+The text of a uuid, `asString()`, is a text: `tRecord.id.asString().equals(text)` compares texts, so it follows the collation, as any other text does. With the default collation, `BINARY`, `'0A8F…'` is different from `'0a8f…'`, the text the library stores and reads. To compare a uuid, compare the uuid column: `tRecord.id.equals('0A8F…')` finds the row with `uuid-extension` and `string`, because the library sends the uuid in the form the column keeps it (with `string as sent` the uuid is compared as it is sent).
+
 !!! tip "Generating UUIDs"
 
     When generating UUIDs on the application side, prefer **UUID v7** over UUID v4. With the `'string'` strategy v7 sorts chronologically by lexicographic comparison of its 36-character text representation; with the `'uuid-extension'` strategy the blob of `uuid_blob` keeps the bytes in the order of the text, so v7 sorts on the primary-key index too. The `uuid()` that `registerSqliteFunctions` registers generates v7. See the [column types](../../configuration/data-types.md) page for more context.

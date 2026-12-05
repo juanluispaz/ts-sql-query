@@ -155,10 +155,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         if (typeof this.pool.transaction !== 'function') {
             return this.rejectBeginInsideAManagedTransaction()
         }
-        const accessMode = opts[1]
-        if (accessMode) {
-            throw new TsSqlProcessingError({ reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode }, this.database + " doesn't support the transactions access mode: " + accessMode)
-        }
+        sqlServerTransactionAccessMode(this.database, opts)
         const level = this.getTransactionLevel(opts)
 
         let isolationLevel: number | undefined
@@ -508,4 +505,13 @@ function recordsetOf(result: IResult<any>): any[] {
 /** The number of rows a statement changed */
 function rowsAffectedOf(result: IResult<any>): number {
     return result.rowsAffected[0]!
+}
+
+/** SQL Server has no access mode for a transaction: undefined without one, and it throws for any */
+export function sqlServerTransactionAccessMode(database: DatabaseType, opts: BeginTransactionOpts): undefined {
+    const accessMode = opts[1]
+    if (accessMode) {
+        throw new TsSqlProcessingError({ reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode }, database + " doesn't support the transactions access mode: " + accessMode)
+    }
+    return undefined
 }

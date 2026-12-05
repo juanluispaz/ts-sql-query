@@ -1,6 +1,6 @@
-import type { BeginTransactionOpts, DatabaseType, PromiseProvider } from './QueryRunner.js'
+import type { DatabaseType, PromiseProvider } from './QueryRunner.js'
 import type { DatabaseSync } from 'node:sqlite'
-import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
+import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getNodeSqliteErrorReason, isNodeSqliteError } from './connectorErrorMappers/NodeSqliteErrorMapper.js'
@@ -26,20 +26,9 @@ export interface NodeSqliteQueryRunnerConfig {
  * The query runner of SQLite through `node:sqlite`, over a `DatabaseSync`. The driver is synchronous: with
  * `SynchronousPromise` as the promise provider, the whole query runs without deferring (see `sync`).
  */
-export class NodeSqliteQueryRunner extends SqlTransactionQueryRunner {
-    readonly database: DatabaseType
-    /** The `DatabaseSync` of node:sqlite the query runner was created with */
-    readonly connection: DatabaseSync
-    private config?: NodeSqliteQueryRunnerConfig | undefined
-
+export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<DatabaseSync> {
     constructor(connection: DatabaseSync, config?: NodeSqliteQueryRunnerConfig) {
-        super()
-        this.connection = connection
-        this.database = 'sqlite'
-        if (config?.promise) {
-            this.promise = config.promise
-        }
-        this.config = config
+        super(connection, config)
     }
 
     useDatabase(database: DatabaseType): void {
@@ -48,90 +37,19 @@ export class NodeSqliteQueryRunner extends SqlTransactionQueryRunner {
         }
     }
 
-    getNativeRunner(): DatabaseSync {
-        return this.connection
+    protected queryRows(query: string, params: any[]): any[] {
+        const statement = this.connection.prepare(query)
+        // A database opened with returnArrays gives each row as an array: the library reads each column by its name.
+        // Per statement, so the database keeps it for its own (setReturnArrays exists since Node 22.16 and 24)
+        statement.setReturnArrays?.(false)
+        return statement.all(...sqliteDriverParams(params))
     }
-
-    getCurrentNativeConnection(): DatabaseSync | undefined {
-        return this.isTransactionActive() ? this.connection : undefined
-    }
-
-    execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return fn(this.connection)
-    }
-
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            const statement = this.connection.prepare(query)
-            // A database opened with returnArrays gives each row as an array: the library reads each column by its name.
-            // Per statement, so the database keeps it for its own (setReturnArrays exists since Node 22.16 and 24)
-            statement.setReturnArrays?.(false)
-            const rows = statement.all(...sqliteDriverParams(params))
-            return this.promise.resolve(rows)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
-    }
-    protected override executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
-        // A script of several statements, without params, runs whole with exec: a prepared statement runs only the first one and ignores the rest without an error
-        if (params.length > 0) {
-            return super.executeDatabaseSchemaModification(query, params)
-        }
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            this.connection.exec(query)
-            return this.promise.resolve(undefined)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
-    }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            const changes = this.connection.prepare(query).run(...sqliteDriverParams(params)).changes
-            return this.promise.resolve(Number(changes))
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
-    }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
-        }
-
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            const result = this.connection.prepare(query).run(...sqliteDriverParams(params))
-            // A suppressed `on conflict do nothing` inserts no row; `lastInsertRowid`
-            // then still holds the previous statement's id, so fall back to null (the
-            // same absence the RETURNING path reports) when nothing was inserted.
-            return this.promise.resolve(Number(result.changes) === 0 ? null : result.lastInsertRowid)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
+    protected runStatement(query: string, params: any[]): SqliteRunResult {
+        return this.connection.prepare(query).run(...sqliteDriverParams(params))
     }
     /** SQLite leaves autocommit mode while a transaction is open */
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean {
         return this.connection.isTransaction
-    }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config?.forUseInTransaction) {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

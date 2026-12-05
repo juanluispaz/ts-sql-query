@@ -1,8 +1,8 @@
 import type { BeginTransactionOpts, DatabaseType, QueryRunner } from './QueryRunner.js'
 import type { ConnectionPool, Transaction } from 'mssql'
-import { MssqlPoolQueryRunner, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
+import { MssqlPoolQueryRunner, sqlServerTransactionAccessMode, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
 import { AbstractPoolQueryRunner } from './AbstractPoolQueryRunner.js'
-import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import type { TsSqlErrorReason } from '../TsSqlError.js'
 import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -48,11 +48,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     }
     /** SQL Server has no access mode for a transaction */
     protected override getTransactionAccessMode(opts: BeginTransactionOpts): string | undefined {
-        const accessMode = opts[1]
-        if (accessMode) {
-            throw new TsSqlProcessingError({ reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode }, this.database + " doesn't support the transactions access mode: " + accessMode)
-        }
-        return undefined
+        return sqlServerTransactionAccessMode(this.database, opts)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
         return this.promisePool.then(pool => new MssqlPoolQueryRunner(pool, this.config))

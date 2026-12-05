@@ -1,7 +1,8 @@
 /// <reference types="bun-types" />
 
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
-import { AbstractBunSqlQueryRunner, countOf } from './AbstractBunSqlQueryRunner.js'
+import { AbstractBunSqlQueryRunner } from './AbstractBunSqlQueryRunner.js'
+import { countOf } from './AbstractReservingSqlQueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './connectorErrorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
@@ -44,7 +45,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
 
-        const sql = this.transaction || this.lowLevelTransaction || this.connection
+        const sql = this.getSql()
         return sql.unsafe(query, params).then(insertIdOf)
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {

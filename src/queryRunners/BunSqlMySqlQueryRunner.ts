@@ -43,7 +43,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         this.currentDatabase = database
     }
     protected override executeMutation(query: string, params: any[]): Promise<number> {
-        const sql = this.transaction || this.lowLevelTransaction || this.connection
+        const sql = this.getSql()
         return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
@@ -51,7 +51,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
             return super.executeInsertReturningLastInsertedId(query, params)
         }
 
-        const sql = this.transaction || this.lowLevelTransaction || this.connection
+        const sql = this.getSql()
         return this.rejectWhenRolledBackByTheDatabase() || sql.unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {

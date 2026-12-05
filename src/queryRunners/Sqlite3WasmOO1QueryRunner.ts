@@ -1,6 +1,6 @@
-import type { BeginTransactionOpts, DatabaseType, PromiseProvider } from './QueryRunner.js'
+import type { DatabaseType, PromiseProvider } from './QueryRunner.js'
 import type { Database, Sqlite3Static, SqlValue } from '@sqlite.org/sqlite-wasm'
-import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
+import { AbstractSqliteQueryRunner } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from './connectorErrorMappers/Sqlite3WasmOO1ErrorMapper.js'
@@ -27,38 +27,15 @@ export interface Sqlite3WasmOO1QueryRunnerConfig {
  * over a `Database`. The driver is synchronous: with `SynchronousPromise` as the promise provider, the whole query runs
  * without deferring (see `sync`).
  */
-export class Sqlite3WasmOO1QueryRunner extends SqlTransactionQueryRunner {
-    readonly database: DatabaseType
-    /** The `Database` of sqlite-wasm the query runner was created with */
-    readonly connection: Database
-    private config?: Sqlite3WasmOO1QueryRunnerConfig | undefined
-
+export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Database> {
     constructor(connection: Database, config?: Sqlite3WasmOO1QueryRunnerConfig) {
-        super()
-        this.connection = connection
-        this.database = 'sqlite'
-        if (config?.promise) {
-            this.promise = config.promise
-        }
-        this.config = config
+        super(connection, config)
     }
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'sqlite') {
             throw unsupportedDatabaseError(database, 'Sqlite3WasmOO1QueryRunner', 'sqlite')
         }
-    }
-
-    getNativeRunner(): Database {
-        return this.connection
-    }
-
-    getCurrentNativeConnection(): Database | undefined {
-        return this.isTransactionActive() ? this.connection : undefined
-    }
-
-    execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return fn(this.connection)
     }
 
     protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
@@ -99,12 +76,6 @@ export class Sqlite3WasmOO1QueryRunner extends SqlTransactionQueryRunner {
         } catch (e) {
             return this.promise.reject(e)
         }
-    }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config?.forUseInTransaction) {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

@@ -1,8 +1,8 @@
 /// <reference types="bun-types" />
 
-import type { BeginTransactionOpts, DatabaseType, PromiseProvider } from './QueryRunner.js'
+import type { DatabaseType, PromiseProvider } from './QueryRunner.js'
 import type { Database } from 'bun:sqlite'
-import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
+import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError, type TsSqlErrorReason } from "../TsSqlError.js"
 import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './connectorErrorMappers/BunSqliteErrorMapper.js'
@@ -27,20 +27,9 @@ export interface BunSqliteQueryRunnerConfig {
  * The query runner of SQLite through `bun:sqlite`, over a `Database`. The driver is synchronous: with
  * `SynchronousPromise` as the promise provider, the whole query runs without deferring (see `sync`).
  */
-export class BunSqliteQueryRunner extends SqlTransactionQueryRunner {
-    readonly database: DatabaseType
-    /** The `Database` of bun:sqlite the query runner was created with */
-    readonly connection: Database
-    private config?: BunSqliteQueryRunnerConfig | undefined
-
+export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Database> {
     constructor(connection: Database, config?: BunSqliteQueryRunnerConfig) {
-        super()
-        this.connection = connection
-        this.database = 'sqlite'
-        if (config?.promise) {
-            this.promise = config.promise
-        }
-        this.config = config
+        super(connection, config)
     }
 
     useDatabase(database: DatabaseType): void {
@@ -49,85 +38,15 @@ export class BunSqliteQueryRunner extends SqlTransactionQueryRunner {
         }
     }
 
-    getNativeRunner(): Database {
-        return this.connection
+    protected queryRows(query: string, params: any[]): any[] {
+        return this.connection.prepare(query).all(...params)
     }
-
-    getCurrentNativeConnection(): Database | undefined {
-        return this.isTransactionActive() ? this.connection : undefined
-    }
-
-    execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        return fn(this.connection)
-    }
-
-    protected executeQueryReturning(query: string, params: any[]): Promise<any[]> {
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            const rows = this.connection.prepare(query).all(...params)
-            return this.promise.resolve(rows)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
-    }
-    protected override executeDatabaseSchemaModification(query: string, params: any[]): Promise<void> {
-        // A script of several statements, without params, runs whole with exec: a prepared statement runs only the first one and ignores the rest without an error
-        if (params.length > 0) {
-            return super.executeDatabaseSchemaModification(query, params)
-        }
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            this.connection.exec(query)
-            return this.promise.resolve(undefined)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
-    }
-    protected executeMutation(query: string, params: any[]): Promise<number> {
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            return this.promise.resolve(this.connection.prepare(query).run(...params).changes)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
-    }
-    protected override executeInsertReturningLastInsertedId(query: string, params: any[]): Promise<any> {
-        if (this.containsInsertReturningClause(query, params)) {
-            return super.executeInsertReturningLastInsertedId(query, params)
-        }
-
-        const rejected = this.rejectWhenRolledBackByTheDatabase()
-        if (rejected) {
-            return rejected
-        }
-        try {
-            const result = this.connection.prepare(query).run(...params)
-            // A suppressed `on conflict do nothing` inserts no row; `lastInsertRowid`
-            // then still holds the previous statement's id, so fall back to null (the
-            // same absence the RETURNING path reports) when nothing was inserted.
-            return this.promise.resolve(result.changes === 0 ? null : result.lastInsertRowid)
-        } catch (e) {
-            return this.statementOfTheTransactionFailed(e)
-        }
+    protected runStatement(query: string, params: any[]): SqliteRunResult {
+        return this.connection.prepare(query).run(...params)
     }
     /** SQLite leaves autocommit mode while a transaction is open */
     protected override isTransactionOpenInTheDatabase(_error: unknown): boolean {
         return this.connection.inTransaction
-    }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config?.forUseInTransaction) {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

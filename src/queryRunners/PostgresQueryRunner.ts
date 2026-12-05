@@ -1,9 +1,8 @@
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
 import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
-import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { getGivenSqlConnection, type GivenSqlConnection } from '../utils/givenSqlConnection.js'
+import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
-import type { BeginTransactionOpts, DatabaseType, QueryRunner } from './QueryRunner.js'
+import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { Sql, ReservedSql, TransactionSql, Parameter } from 'postgres'
 import { getPostgresJsErrorReason, isPostgresJsError } from './connectorErrorMappers/PostgresErrorMapper.js'
 import { plainTemporalResultColumns } from '../utils/plainTemporalValues.js'
@@ -32,15 +31,8 @@ export interface PostgresQueryRunnerConfig {
  * The query runner of PostgreSQL through postgres.js, over a `Sql`, a reserved connection or a transaction of
  * postgres.js.
  */
-export class PostgresQueryRunner extends SqlTransactionQueryRunner {
+export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, TransactionSql, ReservedSql> {
     database: DatabaseType
-    /** The `Sql` of postgres.js the query runner was created with: a pool, a reserved connection or a transaction */
-    readonly connection: Sql
-    /** The transaction of postgres.js that executeInTransaction runs in, while it runs */
-    transaction?: TransactionSql | undefined
-    /** The connection reserved from the pool for a transaction begun with executeBeginTransaction, until it ends */
-    lowLevelTransaction?: ReservedSql | undefined
-    private readonly givenConnection: GivenSqlConnection
     protected override readonly transactionOutcome = new PostgresTransactionOutcome()
     private config?: PostgresQueryRunnerConfig | undefined
     /** The zone the configuration of postgres.js gives the session, checked for each query */
@@ -48,12 +40,10 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
 
     /** connection: the client of a pool, a connection reserved from it, or a transaction begun with it */
     constructor(connection: Sql | TransactionSql | ReservedSql, config?: PostgresQueryRunnerConfig) {
-        super()
+        // Only a pool client is asked to reserve or begin (see givenConnection)
+        super(connection as Sql)
         requirePostgresJsOptions(connection)
         this.sessionTimeZone = postgresJsSessionTimeZone(connection)
-        // Only a pool client is asked to reserve or begin (see givenConnection)
-        this.connection = connection as Sql
-        this.givenConnection = getGivenSqlConnection(connection)
         this.database = 'postgreSql'
         this.config = config
     }
@@ -62,26 +52,8 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
             throw unsupportedDatabaseError(database, 'PostgresQueryRunner', 'postgreSql')
         }
     }
-    getNativeRunner(): Sql {
-        return this.connection
-    }
     getCurrentNativeConnection(): TransactionSql | ReservedSql | undefined {
         return this.transaction || this.lowLevelTransaction
-    }
-    private getSql(): Sql | TransactionSql | ReservedSql {
-        return this.transaction || this.lowLevelTransaction || this.connection
-    }
-    execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
-        const transaction = this.transaction || this.lowLevelTransaction
-        if (transaction) {
-            return fn(transaction)
-        }
-        if (this.givenConnection !== 'pool') {
-            // A connection the caller reserved, or a transaction the caller began: it already is a dedicated one
-            return fn(this.connection)
-        }
-        // Outside a transaction, a connection reserved for fn alone
-        return this.connection.reserve().then(reserved => fn(reserved).finally(() => reserved.release()))
     }
     /**
      * The params as they are given to postgres.js: a parameter driverTypeOf gives a type is sent with it, and one whose type the database must receive (forceTypeCast) with the oid of its PostgreSQL
@@ -154,142 +126,35 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
     protected executeMutation(query: string, params: any[]): Promise<number> {
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, params) || this.executeUnsafe(query, params, countOf)
     }
-    protected override executeBeginTransactionQuery(query: string, params: any[]): Promise<number> {
-        return this.reserveForTransaction().then((reserved) => {
-            return reserved.unsafe(query, params).then(
-                (result) => {
-                    if (this.lowLevelTransaction) {
-                        const error = new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction')
-                        return reserved.unsafe('rollback', []).then(
-                            () => {
-                                this.releaseReserved(reserved)
-                                return this.createRejectedPromise(error)
-                            },
-                            () => {
-                                this.releaseReserved(reserved)
-                                return this.createRejectedPromise(error)
-                            }
-                        )
-                    }
-                    this.lowLevelTransaction = reserved
-                    return result.count
-                },
-                (error) => {
-                    this.releaseReserved(reserved)
-                    return this.createRejectedPromise(error)
-                }
-            )
-        })
-
+    protected override checkCommit(command: unknown): void {
+        this.transactionOutcome.checkCommit(command)
     }
-    protected override executeCommitQuery(query: string, params: any[]): Promise<number> {
-        const transaction = this.lowLevelTransaction
-        if (!transaction) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot commit the transaction'))
-        }
-
-        return transaction.unsafe(query, params).then(
-            (result) => {
-                // The connection is kept when the commit fails, for the rollback that follows
-                this.transactionOutcome.checkCommit(result.command)
-                this.lowLevelTransaction = undefined
-                this.releaseReserved(transaction)
-                return result.count
-            },
-            (error) => {
-                return this.createRejectedPromise(error)
-            }
-        )
-    }
-    protected override executeRollbackQuery(query: string, params: any[]): Promise<number> {
-        const transaction = this.lowLevelTransaction
-        if (!transaction) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'Not in a low level transaction, you cannot rollback the transaction'))
-        }
-        return transaction.unsafe(query, params).then(
-            (result) => {
-                this.lowLevelTransaction = undefined
-                this.releaseReserved(transaction)
-                return result.count
-            },
-            (error) => {
-                this.lowLevelTransaction = undefined
-                this.releaseReserved(transaction)
-                return this.createRejectedPromise(error)
-            }
-        )
-    }
-    protected override rollbackAlreadyDoneByTheDatabase(): void {
-        const transaction = this.lowLevelTransaction
-        if (transaction) {
-            this.lowLevelTransaction = undefined
-            this.releaseReserved(transaction)
-        }
-    }
-    private reserveForTransaction(): Promise<ReservedSql> {
-        if (this.givenConnection === 'transaction') {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, this.constructor.name + ' was created with a transaction of postgres.js, and a transaction can\'t begin inside it'))
-        }
-        if (this.givenConnection === 'reserved') {
-            return this.createResolvedPromise(this.connection as unknown as ReservedSql)
-        }
-        return this.connection.reserve()
-    }
-    private releaseReserved(reserved: ReservedSql): void {
-        // A connection the caller reserved is theirs to release
-        if (reserved !== (this.connection as unknown)) {
-            reserved.release()
-        }
-    }
-    override isTransactionActive(): boolean {
-        return !!this.transaction || !!this.lowLevelTransaction || super.isTransactionActive()
+    /**
+     * Only a connection already reserved for a transaction begun with executeBeginTransaction is looked at, not a
+     * transaction of executeInTransaction that began meanwhile
+     */
+    protected override isOtherTransactionBegun(): boolean {
+        return !!this.lowLevelTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.PostgresQueryRunner(params, value, type)
     }
-    // The driver begins and commits a transaction by itself, in the function it receives. On a reserved connection it
-    // can't, and the transaction goes through executeBeginTransaction and executeCommit.
-    override get executeInTransactionCallsBeginAndCommit(): boolean {
-        return this.givenConnection === 'reserved'
+    protected driverName(): string {
+        return 'postgres.js'
     }
-    override executeInTransaction<T>(fn: () => Promise<T>, outermostQueryRunner: QueryRunner, opts: BeginTransactionOpts = []): Promise<T> {
-        if (this.givenConnection === 'reserved') {
-            // A reserved connection of postgres.js can't begin(): the transaction is begun and committed on it with SQL
-            return super.executeInTransaction(fn, outermostQueryRunner, opts)
-        }
-        if (this.transaction || this.lowLevelTransaction) {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions are not supported by PostgresQueryRunner'))
-        }
-        if (this.givenConnection === 'transaction') {
-            return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'PostgresQueryRunner was created with a transaction of postgres.js, and a transaction can\'t begin inside it'))
-        }
-        let options
-        try {
-            options = this.createBeginTransactionOptions(opts)
-        } catch (error) {
-            return this.createRejectedPromise(error)
-        }
-        // postgres.js begins and commits the transaction. When one of its statements failed, PostgreSQL would answer
-        // the commit with ROLLBACK: the transaction fails with that, caused by the statement that failed, as the
-        // transactions of the other query runners, and postgres.js rolls it back
-        const callback = (transaction: TransactionSql) => {
-            if (this.transaction || this.lowLevelTransaction) {
-                return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to start a transaction'))
-            }
-            this.transaction = transaction
-            let result = fn()
-            return result.then((value) => {
-                const error = this.transactionOutcome.failureOfTheTransaction()
-                if (error) {
-                    throw error
-                }
-                return value
-            }).finally(() => {
-                this.transaction = undefined
-                this.transactionOutcome.transactionEnded()
-            })
-        }
+    /** The name in the messages of executeInTransaction is always PostgresQueryRunner, also in a subclass */
+    protected override nameInTransactionErrors(): string {
+        return 'PostgresQueryRunner'
+    }
+    // The driver begins and commits a transaction by itself, in the function it receives. On a reserved connection it
+    // can't (a reserved connection of postgres.js can't begin()), and the transaction is begun and committed on it with
+    // SQL, through executeBeginTransaction and executeCommit.
+    protected override driverBeginsTheTransaction(): boolean {
+        return this.givenConnection !== 'reserved'
+    }
+    // The callback gives any, as postgres.js unwraps the array a transaction gives (UnwrapPromiseArray)
+    protected beginNativeTransaction<T>(_opts: BeginTransactionOpts, options: string | undefined, callback: (transaction: TransactionSql) => Promise<any>): Promise<T> {
         if (options) {
             return this.connection.begin(options, callback) as Promise<T>
         } else {
@@ -395,14 +260,4 @@ function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
     }
     rows.count = result.count
     return rows
-}
-
-/** The result of a query as it is: the rows postgres.js gives */
-function resultItself(result: any): any {
-    return result
-}
-
-/** The number of rows a statement changed */
-function countOf(result: any): number {
-    return result.count
 }

@@ -1,10 +1,10 @@
-import type { DatabaseType, QueryRunner } from './QueryRunner.js'
+import type { DatabaseType } from './QueryRunner.js'
 import type { Pool, Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
-import { AbstractPoolQueryRunner, ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
+import { AbstractOracleDBPoolQueryRunner } from './AbstractOracleDBPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../TsSqlError.js'
 import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
-import { oracleOutParam, queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
+import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
@@ -20,18 +20,13 @@ export interface OracleDBPoolQueryRunnerConfig {
  * The query runner of Oracle through `oracledb`, over a `Pool`: each query takes a connection of the pool, and a
  * transaction keeps one until it ends.
  */
-export class OracleDBPoolQueryRunner extends AbstractPoolQueryRunner {
-    readonly database: DatabaseType
+export class OracleDBPoolQueryRunner extends AbstractOracleDBPoolQueryRunner {
     /** The `Pool` of oracledb the query runner was created with */
     readonly pool: Pool
 
-    private config?: OracleDBPoolQueryRunnerConfig | undefined
-
     constructor(pool: Pool, config?: OracleDBPoolQueryRunnerConfig) {
-        super()
+        super(config)
         this.pool = pool
-        this.database = 'oracle'
-        this.config = config
     }
 
     useDatabase(database: DatabaseType): void {
@@ -42,36 +37,18 @@ export class OracleDBPoolQueryRunner extends AbstractPoolQueryRunner {
     getNativeRunner(): Pool {
         return this.pool
     }
-    override getCurrentNativeConnection(): Connection | undefined {
-        return super.getCurrentNativeConnection() as Connection | undefined
-    }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.OracleDBPoolQueryRunner(params, value, type)
     }
-    override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same function MockQueryRunner uses to imitate this query runner
-        return oracleOutParam(params, name, type)
+    protected getConnection(): Promise<Connection> {
+        return this.pool.getConnection()
     }
-    protected createQueryRunner(): Promise<QueryRunner> {
-        return this.pool.getConnection().then(connection => new OracleDBQueryRunner(connection, this.config))
-    }
-    protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        (queryRunner.getNativeRunner() as Connection).close().catch(ignoreReleaseFailure)
-    }
-        
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return OracleDBQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return OracleDBQueryRunner.isSqlError(error)
-    }
-        
+
     static getErrorReason(error: unknown): TsSqlErrorReason {
         return OracleDBQueryRunner.getErrorReason(error)
     }
     static isSqlError(error: unknown): boolean {
         return OracleDBQueryRunner.isSqlError(error)
     }
-
 }

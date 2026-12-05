@@ -1,5 +1,5 @@
 import type { AnyTableOrView, HasIsValue, IQueryDataDiscovery, IWithView } from '../utils/ITableOrView.js'
-import { __addWiths, __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __addWiths, __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { isTableOrViewObject } from '../utils/symbols.js'

@@ -1,5 +1,5 @@
 import type { AnyTableOrView, HasIsValue } from '../utils/ITableOrView.js'
-import { __registerTableOrView } from '../utils/ITableOrView.js'
+import { __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { __projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter, type DataTypeClass } from '../TypeAdapter.js'

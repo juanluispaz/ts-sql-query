@@ -3,7 +3,7 @@ import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../sqlBuilde
 import type { FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
-import { __registerRequiredColumn } from '../utils/ITableOrView.js'
+import { __registerRequiredColumn } from '../utils/queryDataDiscovery.js'
 import type { QueryExecutionSource } from '../TsSqlError.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../TsSqlError.js'
 import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../internal/QueryContextImpl.js'

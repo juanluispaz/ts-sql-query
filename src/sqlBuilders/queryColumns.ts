@@ -1,5 +1,5 @@
 import type { HasIsValue } from '../utils/ITableOrView.js'
-import { __aggregationOfThisQueryOnly } from '../utils/ITableOrView.js'
+import { __aggregationOfThisQueryOnly } from '../utils/queryDataDiscovery.js'
 import { __isTableOrView } from '../internal/TableOrViewRoot.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'

@@ -1,5 +1,5 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import { __registerTableOrView } from '../utils/ITableOrView.js'
+import { __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import { valueSourceNode, type NodeStrategy, type NodeValueSource, __copyOfValueSource, type InCreation } from './NodeStrategy.js'
 import { type ValueSourceConstructor } from './dataTypeClassOf.js'

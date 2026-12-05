@@ -9,7 +9,7 @@ import type { ToSql, SqlBuilder, DeleteData, InsertData, UpdateData, SelectData,
 import { noOtherOperands } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns } from './queryColumns.js'
 import type { AnyTableOrView, ITable } from '../utils/ITableOrView.js'
-import { __registerRequiredColumn, __registerTableOrView } from '../utils/ITableOrView.js'
+import { __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import { DefaultImpl } from '../expressions/Default.js'
 import type { DBColumn } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'

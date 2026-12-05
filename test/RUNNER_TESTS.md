@@ -155,11 +155,11 @@ type of each parameter and whether the database must receive its type
 them; Oracle declares a RETURNING OUT bind with them; postgres.js and PGlite send
 a parameter typed with them), whether a mutation
 carries a returning clause, a forced affected-row count, the query execution
-name and metadata. Each is kept under a symbol of
-[`src/utils/metadataSymbols.ts`](../src/utils/metadataSymbols.ts), and
-the runner tests build the params the library would with `addParam` and
-`addOutParam` (`addTypedParam` in the contract), and `setMetadata` with
-`queryContainsMutationReturningClause` or `queryForcedAffectedRowCount`.
+name and metadata. All of it is the context of the query, kept hidden on the params
+([`src/internal/QueryContextImpl.ts`](../src/internal/QueryContextImpl.ts)), which a
+runner reads with `getQueryContext`; the runner tests build the params the library
+would with `addParam` and `addOutParam` (`addTypedParam` in the contract), and set the
+rest on `queryContextOf(params)` (as `forcedAffectedRowCount`).
 
 ## Running them
 

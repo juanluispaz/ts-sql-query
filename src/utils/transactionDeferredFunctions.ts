@@ -50,7 +50,11 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
         }
     }
     if (promise) {
-        return promise.then(() => {
+        // Not then(onFulfilled, onRejected): SynchronousPromise also calls onRejected with what onFulfilled throws
+        return promise.then(undefined, (e) => {
+            collectError(errorContainer, asDeferredError(errorContainer, e))
+            throw errorContainer.error
+        }).then(() => {
             if (errorContainer.error) {
                 throw errorContainer.error
             }
@@ -58,9 +62,6 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
                 throw throwError
             }
             return result
-        }, (e) => {
-            collectError(errorContainer, asDeferredError(errorContainer, e))
-            throw errorContainer.error
         })
     }
     if (errorContainer.error) {

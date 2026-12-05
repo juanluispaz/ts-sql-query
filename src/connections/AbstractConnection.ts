@@ -392,7 +392,12 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             }, this.queryRunner, executionParams).then((result) => {
                 const onCommit = this.onCommit
                 this.onCommit = null
-                return callDeferredFunctions<T>('after next commit', onCommit, result, source)
+                try {
+                    return callDeferredFunctions<T>('after next commit', onCommit, result, source)
+                } catch (e) {
+                    // Rejects, never throws: SynchronousPromise would give the error to the rollback branch below
+                    return this.queryRunner.createRejectedPromise<T>(e)
+                }
             }, (e) => {
                 const throwError = this.__executionErrorOf(source, e, true)
                 const onRollback = this.onRollback

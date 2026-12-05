@@ -361,6 +361,10 @@ at the top level beyond constants of their own (patterns, tables of names).
   (`postgreSqlZonedParam`, `oracleZonedParam`) are metadata of the context, not a change of the value.
 - **`transaction` never throws synchronously**, and its chain ends with `then(onFulfilled, onRejected)`, not with
   `.finally`, which swallows a rejection with the synchronous promises (`SynchronousPromise`) of the `-sync` cells.
+  `SynchronousPromise` also gives `onRejected` of a `then(onFulfilled, onRejected)` what `onFulfilled` throws: an
+  `onFulfilled` that may fail returns a rejected promise (`createRejectedPromise`) instead of throwing (as here and in
+  `InterceptorQueryRunner`), or, without a provider at hand, the two go in separate `then`s (as in
+  `transactionDeferredFunctions.ts`).
 - **The state of a transaction is the query runner's**: the connection keeps only the deferred lists. A commit the
   database rejects leaves them in place, the one of before next commit as `null` (its functions already ran).
 - **A localDate read is at 10:00 UTC**, in every database; a date of SQLite is read in the zone the format says, never

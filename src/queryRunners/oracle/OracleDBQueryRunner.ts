@@ -327,7 +327,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
         // Oracle begins the transaction by itself with the first statement; the level and the access mode, when given,
         // are set by the query doSetTransaction executes
-        return Promise.resolve()
+        return this.createResolvedPromise(undefined)
     }
     protected doCommit(_opts: CommitOpts): Promise<void> {
         return this.connection.commit()

@@ -30,7 +30,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processFilter(filter: DynamicFilter<any, any>, definitionColumns: QueryColumns, extension: any, prefix: string): ValueSource<any, BooleanType, any> {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required') as any
+        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
         
         if (filter === null || filter === undefined) {
             return result
@@ -67,23 +67,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                const extensionResult = extension[key](value)
-                if (!isValueSource(extensionResult)) {
-                    const error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path: joinPath(prefix, key), extensionName: key}, 'Invalid return type for the extension ' + joinPath(prefix, key) + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' +  value);
-                    (error as any).key = joinPath(prefix, key);
-                    (error as any).extensionResult = extensionResult;
-                    (error as any).processedValue = value;
-                    throw error
-                }
-                const nodeValueSource = __asNodeValueSource(extensionResult)
-                if (!__isBooleanValueSource(nodeValueSource) && !__isIfValueAlwaysNoop(extensionResult)) {
-                    const error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, returnedTypeName: __valueSourceTypeNameOf(nodeValueSource), path: joinPath(prefix, key), extensionName: key}, 'Invalid return type for the extension ' + joinPath(prefix, key) + '. Expected a boolean value source, but found a value source with type ' + __valueSourceTypeNameOf(nodeValueSource) + '. Processed value: ' +  value);
-                    (error as any).key = joinPath(prefix, key);
-                    (error as any).extensionResult = extensionResult;
-                    (error as any).processedValue = value;
-                    throw error
-                }
-                condition = extensionResult as any
+                condition = extensionConditionOf(extension[key](value), value, joinPath(prefix, key), key, false)
             } else {
                 const column = definitionColumns[key]
                 if (!column) {
@@ -107,7 +91,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processColumnFilter(filter: any, valueSource: any, extension: any, column: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required') as any
+        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
         for (const key in filter) {
             const value = filter[key]
 
@@ -115,27 +99,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                const extensionResult = extension[key](value)
-                if (!isValueSource(extensionResult)) {
-                    const error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path: column, extensionName: key}, 'Invalid return type for the rule ' + key + ' at ' + column + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' +  value);
-                    (error as any).path = column;
-                    (error as any).rule = key;
-                    (error as any).extensionResult = extensionResult;
-                    (error as any).processedValue = value;
-                    throw error
-                }
-                const nodeValueSource = __asNodeValueSource(extensionResult)
-                if (!__isBooleanValueSource(nodeValueSource) && !__isIfValueAlwaysNoop(extensionResult)) {
-                    const error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, returnedTypeName: __valueSourceTypeNameOf(nodeValueSource), path: column, extensionName: key}, 'Invalid return type for the rule ' + key + ' at ' + column + '. Expected a boolean value source, but found a value source with type ' + __valueSourceTypeNameOf(nodeValueSource) + '. Processed value: ' +  value);
-                    (error as any).path = column;
-                    (error as any).rule = key;
-                    (error as any).extensionResult = extensionResult;
-                    (error as any).processedValue = value;
-                    throw error
-                }
-                
-                let condition: ValueSource<any, BooleanType, any>  = extensionResult as any
-                result = result.and(condition)
+                result = result.and(extensionConditionOf(extension[key](value), value, column, key, true))
                 continue
             }
 
@@ -149,7 +113,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            const valueClass = __classOf(valueSource) as unknown as FilterOperationsClass
+            const valueClass = __classOf(valueSource) as FilterOperationsClass
             const operation = filterMethodOf(valueClass, key)
             if (operation === undefined) {
                 throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key }, 'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition')
@@ -176,7 +140,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processAndFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required') as any
+        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i]!, definition, extension, prefix)
             result = result.and(condition)
@@ -185,7 +149,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processOrFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required') as any
+        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i]!, definition, extension, prefix)
             result = result.or(condition)
@@ -194,7 +158,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processAdditionalColumnFilter(filter: any, extension: any, path: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required') as any
+        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
         for (const key in filter) {
             const value = filter[key]
 
@@ -202,27 +166,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                const extensionResult = extension[key](value)
-                if (!isValueSource(extensionResult)) {
-                    const error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path, extensionName: key}, 'Invalid return type for the rule ' + key + ' at ' + path + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' +  value);
-                    (error as any).path = path;
-                    (error as any).rule = key;
-                    (error as any).extensionResult = extensionResult;
-                    (error as any).processedValue = value;
-                    throw error
-                }
-                const nodeValueSource = __asNodeValueSource(extensionResult)
-                if (!__isBooleanValueSource(nodeValueSource) && !__isIfValueAlwaysNoop(extensionResult)) {
-                    const error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, returnedTypeName: __valueSourceTypeNameOf(nodeValueSource), path, extensionName: key}, 'Invalid return type for the rule ' + key + ' at ' + path + '. Expected a boolean value source, but found a value source with type ' + __valueSourceTypeNameOf(nodeValueSource) + '. Processed value: ' +  value);
-                    (error as any).path = path;
-                    (error as any).rule = key;
-                    (error as any).extensionResult = extensionResult;
-                    (error as any).processedValue = value;
-                    throw error
-                }
-                
-                let condition: ValueSource<any, BooleanType, any>  = extensionResult as any
-                result = result.and(condition)
+                result = result.and(extensionConditionOf(extension[key](value), value, path, key, true))
                 continue
             }
 
@@ -240,6 +184,38 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         }
         return result
     }
+}
+
+/** What the error of an extension that doesn't give a condition has as properties of its own, besides its reason */
+interface ExtensionErrorDetails {
+    key?: string
+    path?: string
+    rule?: string
+    extensionResult: unknown
+    processedValue: unknown
+}
+
+/**
+ * The condition an extension gives for the value: a boolean value source or the neutral. An extension of the filter
+ * (`isRule` false) is named by its path, the `key` of the error; a rule of a column, or of an object of rules, by its
+ * name at the path of the column (the `rule` and the `path` of the error)
+ */
+function extensionConditionOf(extensionResult: unknown, value: unknown, path: string, name: string, isRule: boolean): ValueSource<any, BooleanType, any> {
+    let error: TsSqlProcessingError
+    if (!isValueSource(extensionResult)) {
+        error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' + value)
+    } else {
+        const nodeValueSource = __asNodeValueSource(extensionResult)
+        if (__isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(extensionResult)) {
+            return extensionResult as ValueSource<any, BooleanType, any>
+        }
+        const returnedTypeName = __valueSourceTypeNameOf(nodeValueSource)
+        error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, returnedTypeName, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found a value source with type ' + returnedTypeName + '. Processed value: ' + value)
+    }
+    const details: ExtensionErrorDetails = isRule
+        ? { path, rule: name, extensionResult, processedValue: value }
+        : { key: path, extensionResult, processedValue: value }
+    throw Object.assign(error, details)
 }
 
 /** A class of a data type, as a dynamic filter asks it which operations it exposes (see exposeFilterOperations) */

@@ -488,3 +488,9 @@ A family of Temporal values offers what Temporal offers. Each method starts from
 with all its options (`largestUnit`, `smallestUnit`, `roundingIncrement`, every `roundingMode`), so a user follows
 Temporal's model in a query without thinking of the database; drop only what no database can do, and say why. What goes
 beyond it is the user's, with SQL fragments.
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- `BaseType` (`ValueSourceRuntime`) and `EqualableType.of` (`dataTypeOfName.ts`) extend classes TypeScript knows only as `DataTypeClass` or a family; `dataTypeQuestions.ts` compares a class with an abstract constructor; `exposeFilterOperations` reads the filter operations of a family through its `[filterOperation]` function; the zoned `withPlainTime` calls `startOfDay`, whose `this` is restricted to the databases with the rules of the zones; `asAlwaysIfValueSource` retypes a condition; `__getValueSourceOfObject` reads a property of a table by name; `sign` checks the int and the double of the registry with `instanceof`.

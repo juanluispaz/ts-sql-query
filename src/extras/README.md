@@ -110,3 +110,9 @@ Tested by `columns.groups.test.ts`, `types.utility-types.test.ts`, `docs.advance
 [`ColumnGroupObjects.test.ts`](../../test/runners/general/ColumnGroupObjects.test.ts) (an object literal, an instance
 of a class and an object without prototype are the same group; an object that only refers back to the table isn't
 one).
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- The functions that list paths (`extractColumnNamesFrom`, ...) return the `string[]` of `extractPaths` as the union of the paths their types compute.

@@ -79,7 +79,7 @@ export function sqlServerTemporalText(value: unknown): unknown {
     if (!(value instanceof Date) || isNaN(value.getTime())) {
         return value
     }
-    const delta = (value as any).nanosecondsDelta
+    const delta = (value as { nanosecondsDelta?: unknown }).nanosecondsDelta
     const hundredsOfNanoseconds = typeof delta === 'number' ? Math.round(delta * 10_000_000) : 0
     return utcDateText(value) + 'T' + utcTimeText(value) + String(hundredsOfNanoseconds).padStart(4, '0')
 }

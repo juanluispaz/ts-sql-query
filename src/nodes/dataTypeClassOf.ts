@@ -1,4 +1,4 @@
-import { __computedClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
+import { __classOf, __computedClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import { computedType } from '../utils/symbols.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
@@ -14,8 +14,8 @@ export type ValueSourceConstructor = new (optionalType: OptionalType) => NodeVal
  * `static [computedType]` (the text of a uuid gives a text)
  */
 export function __typeClassOf(valueSource: AnyType | NodeValueSource): DataTypeClass {
-    const typeClass = __sameTypeClassOf(valueSource) as any
-    return typeClass[computedType] ?? typeClass
+    const typeClass = __sameTypeClassOf(valueSource)
+    return (typeClass as { readonly [computedType]?: DataTypeClass })[computedType] ?? typeClass
 }
 
 /**
@@ -34,7 +34,7 @@ export function __sameTypeClassOf(valueSource: AnyType | NodeValueSource): DataT
     // A value without a node is not a value source, and has no class of a data type (the raw fragment of a table has a
     // node: its class is ValueSourceRoot)
     if ((valueSource as { __node?: unknown }).__node) {
-        return __unadaptedClassOf(valueSource.constructor as unknown as DataTypeClass)
+        return __unadaptedClassOf(__classOf(valueSource))
     }
     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'The value source has no class of a data type')
 }

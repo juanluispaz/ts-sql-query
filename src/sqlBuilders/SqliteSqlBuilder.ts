@@ -50,7 +50,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     _getUuidStrategy(): 'string' | 'uuid-extension' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this._connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : strategy as any || 'uuid-extension'
+        return strategy === 'string as sent' ? 'string' : strategy as 'string' | 'uuid-extension' | undefined || 'uuid-extension'
     }
     /** How an exact decimal is computed and compared (`decimalStrategy`) */
     _getDecimalStrategy(): SqliteDecimalStrategy {

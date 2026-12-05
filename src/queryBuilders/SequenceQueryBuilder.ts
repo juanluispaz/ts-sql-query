@@ -14,9 +14,9 @@ export class SequenceQueryBuilder implements Sequence<any> {
         this.__typeAdapter = typeAdapter
     }
     nextValue(): any {
-        return __createSequence('_nextSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required') as any
+        return __createSequence('_nextSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
     }
     currentValue(): any {
-        return __createSequence('_currentSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required') as any
+        return __createSequence('_currentSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
     }
 }

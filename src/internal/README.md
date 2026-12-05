@@ -183,3 +183,10 @@ In [`test/runners/general/`](../../test/runners/general/), besides the matrix:
   `RecursiveSelectNames.test.ts` (`generatedNameOf`);
 - the tables and the `with`s: `ColumnGroupObjects.test.ts` (a table and a group of columns), `WithNames.test.ts`,
   `ProjectionRulesCompound.test.ts` (the columns of a compound select).
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- `WithViewImpl` is its own columns object for `createColumnsFrom` and `__setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `__isAllowed` and `__hasAggregation` read methods the `SelectData` doesn't declare (the comment there says why).
+- `TypeAdapterContextImpl` reads the conversions of a data type class (`DataTypeConversions`), statics the public `DataTypeClass` doesn't declare; `TableOrViewRuntime` is the runtime base of `Table` and `View`; `__leftJoinCopy` passes the copy as its columns object.

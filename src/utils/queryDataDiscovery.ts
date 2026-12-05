@@ -54,7 +54,7 @@ export function __aggregationOfThisQueryOnly(sqlBuilder: HasIsValue): HasIsValue
 
 /** Whether __hasAggregation is asked only for the aggregates of the query itself (see __aggregationOfThisQueryOnly) */
 export function __isAggregationOfThisQueryOnly(sqlBuilder: HasIsValue): boolean {
-    return (sqlBuilder as any)[aggregationOfThisQueryOnly] === sqlBuilder
+    return (sqlBuilder as MarkedSqlBuilder)[aggregationOfThisQueryOnly] === sqlBuilder
 }
 
 /** The mark of the SQL builder that asks __registerRequiredColumn for the columns outside the aggregates */
@@ -71,12 +71,17 @@ export function __columnsOutsideAggregates(sqlBuilder: HasIsValue): HasIsValue {
 
 /** Whether __registerRequiredColumn is asked for the columns outside the aggregates (see __columnsOutsideAggregates) */
 export function __isColumnsOutsideAggregates(sqlBuilder: HasIsValue): boolean {
-    return (sqlBuilder as any)[columnsOutsideAggregates] === sqlBuilder
+    return (sqlBuilder as MarkedSqlBuilder)[columnsOutsideAggregates] === sqlBuilder
+}
+
+interface MarkedSqlBuilder extends HasIsValue {
+    readonly [aggregationOfThisQueryOnly]?: HasIsValue
+    readonly [columnsOutsideAggregates]?: HasIsValue
 }
 
 // The SQL builder marked with MARK, which inherits from it, kept on it under MARK
-function markedSqlBuilder(sqlBuilder: HasIsValue, mark: symbol): HasIsValue {
-    let result: HasIsValue | undefined = (sqlBuilder as any)[mark]
+function markedSqlBuilder(sqlBuilder: HasIsValue, mark: typeof aggregationOfThisQueryOnly | typeof columnsOutsideAggregates): HasIsValue {
+    let result = (sqlBuilder as MarkedSqlBuilder)[mark]
     if (!result) {
         result = Object.create(sqlBuilder) as HasIsValue
         Object.defineProperty(result, mark, { value: result, enumerable: false })

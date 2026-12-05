@@ -482,3 +482,11 @@ None of them is a statement: they have no `__derive` and nothing to execute.
 - **A new statement.** A class that extends `AbstractQueryBuilder` (or `AbstractMutationQueryBuilder`), its copy
   constructor and `__derive`, its data interface and `_build*` method in the SQL builder, its interfaces in
   `src/expressions/`, its creation in the connection, and a case in `QueryBuilderCopies.test.ts`.
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- The copy constructors are typed `QueryCopyConstructor<T>` through `as unknown as`, because they are `function`s with a `prototype`.
+- A left join receives the public `ForUseInLeftJoin<...>`, which TypeScript doesn't take for the `AnyTableOrView` the builder keeps.
+- `groupByNonAggregatedColumns` adds `DBColumn`s (what `__registerRequiredColumn` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the select builder as its `SelectData`; the holder of `projectedObjectInfoKey` is a hidden property under a symbol.

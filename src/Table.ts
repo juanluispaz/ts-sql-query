@@ -81,7 +81,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
         const result = __newInstanceOf(this)
         result.__as = '_old_'
         result.__oldValues = true
-        return result as any
+        return result
     }
 
     /**
@@ -119,7 +119,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
         const result = __newInstanceOf(this)
         result.__as = '_values_for_insert_'
         result.__valuesForInsert = true
-        return result as any
+        return result
     }
 
     /**

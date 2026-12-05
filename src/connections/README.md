@@ -424,3 +424,11 @@ constructor passes its SQL builder and calls `useDatabase`; its name in `NDBType
 table of isolation levels; its options; `sqlDataTypeFrom` and `buildNativeSqlDataTypeOf`; the members it offers; its
 path in [`src/exports/v2/`](../exports/v2/). The SQL builder and the cells: see
 [the SQL builders](../sqlBuilders/README.md#extending-it) and [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- `AbstractConnection` hands itself as the `DefaultTypeAdapter` and the `ConnectionConfiguration` of its SQL builder, and to the builders of fragments with arguments: those members are protected in the connection, so TypeScript doesn't take it for those interfaces.
+- The public factories (`insertInto`, `selectFrom`, the `with`s, ...) return their query builder `as any`: it spares the compiler the comparison of the builder with the huge interfaces of `src/expressions/`; measure `validate:tests` before removing one.
+- `(tableOrView as any).as(as)` in `createTableOrViewCustomization`: the runtime type `ITableOrView` has no `as`, which only the public types of a table, a view or a values have.

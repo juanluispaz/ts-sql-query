@@ -123,7 +123,7 @@ export const emptyQueryContext: QueryContext = new QueryContextImpl()
 
 /** The context of the query with these params, or undefined when it has none */
 export function existingQueryContextOf(params: any[] | null | undefined): QueryContextImpl | undefined {
-    return params ? (params as any)[queryContextKey] : undefined
+    return params ? (params as { [queryContextKey]?: QueryContextImpl })[queryContextKey] : undefined
 }
 
 /**

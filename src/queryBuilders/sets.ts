@@ -146,13 +146,10 @@ function throwDisallowed(error: string | Error, property: string, rowIndex: numb
         if (typeof error === 'string') {
             error = new TsSqlProcessingError({ reason: 'DISALLOWED_BY_QUERY_RULE', message: error, disallowedProperty: property }, error)
         }
-        (error as any)['disallowedProperty'] = property
-        throw error
+        throw Object.assign(error, { disallowedProperty: property })
     }
     if (typeof error === 'string') {
         error = new TsSqlProcessingError({ reason: 'DISALLOWED_BY_QUERY_RULE', message: error, disallowedProperty: property, disallowedRowIndex: rowIndex }, error)
     }
-    (error as any)['disallowedProperty'] = property;
-    (error as any)['disallowedIndex'] = rowIndex
-    throw error
+    throw Object.assign(error, { disallowedProperty: property, disallowedIndex: rowIndex })
 }

@@ -632,3 +632,9 @@ those two), with its identifiers, reserved words, booleans, limit/offset, compou
 on conflict, plus its connection in [`src/connections/`](../connections/) passing it to `AbstractConnection`, its
 module of parameter types in `src/utils/<database>/`, and its cells: see
 [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- `SqlBuilder.ts` gives a `with` view as its `WithData`; SQLite's `getDateTimeFormat` comes from the configuration as a `string`; a raw fragment has a hidden `ToSql`; the old values of an update compare a `DBColumn` with `equals`; the uuid strategy of the configuration is a `string` narrowed to the ones of the database.

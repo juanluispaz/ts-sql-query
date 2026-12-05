@@ -35,7 +35,7 @@ interface OperandClassHooks {
  * unless the data type says another one for that value (a fraction compared with an int is a double)
  */
 export function __valueOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
-    const hooks = __unadaptedClassOf(typeClass) as unknown as OperandClassHooks
+    const hooks = __unadaptedClassOf(typeClass) as OperandClassHooks
     return hooks[valueOperandClass]?.(value) ?? typeClass
 }
 
@@ -45,6 +45,6 @@ export function __valueOperandClassOf(typeClass: DataTypeClass, value: unknown):
  * JavaScript given to an exact decimal is an int or a double)
  */
 export function __arithmeticOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
-    const hooks = __unadaptedClassOf(typeClass) as unknown as OperandClassHooks
+    const hooks = __unadaptedClassOf(typeClass) as OperandClassHooks
     return hooks[arithmeticOperandClass]?.(value) ?? typeClass
 }

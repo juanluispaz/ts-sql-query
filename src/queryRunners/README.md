@@ -523,3 +523,9 @@ manage.
 
 **A new kind of wrapper.** Extend `ChainedQueryRunner`, or `InterceptorQueryRunner` when it only needs to see each
 query and its outcome; remember that a driver that begins its own transactions doesn't call the begin and the commit.
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- What the typings of a driver don't declare (the `config` of an mssql pool, its acquired connection, the `format` of a pg type parser, the options of a mariadb query, a reserved connection) is read through a cast; the commit and rollback of a nested transaction forward their options as they came.

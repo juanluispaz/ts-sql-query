@@ -1,4 +1,5 @@
 import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
+import { __classOf } from '../nodes/adaptedTypeClass.js'
 
 // Questions about what a value is, asked with the SQL data type of the class of its data type: the SQL builders, the
 // query runners and the connections decide by them, and ask by the class (dataTypeQuestions.ts) only where the SQL data
@@ -6,7 +7,7 @@ import type { DataTypeClass, SqlDataType } from '../TypeAdapter.js'
 
 /** The type name of the data type of a value source, for the messages of the errors */
 export function __valueSourceTypeNameOf(valueSource: object): string {
-    return (valueSource.constructor as unknown as DataTypeClass).type
+    return __classOf(valueSource).type
 }
 
 /**

@@ -205,7 +205,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const multiple = this.__multiple
             let result
             if (multiple && multiple.length <= 0) {
-                result = this.__sqlBuilder._queryRunner.createResolvedPromise([] as any[])
+                result = this.__sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
             } else {
                 result = this.__executeManyRows(source, executionParams, this.__oneColumn, 'insertReturningOneColumnManyRows', 'insertReturningManyRows')
             }
@@ -608,7 +608,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     }
     from(select: IExecutableSelectQuery<any, any, any>): any {
         const result = this.__derive()
-        result.__from = select as any as SelectData
+        result.__from = select as unknown as SelectData
         return result
     }
 

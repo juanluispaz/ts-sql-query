@@ -283,3 +283,9 @@ operation it is and passes its parts, and never writes the SQL of a database.
 3. Its method in the SQL builder (`SqlBuilder.ts` and `AbstractSqlBuilder.ts`) if it writes an operation of its own.
 4. Its tests in the matrix: the SQL it writes, and what it reaches (an optional join used only by it, a `with` inside
    it, an aggregate inside it).
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- The casts between the public types and the run time live in a few functions: `__asNodeValueSource`, `__asDBColumnValueSource`, `__newValueSource`, `__classOf` and `createAdaptedClass` (a class extending one TypeScript only knows as `DataTypeClass`). Besides them: a column node registers itself in a `Set<DBColumn>`, the neutral calls `trueWhenNoValue`/`falseWhenNoValue` that only its class (`BooleanConditionType`) has, an aggregated array is given to the SQL builder as its public type, and `__dateOfCalendarValue` reads the receiver of the operation, generic over `T`.

@@ -149,7 +149,7 @@ export function __isComputedTextClass(typeClass: DataTypeClass): boolean {
  * Without the type adapter of the value, whose conversions are of its own data type
  */
 export function __wallClockClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
-    const sqlDataType = __sqlDataTypeOf(valueSource.constructor as unknown as DataTypeClass)
+    const sqlDataType = __sqlDataTypeOf(__classOf(valueSource))
     if (sqlDataType?.family !== 'datetime' || sqlDataType.fields !== 'timestamp' || sqlDataType.timeZone !== 'none') {
         return typeClass
     }
@@ -192,7 +192,7 @@ function textSqlDataTypeOf(value: unknown): CharacterStringSqlDataType | undefin
     if (typeof value !== 'object' || value === null) {
         return undefined
     }
-    const sqlDataType = __sqlDataTypeOf(value.constructor as unknown as DataTypeClass)
+    const sqlDataType = __sqlDataTypeOf(__classOf(value))
     return sqlDataType?.family === 'character string' ? sqlDataType : undefined
 }
 

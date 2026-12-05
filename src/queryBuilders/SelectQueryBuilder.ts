@@ -354,7 +354,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 
     private __compoundableAsSelectData(select: ICompoundableSelect<any, any, any>): SelectData {
-        return (select as any as AbstractSelect).__asSelectData()
+        return (select as AbstractSelect).__asSelectData()
     }
 
     __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
@@ -449,11 +449,11 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
     }
 
     forUseInQueryAs(as: string): any {
-        return new WithViewImpl(this.__sqlBuilder, as, this.__asSelectData()) as any
+        return new WithViewImpl(this.__sqlBuilder, as, this.__asSelectData())
     }
 
     forUseAsInlineQueryValue(): any {
-        return __createInlineSelect(this.__asSelectData() as any, !!this.__requiredResult)
+        return __createInlineSelect(this.__asSelectData(), !!this.__requiredResult)
     }
 
     forUseAsInlineAggregatedArrayValue(): any {
@@ -465,7 +465,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         } else {
             aggregatedArrayColumns = this.__columns
         }
-        const result = __createAggregateSelect((selectData as AbstractSelect).__asSelectData() as any, aggregatedArrayColumns, 'ResultObject', 'required')
+        const result = __createAggregateSelect((selectData as AbstractSelect).__asSelectData(), aggregatedArrayColumns, 'ResultObject', 'required')
         if (this.__projectOptionalValuesAsNullable) {
             return result.projectingOptionalValuesAsNullable()
         } else {
@@ -875,7 +875,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             anchor.__customization = undefined
         }
         const name = 'recursive_select_' + (++lastRecursiveSelect)
-        const internalView = __inCreation(new WithViewImpl(sqlBuilder, name, anchor as any))
+        const internalView = __inCreation(new WithViewImpl(sqlBuilder, name, anchor))
         internalView.__generatedName = true
         internalView.__ignoreWith = true
         let recursivePart
@@ -992,7 +992,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 }
             }
             outerSelect.__customization = wrapCustomization
-            return new WithViewImpl(this.__sqlBuilder, as, outerSelect) as any
+            return new WithViewImpl(this.__sqlBuilder, as, outerSelect)
         }
         // No outer ordering / paging: the recursive member IS the CTE `as`. Its views are finished now that the select
         // has its name, which the recursive member, built before, uses too
@@ -1000,7 +1000,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         __inCreation(recursiveView).__generatedName = false
         __inCreation(recursiveInternalView).__name = as
         __inCreation(recursiveInternalView).__generatedName = false
-        return recursiveView as any
+        return recursiveView
     }
 
     protected override __asSelectData(): SelectData & AbstractSelect {

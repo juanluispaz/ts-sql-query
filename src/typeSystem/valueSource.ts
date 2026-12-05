@@ -199,7 +199,7 @@ export type __AggregatedArrayMode = 'ResultObject' | 'InnerResultObject'
 
 /** The value source in a property of a table or view, or undefined when the property holds something else */
 export function __getValueSourceOfObject(obj: AnyTableOrView, prop: string): AnyValueSource | undefined {
-    const result = (obj as any)[prop]
+    const result = (obj as unknown as { readonly [P: string]: unknown })[prop]
     if (!result) {
         return undefined
     }
@@ -207,7 +207,7 @@ export function __getValueSourceOfObject(obj: AnyTableOrView, prop: string): Any
         return undefined
     }
     if (isValueSource(result)) {
-        return result as any
+        return result
     } else {
         return undefined
     }

@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, ToSql } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
 import { __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -35,7 +35,7 @@ export interface DurationOfFieldsValueSource extends NodeValueSource {
 export const durationOfFieldsValueSourceNode: NodeStrategy<DurationOfFieldsValueSource> = {
     ...valueSourceNode,
     __toSql(vs: DurationOfFieldsValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._durationOfFields(context, vs as unknown as ToSql)
+        return sqlBuilder._durationOfFields(context, vs)
     },
     __addWiths(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
         const fields = vs.__durationFields as Record<string, unknown>

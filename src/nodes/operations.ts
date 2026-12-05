@@ -4,8 +4,8 @@ import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrVie
 import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
+import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
+import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource, __asNodeValueSource } from './NodeStrategy.js'
 import { __typeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
@@ -41,7 +41,7 @@ const scalarOperations = new Set(['_multiply', '_divide', '_roundn', '_power', '
 
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
 export function __priorOf(valueSource: AnyType | NodeValueSource): any {
-    const vs = valueSource as unknown as NodeValueSource
+    const vs = __asNodeValueSource(valueSource)
     return __newSqlOperation0ValueSource('_prior', vs, __keptClassOf(vs, __typeClassOf(vs)), vs.__optionalType)
 }
 
@@ -358,13 +358,13 @@ export function __newNoopValueSource(valueSource: AnyType | NodeValueSource, typ
 }
 
 /** An operation of the value source alone, whose result has the class given (with its type adapter, if any) */
-export function __operation0(valueSource: AnyType, operation: keyof SqlFunction0 | keyof SqlBoolean0, typeClass: DataTypeClass): any {
-    const vs = valueSource as unknown as NodeValueSource
+export function __operation0(valueSource: AnyType | AnyValueSource, operation: keyof SqlFunction0 | keyof SqlBoolean0, typeClass: DataTypeClass): any {
+    const vs = __asNodeValueSource(valueSource)
     return __newSqlOperation0ValueSource(operation, vs, typeClass, vs.__optionalType)
 }
 
 /** An operation of the value source with a value, whose result has the class given (with its type adapter, if any) */
-export function __operation1(valueSource: AnyType, operation: keyof SqlOperation1, value: any, typeClass: DataTypeClass): any {
-    const vs = valueSource as unknown as NodeValueSource
+export function __operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: any, typeClass: DataTypeClass): any {
+    const vs = __asNodeValueSource(valueSource)
     return __newSqlOperation1ValueSource(operation, vs, value, typeClass, getOptionalType2(vs, value))
 }

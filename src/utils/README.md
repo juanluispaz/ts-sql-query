@@ -352,3 +352,9 @@ itself import its functions from [`src/undistributed/testing/`](../undistributed
   in `test/runners/general/`.
 - **What is computed once per SQL data type or per object** is kept as `sqlDataTypeNames.ts` and `columnPaths.ts`
   keep it: under a symbol, not enumerable, indexed by `connectionClassIdOf` when it depends on the connection.
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- `__getColumnOfObject` walks a path of groups of columns by name (`Column.ts`); `sqlDataTypeNames.ts` keeps its cache under a symbol on the SQL data type; `durationValues.ts` gives Temporal's `Duration.from` an object read from JSON.

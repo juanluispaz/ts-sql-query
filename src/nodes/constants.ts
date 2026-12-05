@@ -184,7 +184,7 @@ export function __reusedConstOf(valueSource: AnyValueSource, typed: boolean): An
     if (typed) {
         reused.__forceTypeCast = true
     }
-    return reused as unknown as AnyValueSource
+    return reused
 }
 
 /** The next or the current value of a sequence */
@@ -196,7 +196,7 @@ export interface SequenceValueSource extends NodeValueSource {
 export const sequenceValueSourceNode: NodeStrategy<SequenceValueSource> = {
     ...valueSourceNode,
     __toSql(vs: SequenceValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, vs.__sequenceName, vs.constructor as unknown as DataTypeClass)
+        return sqlBuilder[vs.__operation](context, vs.__sequenceName, __classOf(vs))
     },
 }
 

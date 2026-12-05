@@ -193,7 +193,7 @@ type DeepOmit5<MODEL, PATHS extends string> = {
 export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>(obj: TYPE, paths: readonly PATHS[]): DeepPick<TYPE, PATHS> {
     const result: any = {}
     if (!obj) {
-        return obj as any
+        return obj
     }
     if (!paths) {
         return result
@@ -242,7 +242,7 @@ export function deepPick<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
  */
 export function deepOmit<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>(obj: TYPE, paths: readonly PATHS[]): DeepOmit<TYPE, PATHS> {
     if (!obj) {
-        return obj as any
+        return obj
     }
 
     const wholeKeys: any = Object.create(null)

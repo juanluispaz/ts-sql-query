@@ -3,7 +3,7 @@ import { ComparableType } from './comparable.js'
 import { EqualableType } from './equalable.js'
 import { localDateSqlDataType } from './dateTimeSqlDataTypes.js'
 import type { TemporalDifferenceOptions, TemporalDuration, TemporalOverflowOptions, TemporalPlainMonthDay, TemporalPlainMonthDayFields, TemporalPlainYearMonth, TemporalPlainYearMonthFields, TemporalYearMonthDurationLike, TemporalYearMonthUnit, IntOfQuery, TemporalYearMonthDurationLikeOfQuery, TemporalPlainMonthDayFieldsOfQuery, TemporalPlainYearMonthFieldsOfQuery } from './temporal.js'
-import type { DataTypeOf, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
+import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { NSource } from '../utils/sourceName.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
@@ -47,23 +47,23 @@ function hasUnitsSmallerThanMonths(fields: Record<string, unknown>): boolean {
  * The month of the year plus or minus a duration of years and months (a Temporal.Duration or its fields): the date of
  * its reference day plus the months, which a month always has. Temporal rejects a duration with smaller units
  */
-function yearMonthWithDuration(valueSource: unknown, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
+function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
     __isRejectingOverflow(options)
     duration = __durationArgument(duration, yearMonthDurationFieldNames)
     const fields = duration as Record<string, unknown> | null
     if (isValueSource(duration)) {
         // A duration of the query: the query fails when it has smaller units, as Temporal throws
-        return __operation1(valueSource as any, operation, duration, __computedTypeClassOf(valueSource as any))
+        return __operation1(valueSource, operation, duration, __computedTypeClassOf(valueSource))
     }
     if (fields === null || typeof fields !== 'object' || hasUnitsSmallerThanMonths(fields)) {
         throw invalid('duration', duration, 'A month of a year adds a duration of years and months, given as a Temporal.Duration or its fields')
     }
-    return __operation1(valueSource as any, operation, duration, __computedTypeClassOf(valueSource as any))
+    return __operation1(valueSource, operation, duration, __computedTypeClassOf(valueSource))
 }
 
 /** A part of the date of the value: an int */
-function partOf(valueSource: unknown, operation: keyof SqlFunction0): any {
-    return __operation0(__dateOfCalendarValue(valueSource as any), operation, IntType)
+function partOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
+    return __operation0(__dateOfCalendarValue(valueSource), operation, IntType)
 }
 
 /**
@@ -151,9 +151,9 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         const reject = __isRejectingOverflow(options)
         const given = plainTemporalFieldsOf(fields, 'date', reject)
         if (!given || given.day !== undefined || (given.year === undefined && given.month === undefined)) {
-            throw invalid(__typeClassOf(this as any).type, fields, 'Invalid fields of a month of a year')
+            throw invalid(__typeClassOf(this).type, fields, 'Invalid fields of a month of a year')
         }
-        return __operation1(this as any, reject ? '_yearMonthWithRejecting' : '_yearMonthWith', __withFieldsArgument(fields, __computedTypeClassOf(this as any)), __computedTypeClassOf(this as any))
+        return __operation1(this, reject ? '_yearMonthWithRejecting' : '_yearMonthWith', __withFieldsArgument(fields, __computedTypeClassOf(this)), __computedTypeClassOf(this))
     }
     /**
      * The duration from this month of the year to the other one, as Temporal's `until`: in years and months by default;
@@ -183,12 +183,12 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
     toPlainDate(fields: unknown): any {
         const day = (fields as { day?: unknown } | null)?.day
         if (isValueSource(day)) {
-            return __operation1(this as any, '_withFields', __withFieldsArgument({ day }, PlainDateType), PlainDateType)
+            return __operation1(this, '_withFields', __withFieldsArgument({ day }, PlainDateType), PlainDateType)
         }
         if (typeof day !== 'number' || !Number.isInteger(day) || day < 1) {
             throw invalid('plainDate', fields, 'The day of toPlainDate must be a positive integer')
         }
-        return __operation1(this as any, '_withFields', { day }, PlainDateType)
+        return __operation1(this, '_withFields', { day }, PlainDateType)
     }
 }
 
@@ -228,16 +228,16 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
         const reject = __isRejectingOverflow(options)
         const given = plainTemporalFieldsOf(fields, 'date', reject)
         if (!given) {
-            throw invalid(__typeClassOf(this as any).type, fields, 'Invalid fields of a day of a month')
+            throw invalid(__typeClassOf(this).type, fields, 'Invalid fields of a day of a month')
         }
-        const argument = __withFieldsArgument(fields, __computedTypeClassOf(this as any))
+        const argument = __withFieldsArgument(fields, __computedTypeClassOf(this))
         if (given.year === undefined) {
             // The date in the reference year, a leap year, with the fields
-            return __operation1(this as any, reject ? '_monthDayWithRejecting' : '_monthDayWith', argument, __computedTypeClassOf(this as any))
+            return __operation1(this, reject ? '_monthDayWithRejecting' : '_monthDayWith', argument, __computedTypeClassOf(this))
         }
         // The date in the year given, with the fields, taken to the reference
-        const date = __operation1(this as any, reject ? '_withFieldsRejecting' : '_withFields', argument, PlainDateType)
-        return __operation0(date, '_toPlainMonthDay', __computedTypeClassOf(this as any))
+        const date = __operation1(this, reject ? '_withFieldsRejecting' : '_withFields', argument, PlainDateType)
+        return __operation0(date, '_toPlainMonthDay', __computedTypeClassOf(this))
     }
     /** The date of this day of the month in the year given, a plainDate: Temporal's `toPlainDate({ year })` (February 29 is the 28th in a year without it) */
     toPlainDate(fields: { readonly year: number }): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
@@ -249,12 +249,12 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
     toPlainDate(fields: unknown): any {
         const year = (fields as { year?: unknown } | null)?.year
         if (isValueSource(year)) {
-            return __operation1(this as any, '_withFields', __withFieldsArgument({ year }, PlainDateType), PlainDateType)
+            return __operation1(this, '_withFields', __withFieldsArgument({ year }, PlainDateType), PlainDateType)
         }
         if (typeof year !== 'number' || !Number.isInteger(year)) {
             throw invalid('plainDate', fields, 'The year of toPlainDate must be an integer')
         }
-        return __operation1(this as any, '_withFields', { year }, PlainDateType)
+        return __operation1(this, '_withFields', { year }, PlainDateType)
     }
 }
 

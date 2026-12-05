@@ -1,7 +1,7 @@
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
 
 export function isPromise(value: unknown): value is PromiseLike<unknown> {
-    return value !== null && typeof value === 'object' && typeof (value as any).then === 'function'
+    return value !== null && typeof value === 'object' && typeof (value as { then?: unknown }).then === 'function'
 }
 
 export function callDeferredFunctions<T>(name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {

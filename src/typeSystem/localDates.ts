@@ -61,7 +61,7 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(this as any, '_toTemporalValue', PlainDateType)
+        return __operation0(this, '_toTemporalValue', PlainDateType)
     }
 }
 
@@ -108,7 +108,7 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(this as any, '_toTemporalValue', PlainTimeType)
+        return __operation0(this, '_toTemporalValue', PlainTimeType)
     }
 }
 
@@ -189,7 +189,7 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
     toInstant(): any {
-        return __operation0(this as any, '_toInstant', __wallClockClassOf(this, InstantType))
+        return __operation0(this, '_toInstant', __wallClockClassOf(this, InstantType))
     }
     /**
      * The date and time as a plainDateTime, with all the digits the database keeps: the UTC getters of the Date read,

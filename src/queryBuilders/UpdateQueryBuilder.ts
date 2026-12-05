@@ -103,7 +103,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const executionParams = __setQueryMetadata(source, this.__params, this.__sqlBuilder, __resultColumnsOf(this.__columns, this.__sqlBuilder), this.__customization)
             let result
             if (!this.__hasColumnsToSet()) {
-                result = this.__sqlBuilder._queryRunner.createResolvedPromise([] as any[])
+                result = this.__sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
             } else {
                 result = this.__executeManyRows(source, executionParams, this.__oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
             }

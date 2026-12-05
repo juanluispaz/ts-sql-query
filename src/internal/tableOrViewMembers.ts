@@ -20,7 +20,7 @@ import { type TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'
  * again, now of the copy
  */
 export function __newInstanceOf(tableOrView: object): InCreation<TableOrViewRoot> {
-    return __inCreation(__asTableOrViewRoot(new ((tableOrView as any).constructor)()))
+    return __inCreation(__asTableOrViewRoot(new (tableOrView.constructor as new () => object)()))
 }
 
 /** `as`: the copy, with the alias, and the customization of the table or view it was made from */

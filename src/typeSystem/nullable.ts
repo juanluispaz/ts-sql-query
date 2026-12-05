@@ -59,8 +59,8 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
     protected fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'required', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'required'>
     protected fragmentWithType<TYPE extends DataTypeName>(type: TYPE, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, DataTypeOfName<TYPE>, 'optional'>
     protected fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): DataTypeFragmentExpression<this, TYPE, 'optional'>
-    protected fragmentWithType(type: string | AnyTypeClass, required: string, adapter?: TypeAdapter): any {
-        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required as any, adapter)
+    protected fragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
+        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter)
     }
 
     /**

@@ -251,7 +251,7 @@ export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIn
                 static override readonly type: string = type
                 static override readonly sqlDataType: SqlDataType | undefined = sqlDataType
             }
-            result = ScaledBigIntTypeOfThatScale as unknown as ScaledBigIntTypeClass<number>
+            result = ScaledBigIntTypeOfThatScale as ScaledBigIntTypeClass<number>
             typesOfScale[scale] = result
         }
         return result

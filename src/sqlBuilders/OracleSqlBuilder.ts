@@ -79,7 +79,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     _getUuidStrategy(): 'string' | 'custom-functions' | 'built-in' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this._connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : strategy as any || 'built-in'
+        return strategy === 'string as sent' ? 'string' : strategy as 'string' | 'custom-functions' | 'built-in' | undefined || 'built-in'
     }
     /**
      * The functions that convert a uuid to its RAW(16) and back: Oracle's own UUID_TO_RAW and RAW_TO_UUID (from 23.9,
@@ -1842,7 +1842,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     override _hasDurationMonths(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): boolean {
         // An interval of days to seconds has no months
-        if (isValueSource(value) && !this._isDurationKeptAsText(value as any) && !this._isYearToMonthDuration(value as any)) {
+        if (isValueSource(value) && !this._isDurationKeptAsText(__asNodeValueSource(value)) && !this._isYearToMonthDuration(__asNodeValueSource(value))) {
             return false
         }
         return super._hasDurationMonths(value, typeClass, fields, sign)

@@ -390,7 +390,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         return ''
     }
     _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string {
-        return this._appendSql(rawFragment as any as ToSql, context, false) // RawFragment has a hidden implementation of ToSql
+        return this._appendSql(rawFragment as unknown as ToSql, context, false) // RawFragment has a hidden implementation of ToSql
     }
     _appendCondition(condition: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         if (hasToSql(condition)) {
@@ -2879,7 +2879,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
                 if (!oldColumn) {
                     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'The column ' + property + ' is missing from the old values table')
                 }
-                const condition = (column as any as ValueSource<any, EqualableType<any, any>, any>).equals(oldColumn)
+                const condition = (column as unknown as ValueSource<any, EqualableType<any, any>, any>).equals(oldColumn)
                 if (where) {
                     where = where.and(condition)
                 } else {
@@ -5570,7 +5570,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
         if (!isValueSource(valueSource) || (valueSource as { __operation?: unknown }).__operation !== '_const') {
             return undefined
         }
-        const value = (valueSource as unknown as { __value: unknown }).__value
+        const value = (valueSource as { __value?: unknown }).__value
         const temporal = __temporalIfAvailable()
         if (!temporal || !(value instanceof temporal.PlainDate || value instanceof temporal.PlainDateTime || value instanceof temporal.PlainYearMonth) || value.year < 1) {
             return undefined

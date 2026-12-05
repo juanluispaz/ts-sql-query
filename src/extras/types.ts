@@ -284,7 +284,7 @@ export function fromRef<T extends ITableOrView<any>, S extends NMaybyAliased<T[t
  */
 export function fromRef<T extends ITableOrView<any>, S extends NMaybyAliased<NAsLeftJoin<T[typeof source]>>, REF extends ForUseInLeftJoin<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & ForUseInLeftJoin<S>): FromRefBySourceLeftJoin<T, SourceOfRef<S, REF>>
 export function fromRef(_tableOrView: any, ref: any): any {
-    return ref as any
+    return ref
 }
 
 // The source of the reference. S is the one of its type, and a source ends in /. With TableOrViewOf or

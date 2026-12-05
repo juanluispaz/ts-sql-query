@@ -21,7 +21,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     _getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this._connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : strategy as any || 'binary'
+        return strategy === 'string as sent' ? 'string' : strategy as 'string' | 'binary' | undefined || 'binary'
     }
     override _isReservedKeyword(word: string): boolean {
         return isMySqlReservedWord(word)

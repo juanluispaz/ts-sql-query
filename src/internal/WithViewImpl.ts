@@ -64,13 +64,13 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
 
         if (this.__originalWith) {
             this.__originalWith.__addWiths(sqlBuilder, withs)
-        } else if (!withs.includes(this as any)) {
+        } else if (!withs.includes(this)) {
             const withViews = this.__selectData.__withs
             for (let i = 0, length = withViews.length; i < length; i++) {
                 const withView = withViews[i]!
                 __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
             }
-            withs.push(this as any)
+            withs.push(this)
         }
         super.__addWiths(sqlBuilder, withs)
     }

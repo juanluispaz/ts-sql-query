@@ -133,3 +133,11 @@ once ([nodes, "Rules"](./nodes/README.md#rules)); the handlers of a runner's pro
 
 The documents of the folders say which tests keep what (in "How it is tested", or "Checking a change" in the type
 system).
+
+## Casts that stay
+
+The casts left in this folder are where the types and the run time differ on purpose:
+
+- `Values.ts` declares its class over a runtime base TypeScript doesn't see (`ValuesRuntime`, like `TableOrViewRuntime`), so it reaches the members of `ValuesRoot`, and gives its columns and rows to them, through casts.
+- `forUseInLeftJoin()` of `Table`, `View` and `Values` returns `forUseInLeftJoinAs('')`, whose public type (`AsAliasedForUseInLeftJoin<this, ''>`) TypeScript doesn't take for `AsForUseInLeftJoin<this>`.
+- The errors of `TsSqlError.ts` forward their `message` to the constructor of their base, whose overloads don't accept the `string | unknown` of the implementation.

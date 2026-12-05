@@ -784,7 +784,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         if (!value) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: fields, typeName: 'duration' }, 'Invalid fields of a duration: ' + JSON.stringify(fields))
         }
-        return this.const(value as any, 'duration')
+        return this.const(value, 'duration')
     }
     /**
      * The instant of the milliseconds since 1970-01-01T00:00Z given, as Temporal's `Temporal.Instant.fromEpochMilliseconds`:
@@ -992,8 +992,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * value source as its SQL
      */
     fragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
-    fragmentWithType(type: string | AnyTypeClass, required: string, adapter?: TypeAdapter): any {
-        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required as any, adapter)
+    fragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
+        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter)
     }
 
     /**
@@ -1016,8 +1016,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * a parameter, or a value source of that type, like a column. A `'required'` one doesn't take null or undefined
      */
     protected arg<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'combined'>
-    protected arg(type: string | AnyTypeClass, required: string, adapter?: TypeAdapter): any {
-        return new Argument(__dataTypeClassFrom(type), required as any, 'combined', adapter)
+    protected arg(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
+        return new Argument(__dataTypeClassFrom(type), required, 'combined', adapter)
     }
 
     /**
@@ -1044,8 +1044,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `buildFragmentWithArgsIfValue`
      */
     protected valueArg<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'value'>
-    protected valueArg(type: string | AnyTypeClass, required: string, adapter?: TypeAdapter): any {
-        return new Argument(__dataTypeClassFrom(type), required as any, 'value', adapter)
+    protected valueArg(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
+        return new Argument(__dataTypeClassFrom(type), required, 'value', adapter)
     }
 
     /**
@@ -1197,8 +1197,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * aggregate
      */
     aggregateFragmentWithType<TYPE extends NullableType<any>>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional', NAggregate<DB>>
-    aggregateFragmentWithType(type: string | AnyTypeClass, required: string, adapter?: TypeAdapter): any {
-        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required as any, adapter, true)
+    aggregateFragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
+        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter, true)
     }
 
     /** As `buildFragmentWithArgs`, for a fragment that is an aggregate (see `aggregateFragmentWithType`) */
@@ -1485,14 +1485,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     max<TYPE extends IAnyComparableValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_max', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')) as any
+        return (__createAggregateFunction1('_max', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `min(value)`: the lowest value, of the data type of the value. Optional: no value without rows or with only nulls
      */
     min<TYPE extends IAnyComparableValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_min', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')) as any
+        return (__createAggregateFunction1('_min', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,

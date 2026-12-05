@@ -105,7 +105,6 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return callTransactionMethod(this.connection, 'rollback')
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.MySql2QueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

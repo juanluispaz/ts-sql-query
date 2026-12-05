@@ -1,7 +1,3 @@
-// How each query runner of the library adds a parameter (its addParam): the placeholder, the cast in it, and the
-// value it sends. The query runner and MockQueryRunner imitating it call the same function, so the mock writes the
-// same SQL and the same params the real query runner would.
-
 import type { DatabaseType } from '../queryRunners/QueryRunner.js'
 import type { QueryRunnerName } from '../queryRunners/MockQueryRunner.js'
 import type { DataTypeClass } from '../TypeAdapter.js'

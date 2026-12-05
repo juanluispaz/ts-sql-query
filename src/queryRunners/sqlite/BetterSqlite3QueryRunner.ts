@@ -46,7 +46,6 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
         return this.connection.inTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.BetterSqlite3QueryRunner(params, value, type)
     }
     /**

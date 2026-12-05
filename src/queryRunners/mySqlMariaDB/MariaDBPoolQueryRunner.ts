@@ -52,7 +52,6 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner {
         return super.getCurrentNativeConnection() as PoolConnection | undefined
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.MariaDBPoolQueryRunner(params, value, type)
     }
     protected createQueryRunner(): Promise<QueryRunner> {

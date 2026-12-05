@@ -1,6 +1,3 @@
-// What a value of a query tells of itself (IQueryDataDiscovery), asked of any value: nothing when it isn't one; and the
-// marks of the SQL builder that narrow what __hasAggregation and __registerRequiredColumn look for.
-
 import type { DBColumn } from './Column.js'
 import type { AnyTableOrView, HasIsValue, IQueryDataDiscovery, IWithView } from './ITableOrView.js'
 

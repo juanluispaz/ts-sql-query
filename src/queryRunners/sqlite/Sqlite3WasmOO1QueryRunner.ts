@@ -80,7 +80,6 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
         }
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.Sqlite3WasmOO1QueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

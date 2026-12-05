@@ -1,7 +1,5 @@
 import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
-// The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
-
 // Measured on real engines, word by word: MySQL 5.7.44, 8.0.46 and 26.10.0, each with the sql_mode IGNORE_SPACE (mysql2
 // turns it on) and without it. Candidates: the keywords of information_schema.KEYWORDS of 8.0 and 26.10, the keyword
 // pages of the MySQL manual (https://dev.mysql.com/doc/refman/8.0/en/keywords.html and 9.7), and the names of the

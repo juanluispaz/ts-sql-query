@@ -4,10 +4,6 @@ import type { WritableColumnBrandsOf } from '../utils/Column.js'
 import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
-/*
- * Reassign all columns to the source of a left join (they become optional)
- */
-
 export type ColumnsForLeftJoin<SOURCE extends NSource, COLUMNS> =
     { [K in UsableKeyOf<COLUMNS>]: 
         COLUMNS[K] extends AnyValueSource | undefined
@@ -40,7 +36,7 @@ type ColumnsForLeftJoin5<SOURCE extends NSource, COLUMNS> =
     { [K in UsableKeyOf<COLUMNS>]: 
         COLUMNS[K] extends AnyValueSource | undefined
         ? RemapValueSourceTypeWithOptionalType<SOURCE, COLUMNS[K], OptionalTypeForLeftJoin<COLUMNS[K]>> & WritableColumnBrandsOf<COLUMNS[K]>
-        : COLUMNS[K] // Stop recursion
+        : COLUMNS[K]
     }
 
 type OptionalTypeForLeftJoin<TYPE> = 

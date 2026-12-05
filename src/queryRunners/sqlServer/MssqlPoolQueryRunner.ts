@@ -133,11 +133,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         }
         return req.query(query).then(rowsAffectedOf, this.statementFailed)
     }
-    /**
-     * A statement failed: inside a transaction, it checks whether the server rolled the transaction back with it. A
-     * function created once per query runner, so the promise of each statement gets it as its handler of a failure
-     * without creating one.
-     */
+    /** A statement failed: inside a transaction, it checks whether the server rolled the transaction back with it */
     private readonly statementFailed = (error: unknown): never => {
         if (this.transaction) {
             this.transactionOutcome.statementFailed(error, true)
@@ -268,7 +264,6 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         return !!this.transaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.MssqlPoolQueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

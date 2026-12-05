@@ -19,23 +19,15 @@ export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeCl
     return valueSource.__typeAdapter instanceof CustomBooleanTypeAdapter ? projected : __keptClassOf(valueSource, projected)
 }
 
-// The optionality of a column of a with view, as its type says (see OptionalTypeForWith in
-// complexProjections/asWithView.ts): outside the query that builds it, a value is required or optional. Keeping
-// 'originallyRequired' / 'requiredInOptionalObject' made the projection rules of the query using the view drop an
-// object that mixes that value with others when it is null, while the type says the object is there.
-// Keep it in step with OptionalTypeForWith; it is not the place to apply the projection rules (those run again in the
-// query that uses the view, over these optionalities).
+// See src/complexProjections/README.md, "The run-time twins"
 function withColumnOptionalType(withColumn: InCreation<DBColumnValueSource>, optionalType: OptionalType): void {
     withColumn.__optionalType = optionalType === 'required' ? 'required' : 'optional'
 }
 
-// forWithView: the columns of a with view (forUseInQueryAs), typed by OptionalTypeForWith; otherwise the columns of a
-// compound select, which keep the optionality the projection rules of its first query give them.
 export function createColumnsFrom(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, forWithView: boolean) {
     createColumnsOfObject(sqlBuilder, columns, target, table, '', forWithView, 0)
 }
 
-// rule: the projection rule of an inner object of a compound select; 0 for the first level and for a with view
 function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
     for (const property in columns) {
         const column = columns[property]!
@@ -46,25 +38,19 @@ function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, ta
                 withColumnOptionalType(withColumn, nodeColumn.__optionalType)
             } else {
                 let optionalType = nodeColumn.__optionalType
-                // DO NOT CHANGE these rules to fix a result that looks wrong without changing the types first: they are
-                // the runtime twin of the projection rules of the types (src/complexProjections/projectionRules.ts and
-                // resultWithOptionalsAsNull.ts / resultWithOptionalsAsUndefined.ts, rules 1 to 4), which decide the
-                // declared result of a compound select (its columns come from the first query). Runtime and types must
-                // keep giving the same optionality; a change here alone makes the result contradict its type. The with
-                // view columns (forWithView) follow OptionalTypeForWith instead, see withColumnOptionalType.
                 switch(rule) {
-                    case 1: // Rule 1, there is requiredInOptionalObject
+                    case 1:
                         if (optionalType === 'originallyRequired') {
                             optionalType = 'optional'
                         }
                         break
-                    case 2: // Rule 2: all from the same left join ignoring inner objects
+                    case 2:
                         if (optionalType === 'originallyRequired') {
                             optionalType = 'requiredInOptionalObject'
                         }
                         break
-                    case 3: // Rule 3: there is a required property
-                    case 4: // Rule 4: the general rule
+                    case 3:
+                    case 4:
                         if (optionalType !== 'required') {
                             optionalType = 'optional'
                         }
@@ -82,8 +68,6 @@ function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, ta
     }
 }
 
-// Runtime twin of the type-level projection rules (src/complexProjections/projectionRules.ts, rules 1 to 4): keep both
-// in step; never change one without the other.
 function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns): 1 | 2 | 3 | 4 {
     let containsRequired = false
     let containsOriginallyRequired = false
@@ -108,7 +92,6 @@ function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns
             }
         } else {
             if (getInnerObjectRuleToApply(sqlBuilder, column) === 3) {
-                // This is the only case where the inner object is required
                 innerObjectsAreRequired = true
             }
         }
@@ -125,11 +108,6 @@ function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns
     return 4 // Rule 4: the general rule
 }
 
-/**
- * Rule 2 of the projection rules, shared by the columns of a compound select and the reading of the result: every
- * value of the object (inner objects aside) comes from the same left join. A value that comes from no table (a
- * constant) says nothing about the join; a value that depends on more than one table can't come from a single join.
- */
 export function allValuesFromSameLeftJoin(sqlBuilder: HasIsValue, columns: QueryColumns): boolean {
     let leftJoin: AnyTableOrView | undefined
     const requiredTables = new Set<AnyTableOrView>()

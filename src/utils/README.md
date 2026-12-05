@@ -108,7 +108,7 @@ How the deferred functions run and what the isolation levels are is in the
 | File | What it has |
 |---|---|
 | [`postgreSql/postgreSqlParamTypes.ts`](./postgreSql/postgreSqlParamTypes.ts) | The type of a parameter (its cast and its OID), the placeholder, and the params given to the driver |
-| [`postgreSql/postgreSqlParamMetadata.ts`](./postgreSql/postgreSqlParamMetadata.ts) | `postgreSqlZonedParam`, the mark a connection outside UTC puts on a parameter |
+| [`postgreSql/postgreSqlParamMetadata.ts`](./postgreSql/postgreSqlParamMetadata.ts) | `postgreSqlZonedParam`, the mark a connection outside UTC puts on a parameter, kept in its context in the query (`setMetadata`) for the query runner |
 | [`postgreSql/postgreSqlDateTimeText.ts`](./postgreSql/postgreSqlDateTimeText.ts) | The text of an instant as PostgreSQL reads it, and the reading of a date text that keeps what it can't read |
 | [`postgreSql/postgreSqlSessionTimeZone.ts`](./postgreSql/postgreSqlSessionTimeZone.ts) | The zone a `TimeZone` in the `options` of a connection gives the session |
 | [`postgreSql/pgConfiguration.ts`](./postgreSql/pgConfiguration.ts) | Of the driver pg: the check that it reads text, not binary, and the zone of its session |
@@ -122,7 +122,7 @@ How the deferred functions run and what the isolation levels are is in the
 | [`sqlServer/sqlServerParamTypes.ts`](./sqlServer/sqlServerParamTypes.ts) | The placeholder (a decimal cast where it isn't the value of a column), and the forms of a Temporal value sent to mssql |
 | [`sqlServer/sqlServerOperationsThatNeedParenthesis.ts`](./sqlServer/sqlServerOperationsThatNeedParenthesis.ts), [`sqlServer/sqlServerReservedWords.ts`](./sqlServer/sqlServerReservedWords.ts) | The list of the operations wrapped in parenthesis; the reserved words |
 | [`oracle/oracleParamTypes.ts`](./oracle/oracleParamTypes.ts) | The checks of a parameter, the placeholder (with the conversion of a Temporal value without zone, and the casts outside UTC), and the bind of a temporal value |
-| [`oracle/oracleParamMetadata.ts`](./oracle/oracleParamMetadata.ts) | `oracleDateParam`, `oracleZonedParam`: the marks a connection puts on a parameter |
+| [`oracle/oracleParamMetadata.ts`](./oracle/oracleParamMetadata.ts) | `oracleDateParam`, `oracleZonedParam`: the marks a connection puts on a parameter, kept in its context in the query (`setMetadata`) for the query runner |
 | [`oracle/oracleSessionTimeZone.ts`](./oracle/oracleSessionTimeZone.ts) | The zone oracledb gives the session |
 | [`oracle/oracleInstantSql.ts`](./oracle/oracleInstantSql.ts) | The date and time in UTC that the SQL of an instant written as `from_tz(<it>, '+00:00')` starts from, read back from that SQL |
 | [`oracle/oracleSqlMacros.ts`](./oracle/oracleSqlMacros.ts) | Whether the SQL macros of the library are in the database |
@@ -191,7 +191,8 @@ column and a virtual column carry neither. Whether a source accepts an insert, a
 type of the source (`ITable`), never by these marks: the columns of `Values` are writable, and `Values` can't be
 updated. At run time the column has `__writable`, `__isComputed`, `__hasDefault` and `__isPrimaryKey`
 ([`nodes/column.ts`](../nodes/column.ts)); `__writable` must agree with the mark on every source, because
-[`extras/utils.ts`](../extras/utils.ts) filters by it.
+[`extras/utils.ts`](../extras/utils.ts) filters by it: the `__as…Column` that each method of `Table` and `Values` calls
+gives the mark its type declares. `DBColumn` alone is rarely what a type asks for; at run time `__isColumn` answers it.
 
 ### The compile errors
 
@@ -296,7 +297,7 @@ wouldn't wait for it and its rejection would be lost.
 - **The `N*` names are matched by prefix.** A new form must keep the database and the connection first and end in
   `/`, or `NGetDBFrom`, `NGetNameFrom` and `NAsLeftJoin` stop matching it.
 - **A mark of the types has no value at run time.** Reading `value[source]` gives `undefined`; the marks that have a
-  value are the ones listed in [`symbols.ts`](./symbols.ts).
+  value are the ones listed in [The marks of the types](#the-marks-of-the-types).
 - **The isolation levels are a table per database** that must say the same as the overloads of `isolationLevel` of
   each connection ([README of the connections](../connections/README.md#isolation-levels)).
 - **`InCreation` is the only writer of a `readonly` field.** Its use is limited to the creation of the object and to
@@ -345,8 +346,8 @@ itself import its functions from [`src/undistributed/testing/`](../undistributed
   [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).
 - **A new kind of source** gets its `N*` form in `sourceName.ts`, its `[type]` interface in `ITableOrView.ts`, and,
   when it has columns derived from a table, its type in `tableOrViewUtils.ts`.
-- **A new mark** is a `unique symbol` in `symbols.ts`; it has no value at run time unless it is listed in its head
-  comment.
+- **A new mark** is a `unique symbol` in `symbols.ts`; it has no value at run time unless it is listed in
+  [The marks of the types](#the-marks-of-the-types).
 - **A new option of a Temporal method** is read in its module of `temporal/`, as Temporal reads it, and has its test
   in `test/runners/general/`.
 - **What is computed once per SQL data type or per object** is kept as `sqlDataTypeNames.ts` and `columnPaths.ts`

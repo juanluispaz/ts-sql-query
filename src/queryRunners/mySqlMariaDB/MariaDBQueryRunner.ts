@@ -138,7 +138,6 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.connection.rollback()
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.MariaDBQueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

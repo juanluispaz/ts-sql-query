@@ -3,17 +3,7 @@ import type { NSource } from '../utils/sourceName.js'
 import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
-/*
- * Reassign all columns to a with view
- */
-
 export type ColumnsForWithView<SOURCE extends NSource, COLUMNS> =
-    // A one-column select (`selectOneColumn(...)`) carries the column itself as
-    // COLUMNS instead of an object of named columns. At runtime it is stored
-    // under the `result` key (the same name the inline-value path reads), so the
-    // with view exposes a single `result` column — mirror that in the type
-    // instead of collapsing to `{}` (which would leave the recursive member with
-    // no column to join on).
     COLUMNS extends AnyValueSource
     ? Expand<{ result: RemapValueSourceTypeWithOptionalType<SOURCE, COLUMNS, OptionalTypeForWith<COLUMNS>> }>
     : Expand<
@@ -52,11 +42,11 @@ type ColumnsForWithView5<SOURCE extends NSource, COLUMNS> = Expand<
     { [K in UsableKeyOf<COLUMNS>]: 
         COLUMNS[K] extends AnyValueSource | undefined
         ? RemapValueSourceTypeWithOptionalType<SOURCE, COLUMNS[K], OptionalTypeForWith<COLUMNS[K]>> 
-        : COLUMNS[K] // Stop recursion
+        : COLUMNS[K]
     }
 >
 
-// Runtime twin: withColumnOptionalType in src/internal/columnsFrom.ts; change both together.
+// See README.md, "The run-time twins"
 type OptionalTypeForWith<TYPE> = 
     TYPE extends TypedValueSource<any, any, infer OPTIONAL_TYPE> ? (
         'required' extends OPTIONAL_TYPE

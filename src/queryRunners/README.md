@@ -437,8 +437,9 @@ themselves, and the tables per database that the documentation shows, are in `do
 - **On a synchronous SQLite runner, every result goes through the runner's promise provider.** With
   `SynchronousPromise` a whole query runs without deferring only if nothing in between uses the global `Promise`; a
   primitive catches the synchronous throw of the driver and returns a rejected promise of its provider.
-- **The handlers passed to `then` are created once.** `statementOfTheTransactionFailed`, `releaseIfNeeded`, `nothing`,
-  `noRows`, `resultItself`, `countOf`: a function of the module or a field of the runner, never a closure per query
+- **The handlers passed to `then` are created once.** `statementOfTheTransactionFailed`, `statementFailed` of
+  `MssqlPoolQueryRunner`, `releaseIfNeeded`, `nothing`, `noRows`, `resultItself`, `countOf`: a function of the module or
+  a field of the runner, never a closure per query
   ([CLAUDE.md](../../CLAUDE.md#other-library-rules), the garbage of the code run on each query).
 - **An empty `returning({})`** leaves the SQL without the clause: `executeMutationReturning` runs it as a mutation and
   gives no rows, because the path that reads rows fails or reads the header of the result on some drivers.

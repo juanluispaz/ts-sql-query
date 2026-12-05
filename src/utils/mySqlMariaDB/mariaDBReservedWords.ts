@@ -1,7 +1,5 @@
 import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
-// The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
-
 // Measured, not copied from a page: each candidate (the keywords of the parser, `symbols[]` and `sql_functions[]` of
 // sql/lex.h of MariaDB 10.3, 10.4, 10.5 and 13.0, information_schema.KEYWORDS of 13.0, and the reserved words of
 // https://mariadb.com/docs/server/reference/sql-structure/sql-language-structure/reserved-words) was written

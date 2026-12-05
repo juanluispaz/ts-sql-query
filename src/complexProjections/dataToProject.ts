@@ -4,41 +4,31 @@ import type { NSource } from '../utils/sourceName.js'
 import type { source } from '../utils/symbols.js'
 import type { AnyValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
-/*
- * This contains the types needed a base for the functions that receves a
- * complex projections, like the argument type in a selec(...)
- */
-
-// [source]?: SOURCE is here to improve TS error messages
+// [source]?: SOURCE improves the error messages of TypeScript
 export type DataToProject<SOURCE extends NSource> = DataToProject1<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
 
 type DataToProject1<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject2<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
-    // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
 type DataToProject2<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject3<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
-    // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
 type DataToProject3<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject4<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
-    // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
 type DataToProject4<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE> | DataToProject5<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
-    // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
 type DataToProject5<SOURCE extends NSource> = {
     [P: string]: ValueSourceOf<SOURCE>
-    // Source si here to improve TS error messages
     [source]?: SOURCE
 }
 
@@ -62,7 +52,6 @@ type DataToProjectOfAny4 = {
     [P: string]: AnyValueSource | DataToProjectOfAny5 | AnyTableOrView | AnyForUseInLeftJoin
 }
 
-// The last level: only values, as DataToProject5
 type DataToProjectOfAny5 = {
     [P: string]: AnyValueSource
 }
@@ -85,7 +74,6 @@ type DataToProjectOf4<T> = {
     [P: string]: T | DataToProjectOf5<T>
 }
 
-// The last level: only values, as DataToProject5
 type DataToProjectOf5<T> = {
     [P: string]: T
 }
@@ -125,7 +113,7 @@ type IsAggregate<T> = NonNullable<T> extends ValueSourceOf<infer SOURCE> ? ([Ext
 type NonAggregatedColumnNames1<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames2<T[K], `${PREFIX}${K}.`>
     : never
@@ -134,7 +122,7 @@ type NonAggregatedColumnNames1<T, PREFIX extends string> = { [K in UsableKeyOf<T
 type NonAggregatedColumnNames2<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames3<T[K], `${PREFIX}${K}.`>
     : never
@@ -143,7 +131,7 @@ type NonAggregatedColumnNames2<T, PREFIX extends string> = { [K in UsableKeyOf<T
 type NonAggregatedColumnNames3<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames4<T[K], `${PREFIX}${K}.`>
     : never
@@ -152,7 +140,7 @@ type NonAggregatedColumnNames3<T, PREFIX extends string> = { [K in UsableKeyOf<T
 type NonAggregatedColumnNames4<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames5<T[K], `${PREFIX}${K}.`>
     : never
@@ -161,7 +149,7 @@ type NonAggregatedColumnNames4<T, PREFIX extends string> = { [K in UsableKeyOf<T
 type NonAggregatedColumnNames5<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : never
     : never
@@ -177,7 +165,7 @@ export type RequiredColumnNames<T> =
 type RequiredColumnNames1<T> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : `${K}`) 
         : RequiredColumnNames2<T[K], `${K}.`>
     : never
@@ -186,7 +174,7 @@ type RequiredColumnNames1<T> = { [K in UsableKeyOf<T>]-?:
 type RequiredColumnNames2<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : `${PREFIX}${K}`) 
         : RequiredColumnNames3<T[K], `${PREFIX}${K}.`>
     : never
@@ -195,7 +183,7 @@ type RequiredColumnNames2<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?:
 type RequiredColumnNames3<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : `${PREFIX}${K}`) 
         : RequiredColumnNames4<T[K], `${PREFIX}${K}.`>
     : never
@@ -204,7 +192,7 @@ type RequiredColumnNames3<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?:
 type RequiredColumnNames4<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : `${PREFIX}${K}`) 
         : RequiredColumnNames5<T[K], `${PREFIX}${K}.`>
     : never
@@ -213,7 +201,7 @@ type RequiredColumnNames4<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?:
 type RequiredColumnNames5<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
-        T[K] extends AnyValueSource | undefined // Undefined is to deal with picking columns
+        T[K] extends AnyValueSource | undefined
         ? ({} extends Pick<T, K> ? never : `${PREFIX}${K}`) 
         : never
     : never

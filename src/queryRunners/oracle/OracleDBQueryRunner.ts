@@ -342,11 +342,9 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return !!this.config?.forUseInTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.OracleDBQueryRunner(params, value, type)
     }
     override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same function MockQueryRunner uses to imitate this query runner
         return oracleOutParam(params, name, type)
     }
     /**

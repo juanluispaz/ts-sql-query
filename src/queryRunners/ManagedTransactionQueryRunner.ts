@@ -123,7 +123,6 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         }
         let begun
         try {
-            // An isolation level or an access mode the database doesn't offer throws here, before anything is sent
             begun = this.doBeginTransaction(opts)
         } catch (error) {
             return this.createRejectedPromise(error)
@@ -143,7 +142,6 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
             return this.createRejectedPromise(this.transactionOutcome.rolledBackError())
         }
         return this.doCommit(opts).then(() => {
-            // Only a commit that worked ends the transaction: after an error it is still open
             this.transactionOutcome.transactionEnded()
             this.transactionEnded()
         })
@@ -236,11 +234,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         }
         return undefined
     }
-    /**
-     * A statement failed: inside a transaction, it checks whether the database rolled the transaction back with it.
-     * A function created once per query runner, so the promise of each statement gets it as its handler of a failure
-     * without creating one.
-     */
+    /** A statement failed: inside a transaction, it checks whether the database rolled the transaction back with it */
     protected readonly statementOfTheTransactionFailed = (error: unknown): Promise<never> => {
         if (this.isTransactionActive()) {
             this.transactionOutcome.statementFailed(error, true)
@@ -301,17 +295,12 @@ function onlyColumnOf(row: object): string | undefined {
     return column
 }
 
-/**
- * Gives no rows: the result of a returning without columns, passed to `then` without creating a function on each call
- */
+/** Gives no rows: the result of a returning without columns */
 function noRows(): any[] {
     return []
 }
 
-/**
- * Gives undefined: the result of a statement that gives nothing, passed to `then` without creating a function on each
- * call
- */
+/** Gives undefined: the result of a statement that gives nothing */
 export function nothing(): undefined {
     return undefined
 }

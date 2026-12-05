@@ -41,12 +41,8 @@ export type AliasedTableOrView<T extends ITableOrView<any>, ALIAS extends string
 export type AsForUseInLeftJoin<T extends ITableOrView<any>> = ColumnsForLeftJoin<NAsLeftJoin<T[typeof source]>, T> & ForUseInLeftJoin<NAsLeftJoin<T[typeof source]>>
 export type AsAliasedForUseInLeftJoin<T extends ITableOrView<any>, ALIAS extends string> = ColumnsForLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>, T> & ForUseInLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>>
 
-// `fromRef` infers the source as its own string type-param `S` at the call site
-// (value-level inference resolves it through the ref's constraint), instead of
-// reading `REF[source]` — a lazy indexed access on a generic ref that downstream
-// db extraction (`NGetDBFrom` over a generic type variable) can't resolve. That
-// indexed access is what made the documented "table/view as a parameter" helper
-// fail to typecheck; see docs/advanced/tables-views-as-parameter.md.
+// The source is the type parameter `S` inferred at the call of `fromRef`, never `REF[source]`: `NGetDBFrom` can't
+// resolve that indexed access on a generic ref, and a table or a view taken as a parameter wouldn't compile.
 export type FromRefBySource<T extends ITableOrView<any>, S extends NSource> = { [K in ValueSourcesKeyOf<T>]: RemapValueSourceType<S, T[K]> } & ColumnsForAlias<S, Pick<T, ColumnsGroupKeyOf<T>>> & ITableOrView<S>
 export type FromRefBySourceLeftJoin<T extends ITableOrView<any>, S extends NSource> = ColumnsForLeftJoin<S, Pick<T, ValueSourcesKeyOf<T> | ColumnsGroupKeyOf<T>>> & ForUseInLeftJoin<S>
 

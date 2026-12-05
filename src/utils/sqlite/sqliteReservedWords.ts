@@ -1,7 +1,5 @@
 import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
-// The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
-
 // Source: the keywords of https://www.sqlite.org/lang_keywords.html (147, page of 2022-11-26), each one measured
 // unquoted as an identifier in every position where the library writes one (table name in from, joins, insert into,
 // update and delete from; table alias after `as`; column bare and qualified, in the select list, where, expressions,

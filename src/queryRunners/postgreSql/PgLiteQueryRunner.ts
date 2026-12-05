@@ -119,7 +119,6 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         return !!this.config?.forUseInTransaction || typeof this.connection.transaction !== 'function'
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.PgLiteQueryRunner(params, value, type)
     }
     override get nestedTransactionsSupported(): boolean {

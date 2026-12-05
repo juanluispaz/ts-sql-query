@@ -116,7 +116,6 @@ export function unquotedArgument(arg: string): string {
 }
 
 
-/** The native name the SQL data type keeps for that database, or undefined */
 export function nativeNameFor(sqlDataType: SqlDataType, database: DatabaseType): string | undefined {
     return sqlDataType.native?.[database]
 }
@@ -134,11 +133,9 @@ export function integerDigits(bytes: 1 | 2 | 3 | 4 | 8, unsigned: boolean): numb
 
 /** Where a SQL data type keeps, hidden, the native name each class of connection resolved for it */
 const nativeCacheKey: unique symbol = Symbol('nativeSqlDataTypes')
-/** Where a class of connection keeps its id, the index of its entry in that cache */
 const connectionClassIdKey: unique symbol = Symbol('sqlDataTypeConnectionClassId')
 let nextConnectionClassId = 0
 
-/** The id of the class of the connection, given the first time it is asked */
 export function connectionClassIdOf(connection: object): number {
     const connectionClass = connection.constructor as { [connectionClassIdKey]?: number }
     if (Object.hasOwn(connectionClass, connectionClassIdKey)) {

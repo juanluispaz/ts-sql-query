@@ -61,7 +61,6 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         return bunSqlMySqlDriverParams(params)
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.BunSqlMySqlQueryRunner(params, value, type)
     }
     protected override createBeginTransactionOptions(opts: BeginTransactionOpts): string | undefined {

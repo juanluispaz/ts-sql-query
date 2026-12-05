@@ -4,10 +4,6 @@ import type { WritableColumnBrandsOf } from '../utils/Column.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceType } from '../typeSystem/base.js'
 
-/*
- * Reassign all columns to a new table/view alias
- */
-
 export type ColumnsForAlias<SOURCE extends NSource, COLUMNS> =
     { [K in UsableKeyOf<COLUMNS>]: 
         COLUMNS[K] extends AnyValueSource | undefined
@@ -40,5 +36,5 @@ type ColumnsForAlias5<SOURCE extends NSource, COLUMNS> =
     { [K in UsableKeyOf<COLUMNS>]: 
         COLUMNS[K] extends AnyValueSource | undefined
         ? RemapValueSourceType<SOURCE, COLUMNS[K]> & WritableColumnBrandsOf<COLUMNS[K]>
-        : COLUMNS[K] // Stop recursion
+        : COLUMNS[K]
     }

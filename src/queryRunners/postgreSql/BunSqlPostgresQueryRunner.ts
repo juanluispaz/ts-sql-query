@@ -27,7 +27,6 @@ export class BunSqlPostgresQueryRunner extends AbstractBunSqlQueryRunner {
         return postgreSqlDriverParams(params)
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.BunSqlPostgresQueryRunner(params, value, type)
     }
     protected override checkCommit(command: unknown): void {

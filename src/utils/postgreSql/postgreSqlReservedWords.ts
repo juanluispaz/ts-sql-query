@@ -1,7 +1,5 @@
 import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
-// The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
-
 // Source: the keywords PostgreSQL itself classifies as reserved (R) or reserved, can be function or type (T) in
 // `pg_get_keywords()`, the list behind https://www.postgresql.org/docs/current/sql-keywords-appendix.html. Each keyword
 // of every category was measured unquoted as a table name, a table alias, a column name (bare and qualified) and a

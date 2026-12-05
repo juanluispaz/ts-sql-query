@@ -25,7 +25,6 @@ export abstract class AbstractOracleDBPoolQueryRunner extends AbstractPoolQueryR
         return super.getCurrentNativeConnection() as Connection | undefined
     }
     override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same function MockQueryRunner uses to imitate this query runner
         return oracleOutParam(params, name, type)
     }
     /** Takes a connection of the pool */

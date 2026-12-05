@@ -49,7 +49,6 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
         return super.getCurrentNativeConnection() as PoolClient | undefined
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.PgPoolQueryRunner(params, value, type)
     }
     protected createQueryRunner(): Promise<QueryRunner> {

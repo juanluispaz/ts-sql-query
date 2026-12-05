@@ -1,8 +1,6 @@
 import type { SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 
-// The operations whose SQL is wrapped in parenthesis when it is an operand of another operation, because it doesn't
-// delimit itself (an operator, or a call followed by an operator): `(a + b) * c`, `(x collate name) = y`. Each SQL
-// builder has the list of its database; this one is the base, the one of PostgreSQL.
+// The base list, the one of PostgreSQL
 
 /** Whether the SQL of each operation is wrapped in parenthesis when it is an operand of another operation */
 export type OperationsThatNeedParenthesis = { readonly [operation in keyof SqlOperation]?: boolean | undefined }

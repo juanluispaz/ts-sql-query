@@ -16,10 +16,6 @@ export type Expand<T> = T extends object
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/*
- * Discard any key that is not a string or the value is a function
- */
-
 export type UsableKeyOf<T> = keyof {
     [K in keyof T as T[K] extends Function ? never : K extends string ? K : never]: T[K]
 }

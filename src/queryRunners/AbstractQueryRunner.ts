@@ -8,11 +8,7 @@ import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
  * The base of every query runner of the library: what all of them do the same way. The promises of the provider
  * (`promise`, the global `Promise` unless a subclass sets another), a transaction run with the begin, commit and
  * rollback of the outermost query runner, the capabilities a query runner has by default, and the reason of an error
- * that is already a `TsSqlError`.
- *
- * A query runner of a driver extends one of its subclasses: `ManagedTransactionQueryRunner` (one connection of the
- * driver; `SqlTransactionQueryRunner` when the transaction begins with SQL, `DelegatedSetTransactionQueryRunner` when the
- * driver begins it) or `AbstractPoolQueryRunner` (a pool, a connection taken for each query or for each transaction).
+ * that is already a `TsSqlError`. See README.md, "The hierarchy".
  */
 export abstract class AbstractQueryRunner implements QueryRunner {
     /** The provider of the promises the query runner gives; a subclass with a synchronous provider sets its own */

@@ -40,7 +40,6 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
         return this.connection.inTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.BunSqliteQueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

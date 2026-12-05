@@ -50,7 +50,6 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         }
         if (this.currentQueryRunner) {
             return this.currentQueryRunner.executeCommit(opts).then(() => {
-                // Only a commit that worked ends the transaction and gives the connection back: after an error it is still open
                 this.transactionEnded()
                 this.releaseIfNeeded()
             })
@@ -128,10 +127,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         }
         return this.createResolvedPromise(this.currentQueryRunner)
     }
-    /**
-     * Outside a transaction, gives the connection back to the pool. A function created once per query runner, so the
-     * promise of each query gets it without creating one.
-     */
+    /** Outside a transaction, gives the connection back to the pool */
     private readonly releaseIfNeeded = (): void => {
         if (this.transactionLevel <= 0 && this.currentQueryRunner) {
             this.releaseQueryRunner(this.currentQueryRunner)

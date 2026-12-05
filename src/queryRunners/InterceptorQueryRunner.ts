@@ -38,7 +38,6 @@ export abstract class InterceptorQueryRunner<PAYLOAD, T extends QueryRunner = Qu
         if (this.queryRunner.executeInTransactionCallsBeginAndCommit) {
             return this.queryRunner.executeInTransaction(fn, outermostQueryRunner, opts)
         }
-        // The driver begins and ends the transaction by itself: show its statements as if they had run
         let begun = false
         return this.queryRunner.executeInTransaction(() => {
             begun = true

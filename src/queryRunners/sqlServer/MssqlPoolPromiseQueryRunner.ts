@@ -41,7 +41,6 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         return super.getCurrentNativeConnection() as Transaction | undefined
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.MssqlPoolPromiseQueryRunner(params, value, type)
     }
     /** SQL Server has no access mode for a transaction */
@@ -51,9 +50,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     protected createQueryRunner(): Promise<QueryRunner> {
         return this.promisePool.then(pool => new MssqlPoolQueryRunner(pool, this.config))
     }
-    protected releaseQueryRunner(_queryRunner: QueryRunner): void {
-        // Do nothing
-    }
+    protected releaseQueryRunner(_queryRunner: QueryRunner): void {}
     
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return MssqlPoolQueryRunner.getErrorReason(error)

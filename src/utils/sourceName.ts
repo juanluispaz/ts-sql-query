@@ -45,20 +45,20 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * The original $NAME will be extended with +customizedAs~$CUSTOMIZATION_NAME
  */
 export type NDbType ='mariaDB' | 'mySql' | 'noopDB' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
-export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${any}` ? DB_TYPE : never // Not ended to match any
+export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${any}` ? DB_TYPE : never
 export type NConnection<DB_TYPE extends NDbType, DB_NAME extends string> = `${DB_TYPE}:${DB_NAME}/`
-export type NDBWithType<DB_TYPE extends NDbType> = `${DB_TYPE}:${any}` // Not ended to match any
+export type NDBWithType<DB_TYPE extends NDbType> = `${DB_TYPE}:${any}`
 export type NDB = string // NConnection<NDbType, string>, not enforced (see the note above)
-export type NGetDBFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer NAME}/${any}` ? NConnection<DB_TYPE, NAME> : never // Not ended to match any
-export type NWithDB<DB extends NDB> = `${DB}${any}` // Not ended to match any
-export type NWithSameDB<SOURCE extends NSource> = `${NGetDBFrom<SOURCE>}${any}` // Not ended to match any
+export type NGetDBFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer NAME}/${any}` ? NConnection<DB_TYPE, NAME> : never
+export type NWithDB<DB extends NDB> = `${DB}${any}`
+export type NWithSameDB<SOURCE extends NSource> = `${NGetDBFrom<SOURCE>}${any}`
 export type NTable<DB extends string /* IDB */, NAME extends string> = `${DB}table:${NAME}/`
 export type NView<DB extends string /* IDB */, NAME extends string> = `${DB}view:${NAME}/`
 export type NValues<DB extends string /* IDB */, NAME extends string> = `${DB}values:${NAME}/`
 export type NWith<DB extends string /* IDB */, NAME extends string> = `${DB}with:${NAME}/`
 export type NWithFrom<SOURCE extends NSource, NAME extends string> = NWith<NGetDBFrom<SOURCE>, NAME>
 export type NAlias<SOURCE extends string /* NSource without alias*/, ALIAS extends string> = `${SOURCE}alias:${ALIAS}/`
-export type NMaybyAliased<SOURCE extends string /* NSource without alias*/> = `${SOURCE}${any}` // Not ended to match any
+export type NMaybyAliased<SOURCE extends string /* NSource without alias*/> = `${SOURCE}${any}`
 export type NNoTableOrViewRequired<DB extends NDB> = `${DB}noTableOrViewRequired/`
 export type NAnyNoTableOrViewRequired = `${any}/noTableOrViewRequired/`
 export type NNoTableOrViewRequiredFrom<SOURCE extends NSource> = NNoTableOrViewRequired<NGetDBFrom<SOURCE>>
@@ -85,7 +85,7 @@ export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> =
     : NGetDBTypeFrom<DB> extends 'oracle' | 'noopDB' ? unknown
     : NAggregate<DB> extends SOURCE ? HasSource<NNotAggregate<DB>> | DataToProject<NNotAggregate<DB>> : unknown
 /** Any source of the database that isn't an aggregate */
-export type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB> // Not ended to match any
+export type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB>
 export type NSourceAllowingAggregate<SOURCE extends NSource> = SOURCE | NAggregateFrom<SOURCE>
 export type NSource = string // Combines all source type in table, view, values, etc.
 export type NType = 'table' | 'view' | 'values' | 'with' /* Special types with name: */ | 'oldValues' | 'valuesForInsert'
@@ -96,13 +96,11 @@ export type NGetNameFrom<SOURCE extends NSource> =
     : SOURCE extends `${NDbType}:${any}/${NJoinType}-${NType}:${infer NAME}/${any}` 
     ? NAME 
     : never
-     // Not ended to match any
-export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer REST}` ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}` : never // Not ended to match any
-export type NAnyLeftJoin = `${any}/leftJoin-${any}` // Not ended to match any
+export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer REST}` ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}` : never
+export type NAnyLeftJoin = `${any}/leftJoin-${any}`
 export type NCustomizeAs<SOURCE extends NSource, CUSTOMIZATION_NAME extends string> = 
     SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer TYPE extends NType}:${infer NAME}/${infer REST}`
     ? `${DB_TYPE}:${DB_NAME}/${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
     : SOURCE extends `${infer DB_TYPE extends NDbType}:${infer DB_NAME}/${infer JOIN_TYPE extends NJoinType}-${infer TYPE extends NType}:${infer NAME}/${infer REST}`
     ? `${DB_TYPE}:${DB_NAME}/${JOIN_TYPE}-${TYPE}:${NAME}+customizedAs~${CUSTOMIZATION_NAME}/${REST}`
     : never
-    // Not ended to match any

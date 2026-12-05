@@ -39,7 +39,7 @@ type PickablePaths5<TYPE, PREFIX extends string> =
     ? never
     : TYPE extends AnyValueSource
     ? `${PREFIX}`
-    : { [KEY in RequiredKeys<TYPE>] : undefined extends TYPE[KEY] ? never : TYPE[KEY] extends AnyValueSource ? `${PREFIX}.${KEY}` : never }[RequiredKeys<TYPE>] | `${PREFIX}` // Stop recursion here
+    : { [KEY in RequiredKeys<TYPE>] : undefined extends TYPE[KEY] ? never : TYPE[KEY] extends AnyValueSource ? `${PREFIX}.${KEY}` : never }[RequiredKeys<TYPE>] | `${PREFIX}`
     
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -76,18 +76,9 @@ type PickingAsBooleanObjectMap5<TYPE, EXCLUDE extends string> =
     ? never
     : TYPE extends AnyValueSource
     ? boolean
-    : boolean | Expand<{ [KEY in Exclude<RequiredKeys<TYPE>, EXCLUDE>]? : undefined extends TYPE[KEY] ? never : TYPE[KEY] extends AnyValueSource ? boolean : never }> // Stop recursion here
+    : boolean | Expand<{ [KEY in Exclude<RequiredKeys<TYPE>, EXCLUDE>]? : undefined extends TYPE[KEY] ? never : TYPE[KEY] extends AnyValueSource ? boolean : never }>
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/*
- * Create a object where all non-mandatories properties are marked as
- * optionals, keeping in mind that only apply for the innnermost elements
- * 
- * An object is kept when one of its inner paths is picked, to avoid required
- * objects where all inside is optional; only picking the object itself picks
- * all that it contains
- */
 
 export type PickWitOthersAsOptionals<TYPE, MANDATORY extends string> = PickWitOthersAsOptionals1<TYPE, MANDATORY, false>
 
@@ -156,15 +147,6 @@ type PickWitOthersAsOptionals5<TYPE, MANDATORY_AT_LEVEL extends string, MANDATOR
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/*
- * Create a object where all non-mandatories properties are removed,
- * keeping in mind that only apply for the innnermost elements
- * 
- * An object is kept when one of its inner paths is picked, to avoid required
- * objects where all inside is optional; only picking the object itself picks
- * all that it contains
- */
-
 export type PickMandatoryOnly<TYPE, MANDATORY extends string> = PickMandatoryOnly1<TYPE, MANDATORY, false>
 
 type PickMandatoryOnly1<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
@@ -212,14 +194,14 @@ type MadatoriyValuesKeysForPickResult<TYPE, MANDATORY extends string, MANDATORY_
     { [K in UsableKeyOf<TYPE>]-?: 
         TYPE[K] extends AnyValueSource | undefined ? (
             MANDATORY_PARENT extends true ? K : K extends MANDATORY ? K : never
-        ) : never // Not AnyValueSource
+        ) : never
     }[UsableKeyOf<TYPE>]
 
 type OptionalValueKeysForPickResult<TYPE, MANDATORY extends string, MANDATORY_PARENT> =
     { [K in UsableKeyOf<TYPE>]-?: 
         TYPE[K] extends AnyValueSource | undefined ? (
             MANDATORY_PARENT extends true ? never : K extends MANDATORY ? never : K
-        ) : never // Not AnyValueSource
+        ) : never
     } [UsableKeyOf<TYPE>]
 
 type MandatoryNonValueKeysForResult<TYPE, MANDATORY extends string, MANDATORY_PARENT> =

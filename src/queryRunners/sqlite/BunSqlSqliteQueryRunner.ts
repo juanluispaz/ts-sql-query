@@ -48,7 +48,6 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         return this.rejectWhenRolledBackByTheDatabase() || this.getSql().unsafe(query, this.driverParams(params)).then(insertIdOf, this.statementOfTheTransactionFailed)
     }
     override addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.BunSqlSqliteQueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

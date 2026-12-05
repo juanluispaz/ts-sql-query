@@ -36,7 +36,6 @@ export class OracleDBPoolPromiseQueryRunner extends AbstractOracleDBPoolQueryRun
         return this.promisePool
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.OracleDBPoolPromiseQueryRunner(params, value, type)
     }
     protected getConnection(): Promise<Connection> {

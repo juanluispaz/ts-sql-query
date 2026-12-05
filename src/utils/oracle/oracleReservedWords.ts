@@ -1,7 +1,5 @@
 import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
-// The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
-
 // Source: the words measured to fail unquoted, and to work quoted, on Oracle 23ai (gvenzl/oracle-free:23-slim-faststart,
 // 23.26.2 Free) and Oracle 21c (gvenzl/oracle-xe:21-slim-faststart, 21.3 XE) in a position where the library writes an
 // identifier: a table name in from, join, insert into, update, delete and the subqueries; a table alias (written without

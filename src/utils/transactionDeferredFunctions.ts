@@ -21,7 +21,6 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
     }
 
     let promise: Promise<void> | undefined
-    // A container is required to allow other functions to modify the value
     const errorContainer: ErrorContainer = { 
         // An error of the application has no place for more errors: a function that fails
         // becomes the error, with that one as its transactionError

@@ -1,7 +1,5 @@
 import { isReservedWord, reservedWordsOf } from '../reservedWords.js'
 
-// The words that are written quoted when they are an identifier of a query (`_isReservedKeyword` of the SQL builder)
-
 // Measured, word by word, on SQL Server 2025 (17.0 RTM-CU8), 2022 (16.0 RTM-CU27) and 2019 (15.0 RTM-CU32), with
 // QUOTED_IDENTIFIER on: a word is here when it fails unquoted, and works quoted, in a position where the library writes an
 // identifier on at least one of them. The positions: a table name in from, join, insert into, update and delete; a table

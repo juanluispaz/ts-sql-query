@@ -5,20 +5,12 @@ import type { NSource } from '../utils/sourceName.js'
 import type { AnyValueSource, ValueSourceValueType, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { RemapIValueSourceType, RemapIValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
-/*
- * The columns of a table, view or values grouped in objects. There are no recursive types here: each level has its own
- * type, up to the same depth as the alias and the left join, as in the rest of the complex projections.
- *
- * A table can have anything else, not only columns: a group is a plain object that ends in a column.
- */
-
 export type IsColumnsGroupCandidate<V> =
     0 extends (1 & V) ? false
     : V extends AnyValueSource | HasSource<any> | ReadonlyArray<any> | ((...args: any[]) => any) | Date ? false
     : V extends object ? true
     : false
 
-// Has the object a writable column at any level?
 type HasWritableColumn<T> = HasWritableColumnAt1<T>
 type HasWritableColumnAt1<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt2<T[K]> : never }[keyof T]
 type HasWritableColumnAt2<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt3<T[K]> : never }[keyof T]
@@ -30,10 +22,8 @@ export type ColumnsGroupKeyOf<T> = { [K in keyof T]-?: K extends string
     : never
 }[keyof T]
 
-// The keys of T that receive a value when writing: its columns and its groups of columns
 export type ColumnsKeyOf<T> = ({ [K in keyof T]-?: T[K] extends WritableDBColumn ? K : never })[keyof T] | ColumnsGroupKeyOf<T>
 
-// Has the object a column that must receive a value in an insert at any level?
 type HasRequiredColumn<T> = HasRequiredColumnAt1<T>
 type HasRequiredColumnAt1<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : HasRequiredColumnAt2<T[K]> }[ColumnsKeyOf<T>]
 type HasRequiredColumnAt2<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : HasRequiredColumnAt3<T[K]> }[ColumnsKeyOf<T>]
@@ -58,7 +48,6 @@ export type OptionalColumnsForSetOf<T> = { [K in ColumnsKeyOf<T>]-?:
     : [HasRequiredColumn<T[K]>] extends [never] ? K : never
 }[ColumnsKeyOf<T>]
 
-// The path of every column of T
 export type ColumnPathsOf<T> = ColumnPathsAt1<T>
 type ColumnPathsAt1<T> = { [K in ColumnsKeyOf<T> & string]-?: T[K] extends AnyValueSource ? K : `${K}.${ColumnPathsAt2<T[K]>}` }[ColumnsKeyOf<T> & string]
 type ColumnPathsAt2<T> = { [K in ColumnsKeyOf<T> & string]-?: T[K] extends AnyValueSource ? K : `${K}.${ColumnPathsAt3<T[K]>}` }[ColumnsKeyOf<T> & string]
@@ -66,7 +55,6 @@ type ColumnPathsAt3<T> = { [K in ColumnsKeyOf<T> & string]-?: T[K] extends AnyVa
 type ColumnPathsAt4<T> = { [K in ColumnsKeyOf<T> & string]-?: T[K] extends AnyValueSource ? K : `${K}.${ColumnPathsAt5<T[K]>}` }[ColumnsKeyOf<T> & string]
 type ColumnPathsAt5<T> = { [K in ColumnsKeyOf<T> & string]-?: T[K] extends AnyValueSource ? K : never }[ColumnsKeyOf<T> & string]
 
-// How a column or a group is named: 'column', 'group', 'group.column'
 export type ColumnNamesOf<T> = ColumnNamesAt1<T>
 type ColumnNamesAt1<T> = ColumnsKeyOf<T> | { [K in ColumnsGroupKeyOf<T>]-?: K | `${K}.${ColumnNamesAt2<T[K]> & string}` }[ColumnsGroupKeyOf<T>]
 type ColumnNamesAt2<T> = ColumnsKeyOf<T> | { [K in ColumnsGroupKeyOf<T>]-?: K | `${K}.${ColumnNamesAt3<T[K]> & string}` }[ColumnsGroupKeyOf<T>]
@@ -74,7 +62,6 @@ type ColumnNamesAt3<T> = ColumnsKeyOf<T> | { [K in ColumnsGroupKeyOf<T>]-?: K | 
 type ColumnNamesAt4<T> = ColumnsKeyOf<T> | { [K in ColumnsGroupKeyOf<T>]-?: K | `${K}.${ColumnNamesAt5<T[K]> & string}` }[ColumnsGroupKeyOf<T>]
 type ColumnNamesAt5<T> = ColumnsKeyOf<T> | { [K in ColumnsGroupKeyOf<T>]-?: K }[ColumnsGroupKeyOf<T>]
 
-// The path of the columns of T that must receive a value in an insert
 export type RequiredColumnPathsOf<T> = RequiredColumnPathsAt1<T>
 type RequiredColumnPathsAt1<T> = { [K in RequiredColumnsForSetOf<T> & string]-?: T[K] extends AnyValueSource ? K : `${K}.${RequiredColumnPathsAt2<T[K]>}` }[RequiredColumnsForSetOf<T> & string]
 type RequiredColumnPathsAt2<T> = { [K in RequiredColumnsForSetOf<T> & string]-?: T[K] extends AnyValueSource ? K : `${K}.${RequiredColumnPathsAt3<T[K]>}` }[RequiredColumnsForSetOf<T> & string]
@@ -82,7 +69,6 @@ type RequiredColumnPathsAt3<T> = { [K in RequiredColumnsForSetOf<T> & string]-?:
 type RequiredColumnPathsAt4<T> = { [K in RequiredColumnsForSetOf<T> & string]-?: T[K] extends AnyValueSource ? K : `${K}.${RequiredColumnPathsAt5<T[K]>}` }[RequiredColumnsForSetOf<T> & string]
 type RequiredColumnPathsAt5<T> = { [K in RequiredColumnsForSetOf<T> & string]-?: T[K] extends AnyValueSource ? K : never }[RequiredColumnsForSetOf<T> & string]
 
-// The values of a shape, at any level
 export type ShapeValuesOf<SHAPE> = ShapeValuesAt1<SHAPE>
 type ShapeValuesAt1<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : SHAPE[K] extends object ? ShapeValuesAt2<SHAPE[K]> : never }[keyof SHAPE]
 type ShapeValuesAt2<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : SHAPE[K] extends object ? ShapeValuesAt3<SHAPE[K]> : never }[keyof SHAPE]
@@ -90,14 +76,12 @@ type ShapeValuesAt3<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? S
 type ShapeValuesAt4<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : SHAPE[K] extends AnyValueSource ? never : SHAPE[K] extends object ? ShapeValuesAt5<SHAPE[K]> : never }[keyof SHAPE]
 type ShapeValuesAt5<SHAPE> = { [K in keyof SHAPE]-?: SHAPE[K] extends string ? SHAPE[K] : never }[keyof SHAPE]
 
-// The column named by a path
 type ColumnAtPath1<T, PATH extends string> = PATH extends keyof T ? T[PATH] : PATH extends `${infer GROUP}.${infer REST}` ? (GROUP extends keyof T ? ColumnAtPath2<T[GROUP], REST> : PATH) : PATH
 type ColumnAtPath2<T, PATH extends string> = PATH extends keyof T ? T[PATH] : PATH extends `${infer GROUP}.${infer REST}` ? (GROUP extends keyof T ? ColumnAtPath3<T[GROUP], REST> : PATH) : PATH
 type ColumnAtPath3<T, PATH extends string> = PATH extends keyof T ? T[PATH] : PATH extends `${infer GROUP}.${infer REST}` ? (GROUP extends keyof T ? ColumnAtPath4<T[GROUP], REST> : PATH) : PATH
 type ColumnAtPath4<T, PATH extends string> = PATH extends keyof T ? T[PATH] : PATH extends `${infer GROUP}.${infer REST}` ? (GROUP extends keyof T ? ColumnAtPath5<T[GROUP], REST> : PATH) : PATH
 type ColumnAtPath5<T, PATH extends string> = PATH extends keyof T ? T[PATH] : PATH
 
-// The columns of a shape: what it names in the table
 export type ResolveShapeContent<T, SHAPE> = ResolveShapeContentAt1<T, SHAPE>
 type ResolveShapeContentAt1<T, SHAPE> = { [P in keyof SHAPE]: SHAPE[P] extends keyof T ? T[SHAPE[P]] : SHAPE[P] extends string ? ColumnAtPath1<T, SHAPE[P]> : SHAPE[P] extends AnyValueSource ? SHAPE[P] : SHAPE[P] extends object ? ResolveShapeContentAt2<T, SHAPE[P]> : SHAPE[P] }
 type ResolveShapeContentAt2<T, SHAPE> = { [P in keyof SHAPE]: SHAPE[P] extends keyof T ? T[SHAPE[P]] : SHAPE[P] extends string ? ColumnAtPath1<T, SHAPE[P]> : SHAPE[P] extends AnyValueSource ? SHAPE[P] : SHAPE[P] extends object ? ResolveShapeContentAt3<T, SHAPE[P]> : SHAPE[P] }
@@ -105,7 +89,6 @@ type ResolveShapeContentAt3<T, SHAPE> = { [P in keyof SHAPE]: SHAPE[P] extends k
 type ResolveShapeContentAt4<T, SHAPE> = { [P in keyof SHAPE]: SHAPE[P] extends keyof T ? T[SHAPE[P]] : SHAPE[P] extends string ? ColumnAtPath1<T, SHAPE[P]> : SHAPE[P] extends AnyValueSource ? SHAPE[P] : SHAPE[P] extends object ? ResolveShapeContentAt5<T, SHAPE[P]> : SHAPE[P] }
 type ResolveShapeContentAt5<T, SHAPE> = { [P in keyof SHAPE]: SHAPE[P] extends keyof T ? T[SHAPE[P]] : SHAPE[P] extends string ? ColumnAtPath1<T, SHAPE[P]> : SHAPE[P] extends AnyValueSource ? SHAPE[P] : SHAPE[P] }
 
-// What a column receives when it's written
 export type InputOfColumn<COLUMN, ALLOWING extends NSource> =
     COLUMN extends WritableDBColumnWithDefaultValue
     ? ValueSourceValueType<COLUMN> | RemapIValueSourceType<ALLOWING, COLUMN> | Default
@@ -166,7 +149,6 @@ type PartialInputOfGroupAt4<GROUP, ALLOWING extends NSource, NO_VALUE> = {
     [P in ColumnsKeyOf<GROUP>]?: (GROUP[P] extends AnyValueSource ? PartialInputOfColumn<GROUP[P], ALLOWING> : never) | NO_VALUE
 }
 
-// The plain values of a group
 export type InsertValuesOfGroup<GROUP> = InsertValuesOfGroupAt1<GROUP>
 type InsertValuesOfGroupAt1<GROUP> = {
     [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? ValueSourceValueType<GROUP[P]> : InsertValuesOfGroupAt2<GROUP[P]>
@@ -203,7 +185,6 @@ type UpdateValuesOfGroupAt4<GROUP> = {
     [P in ColumnsKeyOf<GROUP>]?: GROUP[P] extends AnyValueSource ? ValueSourceValueType<GROUP[P]> : never
 }
 
-// The columns of a select that is inserted
 export type SelectForInsertOfGroup<GROUP> = SelectForInsertOfGroupAt1<GROUP>
 type SelectForInsertOfGroupAt1<GROUP> = {
     [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapIValueSourceType<any, GROUP[P]> : SelectForInsertOfGroupAt2<GROUP[P]>
@@ -226,7 +207,6 @@ type SelectForInsertOfGroupAt4<GROUP> = {
     [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapIValueSourceTypeWithOptionalType<any, GROUP[P], any> : never
 }
 
-// The shape to accept, with its groups
 export type ShapeOfColumns<VALUE> = { [key: string]: VALUE | ShapeOfColumns2<VALUE> }
 type ShapeOfColumns2<VALUE> = { [key: string]: VALUE | ShapeOfColumns3<VALUE> }
 type ShapeOfColumns3<VALUE> = { [key: string]: VALUE | ShapeOfColumns4<VALUE> }

@@ -43,7 +43,6 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
         return this.connection.isTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.NodeSqliteQueryRunner(params, value, type)
     }
     override getErrorReason(error: unknown): TsSqlErrorReason {

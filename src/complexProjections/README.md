@@ -58,8 +58,8 @@ object whose properties are value sources of the sources of the query, other obj
 left join. Each level is its own type (`DataToProject1` to `DataToProject5`), and the last level accepts only values.
 `DataToProjectOfAny` is the same without the source (for the extras, the filters and the picks),
 `DataToProjectOf<T>` the same shape with leaves of another type and no tables (the extensions of a dynamic
-condition). Each level has `[source]?: SOURCE`, a property no projection gives: the
-comment in the file says it is there to improve the error messages of TypeScript.
+condition). Each level has `[source]?: SOURCE`, a property no projection gives, there to improve the error messages
+of TypeScript.
 
 **The output.** The result type maps each leaf to its value type, and each nested object to an object or to
 "missing", by the rules. A leaf's value type comes from the helpers of
@@ -141,8 +141,7 @@ and a `required` one keeps it out of rule 4. They apply to a key a pick made opt
 leaves with `ValueSourceValueTypeForObjectResult` (required stays required, anything else is optional) and applies no
 rule to it. The exception is `aggregateAsArray` of the connection: each element of the array follows the rules on its
 first level too (`ResultObjectValuesForAggregatedArray`), but an element is never `undefined` or `null`, because the
-run time leaves out of the array an element the rules make missing ("the result for aggregateAsArray must not be
-nullable" in the files). The inline aggregated array of a select (`forUseAsInlineAggregatedArrayValue`) uses the plain
+run time leaves out of the array an element the rules make missing. The inline aggregated array of a select (`forUseAsInlineAggregatedArrayValue`) uses the plain
 `ResultObjectValues`: its run time reads each element as a first level and drops nothing (see the comment in
 `ForUseAsInlineAggregatedArrayValueFn` of [`expressions/select.ts`](../expressions/select.ts)).
 
@@ -150,7 +149,9 @@ nullable" in the files). The inline aggregated array of a select (`forUseAsInlin
 `IsRequired`, `IsRequiredInOptionalObject` and `IsOriginallyRequired` answer "no".
 
 **`FalseWhenNever`.** Each rule maps the required keys to `true`, `false` or `never` and takes the union; a union
-that is `never` (nothing matched) becomes `false`, and the rule holds only when the union is exactly `true`.
+that is `never` (nothing matched) becomes `false`, and the rule holds only when the union is exactly `true`. It is
+written `[T] extends [never]`: a bare `T extends never` distributes over the union and gives `never` for `never`
+([TypeScript#23182](https://github.com/microsoft/TypeScript/issues/23182)).
 
 ## The two projectors
 
@@ -179,9 +180,9 @@ the first has.
 
 **Picks.** After a pick, a projection may have optional properties (`PickWitOthersAsOptionals` makes the non-mandatory
 ones `?:`). That is why every leaf check is `COLUMNS[P] extends AnyValueSource | undefined` and maps
-`NonNullable<COLUMNS[P]>` ("Undefined is to deal with picking columns" in the files): an optional property is still a
-leaf. `PickMandatoryOnly` keeps only the picked paths. A nested object is kept when one of its inner paths is picked;
-picking the object picks all it contains.
+`NonNullable<COLUMNS[P]>`: an optional property is still a leaf. `PickMandatoryOnly` keeps only the picked paths. A
+nested object is kept when one of its inner paths is picked, so that a required object never has everything in it
+optional; picking the object picks all it contains.
 
 ## Numbered levels, not recursion
 

@@ -52,7 +52,6 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
         return super.getCurrentNativeConnection() as PoolConnection | undefined
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.MySql2PoolQueryRunner(params, value, type)
     }
     protected createQueryRunner(): Promise<QueryRunner> {

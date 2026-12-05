@@ -1,8 +1,3 @@
-/*
- * The keys of what the library keeps for its own query runners in the context of a parameter
- * (QueryParamContextImpl.setMetadata). These symbols are keys of values that exist at run time.
- */
-
 /** A localDateTime or a localTime that Oracle holds in a DATE (OracleDateAsTimestampTypeAdapter) */
 export const oracleDateParam: unique symbol = Symbol('oracleDateParam')
 /**

@@ -135,7 +135,6 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         return !!this.lowLevelTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
-        // The same binding MockQueryRunner uses to imitate this query runner
         return queryRunnerParamBindings.PostgresQueryRunner(params, value, type)
     }
     protected driverName(): string {

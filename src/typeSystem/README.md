@@ -448,6 +448,13 @@ extend them.
    `static sqlDataType` when it isn't the one of its family (the type in the database of its values, by which the query
    runners send and read them), and its own methods with the result types the runtime gives.
 2. A built-in one: its entry in `DataTypes` of `dataTypeNames.ts`, and its registration in `registerDataTypes.ts`.
-3. Its question in `dataTypeQuestions.ts`, if the connection converts it in its own way.
+3. Its question in `dataTypeQuestions.ts`, if the connection converts it in its own way. A question doesn't walk the
+   prototypes on each call: the first time a class is asked, `computeFamilies` checks once which families it extends
+   (`extendsClass`) and keeps them as the bits of a number on the class itself, under a hidden symbol together with the
+   class they were computed for (a subclass inherits the statics of the class it extends, so it must not take its
+   parent's); a frozen class computes them on each call. A new family needs its constant (a bit: a number holds 31,
+   23 are used), its line in `computeFamilies`, and its question with `isOf(typeClass, ITS_BIT)`; without its line in
+   `computeFamilies` the question answers no for every class. Asking `prototype instanceof` on each call was a third of
+   the time to build a query on Node (V8 makes it slow over many classes), which is why it is done once.
 4. Its cases in `test/runners/general/DataTypeOperations.test.ts` (operands and results) and, when its class converts
    its values, in `DataTypeConversions.test.ts`; then its tests in the matrix.

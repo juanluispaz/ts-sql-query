@@ -219,7 +219,8 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   an error of the conversion gets the index of the row and the path of the column.
 - `__transformProjectedObject` reads a nested object of the projection and decides whether the object exists, by the
   projection rules of [`projectionRules.ts`](../complexProjections/projectionRules.ts): the same rules the types apply,
-  so a change to one is a change to the other. Rule 2 (every value from the same left join) is
+  so a change to one is a change to the other, and in the same order: rule 2 is checked only for an object without a
+  value required in it (rule 1). Rule 2 (every value from the same left join) is
   `allValuesFromSameLeftJoin` of [`columnsFrom.ts`](../internal/columnsFrom.ts), shared with the columns of a compound
   select. Rule 3 needs no check here (a required value without a value already throws), and rule 4 is the object
   without any value, which is left out.

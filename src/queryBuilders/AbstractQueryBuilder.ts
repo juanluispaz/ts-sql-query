@@ -400,11 +400,11 @@ export abstract class AbstractQueryBuilder {
             return undefined
         }
 
-        if (containsRequiredInOptionalObject && !requiredInOptionalObjectHaveValue) {
-            return undefined
-        }
-
-        if (info.allFromSameLeftJoin && !originallyRequiredHaveValue) {
+        if (containsRequiredInOptionalObject) {
+            if (!requiredInOptionalObjectHaveValue) {
+                return undefined
+            }
+        } else if (info.allFromSameLeftJoin && !originallyRequiredHaveValue) {
             return undefined
         }
 

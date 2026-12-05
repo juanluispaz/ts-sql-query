@@ -1678,7 +1678,7 @@ export class AbstractSqlBuilder implements SqlBuilder {
             return this._appendOrderByColumnAlias(entry, query, context)
         }
         if (!this._supportOrderByNullsFirstLast()) {
-            return this._appendOrderByEntryEmulatingNulls(entry, order, query, context)
+            return this._appendOrderByEntryEmulatingNulls(entry, order, false, query, context)
         }
         switch (order) {
             case 'asc':
@@ -1714,42 +1714,51 @@ export class AbstractSqlBuilder implements SqlBuilder {
      * `nulls last`: the order the database gives the nulls by default is written as a plain `asc` / `desc`, and the
      * other one with a term before the column that puts the nulls on the other side (`_appendOrderByNullsTerm`)
      */
-    _appendOrderByEntryEmulatingNulls(entry: OrderByEntry, order: OrderByMode, query: SelectData, context: SqlBuildContext): string {
+    _appendOrderByEntryEmulatingNulls(entry: OrderByEntry, order: OrderByMode, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         switch (order) {
             case 'asc':
             case 'asc nulls first':
-                return this._appendOrderByColumnAlias(entry, query, context) + ' asc'
+                return this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' asc'
             case 'desc':
             case 'desc nulls last':
-                return this._appendOrderByColumnAlias(entry, query, context) + ' desc'
+                return this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' desc'
             case 'asc nulls last': {
-                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is null', query, context)
-                return nullsTerm + ', ' + this._appendOrderByColumnAlias(entry, query, context) + ' asc'
+                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is null', asExpression, query, context)
+                return nullsTerm + ', ' + this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' asc'
             }
             case 'desc nulls first': {
-                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is not null', query, context)
-                return nullsTerm + ', ' + this._appendOrderByColumnAlias(entry, query, context) + ' desc'
+                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is not null', asExpression, query, context)
+                return nullsTerm + ', ' + this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' desc'
             }
             case 'insensitive':
-                return this._appendOrderByColumnAliasInsensitive(entry, query, context)
+                return this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context)
             case 'asc insensitive':
             case 'asc nulls first insensitive':
-                return this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
+                return this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' asc'
             case 'desc insensitive':
             case 'desc nulls last insensitive':
-                return this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
+                return this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' desc'
             case 'asc nulls last insensitive': {
                 // Only the sort term is folded: the null check is a boolean, lowercasing it would be pointless work
-                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is null', query, context)
-                return nullsTerm + ', ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' asc'
+                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is null', asExpression, query, context)
+                return nullsTerm + ', ' + this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' asc'
             }
             case 'desc nulls first insensitive': {
-                const nullsTerm = this._appendOrderByNullsTerm(entry, ' is not null', query, context)
-                return nullsTerm + ', ' + this._appendOrderByColumnAliasInsensitive(entry, query, context) + ' desc'
+                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is not null', asExpression, query, context)
+                return nullsTerm + ', ' + this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' desc'
             }
             default:
                 throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
         }
+    }
+    _appendOrderByEmulatedColumn(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+        return asExpression ? this._appendOrderByColumnExpression(entry, query, context) : this._appendOrderByColumnAlias(entry, query, context)
+    }
+    _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, _asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+        return this._appendOrderByColumnAliasInsensitive(entry, query, context)
+    }
+    _appendOrderByEmulatedNullsTerm(entry: OrderByEntry, nullCheck: string, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+        return asExpression ? this._appendOrderByColumnExpression(entry, query, context) + nullCheck : this._appendOrderByNullsTerm(entry, nullCheck, query, context)
     }
     /**
      * The term that puts the nulls of an entry on the other side where the database has no `nulls first` /

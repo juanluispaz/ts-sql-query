@@ -201,40 +201,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             const order = entry.order
             if (!order) {
                 orderByColumns += this._appendOrderByColumnExpression(entry, query, context)
-            } else switch (order) {
-                case 'asc':
-                case 'asc nulls first':
-                    orderByColumns += this._appendOrderByColumnExpression(entry, query, context) + ' asc'
-                    break
-                case 'desc':
-                case 'desc nulls last':
-                    orderByColumns += this._appendOrderByColumnExpression(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last':
-                    orderByColumns += this._appendOrderByColumnExpression(entry, query, context) + ' is null, ' + this._appendOrderByColumnExpression(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first':
-                    orderByColumns += this._appendOrderByColumnExpression(entry, query, context) + ' is not null, ' + this._appendOrderByColumnExpression(entry, query, context) + ' desc'
-                    break
-                case 'insensitive':
-                    orderByColumns += this._appendOrderByColumnExpressionInsensitive(entry, query, context)
-                    break
-                case 'asc insensitive':
-                case 'asc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnExpressionInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc insensitive':
-                case 'desc nulls last insensitive':
-                    orderByColumns += this._appendOrderByColumnExpressionInsensitive(entry, query, context) + ' desc'
-                    break
-                case 'asc nulls last insensitive':
-                    orderByColumns += this._appendOrderByColumnExpression(entry, query, context) + ' is null, ' + this._appendOrderByColumnExpressionInsensitive(entry, query, context) + ' asc'
-                    break
-                case 'desc nulls first insensitive':
-                    orderByColumns += this._appendOrderByColumnExpression(entry, query, context) + ' is not null, ' + this._appendOrderByColumnExpressionInsensitive(entry, query, context) + ' desc'
-                    break
-                default:
-                    throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
+            } else {
+                orderByColumns += this._appendOrderByEntryEmulatingNulls(entry, order, true, query, context)
             }
         }
 
@@ -254,7 +222,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'order by ' + orderByColumns
         }
     }
-    _appendOrderByColumnExpressionInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    override _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+        if (!asExpression) {
+            return super._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context)
+        }
         const collation = this._connectionConfiguration.insensitiveCollation
         const expression = entry.expression
         const stringColumn = this._isStringOrderByColumn(entry, query)

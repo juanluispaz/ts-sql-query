@@ -122,6 +122,35 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 
 Decide this at the beginning of the project: changing it later changes the SQL of every query that uses the `IfValue` methods with an empty string.
 
+### An empty text written in the query
+
+An empty text you write in the query, `''` or `connection.const('', 'string')`, as an operand of a text operation means what it means in JavaScript, whatever `allowEmptyString` says. The library writes it in the SQL instead of sending it, so it never becomes `null`. With `t` a text:
+
+| Operation | Gives | SQL |
+|---|---|---|
+| `t.concat('')`, `connection.const('', 'string').concat(t)`, `t.concatIgnoringNull('')` | `t` | `t \|\| ''`; MariaDB and MySQL `concat(t, '')`; SQL Server `t + ''`; Oracle `t` |
+| `contains('')`, `startsWith('')`, `endsWith('')` and their `Insensitive` forms | `true` for every text, `null` for a `null` text | `t like '%'` |
+| `notContains('')`, `notStartsWith('')`, `notEndsWith('')` and their `Insensitive` forms | `false` for every text, `null` for a `null` text | `t not like '%'` |
+| `t.replaceAll('b', '')`, `t.replaceAllInsensitive('b', '')` | `t` without each `b` | `replace(t, $1, '')` (the replace of each database, with `''` as the replacement) |
+| `t.replaceAll('', 'X')`, `t.replaceAllInsensitive('', 'X')` | `'X'` at every position, as `'ab'.replaceAll('', 'X')` gives `'XaXbX'` | see below |
+
+An empty text to look for is written per database:
+
+| Database | SQL |
+|---|---|
+| MariaDB | `concat(?, regexp_replace(t, '(?s)(.)', concat('\\1', ?)))` |
+| MySQL 8.0 or later | `concat(?, regexp_replace(t, '(?s)(.)', concat('$1', ?)))` |
+| Oracle | `regexp_replace(t, '()', :0)` |
+| PostgreSQL | `regexp_replace(t, '', $1, 'g')` |
+| SQLite with the functions of the library (`libraryFunctions = 'installed'`) | `tsq_ci_replace(t, '', ?1)` |
+| SQL Server 2025 or later | `regexp_replace(t, '(?:)', @0)` |
+
+MySQL before 8.0, SQL Server before 2025 and SQLite without the functions of the library have no way to do it: there the query is `replace(t, '', 'X')`, which gives `t` as it is.
+
+A text to look for that the query computes, like a column, is known only when the query runs. With `allowEmptyString`, an empty one puts the replacement at every position too, on the databases of the table above except Oracle, where an empty text is `null`; the query is `case when <the text is empty> then <the form above> else replace(...) end`.
+
+The `IfValue` methods don't change: without `allowEmptyString`, `concatIfValue('')`, `containsIfValue('')` and `replaceAllIfValue('b', '')` take `''` as no value and leave the operation out.
+
 ## Insensitive strategies
 
 An insensitive operation, like `startsWithInsensitive`, compares text without distinguishing upper and lower case. By default it's written calling the function `lower` on both sides, except the operations that use `like` on PostgreSQL, which are written with `ilike`. Setting **`insensitiveCollation`** on the connection adds a `… collate <name>` clause instead, which can also ignore accents or follow the rules of a language, by naming a collation of your database. Choose one for the language your users write in.

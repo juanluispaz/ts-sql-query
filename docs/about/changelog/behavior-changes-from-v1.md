@@ -59,6 +59,7 @@ These give other results on purpose. A property of the connection brings back th
 | PostgreSQL | `.minValue(...)` and `.maxValue(...)` are `NULL` when an operand is `NULL`; v1 ignored the `NULL` | [`ignoreNullInMinAndMaxValue = true`](../../databases/postgresql/index.md#minvalue-maxvalue-and-null) |
 | SQL Server | `.minValue(...)` and `.maxValue(...)` are `NULL` when an operand is `NULL`. v1's `iif(a > b, a, b)` gave `b` when `a` was `NULL`, and `NULL` when `b` was | [`ignoreNullInMinAndMaxValue = true`](../../databases/sqlserver/index.md#minvalue-maxvalue-and-null). This isn't quite v1: it emits `greatest(a, b)`, which ignores a `NULL` on either side. v1's `iif` only comes back with a `compatibilityVersion` below 2022 |
 | Oracle | `.concat(...)` is `NULL` when an operand is `NULL`. `startsWith`, `endsWith`, `contains` and their `Insensitive` variants with a `NULL` search term match no row; v1 matched them all | [`ignoreNullInConcat = true`](../../databases/oracle/index.md#concatenation-and-null), or [`.concatIgnoringNull(...)`](../../databases/oracle/index.md#concatenation-and-null) for one concatenation |
+| Oracle | `.replaceAll(...)` and `.replaceAllInsensitive(...)` are `NULL` when the text to look for or the replacement is `NULL`; v1 gave the text (a `NULL` text to look for) or deleted each match (a `NULL` replacement) | [`ignoreNullInConcat = true`](../../databases/oracle/index.md#replaceall-and-null) |
 | SQL Server, Oracle | `.replaceAll(...)` is case-sensitive even in a case-insensitive database | [`replaceCollation = ''`](../../configuration/collations.md#replacecollation-sql-server-and-oracle) |
 | SQL Server | `.length()` counts trailing blanks | [`excludeTrailingBlanksInLength = true`](../../databases/sqlserver/index.md#length-and-trailing-blanks) |
 | Oracle | A `localTime` is stored on 1972-01-01, the date Oracle keeps a time of the day on; v1 stored it on 1970-01-01, so a time v1 wrote doesn't match a comparison with one of v2, and orders before it | [`dateOfStoredTimes = '1970-01-01'`](../../databases/oracle/index.md#a-time-of-the-day) |
@@ -76,6 +77,8 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 ## Values, corrected
 
 These returned a wrong value in v1, or depended on something they shouldn't. If your code compensates for one, remove the compensation; there is no way back.
+
+**An empty text written in the query:** `''` or `connection.const('', 'string')` as an operand of `concat`, `concatIgnoringNull`, the `contains` / `startsWith` / `endsWith` family or as the replacement of `replaceAll` gives what JavaScript gives (`t.concat('')` is `t`, `t.contains('')` is true for every text, `t.replaceAll('b', '')` deletes each `b`); v1 sent it as `null` without `allowEmptyString`, so the result was `null` on every database but Oracle. And `replaceAll('', r)` puts `r` at every position, where v1 gave the text (not on MySQL before 8.0, SQL Server before 2025 nor SQLite without the functions of the library).
 
 **The stack of the execution source:** `executionStack`, `QueryExecutionSource.stack` and the `Source:` part of the stack of a `TsSqlQueryExecutionError` start with `QueryExecutionSource: Query executed at` instead of `Query executed at`.
 

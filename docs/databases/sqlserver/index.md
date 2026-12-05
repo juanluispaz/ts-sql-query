@@ -104,6 +104,8 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 
 Set it to another collation name to force a different one, or to the empty string (`''`) to opt out and emit the bare native `replace(...)`. For a deliberately **case-insensitive** replace, use [`.replaceAllInsensitive(...)`](../../configuration/collations.md#replaceallinsensitive-the-insensitive-twin) instead. Full detail on the [Collations page](../../configuration/collations.md#replacecollation-sql-server-and-oracle).
 
+An empty text to look for (`replaceAll('', 'X')`) puts the replacement at every position from SQL Server 2025, which has `regexp_replace`; before 2025 the text stays as it is ([An empty text written in the query](../../configuration/connection.md#an-empty-text-written-in-the-query)).
+
 ## UUID management
 
 In SQL Server, UUIDs are stored in columns of type `uniqueidentifier`, which SQL Server gives in upper case. `ts-sql-query` gives a uuid in lower case, as the other databases do: a uuid read is lowered, the text of a uuid (`asString()`) read as a column of the result is lowered too, and where that text is transformed in the query (concatenated, cut, trimmed, aggregated with `stringConcat`, replaced, collated, in `valueWhenNull`, in a column of a `union` whose other select has another text, or as a value of a fragment) the query writes `lower(convert(nvarchar(36), ...))`. Where the text is only compared (an equality, `like`, `length`) it is written `convert(nvarchar(36), ...)`, because the case doesn't change the result.

@@ -365,6 +365,19 @@ title like (case when "body" is null then null else "body" || '%' end) escape '\
 
 Only the leanest check the build-time optionality needs is emitted: a concatenation whose operands are all **required** stays the bare `||` (`title || :0`), and a chain null-checks only the operands that can be NULL, once, sharing a single `CASE` (`case when body is null then null else body || :0 || :1 end`).
 
+An empty text written in the query is not NULL there: it adds nothing, so `title.concat('')` is written `title`, and `title.contains('')` is `title like '%'`, true for every text (see [An empty text written in the query](../../configuration/connection.md#an-empty-text-written-in-the-query)).
+
+### `replaceAll` and NULL
+
+Oracle's `REPLACE` reads NULL as the empty string too: with a NULL text to look for it gives the text as it is, and with a NULL replacement it deletes each match. Every other database gives NULL, and so does the type: `title.replaceAll(body, 'X')` on an optional `body` is typed `string | undefined`. ts-sql-query checks the text to look for and the replacement that can be NULL in the same kind of `CASE`, in the three ways below except `ignoreNullInConcat`:
+
+```sql
+-- title.replaceAll(body, 'X')   (body optional)
+case when "body" is null then null else replace(title collate BINARY, "body" collate BINARY, :0) collate USING_NLS_COMP end
+```
+
+A required operand and an empty text written in the query (`title.replaceAll('b', '')`, which deletes each `b`) are not checked. A text to look for computed by the query that is empty is NULL on Oracle: it gives NULL when its type says it can be NULL, and the text as it is otherwise, where the other databases with `allowEmptyString` put the replacement at every position.
+
 !!! tip "Only for `concat` — `concatIgnoringNull` is untouched"
 
     Everything on this section is about `concat`, whose contract is to propagate NULL. When you *want* a NULL operand read as the empty string, use [`concatIgnoringNull`](../../api/value-expressions.md) instead of reconfiguring the connection: it is a separate operation with its own contract, it emits Oracle's bare `||` (no `CASE`, nothing to opt out of), and the same call means the same thing on every database. The settings below only change how `concat` — and the affix predicates — handle NULL.
@@ -381,7 +394,7 @@ class DBConnection extends OracleConnection<'DBConnection'> {
 }
 ```
 
-`concat` and the affix predicates then emit the bare native `||` again (`"body" || :0`, `title like ("body" || '%')`).
+`concat` and the affix predicates then emit the bare native `||` again (`"body" || :0`, `title like ("body" || '%')`), and `replaceAll` / `replaceAllInsensitive` the bare native `replace`.
 
 ### Propagating NULL through a function instead of a `CASE`
 
@@ -403,6 +416,8 @@ With them installed, the emitted SQL calls it on both halves, each operand appea
 select tsq_string_util.concat_strict("body", :0) as "tagged" from issue where id = :1
 select id from issue where title like tsq_string_util.concat_strict(:0, '%') escape '\'
 ```
+
+`replaceAll` keeps its `CASE`: a function would lose the collation forced on its operands (see [`replaceAll` and collation](#replaceall-and-collation)).
 
 !!! tip "Which of the three to pick"
 

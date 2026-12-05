@@ -328,6 +328,8 @@ Register `tsq_ci_replace` on the driver: `registerSqliteFunctions` of the query 
 
 The **`bun:sql`** connector has **no user-defined-function API** (it does not expose the `bun:sqlite` database it opens either), so `libraryFunctions = 'installed'` cannot be used there — leave it as it is and `replaceAllInsensitive` behaves as `replace` (case-sensitive).
 
+`tsq_ci_replace` is also what puts the replacement at every position for an empty text to look for (`replaceAll('', 'X')` and `replaceAllInsensitive('', 'X')`, as `String.prototype.replaceAll` does). Without the functions of the library SQLite has no way to do it: the query is `replace(t, '', 'X')`, which gives the text as it is. See [An empty text written in the query](connection.md#an-empty-text-written-in-the-query).
+
 ## Per database
 
 The default collation, the collation names to use with `insensitiveCollation` / `.collate()`, how to set a collation on the schema, and the session collation — one tab per engine.

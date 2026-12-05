@@ -300,6 +300,8 @@ interface StringValueSource extends ComparableValueSource<string, 'string'> {
 }
 ```
 
+An empty text written in the query (`''` or `connection.const('', 'string')`) as an operand of `concat`, `concatIgnoringNull`, the `contains` / `startsWith` / `endsWith` family, `replaceAll` and `replaceAllInsensitive` gives what JavaScript gives, also on a connection without `allowEmptyString`: `replaceAll('', r)` puts `r` at every position. See [An empty text written in the query](../configuration/connection.md#an-empty-text-written-in-the-query) for the SQL and the databases that can't.
+
 ```typescript
 /**
  * Represents an UUID

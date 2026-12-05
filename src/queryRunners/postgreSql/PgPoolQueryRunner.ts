@@ -72,7 +72,9 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
             connection.release()
             throw error
         }
-        Object.defineProperty(connection, queryRunnerOfTheClient, { value: queryRunner, writable: true, configurable: true })
+        if (Object.isExtensible(connection)) {
+            Object.defineProperty(connection, queryRunnerOfTheClient, { value: queryRunner, writable: true, configurable: true })
+        }
         return queryRunner
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {

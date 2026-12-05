@@ -736,7 +736,7 @@ The executed query is:
     ```
 === "SQL Server"
     ```sqlserver
-    select myOwnFunction(@0)
+    select dbo.myOwnFunction(@0)
     ```
 
 The parameters are: `[ 10 ]`

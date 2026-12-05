@@ -81,7 +81,7 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
     }
      
     myOwnFunction(param1: number) {
-        return this.executeFunction('myOwnFunction', [this.const(param1, 'int')], 'int', 'required');
+        return this.executeFunction('dbo.myOwnFunction', [this.const(param1, 'int')], 'int', 'required');
     }
 }
 

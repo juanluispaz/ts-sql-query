@@ -1,7 +1,7 @@
 import type { DataTypeClass, TypeAdapterValueFromDBContext } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __isDnumDecimalClass, __isPlainYearMonthClass, __scaleOfScaledBigIntClass, __valuesOfEnumClass } from '../typeSystem/dataTypeQuestions.js'
+import { __isDnumDecimalClass, __isPlainYearMonthClass, __scaleOfScaledBigIntClass, __valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
 import { parseUtcDateTimeText } from '../values/utcDateTimeText.js'
 import { setTheHourOfALocalDate } from '../values/calendar.js'
 import { __temporal, type TemporalPlainDateTime } from '../values/temporal/temporal.js'

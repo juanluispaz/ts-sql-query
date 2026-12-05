@@ -1,6 +1,6 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import { isUsableValue } from '../sqlBuilders/queryColumns.js'
-import { __asNodeValueSource, __inCreation, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { isUsableValue } from './queryColumns.js'
+import { __asNodeValueSource, __inCreation, isValueSource } from '../nodes/valueSourceFactory.js'
 
 export function __setColumnsForLeftJoin(columns: QueryColumns): void {
   for (const prop in columns) {

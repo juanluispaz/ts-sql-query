@@ -7,7 +7,7 @@ import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../../typeSystem/valueSource.js'
 import { __isUuidText } from '../uuidTextSql.js'
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { __asDBColumnValueSource } from '../../typeSystem/valueSourceFactory.js'
+import { __asDBColumnValueSource } from '../../nodes/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
 import type { ToSql } from '../../nodes/queryPart.js'
 

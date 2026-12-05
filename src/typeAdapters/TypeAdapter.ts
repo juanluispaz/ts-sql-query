@@ -1,7 +1,7 @@
 import { oracleDateParam } from '../queryRunners/oracle/oracleParamMetadata.js'
 import type { ConnectionConfiguration, DatabaseType } from '../queryRunners/QueryRunner.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __temporalFieldsOf } from '../typeSystem/dataTypes.js'
+import { __temporalFieldsOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 
 /**

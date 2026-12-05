@@ -1,4 +1,4 @@
-import { __asNodeValueSource, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __typeClassOf } from '../typeSystem/valueSourceFactory.js'
+import { __asNodeValueSource, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __typeClassOf } from '../nodes/valueSourceFactory.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'

@@ -1,9 +1,9 @@
-import { __isTableOrView } from '../tables/TableOrViewRoot.js'
-import { __isColumnsGroup } from '../tables/columnPaths.js'
+import { __isTableOrView } from './TableOrViewRoot.js'
+import { __isColumnsGroup } from './columnPaths.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
-import type { FlatQueryColumns, QueryColumns } from './SqlBuilder.js'
+import { __asNodeValueSource, isValueSource } from '../nodes/valueSourceFactory.js'
+import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { type Discovery } from '../nodes/queryPart.js'
 
 export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {

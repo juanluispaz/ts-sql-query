@@ -10,7 +10,7 @@ import { isPlainTemporalValue, plainTemporalResultColumns } from '../plainTempor
 import { isInstantValue } from '../../values/temporal/instantValues.js'
 import { sqlServerTemporalDate, sqlServerTemporalText } from './sqlServerParamTypes.js'
 import { __temporalIfAvailable } from '../../values/temporal/temporal.js'
-import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
+import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'

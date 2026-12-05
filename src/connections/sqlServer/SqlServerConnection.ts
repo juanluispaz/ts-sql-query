@@ -5,9 +5,9 @@ import { SqlServerSqlBuilder } from '../../sqlBuilders/sqlServer/SqlServerSqlBui
 import { AbstractAdvancedConnection } from '../AbstractAdvancedConnection.js'
 import { __isolationLevel } from '../connectionMembers.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
-import { type Default, DefaultImpl } from '../../expressions/Default.js'
+import { type Default, DefaultImpl } from '../../nodes/Default.js'
 import type { SqlDataType, TypeAdapterProjectionContext } from '../../typeAdapters/TypeAdapter.js'
-import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
+import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
 
 export abstract class SqlServerConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'sqlServer', NAME>> {

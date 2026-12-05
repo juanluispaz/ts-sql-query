@@ -1,6 +1,6 @@
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
-import { __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
+import { __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'

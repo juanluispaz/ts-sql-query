@@ -3,7 +3,7 @@ import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, w
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../../sqlBuilders/postgreSql/PostgreSqlSqlBuilder.js'
 import type { IntervalSqlDataTypeFields, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
-import { __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isZonedDateTimeClass } from '../../typeSystem/dataTypeQuestions.js'
+import { __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { AbstractAdvancedConnection } from '../AbstractAdvancedConnection.js'
 import type { AggregatedArrayColumns, SourceOfAggregatedArray } from '../AbstractConnection.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
@@ -12,13 +12,13 @@ import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '..
 import { source, valueType } from '../../vocabulary/symbols.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
 import type { SameDB } from '../../tables/ITableOrView.js'
-import { type Default, DefaultImpl } from '../../expressions/Default.js'
+import { type Default, DefaultImpl } from '../../nodes/Default.js'
 import { postgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamMetadata.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
-import { __sqlDataTypeDescribes } from '../../typeSystem/dataTypes.js'
+import { __sqlDataTypeDescribes } from '../../typeSystem/sqlFamilyQuestions.js'
 
 export abstract class PostgreSqlConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'postgreSql', NAME>> {
     /**

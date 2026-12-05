@@ -1,5 +1,5 @@
 import { __isTableOrView } from './TableOrViewRoot.js'
-import { __isColumn, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __isColumn, isValueSource } from '../nodes/valueSourceFactory.js'
 
 /*
  * The columns of a table, view or values can be grouped in objects:

@@ -1,9 +1,9 @@
 import type { TypeAdapter, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
-import { __createConst, __createFragment, __createIfValueAlwaysNoop, __asNodeValueSource, __copyOfValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __createConst, __createFragment, __createIfValueAlwaysNoop, __asNodeValueSource, __copyOfValueSource, isValueSource } from './valueSourceFactory.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
 import { Argument } from '../typeSystem/arguments.js'
-import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
+import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
 
 export class FragmentQueryBuilder {
     private __typeClass: DataTypeClass

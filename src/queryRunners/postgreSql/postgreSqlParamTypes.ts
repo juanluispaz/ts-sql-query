@@ -1,5 +1,5 @@
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
-import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
+import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { connectionClassIdOf, keepDerivedOfSqlDataType, keptDerivedOfSqlDataType } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'

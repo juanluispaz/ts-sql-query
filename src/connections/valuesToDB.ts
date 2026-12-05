@@ -1,7 +1,7 @@
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __isPlainMonthDayClass, __isPlainYearMonthClass, __valuesOfEnumClass } from '../typeSystem/dataTypeQuestions.js'
+import { __isPlainMonthDayClass, __isPlainYearMonthClass, __valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
 import { __temporal } from '../values/temporal/temporal.js'
 import { zonedDateTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'

@@ -3,7 +3,7 @@ import type { columnsType, isValueSourceObject, optionalType, resultType, type, 
 import { type NodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import { __sqlFamilyOf, __temporalFieldsOf } from './dataTypes.js'
+import { __sqlFamilyOf, __temporalFieldsOf } from './sqlFamilyQuestions.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 
 /**

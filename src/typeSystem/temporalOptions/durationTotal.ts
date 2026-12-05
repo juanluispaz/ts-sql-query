@@ -6,7 +6,7 @@
 import { __asNodeValueSource } from '../../nodes/NodeStrategy.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { __classOf } from '../../nodes/adaptedTypeClass.js'
-import { __isPlainDateClass, __isPlainDateTimeClass } from '../dataTypeQuestions.js'
+import { __isPlainDateClass, __isPlainDateTimeClass } from '../familyQuestions.js'
 import { __temporalIfAvailable, type TemporalPlainDate } from '../../values/temporal/temporal.js'
 
 /** A unit of a total, from the largest */

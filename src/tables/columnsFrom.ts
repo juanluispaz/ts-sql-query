@@ -8,7 +8,7 @@ import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { type NodeValueSource, type InCreation, __asNodeValueSource, __inCreation, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __asTableOrViewRoot } from './TableOrViewRoot.js'
-import { isUsableValue } from '../sqlBuilders/queryColumns.js'
+import { isUsableValue } from './queryColumns.js'
 import { type Discovery, __registerTableOrView } from '../nodes/queryPart.js'
 
 /**

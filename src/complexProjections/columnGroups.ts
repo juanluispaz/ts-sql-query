@@ -1,4 +1,4 @@
-import type { Default } from '../expressions/Default.js'
+import type { Default } from '../nodes/Default.js'
 import type { HasSource } from '../tables/ITableOrView.js'
 import type { WritableDBColumn, WritableDBColumnWithDefaultValue, WritableDBColumnWithoutDefaultValue } from '../tables/Column.js'
 import type { NSource } from '../vocabulary/sourceName.js'

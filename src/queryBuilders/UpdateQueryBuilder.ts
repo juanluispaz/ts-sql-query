@@ -1,7 +1,7 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { __getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder, UpdateData } from '../sqlBuilders/SqlBuilder.js'
-import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
+import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../tables/ITableOrView.js'
 import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -14,7 +14,7 @@ import { __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPa
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __isColumn, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
+import { __isColumn, __asNodeValueSource } from '../nodes/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 

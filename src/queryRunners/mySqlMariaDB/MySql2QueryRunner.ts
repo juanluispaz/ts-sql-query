@@ -9,7 +9,7 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
 import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
 import { existingQueryContextOf } from '../QueryContextImpl.js'
-import { __isDoubleClass } from '../../typeSystem/dataTypeQuestions.js'
+import { __isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 

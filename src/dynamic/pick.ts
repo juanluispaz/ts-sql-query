@@ -4,7 +4,7 @@ import type { ResultObjectValues } from '../complexProjections/resultWithOptiona
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { Expand } from '../vocabulary/objectTypes.js'
 import type { DeepPick } from '../extras/deepUtilities.js'
-import { isValueSource } from '../typeSystem/valueSourceFactory.js'
+import { isValueSource } from '../nodes/valueSourceFactory.js'
 
 /**
  * What a map of available fields of a dynamic pick must be: an object whose values are columns, expressions, or nested

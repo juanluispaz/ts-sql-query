@@ -1,7 +1,7 @@
 import { type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
 import { isSelectQuery } from './inlineSelect.js'
 import { type NodeValueSource, __asNodeValueSource, isValueSource } from './NodeStrategy.js'
-import { type AnyType } from '../typeSystem/base.js'
+import type { AnyType } from '../typeSystem/base.js'
 
 // The optionality of the result of an operation from those of its operands, at run time: the counterpart of
 // CombinedOptionality and MergeRequired of typeSystem/valueSource.ts. A value given as a JavaScript value is never

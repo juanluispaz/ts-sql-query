@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../TypeAdapter.js'
 import { ComparableType } from './comparable.js'
-import { type OptionalityOf, type SourceOf, type ValueSource, type DataTypeOfClass, type AnyType } from './base.js'
+import type { OptionalityOf, SourceOf, ValueSource, DataTypeOfClass, AnyType } from './base.js'
 import { __operation0 } from '../nodes/operations.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { IntType } from './number.js'

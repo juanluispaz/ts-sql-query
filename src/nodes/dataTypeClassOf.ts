@@ -4,7 +4,7 @@ import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import type { NodeValueSource } from './NodeStrategy.js'
-import { type AnyType } from '../typeSystem/base.js'
+import type { AnyType } from '../typeSystem/base.js'
 
 /** How a value source is created from the class of its data type, which extends ValueSourceRoot at run time */
 export type ValueSourceConstructor = new (optionalType: OptionalType) => NodeValueSource

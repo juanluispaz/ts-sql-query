@@ -10,7 +10,7 @@ import { __typeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
-import { type AnyType } from '../typeSystem/base.js'
+import type { AnyType } from '../typeSystem/base.js'
 
 // The nodes of an operation of a value source (its receiver) with zero, one or two operands, of `in`, `collate`,
 // `isNull`, and the no-op that keeps the SQL of its receiver with another optionality or class. Each one reaches what

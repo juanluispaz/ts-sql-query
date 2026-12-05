@@ -3,7 +3,7 @@ import { arithmeticOperandClass, valueOperandClass } from '../utils/symbols.js'
 import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
 import { __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
-import { type NodeValueSource } from '../nodes/NodeStrategy.js'
+import type { NodeValueSource } from '../nodes/NodeStrategy.js'
 
 // The class of the data type a value source is created from (a built-in one by its name, as the registry has it,
 // dataTypeRegistry.ts), and the class a value given to one of its operations is sent with.

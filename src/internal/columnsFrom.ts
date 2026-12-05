@@ -1,14 +1,15 @@
-import type { AnyTableOrView, HasIsValue } from '../utils/ITableOrView.js'
-import { __registerTableOrView } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { __projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter, type DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { __newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { type NodeValueSource, type InCreation, __asNodeValueSource, __inCreation, isValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
+import { type NodeValueSource, type InCreation, __asNodeValueSource, __inCreation, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
+import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __asTableOrViewRoot } from './TableOrViewRoot.js'
 import { isUsableValue } from '../sqlBuilders/queryColumns.js'
+import { type Discovery, __registerTableOrView } from '../nodes/queryPart.js'
 
 /**
  * The class of a column of a with or of a compound select: the value of the expression of the select, with its type
@@ -25,11 +26,11 @@ function withColumnOptionalType(withColumn: InCreation<DBColumnValueSource>, opt
     withColumn.__optionalType = optionalType === 'required' ? 'required' : 'optional'
 }
 
-export function createColumnsFrom(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, forWithView: boolean) {
-    createColumnsOfObject(sqlBuilder, columns, target, table, '', forWithView, 0)
+export function createColumnsFrom(discovery: Discovery, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, forWithView: boolean) {
+    createColumnsOfObject(discovery, columns, target, table, '', forWithView, 0)
 }
 
-function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
+function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
     for (const property in columns) {
         const column = columns[property]!
         if (!isUsableValue(property, column, columns)) {
@@ -66,13 +67,13 @@ function createColumnsOfObject(sqlBuilder: HasIsValue, columns: QueryColumns, ta
             target[property] = withColumn
         } else {
             const newTarget = {}
-            createColumnsOfObject(sqlBuilder, column, newTarget, table, prefix + property + '.', forWithView, forWithView ? 0 : getInnerObjectRuleToApply(sqlBuilder, column))
+            createColumnsOfObject(discovery, column, newTarget, table, prefix + property + '.', forWithView, forWithView ? 0 : getInnerObjectRuleToApply(discovery, column))
             target[property] = newTarget
         }
     }
 }
 
-function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns): 1 | 2 | 3 | 4 {
+function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns): 1 | 2 | 3 | 4 {
     let containsRequired = false
     let containsOriginallyRequired = false
     let innerObjectsAreRequired = false
@@ -98,13 +99,13 @@ function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns
             default: //do nothing
             }
         } else {
-            if (getInnerObjectRuleToApply(sqlBuilder, column) === 3) {
+            if (getInnerObjectRuleToApply(discovery, column) === 3) {
                 innerObjectsAreRequired = true
             }
         }
     }
 
-    if (containsOriginallyRequired && allValuesFromSameLeftJoin(sqlBuilder, columns)) {
+    if (containsOriginallyRequired && allValuesFromSameLeftJoin(discovery, columns)) {
         return 2 // Rule 2: all from the same left join ignoring inner objects
     }
 
@@ -115,7 +116,7 @@ function getInnerObjectRuleToApply(sqlBuilder: HasIsValue, columns: QueryColumns
     return 4 // Rule 4: the general rule
 }
 
-export function allValuesFromSameLeftJoin(sqlBuilder: HasIsValue, columns: QueryColumns): boolean {
+export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryColumns): boolean {
     let leftJoin: AnyTableOrView | undefined
     const requiredTables = new Set<AnyTableOrView>()
     for (const property in columns) {
@@ -124,7 +125,7 @@ export function allValuesFromSameLeftJoin(sqlBuilder: HasIsValue, columns: Query
             continue
         }
         requiredTables.clear()
-        __asNodeValueSource(column).__registerTableOrView(sqlBuilder, requiredTables)
+        __asNodeValueSource(column).__registerTableOrView(discovery, requiredTables)
         if (requiredTables.size > 1) {
             return false
         }

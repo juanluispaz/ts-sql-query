@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
-import type { FlatQueryColumns, InsertData, SelectData, ToSql } from './SqlBuilder.js'
+import type { FlatQueryColumns, InsertData, SelectData } from './SqlBuilder.js'
 import type { DBColumn } from '../utils/Column.js'
 import { isMariaDBReservedWord } from '../utils/mySqlMariaDB/mariaDBReservedWords.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
@@ -9,6 +9,7 @@ import { __isUuidText } from './uuidTextSql.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import type { ToSql } from '../nodes/queryPart.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of

@@ -1,9 +1,9 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import { __registerTableOrView } from '../utils/queryDataDiscovery.js'
 import type { DBColumn } from '../utils/Column.js'
-import { valueSourceNode, type NodeStrategy, type NodeValueSource, __copyOfValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __copyOfValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { __registerTableOrView, type NodeStrategy } from './queryPart.js'
 
 /**
  * A column of a table, a view or values: a value source of its data type with the node of a column, and the marks its
@@ -35,22 +35,22 @@ export const dbColumnNode: NodeStrategy<DBColumnValueSource> = {
     __toSqlForCondition(vs, sqlBuilder, context) {
         return sqlBuilder._appendColumnNameForCondition(vs, context)
     },
-    __registerTableOrView(vs, sqlBuilder, requiredTablesOrViews) {
-        __asTableOrViewRoot(vs.__tableOrView).__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
+        __asTableOrViewRoot(vs.__tableOrView).__registerTableOrView(discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs, _sqlBuilder, requiredColumns, onlyForTablesOrViews) {
+    __registerRequiredColumn(vs, _discovery, requiredColumns, onlyForTablesOrViews) {
         if (onlyForTablesOrViews.has(vs.__tableOrView)) {
             requiredColumns.add(vs as any)
         }
     },
-    __getOldValues(vs, sqlBuilder) {
-        return __asTableOrViewRoot(vs.__tableOrView).__getOldValues(sqlBuilder)
+    __getOldValues(vs, discovery) {
+        return __asTableOrViewRoot(vs.__tableOrView).__getOldValues(discovery)
     },
-    __getValuesForInsert(vs, sqlBuilder) {
-        return __asTableOrViewRoot(vs.__tableOrView).__getValuesForInsert(sqlBuilder)
+    __getValuesForInsert(vs, discovery) {
+        return __asTableOrViewRoot(vs.__tableOrView).__getValuesForInsert(discovery)
     },
-    __isAllowed(vs, sqlBuilder) {
-        return __asTableOrViewRoot(vs.__tableOrView).__isAllowed(sqlBuilder)
+    __isAllowed(vs, discovery) {
+        return __asTableOrViewRoot(vs.__tableOrView).__isAllowed(discovery)
     },
     // A column in the definition of a table, view or values can be marked: it must remain a column
     asRequiredInOptionalObject(vs) {

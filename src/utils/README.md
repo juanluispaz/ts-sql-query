@@ -6,9 +6,8 @@ This folder has what several layers of the library share and that has no layer o
   ([`sourceName.ts`](./sourceName.ts)), the keys of the marks of the types ([`symbols.ts`](./symbols.ts)), the
   interfaces of a table, a view and their columns ([`ITableOrView.ts`](./ITableOrView.ts), [`Column.ts`](./Column.ts)).
   They aren't utilities: they are the vocabulary of the types the user sees, defined here.
-- **Helpers of the layers**: the questions asked of a value of a query ([`queryDataDiscovery.ts`](./queryDataDiscovery.ts)),
-  the paths of the columns in a group ([`columnPaths.ts`](./columnPaths.ts)), the transactions, the calendar, the text
-  of a date, the names of the SQL data types, the reserved words.
+- **Helpers of the layers**: the paths of the columns in a group ([`columnPaths.ts`](./columnPaths.ts)), the
+  transactions, the calendar, the text of a date, the names of the SQL data types, the reserved words.
 - **What is of one database**, in a folder of that database: the parameter types each query runner uses, the reserved
   words of its SQL, the zone of its session, and the functions the library registers on SQLite. The binding of the
   `addParam` of every query runner ([`queryRunnerParams.ts`](./queryRunnerParams.ts)) and the Temporal helpers
@@ -54,7 +53,7 @@ several databases; [`transactionOutcome.ts`](./transactionOutcome.ts) is the bas
 |---|---|---|
 | [`sourceName.ts`](./sourceName.ts) | The `N*` names: the string types that say for TypeScript where a value comes from (`NSource`, `NDB`, `NTable`, `NAlias`, `NAsLeftJoin`, `NAggregate`, …) and the types that read them back (`NGetDBFrom`, `NGetDBTypeFrom`, `NGetNameFrom`) | the type system, the connections, the complex projections, the expressions, `Connection`/`Table`/`View`/`Values` |
 | [`symbols.ts`](./symbols.ts) | The `unique symbol` keys of the marks of the types (`source`, `type`, `connection`, `valueType`, `optionalType`, …) and the few keys with a value at run time | almost every folder |
-| [`ITableOrView.ts`](./ITableOrView.ts) | `HasSource`, `ITableOrView` and its kinds by `[type]` (`ITable`, `IView`, `IValues`, `IWithView`, `ITableOrViewAlias`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`, `IRawFragment`), `OfDB`/`OfSameDB`/`SameDB`, and `IQueryDataDiscovery` | every layer |
+| [`ITableOrView.ts`](./ITableOrView.ts) | `HasSource`, `ITableOrView` and its kinds by `[type]` (`ITable`, `IView`, `IValues`, `IWithView`, `ITableOrViewAlias`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`, `IRawFragment`), `OfDB`/`OfSameDB`/`SameDB` | every layer |
 | [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `__getColumnOfObject`, a column of a table by its name or its path `Table`/`Values`, the nodes, the query builders, the SQL builders, the expressions, the complex projections, `src/internal/`, `valueSourceFactory.ts` |
 | [`IConnection.ts`](./IConnection.ts) | `IConnection<DB>`, what a table, a view or values reads of a connection: its `[connection]` | `Table`, `View`, `Values`, the connections |
 | [`RawFragment.ts`](./RawFragment.ts) | `RawFragment<SOURCE>`, the fragment the `rawFragment` of a select gives | the connections, the expressions, the query and SQL builders, `src/internal/` |
@@ -67,7 +66,6 @@ several databases; [`transactionOutcome.ts`](./transactionOutcome.ts) is the bas
 
 | File | What it has | Who reads it |
 |---|---|---|
-| [`queryDataDiscovery.ts`](./queryDataDiscovery.ts) | The questions asked of any value of a query (`__addWiths`, `__registerTableOrView`, `__registerRequiredColumn`, `__getOldValues`, `__getValuesForInsert`, `__isAllowed`, `__hasAggregation`), with the answer of a value that doesn't implement them; the marked SQL builders that narrow two of them | the nodes, the query builders, the SQL builders, `src/internal/` |
 | [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `__columnPathsOf`, `__tableWithColumnPaths`, `__flattenSets`, `__expandColumnNames`, `__flattenShape` | the insert and the update, the SQL builders, `Values`, `src/extras/` |
 | [`leftJoinUtils.ts`](./leftJoinUtils.ts) | `__setColumnsForLeftJoin`: the required columns of a copy made for a left join become `'originallyRequired'` | `src/internal/` (the `with`, the members of a table) |
 | [`inCreation.ts`](./inCreation.ts) | `InCreation<T>` and `__inCreation`: the writable view of an object whose fields are `readonly`, for its creation | the nodes (which re-export it), `src/internal/`, the connections, the select |
@@ -244,22 +242,6 @@ library computes on each query; what the name is for is in
 name under a key of its own (the PostgreSQL type of a parameter in
 [`postgreSqlParamTypes.ts`](./postgreSql/postgreSqlParamTypes.ts)).
 
-### The questions asked of a value of a query
-
-A query builder or a SQL builder learns what a value of the query holds (the `with`s it needs, its tables, its
-columns, whether it aggregates) by asking it: the methods of `IQueryDataDiscovery`, implemented by the nodes and
-listed in the [README of the nodes](../nodes/README.md). [`queryDataDiscovery.ts`](./queryDataDiscovery.ts) asks them
-of any value, which may be a constant, a plain object or anything the user put in a projection: a value without the
-method gives the neutral answer (nothing added, allowed, no aggregation).
-
-Two of them can be asked a narrower question by giving them a marked SQL builder instead of the SQL builder itself:
-`__hasAggregation` with `__aggregationOfThisQueryOnly(sqlBuilder)` looks only at the aggregates of the query, not of a
-subquery inside it, and `__registerRequiredColumn` with `__columnsOutsideAggregates(sqlBuilder)` registers only the
-columns outside the aggregates, those a group by must have. A marked SQL builder is an object created with
-`Object.create(sqlBuilder)`, made once for each SQL builder and kept on it under the symbol of its mark; a node
-recognizes it with `__isAggregationOfThisQueryOnly` or `__isColumnsOutsideAggregates`. `groupByNonAggregatedColumns` of
-the select uses both: a column that mixes an aggregate with columns outside it groups those columns.
-
 ### The columns in a group
 
 A table can group columns in plain objects (`coords = { lat: …, lng: … }`). The query builders and the SQL builders
@@ -286,7 +268,7 @@ wouldn't wait for it and its rejection would be lost.
   exception are in [CLAUDE.md](../../CLAUDE.md) ("A module does nothing when it is loaded"). A table built at the top
   level (`reservedWordsOf(...)`, the bindings of `queryRunnerParamBindings`) creates only values of its own.
 - **Caches live on the object, under a symbol.** The native names (`sqlDataTypeNames.ts`), the columns of a table and
-  of a shape (`columnPaths.ts`), the marked SQL builders (`queryDataDiscovery.ts`): never a `WeakMap`, and an object that
+  of a shape (`columnPaths.ts`): never a `WeakMap`, and an object that
   can't be extended keeps nothing and is computed again. `columnPaths.ts` reads its cache only as an own property, so a
   table made with `Object.create` of another one (`__tableWithColumnPaths`) doesn't read the one of its prototype.
 - **A binding pushes the value the connection handed.** A change of what reaches the driver goes in the driver params

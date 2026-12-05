@@ -1,5 +1,5 @@
-import type { HasIsValue } from '../utils/ITableOrView.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
+import type { Discovery } from '../nodes/queryPart.js'
 
 // See README.md, "The values to set (`sets.ts`)"
 
@@ -16,7 +16,7 @@ export function __copySets(sets: Sets): Sets {
 }
 
 /** Whether the value already set for the column is the one the mode asks for */
-function currentValueMatches(sqlBuilder: HasIsValue, sets: Sets, property: string, mode: number): boolean {
+function currentValueMatches(discovery: Discovery, sets: Sets, property: string, mode: number): boolean {
     if (mode & IF_SET) {
         return property in sets
     }
@@ -24,27 +24,27 @@ function currentValueMatches(sqlBuilder: HasIsValue, sets: Sets, property: strin
         return !(property in sets)
     }
     if (mode & IF_HAS_VALUE) {
-        return sqlBuilder._isValue(sets[property])
+        return discovery.isValue(sets[property])
     }
     if (mode & IF_HAS_NO_VALUE) {
-        return !sqlBuilder._isValue(sets[property])
+        return !discovery.isValue(sets[property])
     }
     return true
 }
 
 /** Sets in `sets` the values of `columns` the mode accepts, skipping a property out of the shape, when there is one */
-export function __applySets(sqlBuilder: HasIsValue, sets: Sets, shape: Sets | undefined, columns: Sets, mode: number): void {
+export function __applySets(discovery: Discovery, sets: Sets, shape: Sets | undefined, columns: Sets, mode: number): void {
     const properties = Object.getOwnPropertyNames(columns)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         if (shape && !(property in shape)) {
             continue
         }
-        if (!currentValueMatches(sqlBuilder, sets, property, mode)) {
+        if (!currentValueMatches(discovery, sets, property, mode)) {
             continue
         }
         const value = columns[property]
-        if ((mode & IF_VALUE) && !sqlBuilder._isValue(value)) {
+        if ((mode & IF_VALUE) && !discovery.isValue(value)) {
             continue
         }
         sets[property] = value
@@ -52,7 +52,7 @@ export function __applySets(sqlBuilder: HasIsValue, sets: Sets, shape: Sets | un
 }
 
 /** `__applySets` on every row, each one looking at its own values for the mode */
-export function __applySetsForAll(sqlBuilder: HasIsValue, rows: Sets[], shape: Sets | undefined, columns: Sets, mode: number): void {
+export function __applySetsForAll(discovery: Discovery, rows: Sets[], shape: Sets | undefined, columns: Sets, mode: number): void {
     const properties = Object.getOwnPropertyNames(columns)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
@@ -60,12 +60,12 @@ export function __applySetsForAll(sqlBuilder: HasIsValue, rows: Sets[], shape: S
             continue
         }
         const value = columns[property]
-        if ((mode & IF_VALUE) && !sqlBuilder._isValue(value)) {
+        if ((mode & IF_VALUE) && !discovery.isValue(value)) {
             continue
         }
         for (let j = 0, rowsLength = rows.length; j < rowsLength; j++) {
             const row = rows[j]!
-            if (!currentValueMatches(sqlBuilder, row, property, mode)) {
+            if (!currentValueMatches(discovery, row, property, mode)) {
                 continue
             }
             row[property] = value
@@ -74,10 +74,10 @@ export function __applySetsForAll(sqlBuilder: HasIsValue, rows: Sets[], shape: S
 }
 
 /** Removes from `sets` the columns listed whose value is the one the mode asks for */
-export function __ignoreSets(sqlBuilder: HasIsValue, sets: Sets, columns: any[], mode: number): void {
+export function __ignoreSets(discovery: Discovery, sets: Sets, columns: any[], mode: number): void {
     for (let i = 0, length = columns.length; i < length; i++) {
         const column = columns[i]
-        if (!currentValueMatches(sqlBuilder, sets, column, mode)) {
+        if (!currentValueMatches(discovery, sets, column, mode)) {
             continue
         }
         delete sets[column]
@@ -97,14 +97,14 @@ export function __listedColumns(columns: any[]): Sets {
  * Removes from `sets` every column not in `kept` (all of them without it) whose value is the one the mode asks for:
  * `keepOnly` and `ignoreAnySetWithNoValue`
  */
-export function __keepOnlySets(sqlBuilder: HasIsValue, sets: Sets, kept: Sets | undefined, mode: number): void {
+export function __keepOnlySets(discovery: Discovery, sets: Sets, kept: Sets | undefined, mode: number): void {
     const properties = Object.getOwnPropertyNames(sets)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         if (kept && kept[property]) {
             continue
         }
-        if (!currentValueMatches(sqlBuilder, sets, property, mode)) {
+        if (!currentValueMatches(discovery, sets, property, mode)) {
             continue
         }
         delete sets[property]
@@ -115,10 +115,10 @@ export function __keepOnlySets(sqlBuilder: HasIsValue, sets: Sets, kept: Sets | 
  * Throws the error of a `disallow*` method for the first column listed whose value is the one the mode asks for; with
  * the index of the row in a multiple insert
  */
-export function __disallowSets(sqlBuilder: HasIsValue, error: string | Error, sets: Sets, columns: any[], mode: number, rowIndex: number | undefined): void {
+export function __disallowSets(discovery: Discovery, error: string | Error, sets: Sets, columns: any[], mode: number, rowIndex: number | undefined): void {
     for (let i = 0, length = columns.length; i < length; i++) {
         const column = columns[i]
-        if (currentValueMatches(sqlBuilder, sets, column, mode)) {
+        if (currentValueMatches(discovery, sets, column, mode)) {
             throwDisallowed(error, column, rowIndex)
         }
     }

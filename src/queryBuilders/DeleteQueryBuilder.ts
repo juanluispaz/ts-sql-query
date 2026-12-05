@@ -1,8 +1,7 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, DeleteData, JoinData, ToSql } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, DeleteData, JoinData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
-import { __addWiths, __hasAggregation, __isAllowed } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../utils/ITableOrView.js'
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
@@ -13,8 +12,9 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type Discovery, __addWiths, __hasAggregation, __isAllowed } from '../nodes/queryPart.js'
 
-export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements IQueryDataDiscovery, ToSql, DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
+export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -169,62 +169,62 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         this.__withsGenerated = true
         const sqlBuilder = this.__sqlBuilder
         const withs = this.__withs
-        __addWiths(this.__table, sqlBuilder, withs)
+        __addWiths(this.__table, sqlBuilder.discovery, withs)
         const using = this.__using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                __addWiths(using[i], sqlBuilder, withs)
+                __addWiths(using[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWithsOfJoins(this.__joins, sqlBuilder, withs)
-        __addWiths(this.__where, sqlBuilder, withs)
+        __addWithsOfJoins(this.__joins, sqlBuilder.discovery, withs)
+        __addWiths(this.__where, sqlBuilder.discovery, withs)
         this.__registerTableOrViewWithOfColumns(this.__columns, withs)
         const customization = this.__customization
         if (customization) {
-            __addWiths(customization.beforeQuery, sqlBuilder, withs)
-            __addWiths(customization.afterDeleteKeyword, sqlBuilder, withs)
-            __addWiths(customization.afterQuery, sqlBuilder, withs)
+            __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
+            __addWiths(customization.afterDeleteKeyword, sqlBuilder.discovery, withs)
+            __addWiths(customization.afterQuery, sqlBuilder.discovery, withs)
         }
     }
-    __isAllowed(sqlBuilder: HasIsValue): boolean {
-        let result = __asTableOrViewRoot(this.__table).__isAllowed(sqlBuilder)
+    override __isAllowed(discovery: Discovery): boolean {
+        let result = __asTableOrViewRoot(this.__table).__isAllowed(discovery)
         if (!result) {
             return false
         }
         const using = this.__using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                result = __asTableOrViewRoot(using[i]!).__isAllowed(sqlBuilder)
+                result = __asTableOrViewRoot(using[i]!).__isAllowed(discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        if (!__joinsAreAllowed(this.__joins, sqlBuilder)) {
+        if (!__joinsAreAllowed(this.__joins, discovery)) {
             return false
         }
         if (this.__where) {
-            result = __asNodeValueSource(this.__where).__isAllowed(sqlBuilder)
+            result = __asNodeValueSource(this.__where).__isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__columns) {
-            result = isAllowedQueryColumns(this.__columns, sqlBuilder)
+            result = isAllowedQueryColumns(this.__columns, discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterDeleteKeyword, sqlBuilder)
+            result = __isAllowed(this.__customization.afterDeleteKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -232,24 +232,24 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
 
         return true
     }
-    __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
+    override __hasAggregation(discovery: Discovery): boolean {
+        if (__joinsHaveAggregation(this.__joins, discovery)) {
             return true
         }
-        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
+        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(discovery)) {
             return true
         }
-        if (this.__columns && hasAggregationQueryColumns(this.__columns, sqlBuilder)) {
+        if (this.__columns && hasAggregationQueryColumns(this.__columns, discovery)) {
             return true
         }
         if (this.__customization) {
-            if (__hasAggregation(this.__customization.beforeQuery, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterDeleteKeyword, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.afterDeleteKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterQuery, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.afterQuery, discovery)) {
                 return true
             }
         }

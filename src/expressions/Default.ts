@@ -1,18 +1,16 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type } from '../utils/symbols.js'
+import { SqlPart } from '../nodes/queryPart.js'
 
 export interface Default {
     [type]: 'default'
 }
 
-export class DefaultImpl implements Default, ToSql {
+export class DefaultImpl extends SqlPart implements Default {
     declare [type]: 'default'
-    __toSql(SqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return SqlBuilder._default(context)
-    }
-    __toSqlForCondition(SqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return SqlBuilder._default(context)
+    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder._default(context)
     }
 }
 

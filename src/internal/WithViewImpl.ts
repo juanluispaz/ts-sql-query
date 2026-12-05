@@ -1,4 +1,4 @@
-import type { HasIsValue, IWithView } from '../utils/ITableOrView.js'
+import type { IWithView } from '../utils/ITableOrView.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from '../utils/tableOrViewUtils.js'
 import type { SelectData, SqlBuilder, WithSelectData } from '../sqlBuilders/SqlBuilder.js'
 import { createColumnsFrom } from '../typeSystem/valueSourceFactory.js'
@@ -6,6 +6,7 @@ import type { source, type } from '../utils/symbols.js'
 import { __setColumnsForLeftJoin } from '../utils/leftJoinUtils.js'
 import { TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
+import type { Discovery } from '../nodes/queryPart.js'
 
 /** A `with` of a select (`forUseInQueryAs`): a TableOrViewRoot with the select it writes */
 export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, WithSelectData {
@@ -30,7 +31,7 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         }
 
         const columns = selectData.__columns
-        createColumnsFrom(sqlBuilder, columns, this as any, this, true)
+        createColumnsFrom(sqlBuilder.discovery, columns, this as any, this, true)
     }
 
     /** A copy of a with view under another alias; the query writes the with of the original */
@@ -57,31 +58,31 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, Wit
         __setColumnsForLeftJoin(result as any)
         return result as any
     }
-    override __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         if (this.__ignoreWith) {
             return
         }
 
         if (this.__originalWith) {
-            this.__originalWith.__addWiths(sqlBuilder, withs)
+            this.__originalWith.__addWiths(discovery, withs)
         } else if (!withs.includes(this)) {
             const withViews = this.__selectData.__withs
             for (let i = 0, length = withViews.length; i < length; i++) {
                 const withView = withViews[i]!
-                __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
+                __asTableOrViewRoot(withView).__addWiths(discovery, withs)
             }
             withs.push(this)
         }
-        super.__addWiths(sqlBuilder, withs)
+        super.__addWiths(discovery, withs)
     }
-    override __isAllowed(sqlBuilder: HasIsValue): boolean {
+    override __isAllowed(discovery: Discovery): boolean {
         // The with writes its select, so a gate inside it applies to the with. SelectData doesn't declare this method:
         // the select of a with is a select query builder, except the with of the count of executeSelectPage, which
         // gets a copy of the data, without methods, and that nothing asks this.
-        return (this.__selectData as unknown as { __isAllowed(sqlBuilder: HasIsValue): boolean }).__isAllowed(sqlBuilder)
+        return (this.__selectData as unknown as { __isAllowed(discovery: Discovery): boolean }).__isAllowed(discovery)
     }
-    override __hasAggregation(sqlBuilder: HasIsValue): boolean {
+    override __hasAggregation(discovery: Discovery): boolean {
         // As __isAllowed: an aggregate inside the select of the with is one of the with.
-        return (this.__selectData as unknown as { __hasAggregation(sqlBuilder: HasIsValue): boolean }).__hasAggregation(sqlBuilder)
+        return (this.__selectData as unknown as { __hasAggregation(discovery: Discovery): boolean }).__hasAggregation(discovery)
     }
 }

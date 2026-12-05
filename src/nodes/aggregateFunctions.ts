@@ -1,11 +1,11 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, HasOperation, AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2 } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { SqlBuilder, AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2 } from '../sqlBuilders/SqlBuilder.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { type HasOperation, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
 interface AggregateFunctions0ValueSource extends NodeValueSource, HasOperation {
@@ -43,26 +43,26 @@ const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions1ValueS
     __toSql(vs: AggregateFunctions1ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__value, vs.__operation))
     },
-    __addWiths(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        __addWiths(vs.__value, sqlBuilder, withs)
+    __addWiths(vs: AggregateFunctions1ValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
+        __addWiths(vs.__value, discovery, withs)
     },
-    __registerTableOrView(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(vs.__value, sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: AggregateFunctions1ValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        __registerTableOrView(vs.__value, discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (__isColumnsOutsideAggregates(sqlBuilder)) {
+    __registerRequiredColumn(vs: AggregateFunctions1ValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        __registerRequiredColumn(vs.__value, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(vs.__value, discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getOldValues(vs.__value, sqlBuilder)
+    __getOldValues(vs: AggregateFunctions1ValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getOldValues(vs.__value, discovery)
     },
-    __getValuesForInsert(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getValuesForInsert(vs.__value, sqlBuilder)
+    __getValuesForInsert(vs: AggregateFunctions1ValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getValuesForInsert(vs.__value, discovery)
     },
-    __isAllowed(vs: AggregateFunctions1ValueSource, sqlBuilder: HasIsValue): boolean {
-        return __isAllowed(vs.__value, sqlBuilder)
+    __isAllowed(vs: AggregateFunctions1ValueSource, discovery: Discovery): boolean {
+        return __isAllowed(vs.__value, discovery)
     },
 }
 
@@ -89,26 +89,26 @@ const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFunctions1or2
     __toSql(vs: AggregateFunctions1or2ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__separator, vs.__value)
     },
-    __addWiths(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        __addWiths(vs.__value, sqlBuilder, withs)
+    __addWiths(vs: AggregateFunctions1or2ValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
+        __addWiths(vs.__value, discovery, withs)
     },
-    __registerTableOrView(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(vs.__value, sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: AggregateFunctions1or2ValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        __registerTableOrView(vs.__value, discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (__isColumnsOutsideAggregates(sqlBuilder)) {
+    __registerRequiredColumn(vs: AggregateFunctions1or2ValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        __registerRequiredColumn(vs.__value, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(vs.__value, discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getOldValues(vs.__value, sqlBuilder)
+    __getOldValues(vs: AggregateFunctions1or2ValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getOldValues(vs.__value, discovery)
     },
-    __getValuesForInsert(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getValuesForInsert(vs.__value, sqlBuilder)
+    __getValuesForInsert(vs: AggregateFunctions1or2ValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getValuesForInsert(vs.__value, discovery)
     },
-    __isAllowed(vs: AggregateFunctions1or2ValueSource, sqlBuilder: HasIsValue): boolean {
-        return __isAllowed(vs.__value, sqlBuilder)
+    __isAllowed(vs: AggregateFunctions1or2ValueSource, discovery: Discovery): boolean {
+        return __isAllowed(vs.__value, discovery)
     },
 }
 

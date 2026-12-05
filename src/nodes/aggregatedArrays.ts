@@ -1,14 +1,15 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, isValueSource, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { isValueSource } from './valueSourceRoot.js'
 import { __sameTypeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { __classOf } from './adaptedTypeClass.js'
+import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 interface AggregatedArrayValueSource extends NodeValueSource {
     readonly __aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource
@@ -65,11 +66,11 @@ function allowWhenAggregateNode<VS extends AggregatedArrayValueSource>(node: Nod
             }
             return node.__toSql(vs, sqlBuilder, context, forceTypeCast)
         },
-        __isAllowed(vs, sqlBuilder) {
+        __isAllowed(vs, discovery) {
             if (!vs.__allowed) {
                 return false
             }
-            return node.__isAllowed(vs, sqlBuilder)
+            return node.__isAllowed(vs, discovery)
         },
     }
 }
@@ -96,8 +97,8 @@ function newAggregateSelect(node: NodeStrategy<AggregateSelectValueSource>, type
 const aggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
     ...valueSourceNode,
     // An aggregate (its null, below, is not), of the rows of its own select
-    __hasAggregation(_vs, sqlBuilder) {
-        return !__isAggregationOfThisQueryOnly(sqlBuilder)
+    __hasAggregation(_vs, discovery) {
+        return !discovery.thisQueryOnly
     },
     __toSql(vs, sqlBuilder, context) {
         return sqlBuilder._inlineSelectAsValue(vs.__selectData, context)
@@ -105,23 +106,23 @@ const aggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
     __toSqlForCondition(vs, sqlBuilder, context) {
         return sqlBuilder._inlineSelectAsValueForCondition(vs.__selectData, context)
     },
-    __addWiths(vs, sqlBuilder, withs) {
-        __addInlineQueryWiths(sqlBuilder, withs, vs.__selectData)
+    __addWiths(vs, discovery, withs) {
+        __addInlineQueryWiths(discovery, withs, vs.__selectData)
     },
-    __registerTableOrView(vs, sqlBuilder, requiredTablesOrViews) {
-        vs.__selectData.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
+        vs.__selectData.__registerTableOrView(discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews) {
-        vs.__selectData.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
+        vs.__selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs, sqlBuilder) {
-        return vs.__selectData.__getOldValues(sqlBuilder)
+    __getOldValues(vs, discovery) {
+        return vs.__selectData.__getOldValues(discovery)
     },
-    __getValuesForInsert(vs, sqlBuilder) {
-        return vs.__selectData.__getValuesForInsert(sqlBuilder)
+    __getValuesForInsert(vs, discovery) {
+        return vs.__selectData.__getValuesForInsert(discovery)
     },
-    __isAllowed(vs, sqlBuilder) {
-        return vs.__selectData.__isAllowed(sqlBuilder)
+    __isAllowed(vs, discovery) {
+        return vs.__selectData.__isAllowed(discovery)
     },
     withOptionalType(vs, optionalType) {
         return newAggregateSelect(aggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, optionalType, vs.__aggregatedProjectingOptionalValuesAsNullable)
@@ -188,50 +189,50 @@ function newAggregateValueAsArray(node: NodeStrategy<AggregateValueAsArrayValueS
 }
 
 /** What the aggregated columns of an aggregate function reach, each of them */
-function aggregatedColumnsAddWiths(sqlBuilder: HasIsValue, withs: IWithView<any>[], aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
+function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[], aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns).__addWiths(sqlBuilder, withs)
+        __asNodeValueSource(aggregatedArrayColumns).__addWiths(discovery, withs)
     } else {
         for (let prop in aggregatedArrayColumns) {
-            aggregatedColumnsAddWiths(sqlBuilder, withs, aggregatedArrayColumns[prop])
+            aggregatedColumnsAddWiths(discovery, withs, aggregatedArrayColumns[prop])
         }
     }
 }
 
-function aggregatedColumnsRegisterTableOrView(sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
+function aggregatedColumnsRegisterTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns).__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+        __asNodeValueSource(aggregatedArrayColumns).__registerTableOrView(discovery, requiredTablesOrViews)
     } else {
         for (let prop in aggregatedArrayColumns) {
-            aggregatedColumnsRegisterTableOrView(sqlBuilder, requiredTablesOrViews, aggregatedArrayColumns[prop])
+            aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, aggregatedArrayColumns[prop])
         }
     }
 }
 
-function aggregatedColumnsRegisterRequiredColumn(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
+function aggregatedColumnsRegisterRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns).__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __asNodeValueSource(aggregatedArrayColumns).__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     } else {
         for (let prop in aggregatedArrayColumns) {
-            aggregatedColumnsRegisterRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, aggregatedArrayColumns[prop])
+            aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, aggregatedArrayColumns[prop])
         }
     }
 }
 
-function aggregatedColumnsGetOldValues(sqlBuilder: HasIsValue, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): AnyTableOrView | undefined {
+function aggregatedColumnsGetOldValues(discovery: Discovery, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): AnyTableOrView | undefined {
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns).__getOldValues(sqlBuilder)
+        return __asNodeValueSource(aggregatedArrayColumns).__getOldValues(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
-            const result = aggregatedColumnsGetOldValues(sqlBuilder, aggregatedArrayColumns[prop])
+            const result = aggregatedColumnsGetOldValues(discovery, aggregatedArrayColumns[prop])
             if (result) {
                 return result
             }
@@ -240,14 +241,14 @@ function aggregatedColumnsGetOldValues(sqlBuilder: HasIsValue, aggregatedArrayCo
     }
 }
 
-function aggregatedColumnsGetValuesForInsert(sqlBuilder: HasIsValue, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): AnyTableOrView | undefined {
+function aggregatedColumnsGetValuesForInsert(discovery: Discovery, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): AnyTableOrView | undefined {
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns).__getValuesForInsert(sqlBuilder)
+        return __asNodeValueSource(aggregatedArrayColumns).__getValuesForInsert(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
-            const result = aggregatedColumnsGetValuesForInsert(sqlBuilder, aggregatedArrayColumns[prop])
+            const result = aggregatedColumnsGetValuesForInsert(discovery, aggregatedArrayColumns[prop])
             if (result) {
                 return result
             }
@@ -256,14 +257,14 @@ function aggregatedColumnsGetValuesForInsert(sqlBuilder: HasIsValue, aggregatedA
     }
 }
 
-function aggregatedColumnsIsAllowed(sqlBuilder: HasIsValue, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): boolean {
+function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): boolean {
     if (!aggregatedArrayColumns) {
         return true
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns).__isAllowed(sqlBuilder)
+        return __asNodeValueSource(aggregatedArrayColumns).__isAllowed(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
-            if (!aggregatedColumnsIsAllowed(sqlBuilder, aggregatedArrayColumns[prop])) {
+            if (!aggregatedColumnsIsAllowed(discovery, aggregatedArrayColumns[prop])) {
                 return false
             }
         }
@@ -281,26 +282,26 @@ const aggregateValueAsArrayNode: NodeStrategy<AggregateValueAsArrayValueSource> 
         // The SQL builder types it as the value source its users see
         return sqlBuilder._aggregateValueAsArray(vs as any, context)
     },
-    __addWiths(vs, sqlBuilder, withs) {
-        aggregatedColumnsAddWiths(sqlBuilder, withs, vs.__aggregatedArrayColumns)
+    __addWiths(vs, discovery, withs) {
+        aggregatedColumnsAddWiths(discovery, withs, vs.__aggregatedArrayColumns)
     },
-    __registerTableOrView(vs, sqlBuilder, requiredTablesOrViews) {
-        aggregatedColumnsRegisterTableOrView(sqlBuilder, requiredTablesOrViews, vs.__aggregatedArrayColumns)
+    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
+        aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, vs.__aggregatedArrayColumns)
     },
-    __registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews) {
-        if (__isColumnsOutsideAggregates(sqlBuilder)) {
+    __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
+        if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        aggregatedColumnsRegisterRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, vs.__aggregatedArrayColumns)
+        aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, vs.__aggregatedArrayColumns)
     },
-    __getOldValues(vs, sqlBuilder) {
-        return aggregatedColumnsGetOldValues(sqlBuilder, vs.__aggregatedArrayColumns)
+    __getOldValues(vs, discovery) {
+        return aggregatedColumnsGetOldValues(discovery, vs.__aggregatedArrayColumns)
     },
-    __getValuesForInsert(vs, sqlBuilder) {
-        return aggregatedColumnsGetValuesForInsert(sqlBuilder, vs.__aggregatedArrayColumns)
+    __getValuesForInsert(vs, discovery) {
+        return aggregatedColumnsGetValuesForInsert(discovery, vs.__aggregatedArrayColumns)
     },
-    __isAllowed(vs, sqlBuilder) {
-        return aggregatedColumnsIsAllowed(sqlBuilder, vs.__aggregatedArrayColumns)
+    __isAllowed(vs, discovery) {
+        return aggregatedColumnsIsAllowed(discovery, vs.__aggregatedArrayColumns)
     },
     withOptionalType(vs, optionalType) {
         return newAggregateValueAsArray(aggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, optionalType, vs.__aggregatedArrayDistinct, vs.__aggregatedProjectingOptionalValuesAsNullable)

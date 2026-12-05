@@ -19,7 +19,7 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 | File | What it has |
 |---|---|
 | [`SqlBuilder.ts`](./SqlBuilder.ts) | The data of the queries (`SelectData` = `PlainSelectData` \| `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, `WithData`, `JoinData`, `OrderByEntry`, `QueryColumns`), the interface `SqlBuilder` (what the rest of the library calls) and `SqlOperation` (one method per operation a node can name); only types |
-| [`queryData.ts`](./queryData.ts) | The questions asked of the data at run time: `hasToSql`, `operationOf`, `hasWithData`, `isWithValuesData`, `getWithData` |
+| [`queryData.ts`](./queryData.ts) | The questions asked of the data of a `with` at run time: `hasWithData`, `isWithValuesData`, `getWithData`. Whether a value writes its own SQL (`hasToSql`) and the operation it writes (`operationOf`) are questions of the protocol of the parts of a query, in [`src/nodes/queryPart.ts`](../nodes/queryPart.ts) |
 | [`AbstractSqlBuilderCore.ts`](./AbstractSqlBuilderCore.ts) | The first link of `AbstractSqlBuilder` (see [The chain of the base](#the-chain-of-the-base)): its fields, the identifiers and their quoting, the literals, the names of the tables, `_appendSql…` / `_appendValue…` / `_appendCondition…`, the params and the contexts of the type adapters, the aliases and the projection and conversion of the result columns |
 | [`AbstractExpressionsSqlBuilder.ts`](./AbstractExpressionsSqlBuilder.ts) | The operations of the values: null checks, comparisons, `in`, like and its insensitive forms, between, the constants, text functions, numbers and math, `and` / `or`, concat, substr, replace, the typed constants, calls of procedures and functions, fragments and the aggregate functions |
 | [`AbstractTemporalSqlBuilder.ts`](./AbstractTemporalSqlBuilder.ts) | The temporal operations: the parts of a date and a time, instants and epochs, zoned date-times, durations, `with`, rounding, differences, and the check of the zone of the database (`_isDatabaseOutsideUtc`, `_checkConnectionConfiguration`) |
@@ -81,7 +81,9 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   expressions; `_fromNoTable` and `_hasOrderByAliasNeedingTheValue`, in the core). When an earlier link needs a member
   of a later one, it is declared there `abstract`, with the same signature; today none is.
 - **The fields are in the first link**, in the order of the original class, so they are initialised in the same
-  order; no link has a constructor.
+  order; only the first link has a constructor, which makes the three `Discovery` of the SQL builder (`discovery`,
+  `discoveryOfThisQueryOnly`, `discoveryOutsideAggregates`, see
+  [the README of the nodes](../nodes/README.md#the-protocol-of-the-parts-of-a-query)), once per SQL builder.
 - **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
   `SqlBuilder` for TypeScript, so `_appendSql` and `_appendConditionSql` hand themselves to `__toSql` as
   `this as unknown as SqlBuilder`: every instance is an `AbstractSqlBuilder`.
@@ -486,8 +488,9 @@ nested object is a dotted name (`a.b`). `flattenQueryColumns` gives the flat map
 two paths give the same name (`{ 'a.b': … }` and `{ a: { b: … } }`); `getQueryColumn` finds one by dotted name;
 `queryColumnPosition` gives its position from 1 in that order; `isUsableValue` says which properties are columns
 (not `__…`, a value source, a table, an object literal of a projection or a group, as
-[the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `hasAggregationOfThisQueryColumns` answers whether a column is an
-aggregate of this select, not of a subquery inside it.
+[the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `hasAggregationQueryColumns` answers whether a column is an
+aggregate; with the `discoveryOfThisQueryOnly` of the SQL builder, an aggregate of this select, not of a subquery
+inside it.
 
 **[`temporalSql.ts`](./temporalSql.ts)**: functions without state and types for the SQL of the temporal operations,
 imported by the base and the dialects: `groupedSql` and `negatedSql` (parentheses only where needed; never `--`), the

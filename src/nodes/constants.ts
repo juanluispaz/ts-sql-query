@@ -1,12 +1,12 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperationStatic0, SqlOperationStatic1, HasOperation, SqlSequenceOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { SqlBuilder, SqlOperationStatic0, SqlOperationStatic1, SqlSequenceOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
 import { __classOf } from './adaptedTypeClass.js'
+import { type HasOperation, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
 interface SqlOperationStatic0ValueSource extends NodeValueSource, HasOperation {
@@ -64,26 +64,26 @@ const sqlOperationStatic1ValueSourceNode: NodeStrategy<SqlOperationStatic1ValueS
     __toSql(vs: SqlOperationStatic1ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return sqlBuilder[vs.__operation](context, vs.__value, __classOf(vs), forceTypeCast)
     },
-    __addWiths(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        __addWiths(vs.__value, sqlBuilder, withs)
+    __addWiths(vs: SqlOperationStatic1ValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
+        __addWiths(vs.__value, discovery, withs)
     },
-    __registerTableOrView(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(vs.__value, sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: SqlOperationStatic1ValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        __registerTableOrView(vs.__value, discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(vs.__value, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs: SqlOperationStatic1ValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        __registerRequiredColumn(vs.__value, discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getOldValues(vs.__value, sqlBuilder)
+    __getOldValues(vs: SqlOperationStatic1ValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getOldValues(vs.__value, discovery)
     },
-    __getValuesForInsert(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getValuesForInsert(vs.__value, sqlBuilder)
+    __getValuesForInsert(vs: SqlOperationStatic1ValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getValuesForInsert(vs.__value, discovery)
     },
-    __isAllowed(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue): boolean {
-        return __isAllowed(vs.__value, sqlBuilder)
+    __isAllowed(vs: SqlOperationStatic1ValueSource, discovery: Discovery): boolean {
+        return __isAllowed(vs.__value, discovery)
     },
-    __hasAggregation(vs: SqlOperationStatic1ValueSource, sqlBuilder: HasIsValue): boolean {
-        return __hasAggregation(vs.__value, sqlBuilder)
+    __hasAggregation(vs: SqlOperationStatic1ValueSource, discovery: Discovery): boolean {
+        return __hasAggregation(vs.__value, discovery)
     },
 }
 
@@ -123,26 +123,26 @@ export const sqlOperationConstValueSourceNode: NodeStrategy<SqlOperationConstVal
     getConstValue(vs: SqlOperationConstValueSource): any {
         return vs.__value
     },
-    __addWiths(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue,withs: Array<IWithView<any>>): void {
-        __addWiths(vs.__value, sqlBuilder, withs)
+    __addWiths(vs: SqlOperationConstValueSource, discovery: Discovery,withs: Array<IWithView<any>>): void {
+        __addWiths(vs.__value, discovery, withs)
     },
-    __registerTableOrView(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(vs.__value, sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: SqlOperationConstValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        __registerTableOrView(vs.__value, discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(vs.__value, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs: SqlOperationConstValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        __registerRequiredColumn(vs.__value, discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getOldValues(vs.__value, sqlBuilder)
+    __getOldValues(vs: SqlOperationConstValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getOldValues(vs.__value, discovery)
     },
-    __getValuesForInsert(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __getValuesForInsert(vs.__value, sqlBuilder)
+    __getValuesForInsert(vs: SqlOperationConstValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return __getValuesForInsert(vs.__value, discovery)
     },
-    __isAllowed(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue): boolean {
-        return __isAllowed(vs.__value, sqlBuilder)
+    __isAllowed(vs: SqlOperationConstValueSource, discovery: Discovery): boolean {
+        return __isAllowed(vs.__value, discovery)
     },
-    __hasAggregation(vs: SqlOperationConstValueSource, sqlBuilder: HasIsValue): boolean {
-        return __hasAggregation(vs.__value, sqlBuilder)
+    __hasAggregation(vs: SqlOperationConstValueSource, discovery: Discovery): boolean {
+        return __hasAggregation(vs.__value, discovery)
     },
 }
 
@@ -215,7 +215,7 @@ const nullValueSourceNode: NodeStrategy<NullValueSource> = {
     __toSql(vs: NullValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._asNullValue(context, __classOf(vs))
     },
-    __isAllowed(_vs: NullValueSource, _sqlBuilder: HasIsValue): boolean {
+    __isAllowed(_vs: NullValueSource, _discovery: Discovery): boolean {
         return true
     },
 }

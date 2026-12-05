@@ -16,7 +16,8 @@ import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __newSqlOperationIsNullValueSource } from '../nodes/operations.js'
 import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf } from '../nodes/valueSourceRoot.js'
 import { __adaptedTypeClassOf, __keptClassOf, __sqlDataTypeOf, __classOf, __computedClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource, isValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { isValueSource } from '../nodes/valueSourceRoot.js'
 
 /**
  * The data type of the value of a null replaced by a fallback: the data type of the value source, but a number widens

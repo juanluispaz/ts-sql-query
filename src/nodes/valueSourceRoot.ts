@@ -1,26 +1,28 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../TypeAdapter.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { isValueSourceObject } from '../utils/symbols.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
-import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from './NodeStrategy.js'
+import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
+import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from './NodeStrategy.js'
 import { __newAllowWhenValueSource } from './allowWhen.js'
 import { __newNullValueSource } from './constants.js'
 import { __sameTypeClassOf, __typeClassOf } from './dataTypeClassOf.js'
 import { __newNoopValueSource } from './operations.js'
 import { typeAdapterOfClass, __keptClassOf } from './adaptedTypeClass.js'
+import { type Discovery, type NodeStrategy, SqlPart } from './queryPart.js'
 
 /** What every value source has at run time: see README.md, "The root: `ValueSourceRoot`" */
-export class ValueSourceRoot implements NodeValueSource {
+export class ValueSourceRoot extends SqlPart implements NodeValueSource {
     /** The mark of a value source for TypeScript (AnyValueSource); nothing at run time */
     declare readonly [isValueSourceObject]: true
     readonly __optionalType: OptionalType
 
     constructor(optionalType: OptionalType) {
+        super()
         this.__optionalType = optionalType
     }
     /** The type adapter of this value source: the one of its class (see adaptedTypeClass.ts) */
@@ -31,29 +33,29 @@ export class ValueSourceRoot implements NodeValueSource {
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return this.__node.__toSql(this, sqlBuilder, context, forceTypeCast)
     }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
+    override __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return this.__node.__toSqlForCondition(this, sqlBuilder, context, forceTypeCast)
     }
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        this.__node.__addWiths(this, sqlBuilder, withs)
+    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        this.__node.__addWiths(this, discovery, withs)
     }
-    __registerTableOrView(sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.__node.__registerTableOrView(this, sqlBuilder, requiredTablesOrViews)
+    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.__node.__registerTableOrView(this, discovery, requiredTablesOrViews)
     }
-    __registerRequiredColumn(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.__node.__registerRequiredColumn(this, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.__node.__registerRequiredColumn(this, discovery, requiredColumns, onlyForTablesOrViews)
     }
-    __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return this.__node.__getOldValues(this, sqlBuilder)
+    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.__node.__getOldValues(this, discovery)
     }
-    __getValuesForInsert(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return this.__node.__getValuesForInsert(this, sqlBuilder)
+    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.__node.__getValuesForInsert(this, discovery)
     }
-    __isAllowed(sqlBuilder: HasIsValue): boolean {
-        return this.__node.__isAllowed(this, sqlBuilder)
+    override __isAllowed(discovery: Discovery): boolean {
+        return this.__node.__isAllowed(this, discovery)
     }
-    __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        return this.__node.__hasAggregation(this, sqlBuilder)
+    override __hasAggregation(discovery: Discovery): boolean {
+        return this.__node.__hasAggregation(this, discovery)
     }
     isConstValue(): boolean {
         return this.__node.isConstValue(this)
@@ -67,6 +69,11 @@ export class ValueSourceRoot implements NodeValueSource {
     disallowWhen(when: boolean, error: string | Error): any {
         return allowWhenOf(this, !when, error, 'disallowWhen')
     }
+}
+
+/** The value is a value source: an object of the library, recognised by its class (see src/CONVENTIONS.md, section 1) */
+export function isValueSource(value: unknown): value is AnyValueSource {
+    return value instanceof ValueSourceRoot
 }
 
 function allowWhenOf(vs: ValueSourceRoot, allowed: boolean, error: string | Error, functionName: 'allowWhen' | 'disallowWhen'): any {

@@ -1,5 +1,4 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql } from './SqlBuilder.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import { type DataTypeClass, CustomBooleanTypeAdapter } from '../TypeAdapter.js'
@@ -15,6 +14,7 @@ import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.js'
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
+import type { ToSql } from '../nodes/queryPart.js'
 
 // The characters of the names of collations written without quotes (`utf8mb4_bin`, `Latin1_General_CI_AS`, `BINARY_CI`,
 // `NOCASE`)

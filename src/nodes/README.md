@@ -25,8 +25,11 @@ import a file of this folder directly:
   (`AbstractConnection`, `connectionMembers.ts`), the query builders, the SQL builders, `src/internal/`
   (`tableOrViewMembers.ts` for the columns of the tables, `columnsFrom.ts`, `TypeAdapterContextImpl.ts`) and
   `src/utils/temporal/durationTotal.ts`, to give a value its class or read the one it has;
-- [`NodeStrategy.ts`](./NodeStrategy.ts) (`isValueSource`, `__asNodeValueSource`, ...): `AbstractConnection`,
-  `src/internal/columnsFrom.ts` and `src/utils/temporal/durationTotal.ts`;
+- [`NodeStrategy.ts`](./NodeStrategy.ts) (`__asNodeValueSource`, ...) and [`valueSourceRoot.ts`](./valueSourceRoot.ts)
+  (`isValueSource`): `AbstractConnection`, `src/internal/columnsFrom.ts`, `src/utils/temporal/durationTotal.ts` and
+  the classes of the temporal data types;
+- [`queryPart.ts`](./queryPart.ts), the protocol of the parts of a query (see below): every layer that walks or writes
+  a query;
 - [`column.ts`](./column.ts) (`__newDBColumn`): `src/internal/columnsFrom.ts`, which creates the columns of a `with`
   and of a compound select; [`dataTypeClassOf.ts`](./dataTypeClassOf.ts): `AbstractConnection` (`__computedTypeClassOf`);
 - [`durationOfFields.ts`](./durationOfFields.ts): the SQL builders, which write the fields given to an operation of
@@ -46,7 +49,7 @@ interface NodeStrategy<VS extends NodeValueSource> {
 }
 ```
 
-A node is a `NodeStrategy` ([`NodeStrategy.ts`](./NodeStrategy.ts)): **one object for each kind of node, shared by
+A node is a `NodeStrategy` ([`queryPart.ts`](./queryPart.ts)): **one object for each kind of node, shared by
 every value source of that kind and without state.** Each of its methods receives the value source, which has the
 fields of its node (`__operation`, `__valueSource`, `__value`, ...) and its node in `__node`. A value source asks its
 node for everything: `vs.__toSql(sqlBuilder, context)` is `vs.__node.__toSql(vs, sqlBuilder, context)`.
@@ -116,7 +119,8 @@ A few methods of a value source depend on its node and not only on its data type
 
 ## The root: `ValueSourceRoot`
 
-[`valueSourceRoot.ts`](./valueSourceRoot.ts) has the class every value source is an instance of at run time:
+[`valueSourceRoot.ts`](./valueSourceRoot.ts) has the class every value source is an instance of at run time, a
+`SqlPart` (see [the protocol of the parts of a query](#the-protocol-of-the-parts-of-a-query)):
 
 - its fields: its optionality and `__node` (its data type is its class). Every other field belongs to a node, and only
   the value sources of that node have it: the shape of the elements of an aggregated array is on the aggregated arrays
@@ -140,6 +144,38 @@ A few methods of a value source depend on its node and not only on its data type
 (`ValueSourceRoot as unknown as abstract new () => object`): every value source has these fields and methods at run
 time, and the public types and the `.d.ts` have only what the classes declare.
 
+## The protocol of the parts of a query
+
+[`queryPart.ts`](./queryPart.ts) has, in one module, what every part of a query answers and how the library recognises
+one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects-and-their-protocol)):
+
+- **`LibraryObject`** is the root of every object of the library the user holds: `ValueSourceRoot`, `TableOrViewRoot`,
+  `AbstractQueryBuilder`, `RawFragmentImpl` and `DefaultImpl`. It has the walks of the discovery (`__addWiths`,
+  `__registerTableOrView`, `__registerRequiredColumn`, `__getOldValues`, `__getValuesForInsert`, `__isAllowed`,
+  `__hasAggregation`) with their neutral answer: nothing added, allowed, no aggregation. A class overrides the ones
+  where it reaches something.
+- **`SqlPart`** extends it with what writes its own SQL (`__toSql`, and `__toSqlForCondition`, which is `__toSql` unless
+  the part says otherwise): every root above except `TableOrViewRoot`, which the SQL builder writes with its own
+  methods. The operands the SQL builder wraps while it writes (`ZonedTextInstantOperand`, `UuidTextAsTextOperand`,
+  `OrderByEntryOperand`) extend it too, without being anything the user holds.
+- **The questions that decide** look at the class, never at a property of the value: `hasToSql(value)` is
+  `value instanceof SqlPart`, `operationOf(value)` reads `__operation` only on a `SqlPart`, and the walks of the
+  discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask the value only when it is a
+  `LibraryObject`; any other value reaches nothing. A value of the user is never taken for an object of the library,
+  whatever methods or keys it has: a `__toSql` of its own, a JSON with `__operation`, a `Proxy` that throws on an
+  unknown key or a spread of a value source all go to the database as a value.
+- **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `_isValue` of the SQL
+  builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes three once:
+  `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `__hasAggregation` looks only at the aggregates of the
+  query, not of a subquery inside it, which aggregates its own rows); and `discoveryOutsideAggregates`
+  (`outsideAggregates`: `__registerRequiredColumn` registers only the columns outside the aggregates, those a group by
+  must have). `groupByNonAggregatedColumns` of the select uses the last two: a column that mixes an aggregate with
+  columns outside it groups those columns.
+
+The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
+cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). For now each object the user
+holds is its own part; the facades and their parts will be apart (`[impl]`), and the walks will keep these answers.
+
 ## A value source for TypeScript and at run time
 
 TypeScript and the run time see a value source apart, and neither carries the other's members:
@@ -154,8 +190,9 @@ TypeScript and the run time see a value source apart, and neither carries the ot
   `__asDBColumnValueSource(column)` give that view of a value source of the public types, of a condition (which
   TypeScript doesn't take for a value source) or of `this` in a method of a class (which TypeScript sees as its data
   type, `AnyType`).
-- **Whether a value is a value source** is a question to the node: `isValueSource(value)` is whether it has one. Which
-  node it has, the factory answers (`__isColumn`, `__isFragment`, ...).
+- **Whether a value is a value source** is a question to its class: `isValueSource(value)` is
+  `value instanceof ValueSourceRoot` (a `Proxy` of a value source is one too: `instanceof` goes through the prototype
+  of its target). Which node it has, the factory answers (`__isColumn`, `__isFragment`, ...).
 
 `NodeValueSource` and `ValueSourceRoot` declare the mark `[isValueSourceObject]` for TypeScript (the class with
 `declare`, which creates nothing): the value source of the run time goes back to the positions of the public types (the
@@ -227,8 +264,9 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 
 | File | What it has |
 |---|---|
-| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeStrategy`, `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `isValueSource`, `valueSourceNode`, `ReceiverValueSource` and `receiverValueSourceNode`; `__newValueSource` (the start of every creation), `__copyOfValueSource`, `__keepAggregatedArrayShape`, and `InCreation` / `__inCreation` (re-exported from `src/utils/inCreation.ts`, which the tables use too) |
-| [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot`, and the functions of the methods two families share |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `LibraryObject`, `SqlPart`, `Discovery`, `NodeStrategy`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
+| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `valueSourceNode`, `ReceiverValueSource` and `receiverValueSourceNode`; `__newValueSource` (the start of every creation), `__copyOfValueSource`, `__keepAggregatedArrayShape`, and `InCreation` / `__inCreation` (re-exported from `src/utils/inCreation.ts`, which the tables use too) |
+| [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |
 | [`adaptedTypeClass.ts`](./adaptedTypeClass.ts) | the subclass of the class of a data type that carries a type adapter (`__adaptedTypeClassOf`), kept in the adapter, and what is read of a class (`__classOf`, `__unadaptedClassOf`, `__typeAdapterOf`, `__sqlDataTypeOf`); the class of a result that keeps the adapter of its receiver (`__keptClassOf`) or only its conversions (`__computedClassOf`), of a text computed from a large object or a national text (`__computedTextClassOf`), and of a date and time declared without a zone given as another data type (`__wallClockClassOf`) |
 | [`operands.ts`](./operands.ts) | the optionality and the type adapter of an operation from those of its operands |

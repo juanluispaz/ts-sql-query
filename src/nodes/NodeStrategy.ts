@@ -1,13 +1,10 @@
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, ToSql } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IQueryDataDiscovery, IWithView } from '../utils/ITableOrView.js'
-import type { DBColumn } from '../utils/Column.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass, TypeAdapter } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
 import type { InCreation } from '../utils/inCreation.js'
+import type { ToSql, IQueryDataDiscovery, NodeStrategy } from './queryPart.js'
 
 // A value source is written only while it is created (see src/utils/inCreation.ts)
 export { type InCreation, __inCreation } from '../utils/inCreation.js'
@@ -60,31 +57,6 @@ export function __keepAggregatedArrayShape(valueSource: InCreation<NodeValueSour
     }
 }
 
-export function isValueSource(value: any): value is AnyValueSource {
-    return typeof value === 'object' && value !== null && value.__node !== undefined
-}
-
-/** One object for each kind of node, without state: see README.md, "A node is a strategy" */
-export interface NodeStrategy<VS extends NodeValueSource> {
-    __toSql(vs: VS, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __toSqlForCondition(vs: VS, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __addWiths(vs: VS, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void
-    __registerTableOrView(vs: VS, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void
-    __registerRequiredColumn(vs: VS, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
-    __getOldValues(vs: VS, sqlBuilder: HasIsValue): AnyTableOrView | undefined
-    __getValuesForInsert(vs: VS, sqlBuilder: HasIsValue): AnyTableOrView | undefined
-    __isAllowed(vs: VS, sqlBuilder: HasIsValue): boolean
-    __hasAggregation(vs: VS, sqlBuilder: HasIsValue): boolean
-    isConstValue(vs: VS): boolean
-    getConstValue(vs: VS): any
-    valueWhenNoValue?(vs: VS, value: any): any
-    asRequiredInOptionalObject?(vs: VS): any
-    withOptionalType?(vs: VS, optionalType: OptionalType): any
-    asNull?(vs: VS): any
-    allowWhen?(vs: VS, allowed: boolean, error: Error): any
-    projectingOptionalValuesAsNullable?(vs: VS): any
-}
-
 export const valueSourceNode: Omit<NodeStrategy<NodeValueSource>, '__toSql'> = {
     __toSqlForCondition(vs, sqlBuilder, context, forceTypeCast) {
         return vs.__node.__toSql(vs, sqlBuilder, context, forceTypeCast)
@@ -118,25 +90,25 @@ interface ReceiverValueSource extends NodeValueSource {
 
 export const receiverValueSourceNode: Omit<NodeStrategy<ReceiverValueSource>, '__toSql'> = {
     ...valueSourceNode,
-    __addWiths(vs, sqlBuilder, withs) {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
+    __addWiths(vs, discovery, withs) {
+        vs.__valueSource.__addWiths(discovery, withs)
     },
-    __registerTableOrView(vs, sqlBuilder, requiredTablesOrViews) {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
+        vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews) {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
+        vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs, sqlBuilder) {
-        return vs.__valueSource.__getOldValues(sqlBuilder)
+    __getOldValues(vs, discovery) {
+        return vs.__valueSource.__getOldValues(discovery)
     },
-    __getValuesForInsert(vs, sqlBuilder) {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder)
+    __getValuesForInsert(vs, discovery) {
+        return vs.__valueSource.__getValuesForInsert(discovery)
     },
-    __isAllowed(vs, sqlBuilder) {
-        return vs.__valueSource.__isAllowed(sqlBuilder)
+    __isAllowed(vs, discovery) {
+        return vs.__valueSource.__isAllowed(discovery)
     },
-    __hasAggregation(vs, sqlBuilder) {
-        return vs.__valueSource.__hasAggregation(sqlBuilder)
+    __hasAggregation(vs, discovery) {
+        return vs.__valueSource.__hasAggregation(discovery)
     },
 }

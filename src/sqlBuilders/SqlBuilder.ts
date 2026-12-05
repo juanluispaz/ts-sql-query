@@ -16,6 +16,7 @@ import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource } from '../typeSystem/base.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import type { NumberType } from '../typeSystem/number.js'
+import type { Discovery, ToSql } from '../nodes/queryPart.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
@@ -167,6 +168,10 @@ export interface SqlBuilder extends SqlOperation {
     _connectionClassId: number
     /** The class of the connection escapes with the library's escape, isReservedKeyword and forceAsIdentifier: the escaped names are kept */
     _keepsEscapedNames: boolean
+    /** What a walk of the discovery receives: the plain one, and the two that ask for less (see nodes/queryPart.ts) */
+    readonly discovery: Discovery
+    readonly discoveryOfThisQueryOnly: Discovery
+    readonly discoveryOutsideAggregates: Discovery
     _checkConnectionConfiguration(): void
     _isDatabaseOutsideUtc(): boolean
     /** Whether the database keeps a time zone with each value and computes with its rules: a zonedDateTime */
@@ -207,15 +212,6 @@ export interface SqlBuilder extends SqlOperation {
 
     _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
     _aggregateValueAsArray(valueSource: IValueSource<any, AggregatedArrayType<any>, any>, context: SqlBuildContext): string
-}
-
-export interface ToSql {
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-}
-
-export interface HasOperation {
-    readonly __operation: keyof SqlOperation
 }
 
 export interface SqlComparator0 {

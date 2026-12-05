@@ -1,7 +1,7 @@
 import { __withFieldsOf } from '../nodes/durationOfFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from '../utils/mySqlMariaDB/mySqlMariaDBOperationsThatNeedParenthesis.js'
-import type { ToSql, SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
+import type { SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from './SqlBuilder.js'
 import { getQueryColumn } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -11,7 +11,6 @@ import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstant
 import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf } from '../utils/columnPaths.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import { __registerRequiredColumn } from '../utils/queryDataDiscovery.js'
 import { __isOperation1, __isOperation1IfValueOrIgnore, __isColumn, __asDBColumnValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -22,6 +21,7 @@ import { isZeroDuration } from '../utils/temporal/durationValues.js'
 import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import { __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type ToSql, __registerRequiredColumn } from '../nodes/queryPart.js'
 
 interface UpdateAssignment {
     readonly property: string
@@ -433,7 +433,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             } else {
                 read.clear()
             }
-            __registerRequiredColumn(value, this, read, onlyTable)
+            __registerRequiredColumn(value, this.discovery, read, onlyTable)
             for (let writer = 0; writer < reader; writer++) {
                 if (read.has(assignments[writer]!.column)) {
                     conflict = true
@@ -449,7 +449,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             const value = assignments[i]!.value
             if (readsColumns(value)) {
                 const columns = new Set<DBColumn>()
-                __registerRequiredColumn(value, this, columns, onlyTable)
+                __registerRequiredColumn(value, this.discovery, columns, onlyTable)
                 reads[i] = columns
             }
         }

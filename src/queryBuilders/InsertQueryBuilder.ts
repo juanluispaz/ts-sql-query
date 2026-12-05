@@ -1,8 +1,7 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, InsertData, SelectData, ToSql } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, InsertData, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
-import type { AnyTableOrView, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
-import { __hasAggregation, __isAllowed, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, ITable, IWithView } from '../utils/ITableOrView.js'
 import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
 import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
 import { __columnPathsOf, __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPaths } from '../utils/columnPaths.js'
@@ -18,8 +17,9 @@ import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/l
 import { __isColumn, __asDBColumnValueSource, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 
-export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQueryDataDiscovery, ToSql, InsertData, InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {
+export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements InsertData, InsertExpression<any, any, any, any>, ExecutableInsertReturningLastInsertedId<any, any, any>, ExecutableInsert<any, any>, CustomizableExecutableMultipleInsert<any, any, any>, CustomizableExecutableInsertFromSelect<any, any, any>, CustomizableExecutableInsertReturningLastInsertedId<any, any, any>, CustomizableExecutableSimpleInsert<any, any, any>, ComposableCustomizableExecutableInsert<any, any, any, any>, ExecutableInsertReturning<any, any, any, any>, CustomizableExecutableInsert<any, any>, OnConflictDoMultipleInsert<any, any, any>, InsertOnConflictSetsExpression<any, any, any, any>, ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, OnConflictOnColumnWhere<any, any, any>, CustomizableExecutableInsertFromSelectOnConflict<any, any>, CustomizableExecutableSimpleInsertOnConflict<any, any>, CustomizableExecutableInsertDefaultValues<any, any>, OnConflictDoSimpleInsert<any, any, any>, CustomizableExecutableMultipleInsertOnConflict<any, any>, CustomizableExecutableInsertFromSelectOnConflictOptional<any, any>, CustomizableExecutableSimpleInsertOnConflictOptional<any, any>, CustomizableExecutableMultipleInsertOnConflictOptional<any, any>, ComposableCustomizableExecutableInsertProjectableAsNullable<any, any, any>, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable<any, any, any>, OnConflictDoInsertFromSelect<any, any, any>, InsertValuesExpression<any, any, any, any, any>, InsertRowsExpression<any, any, any, any, any>, OnConflictDoUpdateWhere<any, any, any> {
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -395,10 +395,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         if (onConflictUpdateSets) {
             const sets = result.__onConflictUpdateSets = __copySets(onConflictUpdateSets)
             result.__valuesForInsert = result.__valuesForInsert || result.__getValuesForInsertOfColumns(columns)
-            __applySets(result.__sqlBuilder, sets, result.__onConflictUpdateShape, columns, mode)
+            __applySets(result.__sqlBuilder.discovery, sets, result.__onConflictUpdateShape, columns, mode)
         } else {
             const sets = result.__sets = __copySets(result.__sets)
-            __applySets(result.__sqlBuilder, sets, result.__shape, columns, mode)
+            __applySets(result.__sqlBuilder.discovery, sets, result.__shape, columns, mode)
         }
         return result
     }
@@ -408,14 +408,14 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         const sqlBuilder = result.__sqlBuilder
         const onConflictUpdateSets = result.__onConflictUpdateSets
         if (onConflictUpdateSets) {
-            __ignoreSets(sqlBuilder, result.__onConflictUpdateSets = __copySets(onConflictUpdateSets), columns, mode)
+            __ignoreSets(sqlBuilder.discovery, result.__onConflictUpdateSets = __copySets(onConflictUpdateSets), columns, mode)
         } else if (result.__multiple) {
             const multiple = result.__getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __ignoreSets(sqlBuilder, multiple[j]!, columns, mode)
+                __ignoreSets(sqlBuilder.discovery, multiple[j]!, columns, mode)
             }
         } else {
-            __ignoreSets(sqlBuilder, result.__sets = __copySets(result.__sets), columns, mode)
+            __ignoreSets(sqlBuilder.discovery, result.__sets = __copySets(result.__sets), columns, mode)
         }
         return result
     }
@@ -425,14 +425,14 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         const sqlBuilder = result.__sqlBuilder
         const onConflictUpdateSets = result.__onConflictUpdateSets
         if (onConflictUpdateSets) {
-            __keepOnlySets(sqlBuilder, result.__onConflictUpdateSets = __copySets(onConflictUpdateSets), kept, mode)
+            __keepOnlySets(sqlBuilder.discovery, result.__onConflictUpdateSets = __copySets(onConflictUpdateSets), kept, mode)
         } else if (result.__multiple) {
             const multiple = result.__getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __keepOnlySets(sqlBuilder, multiple[j]!, kept, mode)
+                __keepOnlySets(sqlBuilder.discovery, multiple[j]!, kept, mode)
             }
         } else {
-            __keepOnlySets(sqlBuilder, result.__sets = __copySets(result.__sets), kept, mode)
+            __keepOnlySets(sqlBuilder.discovery, result.__sets = __copySets(result.__sets), kept, mode)
         }
         return result
     }
@@ -475,7 +475,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         if (!columns) {
             return result
         }
-        __applySetsForAll(result.__sqlBuilder, result.__getSetsForMultipleInsert(), result.__shape, columns, mode)
+        __applySetsForAll(result.__sqlBuilder.discovery, result.__getSetsForMultipleInsert(), result.__shape, columns, mode)
         return result
     }
 
@@ -496,13 +496,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         const sqlBuilder = this.__sqlBuilder
         const multiple = this.__multiple
         if (this.__onConflictUpdateSets) {
-            __disallowSets(sqlBuilder, error, this.__onConflictUpdateSets, columns, mode, undefined)
+            __disallowSets(sqlBuilder.discovery, error, this.__onConflictUpdateSets, columns, mode, undefined)
         } else if (multiple) {
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __disallowSets(sqlBuilder, error, multiple[j]!, columns, mode, j)
+                __disallowSets(sqlBuilder.discovery, error, multiple[j]!, columns, mode, j)
             }
         } else {
-            __disallowSets(sqlBuilder, error, this.__sets, columns, mode, undefined)
+            __disallowSets(sqlBuilder.discovery, error, this.__sets, columns, mode, undefined)
         }
         return this
     }
@@ -721,7 +721,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         if (shape) {
             this.__onConflictUpdateShape = shape
         }
-        __applySets(this.__sqlBuilder, sets, shape, columns, mode)
+        __applySets(this.__sqlBuilder.discovery, sets, shape, columns, mode)
         this.__valuesForInsert = this.__valuesForInsert || this.__getValuesForInsertOfColumns(columns)
         return this
     }
@@ -734,7 +734,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             const current = result.__onConflictUpdateWhere
             result.__onConflictUpdateWhere = current ? current.and(where) : where
             const nodeCondition = __asNodeValueSource(condition)
-            result.__valuesForInsert = result.__valuesForInsert || nodeCondition.__getValuesForInsert(result.__sqlBuilder)
+            result.__valuesForInsert = result.__valuesForInsert || nodeCondition.__getValuesForInsert(result.__sqlBuilder.discovery)
         } else if (result.__onConflictOnColumns) {
             const current = result.__onConflictOnColumnsWhere
             result.__onConflictOnColumnsWhere = current ? current.and(where) : where
@@ -751,57 +751,57 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         this.__withsGenerated = true
         const sqlBuilder = this.__sqlBuilder
         const withs = this.__withs
-        __addWiths(this.__table, sqlBuilder, withs)
-        __addWiths(this.__from, sqlBuilder, withs)
+        __addWiths(this.__table, sqlBuilder.discovery, withs)
+        __addWiths(this.__from, sqlBuilder.discovery, withs)
         const sets = this.__sets
         for (let prop in sets) {
-            __addWiths(sets[prop], sqlBuilder, withs)
+            __addWiths(sets[prop], sqlBuilder.discovery, withs)
         }
         const multiple = this.__multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const row = multiple[i]!
                 for (let prop in row) {
-                    __addWiths(row[prop], sqlBuilder, withs)
+                    __addWiths(row[prop], sqlBuilder.discovery, withs)
                 }
             }
         }
         this.__registerTableOrViewWithOfColumns(this.__columns, withs)
-        __addWiths(this.__onConflictOnConstraint, sqlBuilder, withs)
+        __addWiths(this.__onConflictOnConstraint, sqlBuilder.discovery, withs)
         const onConflictOnColumns = this.__onConflictOnColumns
         if (onConflictOnColumns) {
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                __addWiths(onConflictOnColumns[i], sqlBuilder, withs)
+                __addWiths(onConflictOnColumns[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWiths(this.__onConflictOnColumnsWhere, sqlBuilder, withs)
+        __addWiths(this.__onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
         const onConflictUpdateSets = this.__onConflictUpdateSets
         if (onConflictUpdateSets) {
             for (let prop in onConflictUpdateSets) {
-                __addWiths(onConflictUpdateSets[prop], sqlBuilder, withs)
+                __addWiths(onConflictUpdateSets[prop], sqlBuilder.discovery, withs)
             }
         }
-        __addWiths(this.__onConflictUpdateWhere, sqlBuilder, withs)
+        __addWiths(this.__onConflictUpdateWhere, sqlBuilder.discovery, withs)
         const customization = this.__customization
         if (customization) {
-            __addWiths(customization.beforeQuery, sqlBuilder, withs)
-            __addWiths(customization.afterInsertKeyword, sqlBuilder, withs)
-            __addWiths(customization.afterQuery, sqlBuilder, withs)
+            __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
+            __addWiths(customization.afterInsertKeyword, sqlBuilder.discovery, withs)
+            __addWiths(customization.afterQuery, sqlBuilder.discovery, withs)
         }
     }
-    __isAllowed(sqlBuilder: HasIsValue): boolean {
-        let result = __asTableOrViewRoot(this.__table).__isAllowed(sqlBuilder)
+    override __isAllowed(discovery: Discovery): boolean {
+        let result = __asTableOrViewRoot(this.__table).__isAllowed(discovery)
         if (!result) {
             return false
         }
-        result = __isAllowed(this.__from, sqlBuilder)
+        result = __isAllowed(this.__from, discovery)
         if (!result) {
             return false
         }
         const sets = this.__sets
         for (let prop in sets) {
             const set = sets[prop]!
-            const result = __isAllowed(set, sqlBuilder)
+            const result = __isAllowed(set, discovery)
             if (!result) {
                 return false
             }
@@ -812,7 +812,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                 const sets = multiple[i]!
                 for (let prop in sets) {
                     const set = sets[prop]!
-                    const result = __isAllowed(set, sqlBuilder)
+                    const result = __isAllowed(set, discovery)
                     if (!result) {
                         return false
                     }
@@ -820,12 +820,12 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             }
         }
         if (this.__columns) {
-            result = isAllowedQueryColumns(this.__columns, sqlBuilder)
+            result = isAllowedQueryColumns(this.__columns, discovery)
             if (!result) {
                 return false
             }
         }
-        result = __isAllowed(this.__onConflictOnConstraint, sqlBuilder)
+        result = __isAllowed(this.__onConflictOnConstraint, discovery)
         if (!result) {
             return false
         }
@@ -834,13 +834,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             // A list, not a single value source: `__isAllowed` duck-types one object, so
             // handing it the array would always fall through to `true`. Mirrors `__addWiths`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                result = __isAllowed(onConflictOnColumns[i], sqlBuilder)
+                result = __isAllowed(onConflictOnColumns[i], discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        result = __isAllowed(this.__onConflictOnColumnsWhere, sqlBuilder)
+        result = __isAllowed(this.__onConflictOnColumnsWhere, discovery)
         if (!result) {
             return false
         }
@@ -848,26 +848,26 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         if (updateSets) {
             for (let prop in updateSets) {
                 const set = updateSets[prop]!
-                const result = __isAllowed(set, sqlBuilder)
+                const result = __isAllowed(set, discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        result = __isAllowed(this.__onConflictUpdateWhere, sqlBuilder)
+        result = __isAllowed(this.__onConflictUpdateWhere, discovery)
         if (!result) {
             return false
         }
         if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterInsertKeyword, sqlBuilder)
+            result = __isAllowed(this.__customization.afterInsertKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -875,13 +875,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
         return true
     }
-    __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        if (__hasAggregation(this.__from, sqlBuilder)) {
+    override __hasAggregation(discovery: Discovery): boolean {
+        if (__hasAggregation(this.__from, discovery)) {
             return true
         }
         const sets = this.__sets
         for (let prop in sets) {
-            if (__hasAggregation(sets[prop]!, sqlBuilder)) {
+            if (__hasAggregation(sets[prop]!, discovery)) {
                 return true
             }
         }
@@ -890,49 +890,49 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const multipleSets = multiple[i]!
                 for (let prop in multipleSets) {
-                    if (__hasAggregation(multipleSets[prop]!, sqlBuilder)) {
+                    if (__hasAggregation(multipleSets[prop]!, discovery)) {
                         return true
                     }
                 }
             }
         }
-        if (this.__columns && hasAggregationQueryColumns(this.__columns, sqlBuilder)) {
+        if (this.__columns && hasAggregationQueryColumns(this.__columns, discovery)) {
             return true
         }
-        if (__hasAggregation(this.__onConflictOnConstraint, sqlBuilder)) {
+        if (__hasAggregation(this.__onConflictOnConstraint, discovery)) {
             return true
         }
         const onConflictOnColumns = this.__onConflictOnColumns
         if (onConflictOnColumns) {
             // A list, not a single value source; see the same walk in `__isAllowed`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                if (__hasAggregation(onConflictOnColumns[i], sqlBuilder)) {
+                if (__hasAggregation(onConflictOnColumns[i], discovery)) {
                     return true
                 }
             }
         }
-        if (__hasAggregation(this.__onConflictOnColumnsWhere, sqlBuilder)) {
+        if (__hasAggregation(this.__onConflictOnColumnsWhere, discovery)) {
             return true
         }
         const updateSets = this.__onConflictUpdateSets
         if (updateSets) {
             for (let prop in updateSets) {
-                if (__hasAggregation(updateSets[prop]!, sqlBuilder)) {
+                if (__hasAggregation(updateSets[prop]!, discovery)) {
                     return true
                 }
             }
         }
-        if (__hasAggregation(this.__onConflictUpdateWhere, sqlBuilder)) {
+        if (__hasAggregation(this.__onConflictUpdateWhere, discovery)) {
             return true
         }
         if (this.__customization) {
-            if (__hasAggregation(this.__customization.beforeQuery, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterInsertKeyword, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.afterInsertKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterQuery, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.afterQuery, discovery)) {
                 return true
             }
         }

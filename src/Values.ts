@@ -1,4 +1,4 @@
-import type { AnyTableOrView, HasIsValue, IValues, IWithView, NoTableOrViewRequiredOfSameDB } from './utils/ITableOrView.js'
+import type { AnyTableOrView, IValues, IWithView, NoTableOrViewRequiredOfSameDB } from './utils/ITableOrView.js'
 import { TableOrViewRoot } from './internal/TableOrViewRoot.js'
 import { __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './internal/tableOrViewMembers.js'
 import type { TypeAdapter } from './TypeAdapter.js'
@@ -20,6 +20,7 @@ import type { NullableType } from './typeSystem/nullable.js'
 import type { FragmentExpression } from './typeSystem/fragments.js'
 // Registers the data types of the library (the only module with side effects)
 import './typeSystem/registerDataTypes.js'
+import type { Discovery } from './nodes/queryPart.js'
 
 /**
  * Values at run time: a TableOrViewRoot with its rows, written as a `with`. ValuesOf extends it through a cast TypeScript
@@ -44,14 +45,14 @@ class ValuesRoot extends TableOrViewRoot implements WithValuesData {
         return result
     }
 
-    override __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         // The values are one `with`, the one of the values a copy was made from: written once, however many copies of them
         // the query uses (a self-join of the values with a copy of them)
         const target = (this.__source || this) as any
         if (!withs.includes(target)) {
             withs.push(target)
         }
-        super.__addWiths(sqlBuilder, withs)
+        super.__addWiths(discovery, withs)
     }
 
     /** Each column is named by its path in the values, which is how the rows give its value */

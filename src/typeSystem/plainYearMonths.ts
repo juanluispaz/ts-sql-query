@@ -8,7 +8,7 @@ import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } fr
 import type { NSource } from '../utils/sourceName.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { __operation0, __operation1 } from '../nodes/operations.js'
-import { isValueSource } from '../nodes/NodeStrategy.js'
+import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __dateOfCalendarValue } from '../nodes/dateOfCalendarValue.js'
 import { __typeClassOf, __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'

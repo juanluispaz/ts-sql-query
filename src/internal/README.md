@@ -125,7 +125,10 @@ and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#
 `TableOrViewRoot` is what a table, a view, values and a `with` are at run time: the name, the alias of a copy, the
 customization (`createTableOrViewCustomization`: its SQL in `__template`, its name, and `__customizationApply`, which
 gives it again to a copy), the marks of a copy for a left join, of the old values of an update and of the values of an
-insert, and what the query reaches through it (`IQueryDataDiscovery`: itself, and what its customization reaches).
+insert, and what the query reaches through it (the walks of the discovery: itself, and what its customization
+reaches). It extends `LibraryObject`, the root of every object of the library the user holds (see
+[the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)), and keeps its neutral
+answers where it reaches nothing.
 
 - `Table` and `View` extend it through `TableOrViewRuntime`, a cast TypeScript doesn't see, so their public types and
   their `.d.ts` have only what they declare; `Values` extends it directly in `ValuesRoot`, which its public class

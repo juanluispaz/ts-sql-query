@@ -2,7 +2,7 @@ import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
-import type { InsertData, SelectData, ToSql, WithQueryData } from './SqlBuilder.js'
+import type { InsertData, SelectData, WithQueryData } from './SqlBuilder.js'
 import { hasWithData, isWithValuesData } from './queryData.js'
 import { getQueryColumn } from './queryColumns.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
@@ -12,6 +12,7 @@ import { __sqlFamilyOf } from '../typeSystem/dataTypes.js'
 import { type AnyValueSource, __isUuidValueSource } from '../typeSystem/valueSource.js'
 import { __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import type { ToSql } from '../nodes/queryPart.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     declare mySql: true

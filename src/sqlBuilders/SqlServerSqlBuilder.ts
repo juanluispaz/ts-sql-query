@@ -2,8 +2,7 @@ import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from '../utils/sqlServer/sqlServerOperationsThatNeedParenthesis.js'
-import type { ToSql, SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry, HasOperation } from './SqlBuilder.js'
-import { hasToSql } from './queryData.js'
+import type { SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import { type DataTypeClass, CustomBooleanTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -23,6 +22,7 @@ import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type ToSql, type HasOperation, hasToSql } from '../nodes/queryPart.js'
 
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     declare sqlServer: true

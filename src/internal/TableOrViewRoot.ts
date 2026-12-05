@@ -1,11 +1,11 @@
-import type { AnyTableOrView, HasIsValue, IQueryDataDiscovery, IWithView } from '../utils/ITableOrView.js'
-import { __addWiths, __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { RawFragment } from '../utils/RawFragment.js'
 import type { isTableOrViewObject } from '../utils/symbols.js'
+import { type Discovery, LibraryObject, __addWiths, __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
 
 /** A table, a view, values or a `with` at run time: see README.md, "Tables, views, values and `with`s" */
-export abstract class TableOrViewRoot implements IQueryDataDiscovery {
+export abstract class TableOrViewRoot extends LibraryObject {
     /** The mark of a table or view for TypeScript (AnyTableOrView); nothing at run time */
     declare readonly [isTableOrViewObject]: true
 
@@ -28,30 +28,25 @@ export abstract class TableOrViewRoot implements IQueryDataDiscovery {
     declare readonly __hasExternalDependencies?: boolean | undefined
 
     constructor(name: string) {
+        super()
         this.__name = name
     }
 
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        __addWiths(this.__template, sqlBuilder, withs)
+    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        __addWiths(this.__template, discovery, withs)
     }
-    __registerTableOrView(sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         requiredTablesOrViews.add(this)
-        __registerTableOrView(this.__template, sqlBuilder, requiredTablesOrViews)
+        __registerTableOrView(this.__template, discovery, requiredTablesOrViews)
     }
-    __registerRequiredColumn(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(this.__template, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        __registerRequiredColumn(this.__template, discovery, requiredColumns, onlyForTablesOrViews)
     }
-    __getOldValues(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    override __getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
         return this.__oldValues ? this : undefined
     }
-    __getValuesForInsert(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    override __getValuesForInsert(_discovery: Discovery): AnyTableOrView | undefined {
         return this.__valuesForInsert ? this : undefined
-    }
-    __isAllowed(_sqlBuilder: HasIsValue): boolean {
-        return true
-    }
-    __hasAggregation(_sqlBuilder: HasIsValue): boolean {
-        return false
     }
 }
 

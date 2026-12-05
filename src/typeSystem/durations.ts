@@ -10,7 +10,7 @@ import { getOptionalType2 } from '../nodes/operands.js'
 import { durationTotalOf } from '../utils/temporal/durationTotal.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { isValueSource } from '../nodes/NodeStrategy.js'
+import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { durationFieldNames, __hasFieldOfTheQuery, __newDurationOfFieldsValueSource, type DurationFieldName, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 
 /** A field of a duration: an int */

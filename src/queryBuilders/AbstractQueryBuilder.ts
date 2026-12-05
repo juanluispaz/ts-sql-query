@@ -1,9 +1,7 @@
 import type { QueryColumns, SqlBuilder, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { flattenQueryColumns, isUsableValue } from '../sqlBuilders/queryColumns.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
-import { __registerRequiredColumn } from '../utils/queryDataDiscovery.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../TsSqlError.js'
 import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../internal/QueryContextImpl.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
@@ -23,6 +21,7 @@ import { libraryConversionFromDB } from '../utils/symbols.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { allValuesFromSameLeftJoin } from '../internal/columnsFrom.js'
+import { SqlPart, __registerRequiredColumn } from '../nodes/queryPart.js'
 
 // See README.md, "`__derive` and the copy constructors"
 export interface QueryCopyConstructor<T> {
@@ -35,7 +34,7 @@ type OneColumnOneRowQueryType = 'selectOneColumnOneRow' | 'insertReturningOneCol
 type ManyRowsQueryType = 'selectManyRows' | 'insertReturningManyRows' | 'updateReturningManyRows' | 'deleteReturningManyRows'
 type OneColumnManyRowsQueryType = 'selectOneColumnManyRows' | 'insertReturningOneColumnManyRows' | 'updateReturningOneColumnManyRows' | 'deleteReturningOneColumnManyRows'
 
-export abstract class AbstractQueryBuilder {
+export abstract class AbstractQueryBuilder extends SqlPart {
     __sqlBuilder: SqlBuilder
     __columns?: QueryColumns | undefined
     protected __projectOptionalValuesAsNullable?: boolean | undefined
@@ -45,17 +44,12 @@ export abstract class AbstractQueryBuilder {
     protected __withsGenerated = false
 
     constructor(sqlBuilder: SqlBuilder) {
+        super()
         this.__sqlBuilder = sqlBuilder
     }
 
     // See README.md, "A query is immutable"
     abstract __derive(): this
-
-    abstract __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this.__toSql(sqlBuilder, context, forceTypeCast)
-    }
 
     projectingOptionalValuesAsNullable(): any {
         const result = this.__derive()
@@ -421,7 +415,7 @@ export abstract class AbstractQueryBuilder {
                 continue
             }
             if (isValueSource(column)) {
-                const oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder)
+                const oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder.discovery)
                 if (oldValues) {
                     return oldValues
                 }
@@ -439,7 +433,7 @@ export abstract class AbstractQueryBuilder {
         for (const property in columns) {
             const column = columns[property]!
             if (isValueSource(column)) {
-                const oldValues = __asNodeValueSource(column).__getValuesForInsert(this.__sqlBuilder)
+                const oldValues = __asNodeValueSource(column).__getValuesForInsert(this.__sqlBuilder.discovery)
                 if (oldValues) {
                     return oldValues
                 }
@@ -455,7 +449,7 @@ export abstract class AbstractQueryBuilder {
                 continue
             }
             if (isValueSource(column)) {
-                __asNodeValueSource(column).__registerTableOrView(this.__sqlBuilder, requiredTablesOrViews)
+                __asNodeValueSource(column).__registerTableOrView(this.__sqlBuilder.discovery, requiredTablesOrViews)
             } else {
                 this.__registerTableOrViewOfColumns(column, requiredTablesOrViews)
             }
@@ -469,7 +463,7 @@ export abstract class AbstractQueryBuilder {
                 continue
             }
             if (isValueSource(column)) {
-                __asNodeValueSource(column).__addWiths(this.__sqlBuilder, withs)
+                __asNodeValueSource(column).__addWiths(this.__sqlBuilder.discovery, withs)
             } else {
                 this.__registerTableOrViewWithOfColumns(column, withs)
             }
@@ -483,7 +477,7 @@ export abstract class AbstractQueryBuilder {
                 continue
             }
             if (isValueSource(column)) {
-                __asNodeValueSource(column).__registerRequiredColumn(this.__sqlBuilder, requiredColumns, newOnly)
+                __asNodeValueSource(column).__registerRequiredColumn(this.__sqlBuilder.discovery, requiredColumns, newOnly)
             } else {
                 this.__registerRequiredColumnOfColumns(column, requiredColumns, newOnly)
             }
@@ -547,7 +541,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         paths,
         keys,
         parts,
-        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder, columns)
+        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discovery, columns)
     }
     if (hasKept) {
         holder[projectedObjectInfoKey] = result

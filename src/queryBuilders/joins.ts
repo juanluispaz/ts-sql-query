@@ -1,11 +1,11 @@
 import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
-import { __addWiths } from '../utils/queryDataDiscovery.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
+import { type Discovery, __addWiths } from '../nodes/queryPart.js'
 
 // See README.md, "The joins (`joins.ts`)"
 interface QueryWithJoins {
@@ -50,42 +50,42 @@ export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition:
     return result
 }
 
-export function __joinsAreAllowed(joins: Array<JoinData> | undefined, sqlBuilder: HasIsValue): boolean {
+export function __joinsAreAllowed(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
     if (!joins) {
         return true
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (!__asTableOrViewRoot(join.__tableOrView).__isAllowed(sqlBuilder)) {
+        if (!__asTableOrViewRoot(join.__tableOrView).__isAllowed(discovery)) {
             return false
         }
-        if (join.__on && !__asNodeValueSource(join.__on).__isAllowed(sqlBuilder)) {
+        if (join.__on && !__asNodeValueSource(join.__on).__isAllowed(discovery)) {
             return false
         }
     }
     return true
 }
 
-export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, sqlBuilder: HasIsValue): boolean {
+export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
     if (!joins) {
         return false
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (join.__on && __asNodeValueSource(join.__on).__hasAggregation(sqlBuilder)) {
+        if (join.__on && __asNodeValueSource(join.__on).__hasAggregation(discovery)) {
             return true
         }
     }
     return false
 }
 
-export function __addWithsOfJoins(joins: Array<JoinData> | undefined, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+export function __addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<IWithView<any>>): void {
     if (!joins) {
         return
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        __addWiths(join.__tableOrView, sqlBuilder, withs)
-        __addWiths(join.__on, sqlBuilder, withs)
+        __addWiths(join.__tableOrView, discovery, withs)
+        __addWiths(join.__on, discovery, withs)
     }
 }

@@ -1,9 +1,8 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, JoinData, ToSql, SelectData, CompoundOperator, CompoundSelectData, PlainSelectData, QueryColumns, OrderByEntry, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, JoinData, SelectData, CompoundOperator, CompoundSelectData, PlainSelectData, QueryColumns, OrderByEntry, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isAllowedQueryColumns, isUsableValue } from '../sqlBuilders/queryColumns.js'
 import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
-import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __aggregationOfThisQueryOnly, __columnsOutsideAggregates, __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, ForUseInLeftJoin, IWithView } from '../utils/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { __createAggregateFunction0, __createAggregateSelect, __createInlineSelect, __priorOf, createColumnsFrom, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { columnsType, resultType, type, compoundableColumns, missingGroupBy, recursivePartShape, isSelectQueryObject, source, from, using } from '../utils/symbols.js'
@@ -19,8 +18,9 @@ import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { __inCreation } from '../utils/inCreation.js'
 import { __addJoin, __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
+import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../nodes/queryPart.js'
 
-abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQueryDataDiscovery, IExecutableSelectQuery<any, any, any> {
+abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutableSelectQuery<any, any, any> {
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -357,25 +357,25 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         return (select as AbstractSelect).__asSelectData()
     }
 
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         const data = this.__asSelectData()
         const withViews = data.__withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
+            __asTableOrViewRoot(withView).__addWiths(discovery, withs)
         }
     }
-    __registerTableOrView(sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const subSelectUsing = this.__subSelectUsing
         if (!subSelectUsing) {
             return
         }
         for (let i = 0, length = subSelectUsing.length; i < length; i++) {
             const tableOrView = subSelectUsing[i]!
-            __asTableOrViewRoot(tableOrView).__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+            __asTableOrViewRoot(tableOrView).__registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
-    __registerRequiredColumn(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         const subSelectUsing = this.__subSelectUsing
         if (!subSelectUsing) {
             return
@@ -392,56 +392,56 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
         }
 
         this.__registerRequiredColumnOfColumns(this.__columns, requiredColumns, newOnly)
-        __registerRequiredColumn(this.__orderBy, sqlBuilder, requiredColumns, newOnly)
-        __registerRequiredColumn(this.__limit, sqlBuilder, requiredColumns, newOnly)
-        __registerRequiredColumn(this.__offset, sqlBuilder, requiredColumns, newOnly)
+        __registerRequiredColumn(this.__orderBy, discovery, requiredColumns, newOnly)
+        __registerRequiredColumn(this.__limit, discovery, requiredColumns, newOnly)
+        __registerRequiredColumn(this.__offset, discovery, requiredColumns, newOnly)
 
         const customization = this.__customization
         if (customization) {
-            __registerRequiredColumn(customization.beforeWithQuery, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.beforeQuery, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.afterSelectKeyword, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.beforeColumns, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.customWindow, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.beforeOrderByItems, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.afterOrderByItems, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.afterQuery, sqlBuilder, requiredColumns, newOnly)
-            __registerRequiredColumn(customization.afterWithQuery, sqlBuilder, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.beforeWithQuery, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.beforeQuery, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.afterSelectKeyword, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.beforeColumns, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.customWindow, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.beforeOrderByItems, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.afterOrderByItems, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.afterQuery, discovery, requiredColumns, newOnly)
+            __registerRequiredColumn(customization.afterWithQuery, discovery, requiredColumns, newOnly)
         }
 
-        this.__registerRequiredColumnInSelect(sqlBuilder, requiredColumns, newOnly)
+        this.__registerRequiredColumnInSelect(discovery, requiredColumns, newOnly)
     }
-    protected abstract __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
-    __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    protected abstract __registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
+    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         const subSelectUsing = this.__subSelectUsing
         if (!subSelectUsing) {
             return undefined
         }
         for (let i = 0, length = subSelectUsing.length; i < length; i++) {
             const tableOrView = subSelectUsing[i]!
-            const result = __asTableOrViewRoot(tableOrView).__getOldValues(sqlBuilder)
+            const result = __asTableOrViewRoot(tableOrView).__getOldValues(discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    __getValuesForInsert(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
         const subSelectUsing = this.__subSelectUsing
         if (!subSelectUsing) {
             return undefined
         }
         for (let i = 0, length = subSelectUsing.length; i < length; i++) {
             const tableOrView = subSelectUsing[i]!
-            const result = __asTableOrViewRoot(tableOrView).__getValuesForInsert(sqlBuilder)
+            const result = __asTableOrViewRoot(tableOrView).__getValuesForInsert(discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    abstract __isAllowed(sqlBuilder: HasIsValue): boolean
-    abstract __hasAggregation(sqlBuilder: HasIsValue): boolean
+    abstract override __isAllowed(discovery: Discovery): boolean
+    abstract override __hasAggregation(discovery: Discovery): boolean
 
     protected abstract __asSelectData(): SelectData & AbstractSelect
     override __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
@@ -482,7 +482,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements ToSql, IQu
 
 let lastRecursiveSelect = 0
 
-export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSelectData, SelectExpression<any, any, any, any, any>, SubSelectExpression<any, any>, ConnectByExpression<any, any, any, any, any> {
+export class SelectQueryBuilder extends AbstractSelect implements PlainSelectData, SelectExpression<any, any, any, any, any>, SubSelectExpression<any, any>, ConnectByExpression<any, any, any, any, any> {
     __type: 'plain' = 'plain'
     __distinct: boolean
     __tablesOrViews: Array<AnyTableOrView>
@@ -559,25 +559,25 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         SelectQueryBuilder.__Copy.prototype = SelectQueryBuilder.prototype
     }
 
-    protected override __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    protected override __registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-            __registerRequiredColumn(tablesOrViews[i], sqlBuilder, requiredColumns, onlyForTablesOrViews)
+            __registerRequiredColumn(tablesOrViews[i], discovery, requiredColumns, onlyForTablesOrViews)
         }
         const joins = this.__joins
         for (let i = 0, length = joins.length; i < length; i++) {
             const join = joins[i]!
-            __registerRequiredColumn(join.__tableOrView, sqlBuilder, requiredColumns, onlyForTablesOrViews)
-            __registerRequiredColumn(join.__on, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+            __registerRequiredColumn(join.__tableOrView, discovery, requiredColumns, onlyForTablesOrViews)
+            __registerRequiredColumn(join.__on, discovery, requiredColumns, onlyForTablesOrViews)
         }
-        __registerRequiredColumn(this.__where, sqlBuilder, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.__startWith, sqlBuilder, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.__connectBy, sqlBuilder, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.__having, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__where, discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__startWith, discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__connectBy, discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__having, discovery, requiredColumns, onlyForTablesOrViews)
         
         const groupBy = this.__groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
-            __registerRequiredColumn(groupBy[i], sqlBuilder, requiredColumns, onlyForTablesOrViews)
+            __registerRequiredColumn(groupBy[i], discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
 
@@ -586,7 +586,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             return (this.__asSelectData() as SelectQueryBuilder).__buildSelectCount(countAll, context)
         }
 
-        if (this.__distinct || this.__groupBy.length > 0 || this.__customization || this.__connectBy || hasAggregationQueryColumns(this.__columns, this.__sqlBuilder)) {
+        if (this.__distinct || this.__groupBy.length > 0 || this.__customization || this.__connectBy || hasAggregationQueryColumns(this.__columns, this.__sqlBuilder.discovery)) {
             // An aggregate without group by gives one row whatever the rows of the table are, and a connect by decides
             // which rows there are: the count must be of the rows of the select, not of the table.
             const data = {...this.__asSelectData()}
@@ -594,7 +594,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
 
             const withView = new WithViewImpl(this.__sqlBuilder, 'result_for_count', data)
             const withs: Array<IWithView<any>> = []
-            withView.__addWiths(this.__sqlBuilder, withs)
+            withView.__addWiths(this.__sqlBuilder.discovery, withs)
             
             const selectCountData: PlainSelectData = {
                 [isSelectQueryObject]: true,
@@ -768,7 +768,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         let tablesOfTheQuery: Set<AnyTableOrView> | undefined
         for (const property in columns) {
             const valueSource = columns[property]!
-            if (__hasAggregation(valueSource, __aggregationOfThisQueryOnly(this.__sqlBuilder))) {
+            if (__hasAggregation(valueSource, this.__sqlBuilder.discoveryOfThisQueryOnly)) {
                 if (!tablesOfTheQuery) {
                     tablesOfTheQuery = new Set(this.__tablesOrViews)
                     const joins = this.__joins
@@ -777,7 +777,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                     }
                 }
                 const columnsOutsideAggregates = new Set<DBColumn>()
-                __registerRequiredColumn(valueSource, __columnsOutsideAggregates(this.__sqlBuilder), columnsOutsideAggregates, tablesOfTheQuery)
+                __registerRequiredColumn(valueSource, this.__sqlBuilder.discoveryOutsideAggregates, columnsOutsideAggregates, tablesOfTheQuery)
                 for (const column of columnsOutsideAggregates) {
                     if (!groupBy.includes(column as any)) {
                         groupBy.push(column as any)
@@ -785,11 +785,11 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 }
                 continue
             }
-            if (__hasAggregation(valueSource, this.__sqlBuilder)) {
+            if (__hasAggregation(valueSource, this.__sqlBuilder.discovery)) {
                 continue // a subquery that aggregates its own rows
             }
             const tablesOrViews = new Set<AnyTableOrView>()
-            __registerTableOrView(valueSource, this.__sqlBuilder, tablesOrViews)
+            __registerTableOrView(valueSource, this.__sqlBuilder.discovery, tablesOrViews)
             if (tablesOrViews.size <= 0) {
                 continue
             }
@@ -1011,7 +1011,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         }
         if (!this.__withsGenerated) {
             this.__withsGenerated = true
-            this.__generateWiths(this.__sqlBuilder, this.__withs)
+            this.__generateWiths(this.__sqlBuilder.discovery, this.__withs)
         }
         return this
     }
@@ -1021,31 +1021,31 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         this.__registerTableOrViewOfColumns(this.__columns, requiredTableOrView)
         const where = this.__where
         if (where) {
-            __asNodeValueSource(where).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+            __asNodeValueSource(where).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
         }
         const startWith = this.__startWith
         if (startWith) {
-            __asNodeValueSource(startWith).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+            __asNodeValueSource(startWith).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
         }
         const connectBy = this.__connectBy
         if (connectBy) {
-            __asNodeValueSource(connectBy).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+            __asNodeValueSource(connectBy).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
         }
         const groupBy = this.__groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
             const value = groupBy[i]!
-            __asNodeValueSource(value).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+            __asNodeValueSource(value).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
         }
         const having = this.__having
         if (having) {
-            __asNodeValueSource(having).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+            __asNodeValueSource(having).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
         }
         const orderBy = this.__orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const expression = orderBy[i]!.expression
                 if (typeof expression !== 'string') { // A name is a column of the select, already registered
-                    __registerTableOrView(expression, this.__sqlBuilder, requiredTableOrView)
+                    __registerTableOrView(expression, this.__sqlBuilder.discovery, requiredTableOrView)
                 }
             }
         }
@@ -1055,21 +1055,21 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             const join = joins[i]!
             const on = join.__on
             if (!join.__optional && on) {
-                __asNodeValueSource(on).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+                __asNodeValueSource(on).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
             }
         }
 
         const customization = this.__customization
         if (customization) {
-            __registerTableOrView(customization.beforeWithQuery, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.beforeQuery, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.afterSelectKeyword, this.__sqlBuilder,requiredTableOrView)
-            __registerTableOrView(customization.beforeColumns, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.customWindow, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.beforeOrderByItems, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.afterOrderByItems, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.afterQuery, this.__sqlBuilder, requiredTableOrView)
-            __registerTableOrView(customization.afterWithQuery, this.__sqlBuilder, requiredTableOrView)
+            __registerTableOrView(customization.beforeWithQuery, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.beforeQuery, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.afterSelectKeyword, this.__sqlBuilder.discovery,requiredTableOrView)
+            __registerTableOrView(customization.beforeColumns, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.customWindow, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.beforeOrderByItems, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.afterOrderByItems, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.afterQuery, this.__sqlBuilder.discovery, requiredTableOrView)
+            __registerTableOrView(customization.afterWithQuery, this.__sqlBuilder.discovery, requiredTableOrView)
         }
 
         let registeredCount = requiredTableOrView.size
@@ -1085,7 +1085,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
                 const join = joins[i]!
                 const on = join.__on
                 if (join.__optional && on && requiredTableOrView.has(join.__tableOrView)) {
-                    __asNodeValueSource(on).__registerTableOrView(this.__sqlBuilder, requiredTableOrView)
+                    __asNodeValueSource(on).__registerTableOrView(this.__sqlBuilder.discovery, requiredTableOrView)
                 }
             }
             updatedCount = requiredTableOrView.size
@@ -1094,10 +1094,10 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
 
         return requiredTableOrView
     }
-    private __generateWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    private __generateWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-            __addWiths(tablesOrViews[i], sqlBuilder, withs)
+            __addWiths(tablesOrViews[i], discovery, withs)
         }
         this.__registerTableOrViewWithOfColumns(this.__columns, withs)
         const joins = this.__joins
@@ -1107,74 +1107,74 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             if (join.__optional && !requiredTablesOrViews!.has(join.__tableOrView)) {
                 continue
             }
-            __addWiths(join.__tableOrView, sqlBuilder, withs)
-            __addWiths(join.__on, sqlBuilder, withs)
+            __addWiths(join.__tableOrView, discovery, withs)
+            __addWiths(join.__on, discovery, withs)
         }
-        __addWiths(this.__where, sqlBuilder, withs)
-        __addWiths(this.__startWith, sqlBuilder, withs)
-        __addWiths(this.__connectBy, sqlBuilder, withs)
+        __addWiths(this.__where, discovery, withs)
+        __addWiths(this.__startWith, discovery, withs)
+        __addWiths(this.__connectBy, discovery, withs)
         const groupBy = this.__groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
-            __addWiths(groupBy[i], sqlBuilder, withs)
+            __addWiths(groupBy[i], discovery, withs)
         }
-        __addWiths(this.__having, sqlBuilder, withs)
+        __addWiths(this.__having, discovery, withs)
         const orderBy = this.__orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
-                __addWiths(orderBy[i]!.expression, sqlBuilder, withs)
+                __addWiths(orderBy[i]!.expression, discovery, withs)
             }
         }
-        __addWiths(this.__limit, sqlBuilder, withs)
-        __addWiths(this.__offset, sqlBuilder, withs)
+        __addWiths(this.__limit, discovery, withs)
+        __addWiths(this.__offset, discovery, withs)
         const customization = this.__customization
         if (customization) {
-            __addWiths(customization.beforeWithQuery, sqlBuilder, withs)
-            __addWiths(customization.beforeQuery, sqlBuilder, withs)
-            __addWiths(customization.afterSelectKeyword, sqlBuilder, withs)
-            __addWiths(customization.beforeColumns, sqlBuilder, withs)
-            __addWiths(customization.customWindow, sqlBuilder, withs)
-            __addWiths(customization.beforeOrderByItems, sqlBuilder, withs)
-            __addWiths(customization.afterOrderByItems, sqlBuilder, withs)
-            __addWiths(customization.afterQuery, sqlBuilder, withs)
-            __addWiths(customization.afterWithQuery, sqlBuilder, withs)
+            __addWiths(customization.beforeWithQuery, discovery, withs)
+            __addWiths(customization.beforeQuery, discovery, withs)
+            __addWiths(customization.afterSelectKeyword, discovery, withs)
+            __addWiths(customization.beforeColumns, discovery, withs)
+            __addWiths(customization.customWindow, discovery, withs)
+            __addWiths(customization.beforeOrderByItems, discovery, withs)
+            __addWiths(customization.afterOrderByItems, discovery, withs)
+            __addWiths(customization.afterQuery, discovery, withs)
+            __addWiths(customization.afterWithQuery, discovery, withs)
         }
     }
-    override __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        let result = super.__getOldValues(sqlBuilder)
+    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        let result = super.__getOldValues(discovery)
         if (result) {
             return result
         }
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             const tableOrView = tablesOrViews[i]!
-            result = __asTableOrViewRoot(tableOrView).__getOldValues(sqlBuilder)
+            result = __asTableOrViewRoot(tableOrView).__getOldValues(discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    override __getValuesForInsert(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        let result = super.__getValuesForInsert(sqlBuilder)
+    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        let result = super.__getValuesForInsert(discovery)
         if (result) {
             return result
         }
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             const tableOrView = tablesOrViews[i]!
-            result = __asTableOrViewRoot(tableOrView).__getValuesForInsert(sqlBuilder)
+            result = __asTableOrViewRoot(tableOrView).__getValuesForInsert(discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    __isAllowed(sqlBuilder: HasIsValue): boolean {
+    __isAllowed(discovery: Discovery): boolean {
         let result: boolean
         const subSelectUsing = this.__subSelectUsing
         if (subSelectUsing) {
             for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                result = __asTableOrViewRoot(subSelectUsing[i]!).__isAllowed(sqlBuilder)
+                result = __asTableOrViewRoot(subSelectUsing[i]!).__isAllowed(discovery)
                 if (!result) {
                     return false
                 }
@@ -1183,35 +1183,35 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         const tablesOrViews = this.__tablesOrViews
         if (tablesOrViews) {
             for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-                result = __asTableOrViewRoot(tablesOrViews[i]!).__isAllowed(sqlBuilder)
+                result = __asTableOrViewRoot(tablesOrViews[i]!).__isAllowed(discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        if (!__joinsAreAllowed(this.__joins, sqlBuilder)) {
+        if (!__joinsAreAllowed(this.__joins, discovery)) {
             return false
         }
         if (this.__where) {
-            result = __asNodeValueSource(this.__where).__isAllowed(sqlBuilder)
+            result = __asNodeValueSource(this.__where).__isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__startWith) {
-            result = __asNodeValueSource(this.__startWith).__isAllowed(sqlBuilder)
+            result = __asNodeValueSource(this.__startWith).__isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__connectBy) {
-            result = __asNodeValueSource(this.__connectBy).__isAllowed(sqlBuilder)
+            result = __asNodeValueSource(this.__connectBy).__isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__having) {
-            result = __asNodeValueSource(this.__having).__isAllowed(sqlBuilder)
+            result = __asNodeValueSource(this.__having).__isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -1219,7 +1219,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         const groupBy = this.__groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                result = __asNodeValueSource(groupBy[i]!).__isAllowed(sqlBuilder)
+                result = __asNodeValueSource(groupBy[i]!).__isAllowed(discovery)
                 if (!result) {
                     return false
                 }
@@ -1230,7 +1230,7 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
                 if (typeof entry.expression !== 'string') {
-                    result = __isAllowed(entry.expression, sqlBuilder)
+                    result = __isAllowed(entry.expression, discovery)
                     if (!result) {
                         return false
                     }
@@ -1238,53 +1238,53 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
             }
         }
         if (this.__columns) {
-            result = isAllowedQueryColumns(this.__columns, sqlBuilder)
+            result = isAllowedQueryColumns(this.__columns, discovery)
             if (!result) {
                 return false
             }
         }
-        result = __isAllowed(this.__limit, sqlBuilder)
+        result = __isAllowed(this.__limit, discovery)
         if (!result) {
             return false
         }
-        result = __isAllowed(this.__offset, sqlBuilder)
+        result = __isAllowed(this.__offset, discovery)
         if (!result) {
             return false
         }
         if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeWithQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeWithQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.beforeQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterSelectKeyword, sqlBuilder)
+            result = __isAllowed(this.__customization.afterSelectKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.beforeColumns, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeColumns, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.customWindow, sqlBuilder)
+            result = __isAllowed(this.__customization.customWindow, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.beforeOrderByItems, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeOrderByItems, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterOrderByItems, sqlBuilder)
+            result = __isAllowed(this.__customization.afterOrderByItems, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterWithQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterWithQuery, discovery)
             if (!result) {
                 return false
             }
@@ -1292,29 +1292,29 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
 
         return true
     }
-    __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
+    __hasAggregation(discovery: Discovery): boolean {
+        if (discovery.thisQueryOnly) {
             return false // a select used inside another one aggregates its own rows
         }
-        if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
+        if (__joinsHaveAggregation(this.__joins, discovery)) {
             return true
         }
-        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
+        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(discovery)) {
             return true
         }
-        if (this.__startWith && __asNodeValueSource(this.__startWith).__hasAggregation(sqlBuilder)) {
+        if (this.__startWith && __asNodeValueSource(this.__startWith).__hasAggregation(discovery)) {
             return true
         }
-        if (this.__connectBy && __asNodeValueSource(this.__connectBy).__hasAggregation(sqlBuilder)) {
+        if (this.__connectBy && __asNodeValueSource(this.__connectBy).__hasAggregation(discovery)) {
             return true
         }
-        if (this.__having && __asNodeValueSource(this.__having).__hasAggregation(sqlBuilder)) {
+        if (this.__having && __asNodeValueSource(this.__having).__hasAggregation(discovery)) {
             return true
         }
         const groupBy = this.__groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                if (__asNodeValueSource(groupBy[i]!).__hasAggregation(sqlBuilder)) {
+                if (__asNodeValueSource(groupBy[i]!).__hasAggregation(discovery)) {
                     return true
                 }
             }
@@ -1323,34 +1323,34 @@ export class SelectQueryBuilder extends AbstractSelect implements ToSql, PlainSe
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
-                if (typeof entry.expression !== 'string' && __hasAggregation(entry.expression, sqlBuilder)) {
+                if (typeof entry.expression !== 'string' && __hasAggregation(entry.expression, discovery)) {
                     return true
                 }
             }
         }
-        if (this.__columns && hasAggregationQueryColumns(this.__columns, sqlBuilder)) {
+        if (this.__columns && hasAggregationQueryColumns(this.__columns, discovery)) {
             return true
         }
-        if (__hasAggregation(this.__limit, sqlBuilder) || __hasAggregation(this.__offset, sqlBuilder)) {
+        if (__hasAggregation(this.__limit, discovery) || __hasAggregation(this.__offset, discovery)) {
             return true
         }
         const c = this.__customization
         if (c) {
-            if (__hasAggregation(c.beforeWithQuery, sqlBuilder)) { return true }
-            if (__hasAggregation(c.beforeQuery, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterSelectKeyword, sqlBuilder)) { return true }
-            if (__hasAggregation(c.beforeColumns, sqlBuilder)) { return true }
-            if (__hasAggregation(c.customWindow, sqlBuilder)) { return true }
-            if (__hasAggregation(c.beforeOrderByItems, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterOrderByItems, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterQuery, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterWithQuery, sqlBuilder)) { return true }
+            if (__hasAggregation(c.beforeWithQuery, discovery)) { return true }
+            if (__hasAggregation(c.beforeQuery, discovery)) { return true }
+            if (__hasAggregation(c.afterSelectKeyword, discovery)) { return true }
+            if (__hasAggregation(c.beforeColumns, discovery)) { return true }
+            if (__hasAggregation(c.customWindow, discovery)) { return true }
+            if (__hasAggregation(c.beforeOrderByItems, discovery)) { return true }
+            if (__hasAggregation(c.afterOrderByItems, discovery)) { return true }
+            if (__hasAggregation(c.afterQuery, discovery)) { return true }
+            if (__hasAggregation(c.afterWithQuery, discovery)) { return true }
         }
         return false
     }
 }
 
-class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, CompoundSelectData, Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
+class CompoundSelectQueryBuilder extends AbstractSelect implements CompoundSelectData, Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
     __type: 'compound' = 'compound'
     __firstQuery: SelectData
     __compoundOperator: CompoundOperator
@@ -1387,7 +1387,7 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, Compou
             }
         }
 
-        createColumnsFrom(this.__sqlBuilder, firstQuery.__columns, this.__columns, new View(''), false)
+        createColumnsFrom(this.__sqlBuilder.discovery, firstQuery.__columns, this.__columns, new View(''), false)
     }
 
     override __derive(): this {
@@ -1422,9 +1422,9 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, Compou
         CompoundSelectQueryBuilder.__Copy.prototype = CompoundSelectQueryBuilder.prototype
     }
 
-    protected override __registerRequiredColumnInSelect(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(this.__firstQuery, sqlBuilder, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.__secondQuery, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    protected override __registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        __registerRequiredColumn(this.__firstQuery, discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.__secondQuery, discovery, requiredColumns, onlyForTablesOrViews)
     }
 
     protected override __buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
@@ -1433,7 +1433,7 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, Compou
 
         const withView = new WithViewImpl(this.__sqlBuilder, 'result_for_count', data)
         const withs: Array<IWithView<any>> = []
-        withView.__addWiths(this.__sqlBuilder, withs)
+        withView.__addWiths(this.__sqlBuilder.discovery, withs)
         
         const selectCountData: PlainSelectData = {
             [isSelectQueryObject]: true,
@@ -1453,62 +1453,62 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, Compou
     protected override __asSelectData(): SelectData & AbstractSelect {
         if (!this.__withsGenerated) {
             this.__withsGenerated = true
-            this.__generateWiths(this.__sqlBuilder, this.__withs)
+            this.__generateWiths(this.__sqlBuilder.discovery, this.__withs)
         }
         return this
     }
-    private __generateWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    private __generateWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         const firstQueryWiths = this.__firstQuery.__withs
         for (let i = 0, length = firstQueryWiths.length; i < length; i++) {
-            __addWiths(firstQueryWiths[i], sqlBuilder, withs)
+            __addWiths(firstQueryWiths[i], discovery, withs)
         }
         const secondQueryWiths = this.__secondQuery.__withs
         for (let i = 0, length = secondQueryWiths.length; i < length; i++) {
-            __addWiths(secondQueryWiths[i], sqlBuilder, withs)
+            __addWiths(secondQueryWiths[i], discovery, withs)
         }
         const orderBy = this.__orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
-                __addWiths(orderBy[i]!.expression, sqlBuilder, withs)
+                __addWiths(orderBy[i]!.expression, discovery, withs)
             }
         }
-        __addWiths(this.__limit, sqlBuilder, withs)
-        __addWiths(this.__offset, sqlBuilder, withs)
+        __addWiths(this.__limit, discovery, withs)
+        __addWiths(this.__offset, discovery, withs)
         const customization = this.__customization
         if (customization) {
-            __addWiths(customization.beforeWithQuery, sqlBuilder, withs)
-            __addWiths(customization.beforeQuery, sqlBuilder, withs)
-            __addWiths(customization.afterSelectKeyword, sqlBuilder, withs)
-            __addWiths(customization.beforeColumns, sqlBuilder, withs)
-            __addWiths(customization.customWindow, sqlBuilder, withs)
-            __addWiths(customization.beforeOrderByItems, sqlBuilder, withs)
-            __addWiths(customization.afterOrderByItems, sqlBuilder, withs)
-            __addWiths(customization.afterQuery, sqlBuilder, withs)
-            __addWiths(customization.afterWithQuery, sqlBuilder, withs)
+            __addWiths(customization.beforeWithQuery, discovery, withs)
+            __addWiths(customization.beforeQuery, discovery, withs)
+            __addWiths(customization.afterSelectKeyword, discovery, withs)
+            __addWiths(customization.beforeColumns, discovery, withs)
+            __addWiths(customization.customWindow, discovery, withs)
+            __addWiths(customization.beforeOrderByItems, discovery, withs)
+            __addWiths(customization.afterOrderByItems, discovery, withs)
+            __addWiths(customization.afterQuery, discovery, withs)
+            __addWiths(customization.afterWithQuery, discovery, withs)
         }
     }
-    override __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return super.__getOldValues(sqlBuilder) || __getOldValues(this.__firstQuery, sqlBuilder) || __getOldValues(this.__secondQuery, sqlBuilder)
+    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return super.__getOldValues(discovery) || __getOldValues(this.__firstQuery, discovery) || __getOldValues(this.__secondQuery, discovery)
     }
-    override __getValuesForInsert(sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return super.__getValuesForInsert(sqlBuilder) || __getValuesForInsert(this.__firstQuery, sqlBuilder) || __getValuesForInsert(this.__secondQuery, sqlBuilder)
+    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return super.__getValuesForInsert(discovery) || __getValuesForInsert(this.__firstQuery, discovery) || __getValuesForInsert(this.__secondQuery, discovery)
     }
-    __isAllowed(sqlBuilder: HasIsValue): boolean {
+    __isAllowed(discovery: Discovery): boolean {
         let result: boolean
         const subSelectUsing = this.__subSelectUsing
         if (subSelectUsing) {
             for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                result = __asTableOrViewRoot(subSelectUsing[i]!).__isAllowed(sqlBuilder)
+                result = __asTableOrViewRoot(subSelectUsing[i]!).__isAllowed(discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        result = __isAllowed(this.__firstQuery, sqlBuilder)
+        result = __isAllowed(this.__firstQuery, discovery)
         if (!result) {
             return false
         }
-        result = __isAllowed(this.__secondQuery, sqlBuilder)
+        result = __isAllowed(this.__secondQuery, discovery)
         if (!result) {
             return false
         }
@@ -1517,55 +1517,55 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, Compou
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
                 if (typeof entry.expression !== 'string') {
-                    result = __isAllowed(entry.expression, sqlBuilder)
+                    result = __isAllowed(entry.expression, discovery)
                     if (!result) {
                         return false
                     }
                 }
             }
         }
-        result = __isAllowed(this.__limit, sqlBuilder)
+        result = __isAllowed(this.__limit, discovery)
         if (!result) {
             return false
         }
-        result = __isAllowed(this.__offset, sqlBuilder)
+        result = __isAllowed(this.__offset, discovery)
         if (!result) {
             return false
         }
         if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeWithQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeWithQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.beforeQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterSelectKeyword, sqlBuilder)
+            result = __isAllowed(this.__customization.afterSelectKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.beforeColumns, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeColumns, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.customWindow, sqlBuilder)
+            result = __isAllowed(this.__customization.customWindow, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.beforeOrderByItems, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeOrderByItems, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterOrderByItems, sqlBuilder)
+            result = __isAllowed(this.__customization.afterOrderByItems, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterWithQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterWithQuery, discovery)
             if (!result) {
                 return false
             }
@@ -1573,36 +1573,36 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements ToSql, Compou
 
         return true
     }
-    __hasAggregation(sqlBuilder: HasIsValue): boolean {
-        if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
+    __hasAggregation(discovery: Discovery): boolean {
+        if (discovery.thisQueryOnly) {
             return false // a select used inside another one aggregates its own rows
         }
-        if (__hasAggregation(this.__firstQuery, sqlBuilder) || __hasAggregation(this.__secondQuery, sqlBuilder)) {
+        if (__hasAggregation(this.__firstQuery, discovery) || __hasAggregation(this.__secondQuery, discovery)) {
             return true
         }
         const orderBy = this.__orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
-                if (typeof entry.expression !== 'string' && __hasAggregation(entry.expression, sqlBuilder)) {
+                if (typeof entry.expression !== 'string' && __hasAggregation(entry.expression, discovery)) {
                     return true
                 }
             }
         }
-        if (__hasAggregation(this.__limit, sqlBuilder) || __hasAggregation(this.__offset, sqlBuilder)) {
+        if (__hasAggregation(this.__limit, discovery) || __hasAggregation(this.__offset, discovery)) {
             return true
         }
         const c = this.__customization
         if (c) {
-            if (__hasAggregation(c.beforeWithQuery, sqlBuilder)) { return true }
-            if (__hasAggregation(c.beforeQuery, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterSelectKeyword, sqlBuilder)) { return true }
-            if (__hasAggregation(c.beforeColumns, sqlBuilder)) { return true }
-            if (__hasAggregation(c.customWindow, sqlBuilder)) { return true }
-            if (__hasAggregation(c.beforeOrderByItems, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterOrderByItems, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterQuery, sqlBuilder)) { return true }
-            if (__hasAggregation(c.afterWithQuery, sqlBuilder)) { return true }
+            if (__hasAggregation(c.beforeWithQuery, discovery)) { return true }
+            if (__hasAggregation(c.beforeQuery, discovery)) { return true }
+            if (__hasAggregation(c.afterSelectKeyword, discovery)) { return true }
+            if (__hasAggregation(c.beforeColumns, discovery)) { return true }
+            if (__hasAggregation(c.customWindow, discovery)) { return true }
+            if (__hasAggregation(c.beforeOrderByItems, discovery)) { return true }
+            if (__hasAggregation(c.afterOrderByItems, discovery)) { return true }
+            if (__hasAggregation(c.afterQuery, discovery)) { return true }
+            if (__hasAggregation(c.afterWithQuery, discovery)) { return true }
         }
         return false
     }

@@ -3,8 +3,7 @@ import { dateOfStoredTimesOf } from '../utils/temporal/temporalReference.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from '../utils/oracle/oracleOperationsThatNeedParenthesis.js'
-import type { ToSql, InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation, HasOperation } from './SqlBuilder.js'
-import { hasToSql, operationOf } from './queryData.js'
+import type { InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation } from './SqlBuilder.js'
 import { flattenQueryColumns, queryColumnPosition } from './queryColumns.js'
 import { type DataTypeClass, CustomBooleanTypeAdapter, OracleDateAsTimestampTypeAdapter } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -29,6 +28,7 @@ import { isZonedDateTimeValue } from '../utils/temporal/instantValues.js'
 import { zonedDateTimeText } from '../utils/temporal/plainDateTimeText.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type ToSql, type HasOperation, hasToSql, operationOf } from '../nodes/queryPart.js'
 
 export class OracleSqlBuilder extends AbstractSqlBuilder {
     // Oracle truncates a fractional scale of round

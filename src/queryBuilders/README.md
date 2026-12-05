@@ -171,13 +171,15 @@ select as data (a compound select, `forUseInQueryAs`, `forUseAsInlineQueryValue`
 the insert from a select) goes through it, so the `with`s and the required tables are computed before the SQL builder
 reads it.
 
-A query builder is also a `ToSql`: `__toSql(sqlBuilder, context)` writes it inside another query, with the context of
+A query builder is also a `SqlPart` (`AbstractQueryBuilder` extends it, see
+[the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)):
+`__toSql(sqlBuilder, context)` writes it inside another query, with the context of
 that query (its params, its position). That path doesn't use `__query`. An insert, an update or a delete goes inside
 another query only as an argument of a `rawFragment` (`` connection.rawFragment`...${deleteQuery}...` ``,
 [docs/queries/sql-fragments.md](../../docs/queries/sql-fragments.md)): its `with`s go up to the query that contains it
 (`__addWiths` of `AbstractMutationQueryBuilder`), and nothing else does, because its tables, its old values and its
-values for insert are its own, not the containing query's (the other questions of `IQueryDataDiscovery` answer
-nothing there).
+values for insert are its own, not the containing query's (the other walks of the discovery give the neutral answer
+of `LibraryObject` there).
 
 The checks that don't build the SQL walk the same fields: `__isAllowed` (whether every `allowWhen` is open) and
 `__hasAggregation`. Each class walks its fields in `__isAllowed` and mirrors that walk in `__hasAggregation`, skipping

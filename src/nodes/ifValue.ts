@@ -1,12 +1,13 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation1, SqlOperation2, ToSql, HasOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
+import type { SqlBuilder, SqlOperation1, SqlOperation2 } from '../sqlBuilders/SqlBuilder.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
 import { sqlOperation1ValueSourceNode, sqlOperation2ValueSourceNode, sqlOperationInValueSourceNode } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
+import type { ToSql, HasOperation, Discovery, NodeStrategy } from './queryPart.js'
 
 /** The value source of an operation that disappears without a value (`*IfValue`): the fields of its operation */
 interface IfValueOperation extends NodeValueSource {
@@ -17,66 +18,66 @@ interface IfValueOperation extends NodeValueSource {
 
 /**
  * The node of an operation that disappears when an operand is not a value (`*IfValue`): the node of the operation when
- * its operands are values (`sqlBuilder._isValue`, decided when the SQL is written, as `allowEmptyString` only the
+ * its operands are values (`discovery.isValue`, decided when the SQL is written, as `allowEmptyString` only the
  * connection knows); without one, the neutral (it writes nothing and reaches nothing) or its receiver (it is written and
  * reaches as the receiver). Without a value an operation reaches only what it writes. See "The operations that
  * disappear without a value" in src/typeSystem/README.md
  */
 function ifValueNode<VS extends IfValueOperation>(node: NodeStrategy<VS>, whenNoValue: 'neutral' | 'receiver', operands: 1 | 2): NodeStrategy<VS> {
-    const hasValue = (vs: VS, sqlBuilder: HasIsValue) => sqlBuilder._isValue(vs.__value) && (operands === 1 || sqlBuilder._isValue(vs.__value2))
+    const hasValue = (vs: VS, discovery: Discovery) => discovery.isValue(vs.__value) && (operands === 1 || discovery.isValue(vs.__value2))
     const receiver = whenNoValue === 'receiver'
     return {
         ...node,
         __toSql(vs, sqlBuilder, context, forceTypeCast) {
-            if (hasValue(vs, sqlBuilder)) {
+            if (hasValue(vs, sqlBuilder.discovery)) {
                 return node.__toSql(vs, sqlBuilder, context, forceTypeCast)
             }
             return receiver ? vs.__valueSource.__toSql(sqlBuilder, context, forceTypeCast) : ''
         },
-        __addWiths(vs, sqlBuilder, withs) {
-            if (hasValue(vs, sqlBuilder)) {
-                node.__addWiths(vs, sqlBuilder, withs)
+        __addWiths(vs, discovery, withs) {
+            if (hasValue(vs, discovery)) {
+                node.__addWiths(vs, discovery, withs)
             } else if (receiver) {
-                vs.__valueSource.__addWiths(sqlBuilder, withs)
+                vs.__valueSource.__addWiths(discovery, withs)
             }
         },
-        __registerTableOrView(vs, sqlBuilder, requiredTablesOrViews) {
-            if (hasValue(vs, sqlBuilder)) {
-                node.__registerTableOrView(vs, sqlBuilder, requiredTablesOrViews)
+        __registerTableOrView(vs, discovery, requiredTablesOrViews) {
+            if (hasValue(vs, discovery)) {
+                node.__registerTableOrView(vs, discovery, requiredTablesOrViews)
             } else if (receiver) {
-                vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+                vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
             }
         },
-        __registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews) {
-            if (hasValue(vs, sqlBuilder)) {
-                node.__registerRequiredColumn(vs, sqlBuilder, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
+            if (hasValue(vs, discovery)) {
+                node.__registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews)
             } else if (receiver) {
-                vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+                vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
             }
         },
-        __getOldValues(vs, sqlBuilder) {
-            if (hasValue(vs, sqlBuilder)) {
-                return node.__getOldValues(vs, sqlBuilder)
+        __getOldValues(vs, discovery) {
+            if (hasValue(vs, discovery)) {
+                return node.__getOldValues(vs, discovery)
             }
-            return receiver ? vs.__valueSource.__getOldValues(sqlBuilder) : undefined
+            return receiver ? vs.__valueSource.__getOldValues(discovery) : undefined
         },
-        __getValuesForInsert(vs, sqlBuilder) {
-            if (hasValue(vs, sqlBuilder)) {
-                return node.__getValuesForInsert(vs, sqlBuilder)
+        __getValuesForInsert(vs, discovery) {
+            if (hasValue(vs, discovery)) {
+                return node.__getValuesForInsert(vs, discovery)
             }
-            return receiver ? vs.__valueSource.__getValuesForInsert(sqlBuilder) : undefined
+            return receiver ? vs.__valueSource.__getValuesForInsert(discovery) : undefined
         },
-        __isAllowed(vs, sqlBuilder) {
-            if (hasValue(vs, sqlBuilder)) {
-                return node.__isAllowed(vs, sqlBuilder)
+        __isAllowed(vs, discovery) {
+            if (hasValue(vs, discovery)) {
+                return node.__isAllowed(vs, discovery)
             }
-            return receiver ? vs.__valueSource.__isAllowed(sqlBuilder) : true
+            return receiver ? vs.__valueSource.__isAllowed(discovery) : true
         },
-        __hasAggregation(vs, sqlBuilder) {
-            if (hasValue(vs, sqlBuilder)) {
-                return node.__hasAggregation(vs, sqlBuilder)
+        __hasAggregation(vs, discovery) {
+            if (hasValue(vs, discovery)) {
+                return node.__hasAggregation(vs, discovery)
             }
-            return receiver ? vs.__valueSource.__hasAggregation(sqlBuilder) : false
+            return receiver ? vs.__valueSource.__hasAggregation(discovery) : false
         },
     }
 }
@@ -147,29 +148,29 @@ const valueWhenNoValueValueSourceNode: NodeStrategy<ValueWhenNoValueValueSource>
         // No value
         return vs.__valueWhenNoValue.__toSqlForCondition(sqlBuilder, context, forceTypeCast)
     },
-    __addWiths(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(sqlBuilder, withs)
-        vs.__valueWhenNoValue.__addWiths(sqlBuilder, withs)
+    __addWiths(vs: ValueWhenNoValueValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
+        vs.__valueSource.__addWiths(discovery, withs)
+        vs.__valueWhenNoValue.__addWiths(discovery, withs)
     },
-    __registerTableOrView(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
-        vs.__valueWhenNoValue.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: ValueWhenNoValueValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
+        vs.__valueWhenNoValue.__registerTableOrView(discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
-        vs.__valueWhenNoValue.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs: ValueWhenNoValueValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        vs.__valueWhenNoValue.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(sqlBuilder) || vs.__valueWhenNoValue.__getOldValues(sqlBuilder)
+    __getOldValues(vs: ValueWhenNoValueValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return vs.__valueSource.__getOldValues(discovery) || vs.__valueWhenNoValue.__getOldValues(discovery)
     },
-    __getValuesForInsert(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(sqlBuilder) || vs.__valueWhenNoValue.__getValuesForInsert(sqlBuilder)
+    __getValuesForInsert(vs: ValueWhenNoValueValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return vs.__valueSource.__getValuesForInsert(discovery) || vs.__valueWhenNoValue.__getValuesForInsert(discovery)
     },
-    __isAllowed(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__isAllowed(sqlBuilder) && vs.__valueWhenNoValue.__isAllowed(sqlBuilder)
+    __isAllowed(vs: ValueWhenNoValueValueSource, discovery: Discovery): boolean {
+        return vs.__valueSource.__isAllowed(discovery) && vs.__valueWhenNoValue.__isAllowed(discovery)
     },
-    __hasAggregation(vs: ValueWhenNoValueValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__valueSource.__hasAggregation(sqlBuilder) || vs.__valueWhenNoValue.__hasAggregation(sqlBuilder)
+    __hasAggregation(vs: ValueWhenNoValueValueSource, discovery: Discovery): boolean {
+        return vs.__valueSource.__hasAggregation(discovery) || vs.__valueWhenNoValue.__hasAggregation(discovery)
     },
 }
 

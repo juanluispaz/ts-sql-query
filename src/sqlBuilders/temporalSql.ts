@@ -7,19 +7,18 @@ import { isZonedDateTimeValue } from '../utils/temporal/instantValues.js'
 import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../utils/temporal/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
-import type { SqlBuilder, ToSql } from './SqlBuilder.js'
+import type { SqlBuilder } from './SqlBuilder.js'
+import { type ToSql, SqlPart } from '../nodes/queryPart.js'
 
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
-export class ZonedTextInstantOperand implements ToSql {
+export class ZonedTextInstantOperand extends SqlPart {
     readonly valueSource: ToSql
     constructor(valueSource: ToSql) {
+        super()
         this.valueSource = valueSource
     }
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return (sqlBuilder as AbstractSqlBuilder)._zonedToInstant(context, this.valueSource)
-    }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return this.__toSql(sqlBuilder, context)
     }
 }
 

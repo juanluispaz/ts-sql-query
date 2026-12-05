@@ -1,6 +1,5 @@
 import type { NDB, NDBWithType, NDBType, NGetDBFrom, NNoTableOrViewRequired, NSource, NWithSameDB } from './sourceName.js'
 import type { isTableOrViewObject, source, type } from './symbols.js'
-import type { DBColumn } from './Column.js'
 
 export interface HasSource<SOURCE extends NSource> {
     [source]: SOURCE
@@ -23,20 +22,6 @@ export interface AnyTableOrView {
 }
 
 export interface ITableOrView<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
-}
-
-export interface HasIsValue {
-    _isValue(value: any): boolean
-}
-
-export interface IQueryDataDiscovery {
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void
-    __registerTableOrView(sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void
-    __registerRequiredColumn(sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
-    __getOldValues(sqlBuilder: HasIsValue): AnyTableOrView | undefined
-    __getValuesForInsert(sqlBuilder: HasIsValue): AnyTableOrView | undefined
-    __isAllowed(sqlBuilder: HasIsValue): boolean
-    __hasAggregation(sqlBuilder: HasIsValue): boolean
 }
 
 export interface ITable<SOURCE extends NSource> extends ITableOrView<SOURCE> {

@@ -2,8 +2,7 @@ import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { TypeAdapterContextImpl } from '../internal/TypeAdapterContextImpl.js'
 import type { QueryParamContextImpl } from '../internal/QueryContextImpl.js'
 import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } from '../utils/operationsThatNeedParenthesis.js'
-import type { ToSql, SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
-import { hasToSql, operationOf } from './queryData.js'
+import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, SqlOperation, FlatQueryColumns, OrderByEntry } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from './queryColumns.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
@@ -17,6 +16,7 @@ import { type AnyValueSource, type IExecutableDeleteQuery, type IExecutableInser
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
 
 // A run of the characters of a name that the databases accept without quotes (Oracle's `$`, `#` and `@link`, SQL
 // Server's `#temp` and `@table`), with the dots between the parts of a name
@@ -73,6 +73,15 @@ export abstract class AbstractSqlBuilderCore {
     _connectionConfiguration!: ConnectionConfiguration
     _connectionClassId!: number
     _keepsEscapedNames!: boolean
+    readonly discovery: Discovery
+    readonly discoveryOfThisQueryOnly: Discovery
+    readonly discoveryOutsideAggregates: Discovery
+
+    constructor() {
+        this.discovery = new Discovery(this, false, false)
+        this.discoveryOfThisQueryOnly = new Discovery(this, true, false)
+        this.discoveryOutsideAggregates = new Discovery(this, false, true)
+    }
     _operationsThatNeedParenthesis(): OperationsThatNeedParenthesis {
         return operationsThatNeedParenthesis
     }

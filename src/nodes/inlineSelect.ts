@@ -1,13 +1,14 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { SqlBuilder, HasOperation, SelectData } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IQueryDataDiscovery, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAggregationOfThisQueryOnly, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import { isSelectQueryObject } from '../utils/symbols.js'
 import type { DBColumn } from '../utils/Column.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, isValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
+import { isValueSource } from './valueSourceRoot.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type HasOperation, type IQueryDataDiscovery, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
 export type InlineSelectData = SelectData & IQueryDataDiscovery
@@ -26,29 +27,29 @@ export const inlineSelectValueSourceNode: NodeStrategy<InlineSelectValueSource> 
     __toSqlForCondition(vs: InlineSelectValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._inlineSelectAsValueForCondition(vs.__selectData, context)
     },
-    __addWiths(vs: InlineSelectValueSource, sqlBuilder: HasIsValue, withs: IWithView<any>[]): void {
-        __addInlineQueryWiths(sqlBuilder, withs, vs.__selectData)
+    __addWiths(vs: InlineSelectValueSource, discovery: Discovery, withs: IWithView<any>[]): void {
+        __addInlineQueryWiths(discovery, withs, vs.__selectData)
     },
-    __registerTableOrView(vs: InlineSelectValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__selectData.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: InlineSelectValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        vs.__selectData.__registerTableOrView(discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: InlineSelectValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__selectData.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs: InlineSelectValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        vs.__selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: InlineSelectValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__selectData.__getOldValues(sqlBuilder)
+    __getOldValues(vs: InlineSelectValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return vs.__selectData.__getOldValues(discovery)
     },
-    __getValuesForInsert(vs: InlineSelectValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return vs.__selectData.__getValuesForInsert(sqlBuilder)
+    __getValuesForInsert(vs: InlineSelectValueSource, discovery: Discovery): AnyTableOrView | undefined {
+        return vs.__selectData.__getValuesForInsert(discovery)
     },
-    __isAllowed(vs: InlineSelectValueSource, sqlBuilder: HasIsValue): boolean {
-        return vs.__selectData.__isAllowed(sqlBuilder)
+    __isAllowed(vs: InlineSelectValueSource, discovery: Discovery): boolean {
+        return vs.__selectData.__isAllowed(discovery)
     },
-    __hasAggregation(vs: InlineSelectValueSource, sqlBuilder: HasIsValue): boolean {
-        if (__isAggregationOfThisQueryOnly(sqlBuilder)) {
+    __hasAggregation(vs: InlineSelectValueSource, discovery: Discovery): boolean {
+        if (discovery.thisQueryOnly) {
             return false // it aggregates its own rows
         }
-        return vs.__selectData.__hasAggregation(sqlBuilder)
+        return vs.__selectData.__hasAggregation(discovery)
     },
 }
 
@@ -67,10 +68,10 @@ export function __newInlineSelectValueSource(selectData: InlineSelectData, requi
  * the outer query (subSelectUsing), the ones already there, and the ones that depend on the outer query
  * (__hasExternalDependencies), which stay inside the select
  */
-export function __addInlineQueryWiths(sqlBuilder: HasIsValue, withs: IWithView<any>[], selectData: InlineSelectData): void {
+export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
     const withViews: IWithView<any>[] = []
     const subSelectUsing = selectData.__subSelectUsing || []
-    selectData.__addWiths(sqlBuilder, withViews)
+    selectData.__addWiths(discovery, withViews)
     for (let i = 0, length = withViews.length; i < length; i++) {
         const withView = withViews[i]!
         if (subSelectUsing.includes(withView)) {
@@ -83,7 +84,7 @@ export function __addInlineQueryWiths(sqlBuilder: HasIsValue, withs: IWithView<a
         if (withViewRoot.__hasExternalDependencies) {
             continue
         }
-        withViewRoot.__addWiths(sqlBuilder, withs)
+        withViewRoot.__addWiths(discovery, withs)
     }
 }
 

@@ -1,4 +1,4 @@
-import { isValueSource } from './NodeStrategy.js'
+import { isValueSource } from './valueSourceRoot.js'
 
 /**
  * The date a month of a year or a day of a month was taken from with toPlainYearMonth or toPlainMonthDay, which has the

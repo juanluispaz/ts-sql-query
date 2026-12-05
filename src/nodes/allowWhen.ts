@@ -1,8 +1,8 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { HasIsValue } from '../utils/ITableOrView.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
-import { type NodeStrategy, receiverValueSourceNode, type NodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
+import { receiverValueSourceNode, type NodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
+import type { Discovery, NodeStrategy } from './queryPart.js'
 
 /** A value source guarded by `allowWhen` / `disallowWhen`: its SQL throws its error when it isn't allowed */
 interface AllowWhenValueSource extends NodeValueSource {
@@ -29,11 +29,11 @@ const allowWhenValueSourceNode: NodeStrategy<AllowWhenValueSource> = {
         }
         return vs.__valueSource.__toSqlForCondition(sqlBuilder, context, forceTypeCast)
     },
-    __isAllowed(vs: AllowWhenValueSource, sqlBuilder: HasIsValue): boolean {
+    __isAllowed(vs: AllowWhenValueSource, discovery: Discovery): boolean {
         if (!vs.__allowed) {
             return false
         }
-        return vs.__valueSource.__isAllowed(sqlBuilder)
+        return vs.__valueSource.__isAllowed(discovery)
     },
     // __hasAggregation is the receiver's: a disallowed expression still contains its aggregate
 }

@@ -204,7 +204,7 @@ are plain values. The variants:
 `FragmentQueryBuilder.ts` ([queryBuilders, "The other builders"](../queryBuilders/README.md#the-other-builders)). A
 new argument count is a new numbered interface in each family, with all its overloads.
 
-**`Default`.** `Default` is a brand (`[type]: 'default'`); `DefaultImpl` is its run time, a `ToSql` that writes
+**`Default`.** `Default` is a brand (`[type]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
 `_default` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except
 SQLite. The types accept it only as the value of a column with a default value (`InputOfColumn` and
 `InputOfOptionalColumn` of [`complexProjections/columnGroups.ts`](../complexProjections/columnGroups.ts)). It is not a

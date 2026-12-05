@@ -1,11 +1,10 @@
-import type { HasIsValue } from '../utils/ITableOrView.js'
-import { __aggregationOfThisQueryOnly } from '../utils/queryDataDiscovery.js'
 import { __isTableOrView } from '../internal/TableOrViewRoot.js'
 import { __isColumnsGroup } from '../utils/columnPaths.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import type { FlatQueryColumns, QueryColumns } from './SqlBuilder.js'
+import { type Discovery } from '../nodes/queryPart.js'
 
 export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {
     const propName = prop as string
@@ -81,19 +80,19 @@ function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: st
     return -walked
 }
 
-export function isAllowedQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue) {
+export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discovery) {
     for (let prop in columns) {
         const column = columns[prop]!
         if (!isUsableValue(prop, column, columns)) {
             continue
         }
         if (isValueSource(column)) {
-            const result = __asNodeValueSource(column).__isAllowed(sqlBuilder)
+            const result = __asNodeValueSource(column).__isAllowed(discovery)
             if (!result) {
                 return false
             }
         } else {
-            const result = isAllowedQueryColumns(column, sqlBuilder)
+            const result = isAllowedQueryColumns(column, discovery)
             if (!result) {
                 return false
             }
@@ -102,28 +101,23 @@ export function isAllowedQueryColumns(columns: QueryColumns, sqlBuilder: HasIsVa
     return true
 }
 
-export function hasAggregationQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue): boolean {
+export function hasAggregationQueryColumns(columns: QueryColumns, discovery: Discovery): boolean {
     for (let prop in columns) {
         const column = columns[prop]!
         if (!isUsableValue(prop, column, columns)) {
             continue
         }
         if (isValueSource(column)) {
-            if (__asNodeValueSource(column).__hasAggregation(sqlBuilder)) {
+            if (__asNodeValueSource(column).__hasAggregation(discovery)) {
                 return true
             }
         } else {
-            if (hasAggregationQueryColumns(column, sqlBuilder)) {
+            if (hasAggregationQueryColumns(column, discovery)) {
                 return true
             }
         }
     }
     return false
-}
-
-/** Whether a column of the select is an aggregate of the select itself, not only of a subquery inside it */
-export function hasAggregationOfThisQueryColumns(columns: QueryColumns, sqlBuilder: HasIsValue): boolean {
-    return hasAggregationQueryColumns(columns, __aggregationOfThisQueryOnly(sqlBuilder))
 }
 
 export function isUsableValue(prop: string, value: any, columns: QueryColumns) {

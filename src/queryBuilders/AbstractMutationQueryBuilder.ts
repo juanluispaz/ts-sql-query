@@ -1,9 +1,9 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { DBColumn } from '../utils/Column.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
+import type { IWithView } from '../utils/ITableOrView.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
+import type { Discovery } from '../nodes/queryPart.js'
 
 export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder {
     abstract __withs: Array<IWithView<any>>
@@ -39,25 +39,13 @@ export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder 
         return result
     }
 
-    __addWiths(sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         this.__generateWiths()
         const withViews = this.__withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(sqlBuilder, withs)
+            __asTableOrViewRoot(withView).__addWiths(discovery, withs)
         }
-    }
-
-    // A mutation written inside another query adds to it no table, no column, and no old values nor values for insert
-    __registerTableOrView(_sqlBuilder: HasIsValue, _requiredTablesOrViews: Set<AnyTableOrView>): void {
-    }
-    __registerRequiredColumn(_sqlBuilder: HasIsValue, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {
-    }
-    __getOldValues(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return undefined
-    }
-    __getValuesForInsert(_sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return undefined
     }
 }
 

@@ -1,9 +1,9 @@
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { RawFragmentImpl } from '../internal/RawFragmentImpl.js'
 import type { OrderByMode } from '../expressions/select.js'
-import type { ToSql, SqlBuilder, SelectData, PlainSelectData, CompoundSelectData, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
-import { hasToSql, getWithData, hasWithData, isWithValuesData } from './queryData.js'
-import { flattenQueryColumns, getQueryColumn, hasAggregationOfThisQueryColumns, isUsableValue } from './queryColumns.js'
+import type { SqlBuilder, SelectData, PlainSelectData, CompoundSelectData, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
+import { getWithData, hasWithData, isWithValuesData } from './queryData.js'
+import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isUsableValue } from './queryColumns.js'
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
 import { DefaultImpl } from '../expressions/Default.js'
 import { type DBColumn, __getColumnOfObject } from '../utils/Column.js'
@@ -22,6 +22,7 @@ import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { type ToSql, SqlPart, hasToSql } from '../nodes/queryPart.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -82,18 +83,16 @@ function collectFlatColumnsOfArms(select: SelectData, arms: FlatQueryColumns[]):
 }
 
 /** An entry of an order by as an operand: the column it names written where it is used, again in each place (see _appendOrderByColumnForExpression) */
-class OrderByEntryOperand implements ToSql {
+class OrderByEntryOperand extends SqlPart {
     readonly entry: OrderByEntry
     readonly query: SelectData
     constructor(entry: OrderByEntry, query: SelectData) {
+        super()
         this.entry = entry
         this.query = query
     }
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return (sqlBuilder as AbstractSqlBuilder)._appendOrderByColumnForExpression(this.entry, this.query, context)
-    }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return this.__toSql(sqlBuilder, context)
     }
 }
 
@@ -1567,7 +1566,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (this._hasOrderBy(query) || query.__limit !== undefined || query.__offset !== undefined) {
             return false
         }
-        return hasAggregationOfThisQueryColumns(query.__columns, this)
+        return hasAggregationQueryColumns(query.__columns, this.discoveryOfThisQueryOnly)
     }
     /** The function that builds the array of an inline select: the aggregate, or the array of the values given for a select of one row */
     _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
@@ -1592,7 +1591,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // A select of aggregates without group by: written inside the aggregate of the array, its aggregates would be
         // nested, which no database accepts. When it gives its one row as it is, the array is built from that row
         // without the wrapping select (see _isAggregateArrayOfOneRow)
-        if (hasAggregationOfThisQueryColumns(query.__columns, this)) {
+        if (hasAggregationQueryColumns(query.__columns, this.discoveryOfThisQueryOnly)) {
             return !this._isAggregateArrayOfOneRow(query, _context)
         }
         if (!this._supportOrderByWhenAggregateArray()) {

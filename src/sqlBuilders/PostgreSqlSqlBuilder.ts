@@ -1,7 +1,7 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../utils/temporal/plainTemporalValues.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql, SelectData, WithValuesData } from './SqlBuilder.js'
+import type { SelectData, WithValuesData } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
@@ -27,6 +27,7 @@ import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import type { ToSql } from '../nodes/queryPart.js'
 
 /** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
 function utf8LengthAtMost(text: string, maxBytes: number): boolean {

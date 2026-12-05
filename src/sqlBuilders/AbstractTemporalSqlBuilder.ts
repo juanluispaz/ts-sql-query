@@ -1,6 +1,5 @@
 import { instantRoundingOf } from '../utils/temporal/instantOptions.js'
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { __isColumn, __asNodeValueSource, isValueSource, type NodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
@@ -24,6 +23,7 @@ import { __durationFieldsOf, __withFieldsOf, type DurationFieldsGiven } from '..
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __durationComputedFrom, __isDurationSum, __withChangesOnlyWholeTime, durationFieldNamesInOrder, durationOfFieldsHasPart, groupedSql, isFieldGivenBefore, largestFieldOf, nanosecondsOfNumberFields, nanosecondsOfUnit, negatedSql, secondsOfNanosecondsText, secondsOfNumberFields, secondsWithFraction, timeOfDurationFieldsIsOfTheQuery, unitIndex, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import { AbstractExpressionsSqlBuilder } from './AbstractExpressionsSqlBuilder.js'
+import type { ToSql } from '../nodes/queryPart.js'
 
 export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlBuilder {
     // The date-part family. PostgreSQL is the dialect that reaches it — it declares no

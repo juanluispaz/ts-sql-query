@@ -1,6 +1,7 @@
 import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import { valueSourceNode, type NodeStrategy, type NodeValueSource, type InCreation } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
+import type { NodeStrategy } from './queryPart.js'
 
 /**
  * The name or the alias of a table or view in a raw fragment: the only value source without a data type, an instance

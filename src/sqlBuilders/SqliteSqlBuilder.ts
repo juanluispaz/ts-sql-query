@@ -1,8 +1,7 @@
 import { __durationFieldsOf } from '../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../utils/temporal/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildContext.js'
-import type { ToSql, SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from './SqlBuilder.js'
-import { hasToSql } from './queryData.js'
+import type { SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from './SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, isUsableValue } from './queryColumns.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -22,6 +21,7 @@ import { sqliteOperationsThatNeedParenthesis } from '../utils/sqlite/sqliteOpera
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../utils/temporal/durationValues.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
+import { type ToSql, hasToSql } from '../nodes/queryPart.js'
 
 /**
  * The canonical text of a decimal: no zeros before the integer part ('0' when it is zero), none at the end of the
@@ -896,7 +896,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         let hasDecimal = false
         let hasAggregation = false
         for (const column of selectColumnsSql.keys()) {
-            hasAggregation = hasAggregation || __asNodeValueSource(column).__hasAggregation(this)
+            hasAggregation = hasAggregation || __asNodeValueSource(column).__hasAggregation(this.discovery)
             hasDecimal = hasDecimal || this._isCustomDecimal(column)
         }
         if (!hasDecimal) {

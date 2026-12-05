@@ -1,15 +1,14 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder, SqlFragmentOperation } from '../sqlBuilders/SqlBuilder.js'
-import { hasToSql } from '../sqlBuilders/queryData.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __isColumnsOutsideAggregates, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { FragmentQueryBuilder } from '../queryBuilders/FragmentQueryBuilder.js'
 import { TsSqlProcessingError } from '../TsSqlError.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/dataTypes.js'
+import { hasToSql, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `__isAggregate` */
 export interface FragmentValueSource extends NodeValueSource {
@@ -23,64 +22,64 @@ export const fragmentValueSourceNode: NodeStrategy<FragmentValueSource> = {
     __toSql(vs: FragmentValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._fragment(context, vs.__sql, vs.__sqlParams)
     },
-    __addWiths(vs: FragmentValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    __addWiths(vs: FragmentValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            value.__addWiths(sqlBuilder, withs)
+            value.__addWiths(discovery, withs)
         }
     },
-    __registerTableOrView(vs: FragmentValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    __registerTableOrView(vs: FragmentValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            value.__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+            value.__registerTableOrView(discovery, requiredTablesOrViews)
         }
     },
-    __registerRequiredColumn(vs: FragmentValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (vs.__isAggregate && __isColumnsOutsideAggregates(sqlBuilder)) {
+    __registerRequiredColumn(vs: FragmentValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (vs.__isAggregate && discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            value.__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+            value.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         }
     },
-    __getOldValues(vs: FragmentValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    __getOldValues(vs: FragmentValueSource, discovery: Discovery): AnyTableOrView | undefined {
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            const result = value.__getOldValues(sqlBuilder)
+            const result = value.__getOldValues(discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     },
-    __getValuesForInsert(vs: FragmentValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    __getValuesForInsert(vs: FragmentValueSource, discovery: Discovery): AnyTableOrView | undefined {
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            const result = value.__getValuesForInsert(sqlBuilder)
+            const result = value.__getValuesForInsert(discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     },
-    __isAllowed(vs: FragmentValueSource, sqlBuilder: HasIsValue): boolean {
+    __isAllowed(vs: FragmentValueSource, discovery: Discovery): boolean {
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            const result = value.__isAllowed(sqlBuilder)
+            const result = value.__isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         return true
     },
-    __hasAggregation(vs: FragmentValueSource, sqlBuilder: HasIsValue): boolean {
+    __hasAggregation(vs: FragmentValueSource, discovery: Discovery): boolean {
         // A fragment can itself be an aggregate (built via the aggregate
         // fragment variants) on top of (possibly) aggregating its params.
         if (vs.__isAggregate) {
@@ -89,7 +88,7 @@ export const fragmentValueSourceNode: NodeStrategy<FragmentValueSource> = {
         const sqlParams = vs.__sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = __asNodeValueSource(sqlParams[i]!)
-            if (value.__hasAggregation(sqlBuilder)) {
+            if (value.__hasAggregation(discovery)) {
                 return true
             }
         }
@@ -162,26 +161,26 @@ const valueSourceFromBuilderNode: NodeStrategy<ValueSourceFromBuilder> = {
         }
         return builderOutput.__toSql(sqlBuilder, context, forceTypeCast)
     },
-    __addWiths(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
-        __builderOutputPrivateOf(vs).__addWiths(sqlBuilder, withs)
+    __addWiths(vs: ValueSourceFromBuilder, discovery: Discovery, withs: Array<IWithView<any>>): void {
+        __builderOutputPrivateOf(vs).__addWiths(discovery, withs)
     },
-    __registerTableOrView(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __builderOutputPrivateOf(vs).__registerTableOrView(sqlBuilder, requiredTablesOrViews)
+    __registerTableOrView(vs: ValueSourceFromBuilder, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        __builderOutputPrivateOf(vs).__registerTableOrView(discovery, requiredTablesOrViews)
     },
-    __registerRequiredColumn(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __builderOutputPrivateOf(vs).__registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews)
+    __registerRequiredColumn(vs: ValueSourceFromBuilder, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        __builderOutputPrivateOf(vs).__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     },
-    __getOldValues(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __builderOutputPrivateOf(vs).__getOldValues(sqlBuilder)
+    __getOldValues(vs: ValueSourceFromBuilder, discovery: Discovery): AnyTableOrView | undefined {
+        return __builderOutputPrivateOf(vs).__getOldValues(discovery)
     },
-    __getValuesForInsert(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
-        return __builderOutputPrivateOf(vs).__getValuesForInsert(sqlBuilder)
+    __getValuesForInsert(vs: ValueSourceFromBuilder, discovery: Discovery): AnyTableOrView | undefined {
+        return __builderOutputPrivateOf(vs).__getValuesForInsert(discovery)
     },
-    __isAllowed(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue): boolean {
-        return __builderOutputPrivateOf(vs).__isAllowed(sqlBuilder)
+    __isAllowed(vs: ValueSourceFromBuilder, discovery: Discovery): boolean {
+        return __builderOutputPrivateOf(vs).__isAllowed(discovery)
     },
-    __hasAggregation(vs: ValueSourceFromBuilder, sqlBuilder: HasIsValue): boolean {
-        return __builderOutputPrivateOf(vs).__hasAggregation(sqlBuilder)
+    __hasAggregation(vs: ValueSourceFromBuilder, discovery: Discovery): boolean {
+        return __builderOutputPrivateOf(vs).__hasAggregation(discovery)
     },
 }
 

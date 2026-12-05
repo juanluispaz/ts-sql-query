@@ -1,11 +1,12 @@
 import type { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, HasIsValue, IWithView } from '../utils/ITableOrView.js'
-import { __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
 import type { DBColumn } from '../utils/Column.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { __mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
-import { type NodeStrategy, valueSourceNode, type NodeValueSource, isValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { isValueSource } from './valueSourceRoot.js'
+import { type Discovery, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, type NodeStrategy } from './queryPart.js'
 
 /** The names of the fields of a duration, from the largest */
 export const durationFieldNames = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
@@ -30,64 +31,64 @@ const durationOfFieldsValueSourceNode: NodeStrategy<DurationOfFieldsValueSource>
     __toSql(vs: DurationOfFieldsValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._durationOfFields(context, vs)
     },
-    __addWiths(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue, withs: Array<IWithView<any>>): void {
+    __addWiths(vs: DurationOfFieldsValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            __addWiths(fields[names[i]!], sqlBuilder, withs)
+            __addWiths(fields[names[i]!], discovery, withs)
         }
     },
-    __registerTableOrView(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    __registerTableOrView(vs: DurationOfFieldsValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            __registerTableOrView(fields[names[i]!], sqlBuilder, requiredTablesOrViews)
+            __registerTableOrView(fields[names[i]!], discovery, requiredTablesOrViews)
         }
     },
-    __registerRequiredColumn(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    __registerRequiredColumn(vs: DurationOfFieldsValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            __registerRequiredColumn(fields[names[i]!], sqlBuilder, requiredColumns, onlyForTablesOrViews)
+            __registerRequiredColumn(fields[names[i]!], discovery, requiredColumns, onlyForTablesOrViews)
         }
     },
-    __getOldValues(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    __getOldValues(vs: DurationOfFieldsValueSource, discovery: Discovery): AnyTableOrView | undefined {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            const result = __getOldValues(fields[names[i]!], sqlBuilder)
+            const result = __getOldValues(fields[names[i]!], discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     },
-    __getValuesForInsert(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue): AnyTableOrView | undefined {
+    __getValuesForInsert(vs: DurationOfFieldsValueSource, discovery: Discovery): AnyTableOrView | undefined {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            const result = __getValuesForInsert(fields[names[i]!], sqlBuilder)
+            const result = __getValuesForInsert(fields[names[i]!], discovery)
             if (result) {
                 return result
             }
         }
         return undefined
     },
-    __isAllowed(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue): boolean {
+    __isAllowed(vs: DurationOfFieldsValueSource, discovery: Discovery): boolean {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            if (!__isAllowed(fields[names[i]!], sqlBuilder)) {
+            if (!__isAllowed(fields[names[i]!], discovery)) {
                 return false
             }
         }
         return true
     },
-    __hasAggregation(vs: DurationOfFieldsValueSource, sqlBuilder: HasIsValue): boolean {
+    __hasAggregation(vs: DurationOfFieldsValueSource, discovery: Discovery): boolean {
         const fields = vs.__durationFields as Record<string, unknown>
         const names = vs.__fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            if (__hasAggregation(fields[names[i]!], sqlBuilder)) {
+            if (__hasAggregation(fields[names[i]!], discovery)) {
                 return true
             }
         }

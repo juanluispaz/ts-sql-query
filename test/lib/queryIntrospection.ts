@@ -57,8 +57,8 @@
  */
 
 // Every concrete query builder inherits `__sqlBuilder` from
-// `AbstractQueryBuilder`, and both walkers take it as their single
-// argument. Cast to `any` deliberately — the signatures are not part
+// `AbstractQueryBuilder`, and both walkers take its `discovery` as their
+// single argument. Cast to `any` deliberately — the signatures are not part
 // of the public surface yet, and pinning a type here would invite
 // consumers (and other test files) to copy it.
 
@@ -69,7 +69,7 @@
  */
 export function isQueryAllowed(query: unknown): boolean {
     const q = query as any
-    return q.__isAllowed(q.__sqlBuilder)
+    return q.__isAllowed(q.__sqlBuilder.discovery)
 }
 
 /**
@@ -87,7 +87,7 @@ export function isQueryAllowed(query: unknown): boolean {
  */
 export function queryHasAggregation(query: unknown): boolean {
     const q = query as any
-    return q.__hasAggregation(q.__sqlBuilder)
+    return q.__hasAggregation(q.__sqlBuilder.discovery)
 }
 
 // --- old-values / values-for-insert discovery: two visibilities ---
@@ -105,7 +105,7 @@ export function queryHasAggregation(query: unknown): boolean {
 //
 //   * EXTERIOR ("…ExposedBy", NOT YET IMPLEMENTED) — when an OUTER walker
 //     looks at an operand, does IT expose a pseudo-table outward? That is the
-//     `__getOldValues` / `__getValuesForInsert(sqlBuilder)` METHOD. A mutation
+//     `__getOldValues` / `__getValuesForInsert(discovery)` METHOD. A mutation
 //     query builder answers `undefined` on purpose (it does not surface its
 //     internal discovery to an enclosing query); a value source recurses; a
 //     table clone returns itself. Add `oldValuesTableExposedBy(sqlBuilderSource,

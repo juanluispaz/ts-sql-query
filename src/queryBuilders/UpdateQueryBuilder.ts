@@ -1,9 +1,8 @@
 import { SqlBuildContext } from '../internal/SqlBuildContext.js'
 import { __getColumnOfObject, type DBColumn } from '../utils/Column.js'
-import type { JoinData, QueryColumns, SqlBuilder, ToSql, UpdateData } from '../sqlBuilders/SqlBuilder.js'
+import type { JoinData, QueryColumns, SqlBuilder, UpdateData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../sqlBuilders/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, IQueryDataDiscovery, HasIsValue, ITable, IWithView } from '../utils/ITableOrView.js'
-import { __hasAggregation, __isAllowed, __addWiths } from '../utils/queryDataDiscovery.js'
+import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../utils/ITableOrView.js'
 import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../TsSqlError.js'
 import { from, resultType, source, type, using } from '../utils/symbols.js'
@@ -17,8 +16,9 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __isColumn, __asNodeValueSource } from '../typeSystem/valueSourceFactory.js'
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
+import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 
-export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQueryDataDiscovery, ToSql, UpdateData, UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
+export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements UpdateData, UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -272,37 +272,37 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
     private __setFlattenedColumns(columns: any, mode: number): any {
         const result = this.__derive()
         const sets = result.__sets = __copySets(this.__sets)
-        __applySets(this.__sqlBuilder, sets, this.__shape, columns, mode)
+        __applySets(this.__sqlBuilder.discovery, sets, this.__shape, columns, mode)
         return result
     }
     private __ignoreColumns(columns: any[], mode: number): any {
         columns = this.__expandColumns(columns)
         const result = this.__derive()
         const sets = result.__sets = __copySets(this.__sets)
-        __ignoreSets(this.__sqlBuilder, sets, columns, mode)
+        __ignoreSets(this.__sqlBuilder.discovery, sets, columns, mode)
         return result
     }
     private __keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
         const result = this.__derive()
         const sets = result.__sets = __copySets(this.__sets)
-        __keepOnlySets(this.__sqlBuilder, sets, kept, mode)
+        __keepOnlySets(this.__sqlBuilder.discovery, sets, kept, mode)
         return result
     }
 
     override disallowIfSet(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this.__sqlBuilder, error, this.__sets, this.__expandColumns(columns), IF_SET, undefined)
+        __disallowSets(this.__sqlBuilder.discovery, error, this.__sets, this.__expandColumns(columns), IF_SET, undefined)
         return this
     }
     override disallowIfNotSet(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this.__sqlBuilder, error, this.__sets, this.__expandColumns(columns), IF_NOT_SET, undefined)
+        __disallowSets(this.__sqlBuilder.discovery, error, this.__sets, this.__expandColumns(columns), IF_NOT_SET, undefined)
         return this
     }
     override disallowIfValue(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this.__sqlBuilder, error, this.__sets, this.__expandColumns(columns), IF_HAS_VALUE, undefined)
+        __disallowSets(this.__sqlBuilder.discovery, error, this.__sets, this.__expandColumns(columns), IF_HAS_VALUE, undefined)
         return this
     }
     override disallowIfNoValue(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this.__sqlBuilder, error, this.__sets, this.__expandColumns(columns), IF_HAS_NO_VALUE, undefined)
+        __disallowSets(this.__sqlBuilder.discovery, error, this.__sets, this.__expandColumns(columns), IF_HAS_NO_VALUE, undefined)
         return this
     }
     override disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
@@ -350,7 +350,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
     override returningOneColumn(column: AnyValueSource): any {
         const result = super.returningOneColumn(column)
-        result.__oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder)
+        result.__oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder.discovery)
         return result
     }
 
@@ -361,36 +361,36 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         this.__withsGenerated = true
         const sqlBuilder = this.__sqlBuilder
         const withs = this.__withs
-        __addWiths(this.__table, sqlBuilder, withs)
+        __addWiths(this.__table, sqlBuilder.discovery, withs)
         const sets = this.__sets
         for (let prop in sets) {
-            __addWiths(sets[prop], sqlBuilder, withs)
+            __addWiths(sets[prop], sqlBuilder.discovery, withs)
         }
         const froms = this.__froms
         if (froms) {
             for (let i = 0, length = froms.length; i < length; i++) {
-                __addWiths(froms[i], sqlBuilder, withs)
+                __addWiths(froms[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWithsOfJoins(this.__joins, sqlBuilder, withs)
-        __addWiths(this.__where, sqlBuilder, withs)
+        __addWithsOfJoins(this.__joins, sqlBuilder.discovery, withs)
+        __addWiths(this.__where, sqlBuilder.discovery, withs)
         this.__registerTableOrViewWithOfColumns(this.__columns, withs)
         const customization = this.__customization
         if (customization) {
-            __addWiths(customization.beforeQuery, sqlBuilder, withs)
-            __addWiths(customization.afterUpdateKeyword, sqlBuilder, withs)
-            __addWiths(customization.afterQuery, sqlBuilder, withs)
+            __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
+            __addWiths(customization.afterUpdateKeyword, sqlBuilder.discovery, withs)
+            __addWiths(customization.afterQuery, sqlBuilder.discovery, withs)
         }
     }
-    __isAllowed(sqlBuilder: HasIsValue): boolean {
-        let result = __asTableOrViewRoot(this.__table).__isAllowed(sqlBuilder)
+    override __isAllowed(discovery: Discovery): boolean {
+        let result = __asTableOrViewRoot(this.__table).__isAllowed(discovery)
         if (!result) {
             return false
         }
         const sets = this.__sets
         for (let prop in sets) {
             const set = sets[prop]!
-            const result = __isAllowed(set, sqlBuilder)
+            const result = __isAllowed(set, discovery)
             if (!result) {
                 return false
             }
@@ -398,37 +398,37 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
         const from = this.__froms
         if (from) {
             for (let i = 0, length = from.length; i < length; i++) {
-                result = __asTableOrViewRoot(from[i]!).__isAllowed(sqlBuilder)
+                result = __asTableOrViewRoot(from[i]!).__isAllowed(discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        if (!__joinsAreAllowed(this.__joins, sqlBuilder)) {
+        if (!__joinsAreAllowed(this.__joins, discovery)) {
             return false
         }
         if (this.__where) {
-            result = __asNodeValueSource(this.__where).__isAllowed(sqlBuilder)
+            result = __asNodeValueSource(this.__where).__isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__columns) {
-            result = isAllowedQueryColumns(this.__columns, sqlBuilder)
+            result = isAllowedQueryColumns(this.__columns, discovery)
             if (!result) {
                 return false
             }
         }
         if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterUpdateKeyword, sqlBuilder)
+            result = __isAllowed(this.__customization.afterUpdateKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, sqlBuilder)
+            result = __isAllowed(this.__customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -436,30 +436,30 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
         return true
     }
-    __hasAggregation(sqlBuilder: HasIsValue): boolean {
+    override __hasAggregation(discovery: Discovery): boolean {
         const sets = this.__sets
         for (let prop in sets) {
-            if (__hasAggregation(sets[prop]!, sqlBuilder)) {
+            if (__hasAggregation(sets[prop]!, discovery)) {
                 return true
             }
         }
-        if (__joinsHaveAggregation(this.__joins, sqlBuilder)) {
+        if (__joinsHaveAggregation(this.__joins, discovery)) {
             return true
         }
-        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(sqlBuilder)) {
+        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(discovery)) {
             return true
         }
-        if (this.__columns && hasAggregationQueryColumns(this.__columns, sqlBuilder)) {
+        if (this.__columns && hasAggregationQueryColumns(this.__columns, discovery)) {
             return true
         }
         if (this.__customization) {
-            if (__hasAggregation(this.__customization.beforeQuery, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterUpdateKeyword, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.afterUpdateKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterQuery, sqlBuilder)) {
+            if (__hasAggregation(this.__customization.afterQuery, discovery)) {
                 return true
             }
         }

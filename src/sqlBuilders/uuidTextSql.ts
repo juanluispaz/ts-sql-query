@@ -4,20 +4,19 @@ import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFac
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __isUuidTextClass } from '../typeSystem/dataTypeQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
-import type { SelectData, SqlBuilder, ToSql } from './SqlBuilder.js'
+import type { SelectData, SqlBuilder } from './SqlBuilder.js'
 import { isSelectQueryObject } from '../utils/symbols.js'
+import { type ToSql, SqlPart } from '../nodes/queryPart.js'
 
 /** The text of a uuid written as a text, as an operand of a comparison (see _uuidTextComparedAsText) */
-export class UuidTextAsTextOperand implements ToSql {
+export class UuidTextAsTextOperand extends SqlPart {
     readonly valueSource: ToSql
     constructor(valueSource: ToSql) {
+        super()
         this.valueSource = valueSource
     }
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return (sqlBuilder as AbstractSqlBuilder)._appendUuidTextAsText((sqlBuilder as AbstractSqlBuilder)._appendSql(this.valueSource, context, false))
-    }
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return this.__toSql(sqlBuilder, context)
     }
 }
 

@@ -138,6 +138,8 @@ Index once per session and query it from then on: one indexed query beats severa
 
 ## Module / TypeScript conventions
 
+**Read [`src/CONVENTIONS.md`](src/CONVENTIONS.md) before changing `src/`:** how a library object is recognised and keeps its state, naming, marks and symbols, recognising things at run time, light shapes for the compiler, where each thing lives and the direction of the imports. The cost of the compiler is in [`src/COMPILER.md`](src/COMPILER.md).
+
 - ESM-only (`"type": "module"`). **Relative imports must use the `.js` extension** even when pointing at a `.ts` file (`verbatimModuleSyntax` + `isolatedModules` are on). Type-only imports must use `import type`.
 - Strictness is high: `strict`, `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noFallthroughCasesInSwitch`, `noUncheckedSideEffectImports`, `exactOptionalPropertyTypes`. Don't suppress these — fix the type.
 - Target `es2023`, module `node20`, `rootDir: src`, `outDir: dist`. Indentation is 4 spaces (see [.editorconfig](.editorconfig)).

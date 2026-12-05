@@ -17,6 +17,10 @@ No, and there are no plans to support them: each database implements them in a d
 
 No. PostgreSQL accepts these statements in a `with` clause, but `ts-sql-query` doesn't write them: what goes in a `with` clause is a [select](../queries/cte-subqueries.md#a-select-used-as-a-view-the-with-clause).
 
+## Can two copies of ts-sql-query be used together?
+
+No. A program has one copy of the package. The library recognises its own objects (a column, a table, a query) by their class, so an object made by another copy, for example a table declared with the copy a dependency installed, is not one of them: it is sent as a value and the query fails, or a data type of yours without a conversion sends it as it is. When a package manager installs two copies, make it install one (`npm ls ts-sql-query` shows them; deduplicate it, or declare ts-sql-query as a peer dependency of the package that brings the other copy).
+
 ## Can a date before the year 1 be kept?
 
 In Temporal the year before 1 is 0 (1 BC), and the one before it -1. PostgreSQL and Oracle keep these dates, but `year()` gives the year as they number it, with no year 0: -1 for 1 BC and -44 for 44 BC, where the value read is `-000043-03-15`. SQL Server rejects a date before the year 1, and an instant before the year 1.

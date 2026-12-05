@@ -1,0 +1,395 @@
+# The conventions of `src/`
+
+The criteria the code of the library follows: how its objects are recognised and hold their state, how things are
+named, marked and recognised at run time, how the types stay cheap for the compiler, and where each file lives. It is
+written for whoever maintains `src/`, person or agent. Read it whole before changing `src/`, together with
+[`CLAUDE.md`](../CLAUDE.md) (the rules of the library) and the [map of `src/`](./README.md). When the code and this
+document disagree, the code is what is wrong: bring it to these rules, or propose to change the rule with its reason.
+
+Each rule says what to do and why, with the smallest example where a line of code says it better than the words.
+What `CLAUDE.md` already says is not repeated here: no `async`/`await` in `src/`, indexed loops, no garbage on the code
+that runs on each query, comments only for what the code can't say, no recursive types, a module does nothing when it
+is loaded, and the constants, marks and state of a class
+([`CLAUDE.md`, "Other library rules"](../CLAUDE.md#other-library-rules) and
+["Module / TypeScript conventions"](../CLAUDE.md#module--typescript-conventions)). Say "data type", never "kind", for
+the type of a value.
+
+## 1. Library objects and their protocol
+
+An object of the library is anything the library made and the user holds: a value source, a table, view, values or
+`with`, a query, a raw fragment, `Default`. Everything else the user hands in is a value.
+
+1. **An object of the library is recognised with `instanceof` of its root class, never by the name of a property nor
+   because it has a method.** A key is copied by a spread, and any object of the user can have a method with any name:
+   a user's object with a method the library calls must not write SQL.
+
+   ```ts
+   if (value instanceof LibraryObject) { /* ours */ }      // not: typeof value.toSql === 'function'
+   ```
+
+2. **The library never reads a property of a value of the user to learn what it is.** Only `typeof`, `instanceof`
+   and the checks of the platform that read no property (`Array.isArray`, `Object.getPrototypeOf`). A getter, a
+   `Proxy` or a JSON with odd keys must not change the SQL nor make it fail. A value of the user goes to the database
+   as a parameter, never as text of the SQL; what a request can name (a column of an order by, a key of a dynamic
+   filter) is resolved against what the developer declared or a closed list.
+
+   ```ts
+   if (typeof value === 'object' && value !== null && !(value instanceof LibraryObject)) { /* a value */ }
+   // never: value.__operation, value[impl] !== undefined, 'toSql' in value
+   ```
+
+3. **Every part of a query is a `QueryPart`; a part that writes its own SQL is a `SqlPart`.** The methods of the
+   protocol are mandatory, with their neutral answer in the base: no optional methods, no
+   `typeof x.m === 'function'`, no `Has…` interfaces. What a part lacks is reported by the compiler, not discovered by
+   a check at run time.
+
+   ```ts
+   export abstract class QueryPart {
+       hasAggregation(_discovery: Discovery): boolean { return false }   // neutral answer, overridden where it applies
+       // addWiths, registerTableOrView, registerRequiredColumn, getOldValues, getValuesForInsert, isAllowed
+   }
+   export abstract class SqlPart extends QueryPart {
+       abstract toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
+   }
+   ```
+
+4. **A value of the user is classified once, where it enters** (when the node, the fragment or the query is created),
+   with `sqlPartOf`. While writing SQL the only question is `instanceof SqlPart`. It is cheaper than asking on each
+   write, and the writer reads one shape.
+
+   ```ts
+   this.operand = sqlPartOf(value) ?? value          // at creation
+   if (operand instanceof SqlPart) { … } else { … }  // while writing: a part, or a value that goes as a parameter
+   ```
+
+5. **What changes a walk of the query goes in the `Discovery` it receives.** Never in a marked object nor in an
+   `Object.create` of the SQL builder: a new walk adds a field, not a mark.
+
+   ```ts
+   part.hasAggregation(this.discoveryOfThisQueryOnly)   // not: part.hasAggregation(markedSqlBuilder)
+   ```
+
+6. **The modules of the protocol import nothing at run time.** `nodes/queryPart.ts` imports at run time only
+   `nodes/impl.ts`, and `nodes/impl.ts` imports nothing; the rest is `import type`. Classes of several folders extend
+   them while they load, and an import cycle would leave a class without its base (TDZ).
+
+   ```ts
+   import { impl } from './impl.js'                                   // nodes/queryPart.ts: its only value import
+   import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+   ```
+
+7. **An internal part that only exists while the SQL is written (a wrapper of an operand) is a `SqlPart` without a
+   facade.** It carries no `[impl]`: the user never holds it.
+
+   ```ts
+   class UuidTextAsTextOperand extends SqlPart { … }    // not: a value source made only to be written
+   ```
+
+8. **A part that refers to another is created as a part of its own** (`new …Node(other)`), never with `Object.create`
+   of the other nor with closures assigned to it. It would inherit the other's `[impl]`, and closures are garbage on
+   each query.
+
+   ```ts
+   new SelectColumnReferenceNode(column)    // not: Object.assign(Object.create(column), { toSql: () => … })
+   ```
+
+## 2. Internal state
+
+1. **What the library keeps on an object the user holds, declares or extends goes under one key, `[impl]`.** Tables,
+   views, values and `with`s (with the columns of the user), value sources (with the methods of a data type of the
+   user), queries, connections: with a symbol key no name of the user is reserved, and `for…in` and `Object.keys` see
+   only the user's.
+
+   ```ts
+   class Customer extends Table<DBConnection, 'Customer'> {
+       __name = this.column('__name', 'string')     // a column of the user: nothing of the library can collide
+   }
+   ```
+
+2. **`[impl]` is written once, in the constructor of the root class, and never changes.** On value sources and
+   queries, by assignment, because `Object.defineProperty` costs on objects created on each query. On tables, views,
+   values and `with`s, non-enumerable, so a spread copies only the columns.
+
+   ```ts
+   constructor(node: ValueSourceNode) { this[impl] = node }                 // value source, query
+   Object.defineProperty(this, impl, { value: new TableOrViewImpl(…) })      // table, view, values, with
+   ```
+
+3. **The `[impl]` object is an instance of an internal class with plain names, its fields written in the constructor
+   (or the copy constructor), always in the same order.** One shape per class gives monomorphic reads, and there is
+   nothing to collide with. A value source's `[impl]` is its node; a query's, its data, which the SQL builder reads.
+
+   ```ts
+   class DeleteData extends SqlPart {
+       table: AnyTableOrView
+       where: SqlPart | undefined
+       constructor(table: AnyTableOrView) { super(); this.table = table; this.where = undefined }
+       toSql(…): string { … }
+   }
+   ```
+
+4. **Inside an internal object (an impl, a node, the data of a query, a context, the SQL builder) there are no
+   prefixes.** `private`/`protected` say what is private; `src/exports/` says what is public (section 3). The impl
+   has no user names to share its space with, so a prefix would reserve nothing.
+
+   ```ts
+   class TableOrViewImpl extends QueryPart { name: string; alias: string | undefined; … }   // not: __name, __as
+   ```
+
+5. **An object is recognised by its class, never because it has a key** (section 1, rule 1, and section 5). A spread
+   or an object of another copy of the package then fails clearly instead of being half accepted.
+
+6. **What is computed once for an object with `[impl]` is a declared field of its impl, initialised to `undefined`.**
+   Not a symbol added later: the object has its shape from its creation. A module symbol as a cache is only for
+   objects the library doesn't own (the user's projection, the object of a SQL data type, a connection of the driver).
+
+   ```ts
+   class ColumnNode extends ValueSourceNode {
+       escapedName: string | undefined
+       constructor(…) { super(); …; this.escapedName = undefined }   // filled the first time it is written
+   }
+   ```
+
+7. **Never create an object with `Object.create` of another that has `[impl]`.** It would inherit its `[impl]`; create
+   one with its own (section 1, rule 8).
+
+8. **Public types never declare `[impl]`.** A public class keeps its run-time root hidden from TypeScript behind a
+   cast, so its type has no `[impl]`; the internal types declare it with `HasImpl<I>`. Neither the `.d.ts` nor the
+   autocompletion of the user shows it.
+
+   ```ts
+   export interface HasImpl<I> { readonly [impl]: I }    // internal; Table, ValueSource… never mention it
+   ```
+
+The protected options of a connection that the user overrides in a subclass are API and stay named members of the
+connection ([`CLAUDE.md`](../CLAUDE.md#module--typescript-conventions)); the internal hooks between the connections of
+the library go to its `[impl]`.
+
+## 3. Naming
+
+1. **No prefixes.** No `__`, nor any other prefix that says "internal", on a function, constant, type, field or method
+   (the only `_` are those of rules 4 and 5). What is public is what `src/exports/` re-exports (checked by
+   `PackageExports.test.ts`); a prefix would repeat it.
+
+   ```ts
+   export function isIntClass(type: DataTypeClass): boolean      // not: __isIntClass
+   ```
+
+2. **What is private to a class is marked with `private` or `protected`, never with `#`.** `private` when only the
+   class reads it (its copy constructor included), `protected` when a subclass does. A `#` field can't be written by a
+   copy constructor that skips the constructor, nor read by the SQL builder, nor through a `Proxy`.
+
+   ```ts
+   private readonly sqlBuilder: SqlBuilder      // not: #sqlBuilder, nor private __sqlBuilder
+   ```
+
+3. **The implementation of something public is named for what it does, not as the public name with a prefix.**
+
+   ```ts
+   export function registerDataTypeNamed(…)    // behind the public registerDataType; not __registerDataType
+   ```
+
+4. **`_` starts only the methods of the SQL builder,** and their visibility says which is which: public when it is in
+   the `SqlBuilder` interface or another module calls it (the operations the nodes name), `protected` when only a
+   dialect overrides it (a hook), `private` when only its file uses it. The fields of the SQL builder have no `_`.
+   The `_` exists because the operations are named as strings (`keyof SqlBuilder`).
+
+   ```ts
+   _equals(context: SqlBuildContext, receiver: SqlPart, value: unknown, typeClass: DataTypeClass): string
+                                                     // an operation: in the SqlBuilder interface, the nodes call it
+   protected _supportTableAliasWithAs(): boolean     // a hook: a dialect overrides it
+   private _concatChainSql(…): string                // a helper of its file
+   ```
+
+5. **A parameter that isn't used starts with `_`,** as `noUnusedParameters` expects.
+
+6. **A name says what the thing is or does for whoever reads it.** No `utils`, `helpers`, `misc`, `data2`. A name that
+   appears in an error of the user (a type, a mark) is written to be read in that error.
+
+## 4. Marks and symbols
+
+1. **A mark that exists only for TypeScript is `declare const x: unique symbol`, in a module that only has types**
+   (`vocabulary/marks.ts`), imported with `import type`. The file then says it doesn't exist at run time, and a value
+   import fails on load instead of reading `undefined`. A mark is never a string key: a symbol key stays out of
+   `keyof … & string` (the columns and projections) and can't collide with a name of the user. The one string key on
+   purpose is the message of a `CompileError`.
+
+   ```ts
+   export declare const sourceKind: unique symbol              // vocabulary/marks.ts
+   declare readonly [sourceKind]: 'table'                      // in a class
+   ```
+
+2. **A key read at run time is a real `Symbol`, declared in the module of the protocol that reads it.** The static
+   hooks of the data type classes next to the code that reads them, never in the module of the marks.
+
+   ```ts
+   export const computedType: unique symbol = Symbol('ts-sql-query.computedType')   // with the code that reads it
+   ```
+
+3. **A cache is a field of the impl** (section 2, rule 6). **Only on an object that isn't of the library** is it a
+   module-local symbol named `…Key`, set with a non-enumerable `defineProperty` and read with `Object.hasOwn` where a
+   prototype could mislead. Its description says its owner, so a debugger shows whose it is.
+
+   ```ts
+   const nativeNameKey = Symbol('ts-sql-query.nativeNameKey')       // a cache on the object of a SQL data type
+   ```
+
+4. **Never `Symbol.for`.** It makes a mark forgeable and lets a cache of another version of the package be read as
+   ours; one copy of the package per program (section 8).
+
+   ```ts
+   export const impl: unique symbol = Symbol('ts-sql-query.impl')     // not: Symbol.for('ts-sql-query.impl')
+   ```
+
+5. **The name of a mark is chosen for how it reads in an error.** It says what the mark is (`[sourceKind]`,
+   `[queryState]`, `[valueSource]`, `[tableOrView]`, `[database]`), and one mark has one role.
+
+   ```ts
+   // Property '[valueSource]' is missing in type …      not: Property '[isValueSourceObject]' is missing …
+   ```
+
+## 5. Recognising things at run time
+
+One way per question; never two spellings for the same question.
+
+| Question | How | Why |
+|---|---|---|
+| Which data type, which family? | The family bits of the class: `isIntClass(classOf(vs))` (`typeSystem/familyQuestions.ts`); the SQL data type with the questions of `typeSystem/sqlFamilyQuestions.ts`. If the question is missing, add its bit | One bit answers a whole family whatever the class, also a data type of the user or an adapted subclass, without walking prototypes on each call |
+| Is it an object of the library? Which one? | `instanceof` of its root class (`LibraryObject`, `ValueSourceRoot`, `TableOrViewRoot`), or of the class of its impl (`vs[impl] instanceof ColumnNode`) | A user's object of the same interface must not pass; a spread or a foreign copy fails clearly |
+| Is it a part of a query? Does it write its SQL? | `instanceof QueryPart` / `instanceof SqlPart`, after `sqlPartOf` where the value enters (section 1) | The protocol is a class: a method of the same name on a user's object counts for nothing |
+| Is it the data of a select? | `isSelectQuery()`, the only spelling | One place decides |
+| Which type adapter? Is it our implementation of a public interface? | `instanceof` of the class | A user's subclass counts; a user's mock of the interface doesn't |
+| Is it a value of the platform (`Date`, `Uint8Array`, a value of `globalThis.Temporal`)? | `instanceof`, `Array.isArray`, `Buffer.isBuffer`; one helper per family of Temporal values. Where the code tells a value from an object it walks (the operators of a dynamic filter, a group of columns), `Date` and the Temporal values count alike as values | Same realm and the global Temporal are the documented environment |
+| Is it our error? | `instanceof TsSqlError` (and its subclasses) | The docs promise it to the user |
+| Is it an `Error`? | `instanceof Error` | Node 22, supported, has no `Error.isError` |
+| Which error of a driver? | The fields the driver documents (`sqlState`, `code`, `number`, `errno`, `name`); `instanceof` of a driver's class only for classes of the runtime (Bun) | A program can have two copies of a driver |
+| Is it a plain object? | The one helper, which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
+
+`instanceof` of a data type class appears only where the family bits are computed (once per class) and in the public
+`static is`.
+
+```ts
+if (isDoubleClass(classOf(valueSource))) { … }       // not: valueSource instanceof DoubleType
+```
+
+## 6. Light shapes for the compiler
+
+How the library keeps the work of the TypeScript compiler low, and how to measure it, is in
+[`COMPILER.md`](./COMPILER.md). The rules:
+
+1. **A position asks only for what it compares.** A constraint (`<X extends …>`) or a parameter that receives
+   something of the library is written with NSource (`[source]`), NType (`[typeName]`, `[operandTypeName]`), the
+   optionality and the mark of its role, never with the heavy type: a value source with its data type and its methods,
+   the class of a table, a connection, a query expression, the class of a data type. Comparing a type with methods,
+   above all with `this`, instantiates those methods on each check.
+
+   ```ts
+   column<TYPE extends AnyNullableType>(…)      // not: TYPE extends NullableType<any>
+   ```
+
+2. **Create a light shape when** the position would compare a type with methods, when several classes go through the
+   same door (a select and a compound select), when the heavy type is invariant in a parameter the position accepts in
+   a range (`DB`, the data type of a number), or when the run-time class is hidden from TypeScript. It is generic in
+   what must match: the NType of the operand, not the data type; the NSource, not the class.
+
+3. **Name it by its role:**
+
+   | Form | When | Example |
+   |---|---|---|
+   | `<Heavy>Like<…>` | the light shape of a heavy type, with the parameters that must be compared (as `PromiseLike`) | `ValueSourceLike`, `TableLike`, `ConnectionLike`, `ExecutableSelectQueryLike` |
+   | `Any<X>` | only the mark, no parameters | `AnyValueSource`, `AnyTableOrView`, `AnyNullableType` |
+   | `<Group>Operand` | an alias of an operand with a fixed NType | `NumberOperand`, `StringOperand`, `LogicalOperand` |
+
+   No `I` prefix. A protocol that classes implement is not a light shape and has a plain name (`QueryPart`). One light
+   shape per heavy type: one that is only extended without adding anything is merged into it.
+
+4. **It must pay, measured.** Before creating, removing or reshaping one, measure `src`, one `newest` cell and one
+   `types.negative` cell before and after (types, instantiations, memory), with no `@ts-expect-error` that stops
+   failing; the tool and the figures to read are in [`COMPILER.md`](./COMPILER.md). It stays if it saves measurable
+   work or if variance, a common face or the hidden class needs it; otherwise it goes. None is kept just in case:
+   adding one where it is needed is cheap.
+
+5. **The document of its folder says what it lightens and why** (as "The gates" of
+   [`typeSystem/README.md`](./typeSystem/README.md#the-gates-what-a-position-accepts)).
+
+## 7. Where each thing lives
+
+1. **The root of `src/` has no `.ts`:** only `README.md`, `GROWING.md`, `CONVENTIONS.md` and `COMPILER.md`. What is
+   public is said by `src/exports/`, not by where a file is.
+
+2. **One folder per concept, with a README that has its table "The files".** No `utils/`, `internal/`, `helpers/` nor
+   `common/`. A file that fits no concept asks for a new one, with its README and its place in the order (rule 7).
+
+3. **A public type lives with its implementation,** in the folder of its concept: `QueryContext` with
+   `QueryContextImpl` in `queryRunners/`, `Table` with `TableOrViewRoot` in `tables/`. The exception is where the
+   order of the layers forbids it, and the README of the folder says so (the context of the type adapters is built by
+   the SQL builder, so its implementation lives in `sqlBuilders/`).
+
+4. **What belongs to one database lives in `<layer>/<db>/`, inside the layer that uses it.** The layers with something
+   of a database are `connections/`, `sqlBuilders/` and `queryRunners/`; the folders are `postgreSql`, `mySqlMariaDB`,
+   `sqlServer`, `oracle` and `sqlite`. A piece goes in the layer that uses it, and in the lowest one if several do.
+   What serves several databases goes at the root of the layer. The file carries the name of its database, as
+   [`CLAUDE.md`](../CLAUDE.md#other-library-rules) says for MariaDB and MySQL ("The query runner and the connection").
+
+   ```
+   queryRunners/postgreSql/postgreSqlParamTypes.ts    sqlBuilders/oracle/oracleReservedWords.ts
+   ```
+
+5. **The name of a file says what it has:** PascalCase when it has a main class or the public type of the same name,
+   camelCase for a module of functions or types. Whoever looks for a name finds its file without opening others.
+
+   ```
+   tables/TableOrViewRoot.ts    typeSystem/familyQuestions.ts    (not: extras/utils.ts)
+   ```
+
+6. **Folders of types only:** `vocabulary/`, `complexProjections/` and `expressions/`. They hold no values and are
+   imported with `import type`.
+
+7. **The order of the layers,** from the bottom up:
+
+   | Level | Folders | What they are |
+   |---|---|---|
+   | 1 | `errors/`, `vocabulary/` | The errors of the library; the types every layer speaks (source names, marks, compile errors, object types) |
+   | 2 | `values/` (`values/temporal/`) | Values of JavaScript without a query: calendar, date texts, exact decimals, access to Temporal |
+   | 3 | `sqlDataTypes/`, `typeAdapters/` | The `SqlDataType` model and its native names; the API of the type adapters |
+   | 4 | `typeSystem/`, `nodes/`, `tables/` | The model at run time: data types, nodes (and the protocol of section 1), tables and columns |
+   | 5 | `queryRunners/` | The runners, the context of a query, the parameters of each database |
+   | 6 | `sqlBuilders/` | The SQL of each dialect and the contexts of a construction |
+   | 7 | `complexProjections/`, `expressions/`, `queryBuilders/` | The statements |
+   | 8 | `connections/` | The facade of the user |
+   | 9 | `dynamic/`, `extras/` | Public helpers over everything else |
+   | 10 | `exports/` | The public paths |
+
+   `undistributed/` is imported by nobody in `src/`. **An import of a value goes only down or within its level.** **An
+   import of a type goes up only to a contract:** a folder of types only, a module of public types (what
+   `src/exports/` re-exports), or the contract of the SQL builder (`sqlBuilders/SqlBuilder.ts`,
+   `sqlBuilders/SqlBuildContext.ts`), through which the model writes itself. Level 4 is coupled on purpose: a value
+   source is its data type plus its node, and a table and its columns know each other.
+
+8. **Nobody re-exports** outside `src/exports/` and `src/undistributed/testing/`: import from the module that
+   declares. Each import then says where the name lives, and the order of the layers is checked on the real
+   dependency.
+
+9. **Moving a file is a commit of its own,** with `git mv` and the import paths, nothing else, so the history follows
+   it. It updates the README of the folder it leaves and of the one it reaches, the map of
+   [`src/README.md`](./README.md) and the `__UNSUPPORTED__` paths the documentation cites.
+
+10. **A test checks it** (`test/runners/general/FolderLayers.test.ts`, reading the imports as `ModuleLoadOrder.test.ts`
+    does): an import of a value going up, an import of a type going up to something that isn't a contract, a `.ts` at
+    the root of `src/`, a re-export outside the two allowed folders. A rule nobody checks gets lost.
+
+## 8. One copy of the package per program
+
+Two copies of ts-sql-query in the same program (two versions, or the same version installed twice) are not supported.
+
+**Why:** the library recognises its objects by their class (sections 1 and 5), its marks are symbols created by each
+copy (section 4), and each copy fills its own registry of data types and computes its family bits with its own base
+classes. Two copies can't cooperate whatever the check; the only ways to cross them, `Symbol.for` or reading
+properties, would get further into a state that half works.
+
+**What follows:** an object of another copy is not `instanceof` our classes, so it goes to the database as a value,
+like any value of the user: it usually fails when it is converted (`INVALID_VALUE_TO_SEND_TO_DATABASE`), and with a
+data type of the user without validation it is sent as it is. For TypeScript the two copies don't fit either: their
+`unique symbol` marks and their classes with `private` members are different types. Don't add code to make two
+copies work together. This is about the package itself: a driver can be installed twice, which is why the error of a
+driver is recognised by its fields (section 5).

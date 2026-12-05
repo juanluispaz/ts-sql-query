@@ -166,7 +166,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
                     } else {
                         count = result
                     }
-                    this.__checkRowCount(source, count, min, max, 'insert')
+                    this.__checkRowCount(source, count, min, max, 'insert', 'inserted')
                     return result
                 })
             }
@@ -229,7 +229,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder implements IQue
             }
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
-                    this.__checkRowCount(source, rows.length, min, max, 'insert')
+                    this.__checkRowCount(source, rows.length, min, max, 'insert', 'inserted')
                     return rows
                 })
             }

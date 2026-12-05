@@ -50,7 +50,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
             })
             if (min !== undefined || max !== undefined) {
                 result = result.then((count) => {
-                    this.__checkRowCount(source, count, min, max, 'delete')
+                    this.__checkRowCount(source, count, min, max, 'delete', 'deleted')
                     return count
                 })
             }
@@ -87,7 +87,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
             let result = this.__executeManyRows(source, executionParams, this.__oneColumn, 'deleteReturningOneColumnManyRows', 'deleteReturningManyRows')
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
-                    this.__checkRowCount(source, rows.length, min, max, 'delete')
+                    this.__checkRowCount(source, rows.length, min, max, 'delete', 'deleted')
                     return rows
                 })
             }

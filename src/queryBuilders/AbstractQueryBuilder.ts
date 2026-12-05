@@ -147,16 +147,13 @@ export abstract class AbstractQueryBuilder {
         })
     }
 
-    /**
-     * Checks the number of rows an insert, update or delete changed (its `operation`) against the minimum and the
-     * maximum asked for
-     */
-    __checkRowCount(source: QueryExecutionSource, count: number, min: number | undefined, max: number | undefined, operation: string): void {
+    /** `operation` and `done` are the verb and its participle in the messages: `'insert'`, `'inserted'` */
+    __checkRowCount(source: QueryExecutionSource, count: number, min: number | undefined, max: number | undefined, operation: string, done: string): void {
         if (min !== undefined && count < min) {
             throw new TsSqlQueryExecutionError(source, { reason: 'MINIMUM_ROWS_NOT_REACHED', count, min }, "The " + operation + " operation didn't " + operation + " the minimum of " + min + " row(s)")
         }
         if (max !== undefined && count > max) {
-            throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The " + operation + " operation " + operation + "d more than the maximum of " + max + " row(s)")
+            throw new TsSqlQueryExecutionError(source, { reason: 'MAXIMUM_ROWS_EXCEEDED', count, max }, "The " + operation + " operation " + done + " more than the maximum of " + max + " row(s)")
         }
     }
 

@@ -66,7 +66,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
             if (min !== undefined || max !== undefined) {
                 result = result.then((count) => {
-                    this.__checkRowCount(source, count, min, max, 'update')
+                    this.__checkRowCount(source, count, min, max, 'update', 'updated')
                     return count
                 })
             }
@@ -121,7 +121,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements IQue
 
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
-                    this.__checkRowCount(source, rows.length, min, max, 'update')
+                    this.__checkRowCount(source, rows.length, min, max, 'update', 'updated')
                     return rows
                 })
             }

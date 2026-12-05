@@ -1,7 +1,8 @@
 import type { BeginTransactionOpts, DatabaseType, PromiseProvider } from './QueryRunner.js'
 import type { Database } from 'better-sqlite3'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../TsSqlError.js"
+import { TsSqlError, type TsSqlErrorReason } from "../TsSqlError.js"
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from './connectorErrorMappers/BetterSqlite3ErrorMapper.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../utils/sqlite/sqliteFunctions.js'
@@ -43,7 +44,7 @@ export class BetterSqlite3QueryRunner extends SqlTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'sqlite') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. BetterSqlite3QueryRunner only supports sqlite databases')
+            throw unsupportedDatabaseError(database, 'BetterSqlite3QueryRunner', 'sqlite')
         }
     }
 

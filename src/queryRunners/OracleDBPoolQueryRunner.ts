@@ -2,7 +2,8 @@ import type { DatabaseType, QueryRunner } from './QueryRunner.js'
 import type { Pool, Connection } from 'oracledb'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
 import { AbstractPoolQueryRunner, ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
-import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import type { TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { oracleOutParam, queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -35,7 +36,7 @@ export class OracleDBPoolQueryRunner extends AbstractPoolQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'oracle') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. OracleDBPoolQueryRunner only supports oracle databases')
+            throw unsupportedDatabaseError(database, 'OracleDBPoolQueryRunner', 'oracle')
         }
     }
     getNativeRunner(): Pool {

@@ -1,9 +1,10 @@
-import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
+import type { DatabaseType } from './QueryRunner.js'
 import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/pglite'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { nothing } from './ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getPgLiteErrorReason, isPgLiteError } from './connectorErrorMappers/PgLiteErrorMapper.js'
 import { plainTemporalResultColumns } from '../utils/plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../utils/postgreSql/postgreSqlParamTypes.js'
@@ -43,7 +44,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     /** connection: the database, or the transaction of db.transaction(...), the only one that can run a statement inside it */
     constructor(connection: PGlite | Transaction, config?: PgLiteQueryRunnerConfig) {
         super()
-        // Only a database is asked to begin (see executeBeginTransaction)
+        // Only a database is asked to begin (see isForUseInTransaction)
         this.connection = connection as PGlite
         this.database = 'postgreSql'
         this.config = config
@@ -51,7 +52,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'postgreSql') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. PgLiteQueryRunner only supports postgreSql databases')
+            throw unsupportedDatabaseError(database, 'PgLiteQueryRunner', 'postgreSql')
         }
     }
 
@@ -116,11 +117,8 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
             return 0
         })
     }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config?.forUseInTransaction || typeof this.connection.transaction !== 'function') {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
+    protected override isForUseInTransaction(): boolean {
+        return !!this.config?.forUseInTransaction || typeof this.connection.transaction !== 'function'
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

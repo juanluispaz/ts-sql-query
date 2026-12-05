@@ -1,6 +1,7 @@
 /// <reference types="bun-types" />
 
 import { TsSqlProcessingError } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { getGivenSqlConnection, type GivenSqlConnection } from '../utils/givenSqlConnection.js'
 import type { BeginTransactionOpts, DatabaseType, QueryRunner } from './QueryRunner.js'
@@ -44,7 +45,7 @@ export abstract class AbstractBunSqlQueryRunner extends SqlTransactionQueryRunne
     }
     useDatabase(database: DatabaseType): void {
         if (database !== this.database) {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. ' + this.constructor.name + ' only supports ' + this.database + ' databases')
+            throw unsupportedDatabaseError(database, this.constructor.name, this.database)
         }
     }
     getNativeRunner(): SQL {

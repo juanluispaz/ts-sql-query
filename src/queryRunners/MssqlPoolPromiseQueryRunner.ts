@@ -3,6 +3,7 @@ import type { ConnectionPool, Transaction } from 'mssql'
 import { MssqlPoolQueryRunner, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
 import { AbstractPoolQueryRunner } from './AbstractPoolQueryRunner.js'
 import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -32,7 +33,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'sqlServer') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. MssqlPoolPromiseQueryRunner only supports sqlServer databases')
+            throw unsupportedDatabaseError(database, 'MssqlPoolPromiseQueryRunner', 'sqlServer')
         }
     }
     getNativeRunner(): Promise<ConnectionPool> {

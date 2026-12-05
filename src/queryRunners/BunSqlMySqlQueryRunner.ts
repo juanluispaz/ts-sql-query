@@ -1,6 +1,7 @@
 /// <reference types="bun-types" />
 
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { AbstractBunSqlQueryRunner } from './AbstractBunSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
@@ -37,7 +38,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     }
     override useDatabase(database: DatabaseType): void {
         if (database !== 'mySql' && database !== 'mariaDB') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. BunSqlMySqlQueryRunner only supports mySql or mariaDB databases')
+            throw unsupportedDatabaseError(database, 'BunSqlMySqlQueryRunner', 'mySql or mariaDB')
         }
         this.currentDatabase = database
     }

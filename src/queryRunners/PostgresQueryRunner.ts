@@ -1,4 +1,5 @@
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { getGivenSqlConnection, type GivenSqlConnection } from '../utils/givenSqlConnection.js'
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
@@ -58,7 +59,7 @@ export class PostgresQueryRunner extends SqlTransactionQueryRunner {
     }
     useDatabase(database: DatabaseType): void {
         if (database !== 'postgreSql') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. PostgresQueryRunner only supports postgreSql databases')
+            throw unsupportedDatabaseError(database, 'PostgresQueryRunner', 'postgreSql')
         }
     }
     getNativeRunner(): Sql {

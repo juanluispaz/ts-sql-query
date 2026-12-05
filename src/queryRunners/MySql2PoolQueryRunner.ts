@@ -2,7 +2,8 @@ import type { DatabaseType, QueryRunner } from './QueryRunner.js'
 import type { Pool, PoolConnection } from 'mysql2'
 import { MySql2QueryRunner, type MySql2QueryRunnerConfig } from './MySql2QueryRunner.js'
 import { AbstractPoolQueryRunner } from './AbstractPoolQueryRunner.js'
-import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import type { TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -38,7 +39,7 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'mariaDB' && database !== 'mySql') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. MySql2PoolQueryRunner only supports mySql or mariaDB databases')
+            throw unsupportedDatabaseError(database, 'MySql2PoolQueryRunner', 'mySql or mariaDB')
         } else {
             this.currentDatabase = database
             this.queryRunnerConfig = { database }

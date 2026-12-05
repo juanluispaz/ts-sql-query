@@ -1,8 +1,9 @@
-import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
+import type { DatabaseType } from './QueryRunner.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransactionOutcome.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getPgErrorReason, isPgError } from './connectorErrorMappers/PgErrorMapper.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import { parseUtcDateTimeTextOrKeepIt } from '../utils/utcDateTimeText.js'
@@ -50,7 +51,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'postgreSql') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. PgQueryRunner only supports postgreSql databases')
+            throw unsupportedDatabaseError(database, 'PgQueryRunner', 'postgreSql')
         }
     }
 
@@ -78,11 +79,8 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
             return 0
         })
     }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config?.forUseInTransaction) {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
+    protected override isForUseInTransaction(): boolean {
+        return !!this.config?.forUseInTransaction
     }
     addParam(params: any[], value: any, type: DataTypeName | DataTypeClass | undefined): string {
         // The same binding MockQueryRunner uses to imitate this query runner

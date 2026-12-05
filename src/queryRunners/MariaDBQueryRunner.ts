@@ -1,7 +1,8 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from './QueryRunner.js'
 import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from './DelegatedSetTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getMariaDbErrorReason, isMariaDbError } from './connectorErrorMappers/MariaDBErrorMapper.js'
 import { isTransactionOpenAfterMySqlMariaDBError } from '../utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
@@ -90,7 +91,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'mariaDB' && database !== 'mySql') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. MariaDBQueryRunner only supports mariaDB or mySql databases')
+            throw unsupportedDatabaseError(database, 'MariaDBQueryRunner', 'mariaDB or mySql')
         } else {
             this.currentDatabase = database
         }
@@ -124,11 +125,8 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
         return isTransactionOpenAfterMySqlMariaDBError(this.getErrorReason(error))
     }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config.forUseInTransaction) {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
+    protected override isForUseInTransaction(): boolean {
+        return !!this.config.forUseInTransaction
     }
     protected beginTransactionInTheDriver(_opts: BeginTransactionOpts): Promise<void> {
         return this.connection.beginTransaction()

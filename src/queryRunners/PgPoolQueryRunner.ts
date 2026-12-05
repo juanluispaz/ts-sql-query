@@ -3,7 +3,8 @@ import type { Pool, PoolClient } from 'pg'
 import { PgQueryRunner } from './PgQueryRunner.js'
 import { requirePgTextMode } from '../utils/postgreSql/pgConfiguration.js'
 import { AbstractPoolQueryRunner } from './AbstractPoolQueryRunner.js'
-import { TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import type { TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
@@ -34,7 +35,7 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'postgreSql') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. PgPoolQueryRunner only supports postgreSql databases')
+            throw unsupportedDatabaseError(database, 'PgPoolQueryRunner', 'postgreSql')
         }
     }
     getNativeRunner(): Pool {

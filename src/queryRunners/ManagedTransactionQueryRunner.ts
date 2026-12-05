@@ -114,6 +114,9 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
 
     executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
+        if (this.isForUseInTransaction()) {
+            return this.rejectBeginInsideAManagedTransaction()
+        }
         const transactionLevel = this.transactionLevel
         if (!this.nestedTransactionsSupported && this.isTransactionActive()) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, this.database + " doesn't support nested transactions (using " + this.constructor.name + ")"))
@@ -189,6 +192,13 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     protected rollbackAlreadyDoneByTheDatabase(): void {
     }
 
+    /**
+     * Whether the query runner was created for a transaction something else began and ends (the forUseInTransaction
+     * option of a driver's query runner): no transaction begins on it
+     */
+    protected isForUseInTransaction(): boolean {
+        return false
+    }
     /** Rejects a transaction that begins on a query runner created for a transaction something else manages */
     protected rejectBeginInsideAManagedTransaction(): Promise<never> {
         return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, this.constructor.name + ' runs in a transaction that something else manages: a transaction cannot begin on it'))

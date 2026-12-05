@@ -1,7 +1,8 @@
 import type { BeginTransactionOpts, DatabaseType, PromiseProvider } from './QueryRunner.js'
 import type { Database, Sqlite3Static, SqlValue } from '@sqlite.org/sqlite-wasm'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { TsSqlError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from './connectorErrorMappers/Sqlite3WasmOO1ErrorMapper.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../utils/sqlite/sqliteFunctions.js'
@@ -44,7 +45,7 @@ export class Sqlite3WasmOO1QueryRunner extends SqlTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'sqlite') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. Sqlite3WasmOO1QueryRunner only supports sqlite databases')
+            throw unsupportedDatabaseError(database, 'Sqlite3WasmOO1QueryRunner', 'sqlite')
         }
     }
 

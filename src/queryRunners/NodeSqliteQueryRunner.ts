@@ -2,6 +2,7 @@ import type { BeginTransactionOpts, DatabaseType, PromiseProvider } from './Quer
 import type { DatabaseSync } from 'node:sqlite'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getNodeSqliteErrorReason, isNodeSqliteError } from './connectorErrorMappers/NodeSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from '../utils/sqlite/sqliteFunctions.js'
@@ -43,7 +44,7 @@ export class NodeSqliteQueryRunner extends SqlTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'sqlite') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. NodeSqliteQueryRunner only supports sqlite databases')
+            throw unsupportedDatabaseError(database, 'NodeSqliteQueryRunner', 'sqlite')
         }
     }
 

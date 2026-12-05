@@ -4,6 +4,7 @@ import oracleDb from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from './DelegatedSetTransactionQueryRunner.js'
 import { nothing } from './ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../TsSqlError.js'
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getOracleDBErrorReason, isOracleDBError } from './connectorErrorMappers/OracleDBErrorMapper.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../utils/processTimeZone.js'
 import { oracleSessionTimeZone } from '../utils/oracle/oracleSessionTimeZone.js'
@@ -72,7 +73,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'oracle') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. OracleDBQueryRunner only supports oracle databases')
+            throw unsupportedDatabaseError(database, 'OracleDBQueryRunner', 'oracle')
         }
     }
 
@@ -320,11 +321,8 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     private autoCommit(): boolean {
         return !this.isTransactionActive() && !this.config?.forUseInTransaction
     }
-    override executeBeginTransaction(opts?: BeginTransactionOpts): Promise<void> {
-        if (this.config?.forUseInTransaction) {
-            return this.rejectBeginInsideAManagedTransaction()
-        }
-        return super.executeBeginTransaction(opts)
+    protected override isForUseInTransaction(): boolean {
+        return !!this.config?.forUseInTransaction
     }
     protected override doSetTransaction(sql: string, _opts: BeginTransactionOpts): Promise<void> {
         // SET TRANSACTION opens the transaction it configures, so it must not be committed

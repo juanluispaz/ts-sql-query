@@ -116,3 +116,11 @@ export abstract class AbstractQueryRunner implements QueryRunner {
         throw new TsSqlProcessingError({ reason: 'TRANSACTION_ACCESS_MODE_NOT_SUPPORTED', accessMode }, this.database + " doesn't support the transactions access mode: " + accessMode)
     }
 }
+
+/**
+ * The error useDatabase throws for a database the query runner doesn't support: queryRunnerName and supported (the
+ * databases it does support) only write its message
+ */
+export function unsupportedDatabaseError(database: DatabaseType, queryRunnerName: string, supported: string): TsSqlProcessingError {
+    return new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. ' + queryRunnerName + ' only supports ' + supported + ' databases')
+}

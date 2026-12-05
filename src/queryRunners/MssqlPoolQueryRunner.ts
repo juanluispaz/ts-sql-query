@@ -3,6 +3,7 @@ import type { ConnectionPool, IResult, ISqlType, ISqlTypeFactory, Request, Trans
 import mssql from 'mssql'
 import { ManagedTransactionQueryRunner } from './ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../TsSqlError.js"
+import { unsupportedDatabaseError } from './AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './connectorErrorMappers/MssqlErrorMapper.js'
 import { isProcessInUtc } from '../utils/processTimeZone.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
@@ -67,7 +68,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             const name = options.camelCaseColumns === true ? 'camelCaseColumns' : 'columnNameReplacer'
             throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name, value: options[name] }, 'MssqlPoolQueryRunner requires a pool without ' + name + ': tedious renames with it the columns of the results, and the library reads each column by its name')
         }
-        // A transaction gives its requests like the pool, and only a pool is asked to begin (see executeBeginTransaction)
+        // A transaction gives its requests like the pool, and only a pool is asked to begin (see doBeginTransaction)
         this.pool = pool as ConnectionPool
         this.database = 'sqlServer'
         this.config = config
@@ -75,7 +76,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
 
     useDatabase(database: DatabaseType): void {
         if (database !== 'sqlServer') {
-            throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database }, 'Unsupported database: ' + database + '. MssqlPoolQueryRunner only supports sqlServer databases')
+            throw unsupportedDatabaseError(database, 'MssqlPoolQueryRunner', 'sqlServer')
         }
     }
 

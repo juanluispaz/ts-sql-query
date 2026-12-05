@@ -51,6 +51,8 @@ interface CaseResult {
     bytesPerOp?: Stats | undefined
     bytesSource?: string | undefined
     gcPerRound?: { count: Stats, ms: Stats } | undefined
+    /** A retain.* case: the bytes of the heap still alive after each operation, and its limit */
+    retained?: { bytesPerOp: Stats, ops: number, maxBytesPerOp: number, exceeded: boolean } | undefined
 }
 
 interface BenchReport {
@@ -183,10 +185,47 @@ async function runFor(op: () => unknown, isAsync: boolean, ms: number): Promise<
     return (now() - start) / ops
 }
 
+/**
+ * A retain.* case: the growth of the heap still alive after a full collection, from before to after the operations of
+ * a round, per operation; the case fails when the median of the rounds exceeds its limit
+ */
+async function measureRetained(benchCase: BenchCase, retain: NonNullable<BenchCase['retain']>, options: Options, probe: Probe): Promise<CaseResult> {
+    if (probe.liveHeapBytes() === undefined) {
+        return { name: benchCase.name, description: benchCase.description, skipped: 'the runtime can\'t force a full collection (run node with --expose-gc)' }
+    }
+    const op = benchCase.setup()
+    // A round not measured: what is created once (the code the JIT optimizes, the caches of the first query) is not
+    // what each query keeps, and without it the first round on Node keeps ~6-10 B per operation more
+    await runOps(op, benchCase.async, retain.ops)
+    const rounds = options.quick ? 1 : 3
+    const bytes: number[] = []
+    const ns: number[] = []
+    for (let round = 0; round < rounds; round++) {
+        const before = probe.liveHeapBytes()!
+        const start = now()
+        await runOps(op, benchCase.async, retain.ops)
+        const end = now()
+        const after = probe.liveHeapBytes()!
+        bytes.push((after - before) / retain.ops)
+        ns.push((end - start) * 1e6 / retain.ops)
+    }
+    const bytesPerOp = stats(bytes)
+    return {
+        name: benchCase.name,
+        description: benchCase.description,
+        opsPerRound: retain.ops,
+        nsPerOp: stats(ns),
+        retained: { bytesPerOp, ops: retain.ops, maxBytesPerOp: retain.maxBytesPerOp, exceeded: bytesPerOp.median > retain.maxBytesPerOp },
+    }
+}
+
 async function measureCase(benchCase: BenchCase, options: Options, probe: Probe): Promise<CaseResult> {
     const skipped = benchCase.skipReason?.()
     if (skipped) {
         return { name: benchCase.name, description: benchCase.description, skipped }
+    }
+    if (benchCase.retain) {
+        return measureRetained(benchCase, benchCase.retain, options, probe)
     }
     const op = benchCase.setup()
     await runFor(op, benchCase.async, options.quick ? 30 : 300)
@@ -293,6 +332,9 @@ function printTable(report: BenchReport, baseline: BenchReport | undefined): voi
     }
     const rows: string[][] = [header]
     for (const result of report.results) {
+        if (result.retained) {
+            continue
+        }
         if (result.skipped || !result.nsPerOp) {
             rows.push([result.name, 'skipped: ' + (result.skipped ?? '')])
             continue
@@ -333,6 +375,34 @@ function printTable(report: BenchReport, baseline: BenchReport | undefined): voi
     if (baseline) {
         process.stdout.write('\nΔ against the baseline of ' + baseline.date + ' (' + baseline.runtime + ' ' + baseline.runtimeVersion
             + (baseline.quick ? ', quick' : '') + '); ▲ ▼ = out of the noise\n')
+    }
+}
+
+/** The retain.* cases: the bytes each operation leaves alive, against the limit of the case */
+function printRetained(report: BenchReport): void {
+    const results = report.results.filter((result) => result.retained)
+    if (!results.length) {
+        return
+    }
+    const rows = [['case', 'retained/op', 'min', 'max', 'limit', 'ops/round', 'result']]
+    for (const result of results) {
+        const retained = result.retained!
+        rows.push([
+            result.name,
+            retained.bytesPerOp.median.toFixed(1) + ' B',
+            retained.bytesPerOp.min.toFixed(1) + ' B',
+            retained.bytesPerOp.max.toFixed(1) + ' B',
+            retained.maxBytesPerOp + ' B',
+            String(retained.ops),
+            retained.exceeded ? 'FAIL' : 'ok',
+        ])
+    }
+    const widths = rows[0]!.map((_, column) => Math.max(...rows.map((row) => row[column]!.length)))
+    const line = (row: string[]) => row.map((cell, column) => column === 0 ? cell.padEnd(widths[column]!) : cell.padStart(widths[column]!)).join('  ')
+    process.stdout.write('\nRetained memory (heap alive after a full collection, per operation)\n' + line(rows[0]!) + '\n'
+        + widths.map((width) => '-'.repeat(width)).join('  ') + '\n')
+    for (const row of rows.slice(1)) {
+        process.stdout.write(line(row) + '\n')
     }
 }
 
@@ -406,13 +476,21 @@ async function main(): Promise<void> {
     }
     const baselinePath = resolve(BENCH_DIR, 'baseline.' + probe.runtime + '.json')
     const baseline = options.compare ? readBaseline(baselinePath) : undefined
-    printTable(report, baseline)
+    if (report.results.some((result) => !result.retained)) {
+        printTable(report, baseline)
+    }
+    printRetained(report)
 
     writeJson(options.json, report)
     process.stdout.write('\nResults: ' + options.json + '\n')
     if (options.saveBaseline) {
         writeJson(baselinePath, report)
         process.stdout.write('Baseline saved: ' + baselinePath + '\n')
+    }
+    const exceeded = results.filter((result) => result.retained?.exceeded)
+    if (exceeded.length) {
+        process.stderr.write('bench: retained memory over the limit: ' + exceeded.map((result) => result.name).join(', ') + '\n')
+        process.exitCode = 1
     }
 }
 

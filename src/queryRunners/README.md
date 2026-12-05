@@ -55,7 +55,7 @@ config or to a member offered for override is a change of the public surface.
 | [`ManagedTransactionQueryRunner.ts`](./ManagedTransactionQueryRunner.ts) | The base of a runner over one connection of a driver: the shape of each type of query, the count of transactions, the transactions the database rolls back by itself; `nothing` |
 | [`SqlTransactionQueryRunner.ts`](./SqlTransactionQueryRunner.ts) | A managed runner whose transactions begin and end with SQL (`begin transaction`, `commit`, `rollback`) |
 | [`DelegatedSetTransactionQueryRunner.ts`](./DelegatedSetTransactionQueryRunner.ts) | A managed runner whose driver begins and ends the transaction, with the options sent before in a `set transaction` |
-| [`AbstractPoolQueryRunner.ts`](./AbstractPoolQueryRunner.ts) | The base of a runner over a pool: a child runner per query or per transaction; `ignoreReleaseFailure` |
+| [`AbstractPoolQueryRunner.ts`](./AbstractPoolQueryRunner.ts) | The base of a runner over a pool: a child runner per query or per transaction; `ignoreReleaseFailure`; `keepQueryRunnerOn` / `queryRunnerKeptOn`, the child kept on a connection of the pool |
 | [`AbstractReservingSqlQueryRunner.ts`](./AbstractReservingSqlQueryRunner.ts) | The base of the runners over a `Sql` that reserves its connections and begins a transaction in a function it receives (postgres.js, Bun SQL); `resultItself`, `countOf` |
 | [`AbstractBunSqlQueryRunner.ts`](./AbstractBunSqlQueryRunner.ts) | The base of the three runners of Bun SQL |
 | [`ChainedQueryRunner.ts`](./ChainedQueryRunner.ts) | A runner that passes every call to the runner it wraps |
@@ -351,8 +351,21 @@ while another query already took one (a concurrent use of the runner) is given b
 `FORBIDDEN_CONCURRENT_USAGE`. `executeConnectionConfiguration` outside a transaction is
 rejected with `NOT_IN_TRANSACTION`: only a transaction holds a dedicated connection.
 
+A pool gives back the connections it keeps, so the child of a connection is created once and used again:
+`PgPoolQueryRunner` and `MySql2PoolQueryRunner` keep it on the connection (`keepQueryRunnerOn`, under a `Symbol` of
+the module, not a `WeakMap`) and take it back (`queryRunnerKeptOn`) when it has no transaction and was created with
+the same options (the nesting of transactions on pg, the database on mysql2), since several runners, each with its own
+options, can share a pool. A connection that isn't extensible (a wrapper, a mock) gets a new child each time. mariadb
+and oracledb give a new object for each `getConnection()`, even for the same connection of the pool, so their runners
+create a child per query: keeping it on that object would cost more than it saves.
+
+`executeQuery` of a pool runner runs on the child of the transaction directly, and takes a connection otherwise with
+one function per query (the one that receives the connection, with the query), not two.
+
 `MssqlPoolPromiseQueryRunner` is the exception: its child is an `MssqlPoolQueryRunner` over the whole pool, because
-mssql only gives a connection of its pool for a `Transaction`; releasing it does nothing.
+mssql only gives a connection of its pool for a `Transaction`; releasing it does nothing. It keeps that child in a
+field of its own, used again outside a transaction: on the pool, shared by other runners, a query of one of them would
+run in the transaction of another.
 
 ### Reserving runners
 

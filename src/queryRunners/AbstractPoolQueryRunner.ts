@@ -20,7 +20,23 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
         if (queryType === 'executeConnectionConfiguration' && !this.isTransactionActive()) {
             return this.createRejectedPromise(new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, "You are trying to configure a connection when you didn't request a dedicated connection. Begin a transaction to get a dedicated connection"))
         }
-        return this.getQueryRunner().then(queryRunner => queryRunner.executeQuery(queryType, query, params)).finally(this.releaseIfNeeded)
+        const currentQueryRunner = this.currentQueryRunner
+        if (currentQueryRunner) {
+            let executed
+            try {
+                executed = currentQueryRunner.executeQuery(queryType, query, params)
+            } catch (error) {
+                executed = this.createRejectedPromise(error)
+            }
+            return executed.finally(this.releaseIfNeeded)
+        }
+        return this.createQueryRunner().then(queryRunner => {
+            const begun = this.useQueryRunner(queryRunner)
+            if (begun) {
+                return begun.then(() => queryRunner.executeQuery(queryType, query, params))
+            }
+            return queryRunner.executeQuery(queryType, query, params)
+        }).finally(this.releaseIfNeeded)
     }
     executeBeginTransaction(opts: BeginTransactionOpts = []): Promise<void> {
         if (!this.nestedTransactionsSupported && this.transactionLevel >= 1) {
@@ -104,28 +120,37 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     private getQueryRunner(): Promise<QueryRunner> {
         if (!this.currentQueryRunner) {
             return this.createQueryRunner().then(queryRunner => {
-                if (this.currentQueryRunner) {
-                    this.releaseQueryRunner(queryRunner)
-                    throw new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool')
-                }
-                this.currentQueryRunner = queryRunner
-                if (this.transactionLevel > 0) {
-                    return this.currentQueryRunner.executeBeginTransaction(this.transactionOpts).then(() => {
-                        return queryRunner
-                    }, (error) => {
-                        // No transaction began on this connection: give it back, so the rollback the caller
-                        // issues next has nothing to roll back on it
-                        if (this.currentQueryRunner === queryRunner) {
-                            this.currentQueryRunner = undefined
-                        }
-                        this.releaseQueryRunner(queryRunner)
-                        throw error
-                    })
+                const begun = this.useQueryRunner(queryRunner)
+                if (begun) {
+                    return begun.then(() => queryRunner)
                 }
                 return queryRunner
             })
         }
         return this.createResolvedPromise(this.currentQueryRunner)
+    }
+    /**
+     * Makes the query runner just taken from the pool the current one; inside a transaction, the promise of the
+     * transaction begun on it. Throws FORBIDDEN_CONCURRENT_USAGE when another query already took one
+     */
+    private useQueryRunner(queryRunner: QueryRunner): Promise<void> | undefined {
+        if (this.currentQueryRunner) {
+            this.releaseQueryRunner(queryRunner)
+            throw new TsSqlProcessingError({ reason: 'FORBIDDEN_CONCURRENT_USAGE' }, 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool')
+        }
+        this.currentQueryRunner = queryRunner
+        if (this.transactionLevel <= 0) {
+            return undefined
+        }
+        return queryRunner.executeBeginTransaction(this.transactionOpts).then(undefined, (error) => {
+            // No transaction began on this connection: give it back, so the rollback the caller issues next has
+            // nothing to roll back on it
+            if (this.currentQueryRunner === queryRunner) {
+                this.currentQueryRunner = undefined
+            }
+            this.releaseQueryRunner(queryRunner)
+            throw error
+        })
     }
     /** Outside a transaction, gives the connection back to the pool */
     private readonly releaseIfNeeded = (): void => {
@@ -141,4 +166,21 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
  * with its own outcome, and a rejection nobody handles would end the process on Node.js
  */
 export function ignoreReleaseFailure(): void {
+}
+
+const queryRunnerOfTheConnection = Symbol('queryRunnerOfTheConnection')
+
+/** The query runner an earlier query kept on the connection of the pool with keepQueryRunnerOn */
+export function queryRunnerKeptOn(connection: object): QueryRunner | undefined {
+    return (connection as { [queryRunnerOfTheConnection]?: QueryRunner | undefined })[queryRunnerOfTheConnection]
+}
+
+/**
+ * Keeps the query runner on the connection of the pool, for the next query that takes the same connection; not on a
+ * connection that isn't extensible (a wrapper, a mock), which gets a new query runner each time
+ */
+export function keepQueryRunnerOn(connection: object, queryRunner: QueryRunner): void {
+    if (Object.isExtensible(connection)) {
+        Object.defineProperty(connection, queryRunnerOfTheConnection, { value: queryRunner, writable: true, configurable: true })
+    }
 }

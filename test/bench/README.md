@@ -3,8 +3,10 @@
 `bench` measures what the library does on every query, without a database: building the SQL, converting the values
 and reading the rows of the result. The queries run on a `MockQueryRunner` that imitates `PgPoolQueryRunner`, on a
 `PostgreSqlConnection` with the tables of [`schema.ts`](./schema.ts); `build.mysql-update` on a `MySqlConnection`, and
-the `run.*` cases on a real `PgPoolQueryRunner` over a stand-in of pg's `Pool` (below). For each case it gives the time
+the `run.*` cases on the real query runner of a pool (`PgPoolQueryRunner`, `MySql2PoolQueryRunner`,
+`MssqlPoolPromiseQueryRunner`) over a stand-in of the pool of its driver (below). For each case it gives the time
 per operation, the bytes allocated per operation (the garbage the GC will have to collect) and the passes of the GC.
+The `retain.*` cases measure something else: the memory a long-lived connection keeps per query (below).
 
 It is a small process, not a heavy job: it can run next to reading and editing, but not next to a heavy job (a
 `tests` run, a `tsc`), which would make its numbers meaningless.
@@ -108,7 +110,13 @@ bytes of a few % is real.
 | `read.nested-projection-100` | reads 100 rows of a projection nested 3 levels deep |
 | `read.aggregate-array` | reads 20 rows, each one with an `aggregateAsArray` of 10 objects (JSON text) |
 | `run.pg-pool-select` | executes a select by id on a `PgPoolQueryRunner` whose pool resolves 1 row |
+| `run.mysql2-pool-select` | executes a select by id on a `MySql2PoolQueryRunner` whose pool gives 1 row |
+| `run.mssql-pool-select` | executes a select by id on a `MssqlPoolPromiseQueryRunner` whose pool resolves 1 row |
 | `run.pg-pool-one-column-100` | executes a select of one column on a `PgPoolQueryRunner` whose pool resolves 100 rows |
+| `retain.same-query` | memory kept per query: builds and executes the same select, on a `MockQueryRunner` |
+| `retain.distinct-sql` | memory kept per query: each select has another alias of the table, so another SQL text |
+| `retain.distinct-tables` | memory kept per query: each select is on a new table of one class, with another name |
+| `retain.pg-pool-same-query` | memory kept per query: the same select on a `PgPoolQueryRunner` over its stand-in pool |
 
 The `build.*` and `convert.params-*` cases build a new query on each operation and call `query()` and `params()`. The
 `read.*` and `convert.read-*` cases build the query once in `setup()` and execute it on each operation: a built query
@@ -116,10 +124,28 @@ keeps its SQL, so the operation measures the execution and the reading of the ro
 The Temporal cases are skipped, with a warning, in a runtime without a global `Temporal`.
 
 The `run.*` cases measure what the query runner of a pool adds to each execution: taking a client, the query runner
-over it, the execution and the shape of the rows, and giving the client back. Their pool (`createPgPoolConnection` in
-[`schema.ts`](./schema.ts)) is a stand-in of pg's `Pool`: `connect()` resolves the same client each time, as a pool
-gives back the clients it keeps, and the `query()` of the client resolves the rows given, without a database. They
-also measure what every execution costs, like the place in the code where the query was executed.
+over it, the execution and the shape of the rows, and giving the client back. Their pools (`createPgPoolConnection`,
+`createMySql2PoolConnection` and `createMssqlPoolConnection` in [`schema.ts`](./schema.ts)) are stand-ins of the pools
+of pg, mysql2 and mssql: they give the same client each time, as a pool gives back the clients it keeps, and its query
+resolves the rows given, without a database. They also measure what every execution costs, like the place in the code
+where the query was executed.
+
+## Retained memory: the `retain.*` cases
+
+A long-lived connection must not keep anything per query: a cache keyed by the SQL text or by a table, a query runner
+kept per execution, a listener never removed. Each `retain.*` case runs on one connection created in `setup()`:
+
+1. A round of 50 000 operations that is not measured: what is created once (the code the JIT optimizes, what the first
+   query prepares) is not what each query keeps; without it the first round on Node keeps 6–10 B per operation more.
+2. Rounds of 50 000 operations (3, 1 with `--quick`). Before and after each one, two full collections (Node: `gc()`,
+   Bun: `Bun.gc(true)`) and the heap still alive, `process.memoryUsage().heapUsed` on both runtimes. The growth divided
+   by the operations is the memory each query kept.
+3. The median of the rounds is compared with the limit of the case, 16 B per query: above it the case is `FAIL`, the
+   bench says which on stderr and ends with exit code 1. They don't take part in the baseline comparison.
+
+The results go to their own table, `retained/op` (median), `min`, `max`, `limit` and `result`. Measured on the
+reference machine, every case keeps between −1 and 1 B per query on both runtimes, the noise of the heap; a query that
+keeps one small object (~40 B) fails. On Node, without `--expose-gc` (which `npm run bench` passes), they are skipped.
 
 ## Adding a case
 
@@ -131,6 +157,8 @@ Add an entry to `cases` in [`cases.ts`](./cases.ts):
 - `skipReason` (optional): a function that returns why the case can't run in this runtime.
 - `setup()`: prepares everything that is not measured and returns the operation. The operation returns its result, so
   the JIT can't drop the work.
+- `retain` (optional): `{ ops, maxBytesPerOp }` makes it a case of retained memory (above) instead of time and
+  allocation; the `retain.*` cases use `RETAIN` of [`cases.ts`](./cases.ts).
 
 Import the library only from its public paths (`src/exports/v2/...`), and the tables from [`schema.ts`](./schema.ts)
 (add columns or tables there when a case needs them). Run the new case with `--quick --filter <name>` on Bun and on

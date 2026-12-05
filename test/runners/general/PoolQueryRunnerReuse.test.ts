@@ -1,0 +1,187 @@
+// The query runners over a pool prepare the query runner of a connection once, and use it again when the pool gives
+// the same connection for a later query; a transaction keeps its connection until it ends, and a connection the
+// runner can't keep that on (not extensible) still works and goes back to the pool. Over stand-ins of the pools of
+// mysql2 and mssql, without a database. PgPoolClientReuse.test.ts does the same for pg.
+
+import { describe, expect, test } from '../../lib/testRunner.js'
+import type { Pool as MySql2Pool } from 'mysql2'
+import type { ConnectionPool } from 'mssql'
+import { MySql2PoolQueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
+import { MssqlPoolPromiseQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
+
+interface FakeState {
+    /** Times the configuration was read: each query runner created over the connection or the pool reads it */
+    configReads: number
+    released: number
+    statements: string[]
+}
+
+type Callback = (error: null, result?: unknown) => void
+
+function fakeMySql2Pool(options: { frozen?: boolean } = {}): { pool: MySql2Pool, state: FakeState } {
+    const state: FakeState = { configReads: 0, released: 0, statements: [] }
+    const connection = {
+        get config() {
+            state.configReads++
+            return {}
+        },
+        query(query: { sql: string }, _params: unknown[], callback: Callback) {
+            state.statements.push(query.sql)
+            callback(null, [{ value: 1 }])
+        },
+        beginTransaction(callback: Callback) {
+            state.statements.push('begin')
+            callback(null)
+        },
+        commit(callback: Callback) {
+            state.statements.push('commit')
+            callback(null)
+        },
+        rollback(callback: Callback) {
+            state.statements.push('rollback')
+            callback(null)
+        },
+        release() {
+            state.released++
+        },
+    }
+    if (options.frozen) {
+        Object.freeze(connection)
+    }
+    const pool = {
+        getConnection(callback: (error: null, connection: unknown) => void) {
+            callback(null, connection)
+        },
+    }
+    return { pool: pool as unknown as MySql2Pool, state }
+}
+
+function fakeMssqlPool(): { pool: ConnectionPool, state: FakeState } {
+    const state: FakeState = { configReads: 0, released: 0, statements: [] }
+    const request = (on: string) => ({
+        arrayRowMode: false,
+        input() {
+        },
+        query(sql: string) {
+            state.statements.push(on + ': ' + sql)
+            return Promise.resolve({ recordset: [{ value: 1 }], rowsAffected: [1] })
+        },
+    })
+    const pool = {
+        get config() {
+            state.configReads++
+            return { options: {} }
+        },
+        request: () => request('pool'),
+        transaction() {
+            return {
+                begin() {
+                    state.statements.push('begin')
+                    return Promise.resolve()
+                },
+                commit() {
+                    state.statements.push('commit')
+                    return Promise.resolve()
+                },
+                rollback() {
+                    state.statements.push('rollback')
+                    return Promise.resolve()
+                },
+                on() {
+                },
+                request: () => request('transaction'),
+            }
+        },
+    }
+    return { pool: pool as unknown as ConnectionPool, state }
+}
+
+describe('PoolQueryRunnerReuse', () => {
+    test('MySql2PoolQueryRunner/a-connection-given-again-by-the-pool-is-prepared-once', async () => {
+        const { pool, state } = fakeMySql2Pool()
+        const runner = new MySql2PoolQueryRunner(pool)
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [])).toEqual([{ value: 1 }])
+        const readsOfTheFirstQuery = state.configReads
+        expect(readsOfTheFirstQuery).toBeGreaterThan(0)
+        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [])).toEqual([{ value: 1 }])
+        expect(state.configReads).toBe(readsOfTheFirstQuery)
+        expect(state.released).toBe(2)
+    })
+
+    test('MySql2PoolQueryRunner/a-transaction-keeps-its-connection-and-it-is-used-again-after-it', async () => {
+        const { pool, state } = fakeMySql2Pool()
+        const runner = new MySql2PoolQueryRunner(pool)
+        await runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        const readsOfTheFirstQuery = state.configReads
+        await runner.executeBeginTransaction()
+        await runner.executeQuery('selectManyRows', 'select 2 as value', [])
+        expect(state.released).toBe(1)
+        await runner.executeQuery('selectManyRows', 'select 3 as value', [])
+        expect(state.released).toBe(1)
+        await runner.executeCommit()
+        expect(state.released).toBe(2)
+        expect(runner.isTransactionActive()).toBe(false)
+        await runner.executeQuery('selectManyRows', 'select 4 as value', [])
+        expect(state.statements).toEqual(['select 1 as value', 'begin', 'select 2 as value', 'select 3 as value', 'commit', 'select 4 as value'])
+        expect(state.configReads).toBe(readsOfTheFirstQuery)
+        expect(state.released).toBe(3)
+    })
+
+    test('MySql2PoolQueryRunner/runners-of-other-databases-over-the-same-pool-get-a-query-runner-of-their-database', async () => {
+        const { pool, state } = fakeMySql2Pool()
+        const mySql = new MySql2PoolQueryRunner(pool)
+        const mariaDB = new MySql2PoolQueryRunner(pool, { database: 'mariaDB' })
+        await mySql.executeQuery('selectManyRows', 'select 1 as value', [])
+        const readsOfOneQueryRunner = state.configReads
+        await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [])
+        expect(state.configReads).toBe(2 * readsOfOneQueryRunner)
+        await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [])
+        expect(state.configReads).toBe(2 * readsOfOneQueryRunner)
+    })
+
+    test('MySql2PoolQueryRunner/a-connection-that-is-not-extensible-still-works-and-goes-back-to-the-pool', async () => {
+        const { pool, state } = fakeMySql2Pool({ frozen: true })
+        const runner = new MySql2PoolQueryRunner(pool)
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [])).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [])).toEqual([{ value: 1 }])
+        expect(state.released).toBe(2)
+    })
+
+    test('MssqlPoolPromiseQueryRunner/the-pool-is-prepared-once', async () => {
+        const { pool, state } = fakeMssqlPool()
+        const runner = new MssqlPoolPromiseQueryRunner(Promise.resolve(pool))
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [])).toEqual([{ value: 1 }])
+        const readsOfTheFirstQuery = state.configReads
+        expect(readsOfTheFirstQuery).toBeGreaterThan(0)
+        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [])).toEqual([{ value: 1 }])
+        expect(state.configReads).toBe(readsOfTheFirstQuery)
+    })
+
+    test('MssqlPoolPromiseQueryRunner/a-transaction-runs-its-statements-in-it-and-the-query-runner-is-used-again-after-it', async () => {
+        const { pool, state } = fakeMssqlPool()
+        const runner = new MssqlPoolPromiseQueryRunner(Promise.resolve(pool))
+        await runner.executeQuery('selectManyRows', 'select 1 as value', [])
+        const readsOfTheFirstQuery = state.configReads
+        await runner.executeBeginTransaction()
+        await runner.executeQuery('selectManyRows', 'select 2 as value', [])
+        await runner.executeQuery('selectManyRows', 'select 3 as value', [])
+        await runner.executeRollback()
+        expect(runner.isTransactionActive()).toBe(false)
+        await runner.executeQuery('selectManyRows', 'select 4 as value', [])
+        expect(state.statements).toEqual(['pool: select 1 as value', 'begin', 'transaction: select 2 as value', 'transaction: select 3 as value', 'rollback', 'pool: select 4 as value'])
+        expect(state.configReads).toBe(readsOfTheFirstQuery)
+    })
+
+    test('MssqlPoolPromiseQueryRunner/a-query-of-another-runner-over-the-same-pool-is-not-run-in-the-transaction-of-one', async () => {
+        const { pool, state } = fakeMssqlPool()
+        const promisePool = Promise.resolve(pool)
+        const inTransaction = new MssqlPoolPromiseQueryRunner(promisePool)
+        const outside = new MssqlPoolPromiseQueryRunner(promisePool)
+        await outside.executeQuery('selectManyRows', 'select 1 as value', [])
+        await inTransaction.executeBeginTransaction()
+        await inTransaction.executeQuery('selectManyRows', 'select 2 as value', [])
+        await outside.executeQuery('selectManyRows', 'select 3 as value', [])
+        await inTransaction.executeCommit()
+        expect(state.statements).toEqual(['pool: select 1 as value', 'begin', 'transaction: select 2 as value', 'pool: select 3 as value', 'commit'])
+    })
+})

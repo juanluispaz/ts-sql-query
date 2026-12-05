@@ -23,6 +23,8 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     /** The promise of the `ConnectionPool` of mssql the query runner was created with */
     readonly promisePool: Promise<ConnectionPool>
     private config?: MssqlPoolPromiseQueryRunnerConfig | undefined
+    /** The query runner over the pool, created by the first query and used again outside a transaction */
+    private keptQueryRunner?: MssqlPoolQueryRunner | undefined
 
     constructor(promisePool: Promise<ConnectionPool>, config?: MssqlPoolPromiseQueryRunnerConfig) {
         super()
@@ -48,7 +50,17 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         return sqlServerTransactionAccessMode(this.database, opts)
     }
     protected createQueryRunner(): Promise<QueryRunner> {
-        return this.promisePool.then(pool => new MssqlPoolQueryRunner(pool, this.config))
+        return this.promisePool.then(this.queryRunnerOfPool)
+    }
+    /** The query runner over the pool of an earlier query, when it has no transaction, or a new one */
+    private readonly queryRunnerOfPool = (pool: ConnectionPool): QueryRunner => {
+        const kept = this.keptQueryRunner
+        if (kept !== undefined && kept.pool === pool && !kept.isTransactionActive()) {
+            return kept
+        }
+        const queryRunner = new MssqlPoolQueryRunner(pool, this.config)
+        this.keptQueryRunner = queryRunner
+        return queryRunner
     }
     protected releaseQueryRunner(_queryRunner: QueryRunner): void {}
     

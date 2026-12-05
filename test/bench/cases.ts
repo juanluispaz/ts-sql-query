@@ -2,7 +2,7 @@
 // history in the baseline is lost. setup() prepares what the case needs and returns the operation that is measured.
 
 import type { DynamicCondition } from '../../src/exports/v2/index.js'
-import { createConnection, createMySqlConnection, createPgPoolConnection, tCompany, tCustomer, tMySqlCustomer, tOrder } from './schema.js'
+import { createConnection, createMssqlPoolConnection, createMySql2PoolConnection, createMySqlConnection, createPgPoolConnection, TCustomerOf, tCompany, tCustomer, tMySqlCustomer, tOrder, tSqlServerCustomer } from './schema.js'
 
 export interface BenchCase {
     /** Stable name, `<group>.<what>` */
@@ -13,9 +13,19 @@ export interface BenchCase {
     /** Why the case can't run in this runtime, when it can't */
     readonly skipReason?: () => string | undefined
     readonly setup: () => () => unknown
+    /**
+     * A retain.* case: instead of time and allocation, the bytes of the heap still alive after a full collection, per
+     * operation, over `ops` operations; the run fails when they exceed `maxBytesPerOp`
+     */
+    readonly retain?: { readonly ops: number, readonly maxBytesPerOp: number } | undefined
 }
 
 const ROWS = 100
+
+/** The operations of a retain.* case, and the bytes each one may leave alive (the noise of the heap is below 2 B) */
+const RETAIN = { ops: 50_000, maxBytesPerOp: 16 } as const
+
+const oneCustomer = { id: 10, firstName: 'John', lastName: 'Smith', email: null }
 
 const temporalMissing = () => typeof Temporal === 'undefined' ? 'the runtime has no global Temporal' : undefined
 
@@ -420,6 +430,30 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'run.mysql2-pool-select',
+        description: 'executes a built select by id on a MySql2PoolQueryRunner over a stand-in pool that gives 1 row',
+        async: true,
+        setup() {
+            const conn = createMySql2PoolConnection([oneCustomer])
+            const query = conn.selectFrom(tMySqlCustomer)
+                .where(tMySqlCustomer.id.equals(10))
+                .select({ id: tMySqlCustomer.id, firstName: tMySqlCustomer.firstName, lastName: tMySqlCustomer.lastName, email: tMySqlCustomer.email })
+            return () => query.executeSelectOne()
+        },
+    },
+    {
+        name: 'run.mssql-pool-select',
+        description: 'executes a built select by id on a MssqlPoolPromiseQueryRunner over a stand-in pool that resolves 1 row',
+        async: true,
+        setup() {
+            const conn = createMssqlPoolConnection([oneCustomer])
+            const query = conn.selectFrom(tSqlServerCustomer)
+                .where(tSqlServerCustomer.id.equals(10))
+                .select({ id: tSqlServerCustomer.id, firstName: tSqlServerCustomer.firstName, lastName: tSqlServerCustomer.lastName, email: tSqlServerCustomer.email })
+            return () => query.executeSelectOne()
+        },
+    },
+    {
         name: 'run.pg-pool-one-column-100',
         description: 'executes a built select of one column on a PgPoolQueryRunner over a stand-in pool that resolves 100 rows',
         async: true,
@@ -429,6 +463,66 @@ export const cases: readonly BenchCase[] = [
                 .where(tCustomer.companyId.equals(10))
                 .selectOneColumn(tCustomer.lastName)
             return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'retain.same-query',
+        description: 'memory a long-lived connection over a MockQueryRunner keeps per query: builds and executes the same select',
+        async: true,
+        retain: RETAIN,
+        setup() {
+            const conn = createConnection(() => oneCustomer)
+            return () => conn.selectFrom(tCustomer)
+                .where(tCustomer.id.equals(10))
+                .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
+                .executeSelectNoneOrOne()
+        },
+    },
+    {
+        name: 'retain.distinct-sql',
+        description: 'memory a long-lived connection over a MockQueryRunner keeps per query: each select has another alias, so another SQL',
+        async: true,
+        retain: RETAIN,
+        setup() {
+            const conn = createConnection(() => oneCustomer)
+            let i = 0
+            return () => {
+                const customer = tCustomer.as('c' + i++)
+                return conn.selectFrom(customer)
+                    .where(customer.id.equals(10))
+                    .select({ id: customer.id, firstName: customer.firstName, lastName: customer.lastName, email: customer.email })
+                    .executeSelectNoneOrOne()
+            }
+        },
+    },
+    {
+        name: 'retain.distinct-tables',
+        description: 'memory a long-lived connection over a MockQueryRunner keeps per query: each select is on another table of a template',
+        async: true,
+        retain: RETAIN,
+        setup() {
+            const conn = createConnection(() => oneCustomer)
+            let i = 0
+            return () => {
+                const customer = new TCustomerOf('customer_' + i++)
+                return conn.selectFrom(customer)
+                    .where(customer.id.equals(10))
+                    .select({ id: customer.id, firstName: customer.firstName, lastName: customer.lastName, email: customer.email })
+                    .executeSelectNoneOrOne()
+            }
+        },
+    },
+    {
+        name: 'retain.pg-pool-same-query',
+        description: 'memory a long-lived connection over a PgPoolQueryRunner keeps per query: builds and executes the same select',
+        async: true,
+        retain: RETAIN,
+        setup() {
+            const conn = createPgPoolConnection([oneCustomer])
+            return () => conn.selectFrom(tCustomer)
+                .where(tCustomer.id.equals(10))
+                .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName, email: tCustomer.email })
+                .executeSelectNoneOrOne()
         },
     },
 ]

@@ -1,7 +1,7 @@
 import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
 import type { Pool, PoolConnection } from 'mysql2'
 import { MySql2QueryRunner, type MySql2QueryRunnerConfig } from './MySql2QueryRunner.js'
-import { AbstractPoolQueryRunner } from '../AbstractPoolQueryRunner.js'
+import { AbstractPoolQueryRunner, keepQueryRunnerOn, queryRunnerKeptOn } from '../AbstractPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../TsSqlError.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../../utils/queryRunnerParams.js'
@@ -60,10 +60,23 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
                 if (error) {
                     reject(error)
                 } else {
-                    resolve(new MySql2QueryRunner(mysql2Connection, this.queryRunnerConfig))
+                    resolve(this.queryRunnerOfConnection(mysql2Connection))
                 }
             })
         })
+    }
+    /**
+     * The query runner over a connection of the pool: the one kept on the connection from an earlier query when it has
+     * no transaction left and the same database, or a new one, kept on it for the next query
+     */
+    private queryRunnerOfConnection(connection: PoolConnection): QueryRunner {
+        const kept = queryRunnerKeptOn(connection)
+        if (kept instanceof MySql2QueryRunner && !kept.isTransactionActive() && kept.database === this.currentDatabase) {
+            return kept
+        }
+        const queryRunner = new MySql2QueryRunner(connection, this.queryRunnerConfig)
+        keepQueryRunnerOn(connection, queryRunner)
+        return queryRunner
     }
     protected releaseQueryRunner(queryRunner: QueryRunner): void {
         (queryRunner.getNativeRunner() as PoolConnection).release()

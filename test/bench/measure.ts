@@ -20,6 +20,8 @@ export interface Probe {
     fullGc(): void
     /** Bytes allocated since the process started, exact; undefined when the runtime has no such counter */
     allocatedBytes(): number | undefined
+    /** Bytes of the heap still alive after a full collection; undefined when the runtime can't force one */
+    liveHeapBytes(): number | undefined
     /** Starts recording the passes of the GC */
     startGcRecording(): void
     /** The passes of the GC that started between from and to (performance.now()); undefined when not measurable */
@@ -55,6 +57,16 @@ class NodeProbe implements Probe {
 
     fullGc(): void {
         this.gcFunction?.()
+    }
+
+    liveHeapBytes(): number | undefined {
+        if (!this.gcFunction) {
+            return undefined
+        }
+        // A second pass frees what the finalizers of the first one released
+        this.gcFunction()
+        this.gcFunction()
+        return process.memoryUsage().heapUsed
     }
 
     allocatedBytes(): number | undefined {
@@ -106,6 +118,12 @@ class BunProbe implements Probe {
 
     fullGc(): void {
         bunGlobal.gc(true)
+    }
+
+    liveHeapBytes(): number {
+        bunGlobal.gc(true)
+        bunGlobal.gc(true)
+        return process.memoryUsage().heapUsed
     }
 
     allocatedBytes(): undefined {

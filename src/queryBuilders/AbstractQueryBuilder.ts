@@ -94,14 +94,14 @@ export abstract class AbstractQueryBuilder {
                     }
                     return null
                 }
-                return this.__transformOneColumnValue(valueSource, value)
+                return this.__transformOneColumnValue(valueSource, value, ++readNumber)
             }).catch((e) => {
                 throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         }
         return this.__sqlBuilder._queryRunner.executeQuery(rowQueryType, this.__query, executionParams).then((row) => {
             if (row) {
-                return this.__transformRow(row)
+                return this.__transformRow(row, ++readNumber)
             }
             if (required) {
                 throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
@@ -121,6 +121,7 @@ export abstract class AbstractQueryBuilder {
                     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
                 }
 
+                const read = ++readNumber
                 const length = values.length
                 const output = new Array(length)
                 for (let i = 0; i < length; i++) {
@@ -128,7 +129,7 @@ export abstract class AbstractQueryBuilder {
                     if (value === undefined) {
                         value = null
                     }
-                    output[i] = this.__transformOneColumnValue(valueSource, value, i)
+                    output[i] = this.__transformOneColumnValue(valueSource, value, read, i)
                 }
                 return output
             }).catch((e) => {
@@ -136,10 +137,11 @@ export abstract class AbstractQueryBuilder {
             })
         }
         return this.__sqlBuilder._queryRunner.executeQuery(rowsQueryType, this.__query, executionParams).then((rows) => {
+            const read = ++readNumber
             const length = rows.length
             const output = new Array(length)
             for (let index = 0; index < length; index++) {
-                output[index] = this.__transformRow(rows[index], index)
+                output[index] = this.__transformRow(rows[index], read, index)
             }
             return output
         }).catch((e) => {
@@ -207,24 +209,25 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    __transformRow(row: any, index?: number): any {
+    /** `read` is the number of the reading of the result of an execution, taken from `readNumber` when it starts */
+    __transformRow(row: any, read: number, index?: number): any {
         const columns = this.__columns!
-        return this.__transformRootObject(!!this.__projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', index)
+        return this.__transformRootObject(!!this.__projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', read, index)
     }
 
     /**
      * The value of the only column of a query that selects or returns one column: an aggregated array goes through the
      * same handling it gets as a property of an object (its JSON parsed, and each element transformed)
      */
-    __transformOneColumnValue(valueSource: AnyValueSource, value: any, index?: number): any {
+    __transformOneColumnValue(valueSource: AnyValueSource, value: any, read: number, index?: number): any {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (nodeValueSource.__aggregatedArrayColumns) {
-            return this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, '', valueSource, value, index)
+            return this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, '', valueSource, value, read, index)
         }
         return this.__transformValueFromDB(valueSource, value, 'resultColumn', undefined, index)
     }
     /** The object of a row, or of an element of an aggregated array (output aggregatedArrayValue) */
-    __transformRootObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, index?: number): any {
+    __transformRootObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
         const result: any = {}
         for (let prop in columns) {
             const valueSource = columns[prop]!
@@ -236,12 +239,12 @@ export abstract class AbstractQueryBuilder {
                 const value = prop in row ? row[prop] : row[this.__sqlBuilder._resultColumnKey(prop)]
                 const nodeValueSource = __asNodeValueSource(valueSource)
                 if (nodeValueSource.__aggregatedArrayColumns) {
-                    transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, index)
+                    transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, read, index)
                 } else {
                     transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix + prop, index)
                 }
             } else {
-                transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, prop + '.', valueSource, row, output, index)
+                transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, prop + '.', valueSource, row, output, read, index)
             }
             if (transformed !== undefined && transformed !== null) {
                 result[prop] = transformed
@@ -252,7 +255,7 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    __transformAggregatedArray(projectOptionalValuesAsNullable: boolean, errorPrefix: string, valueSource: AnyValueSource, value: any, index?: number): any {
+    __transformAggregatedArray(projectOptionalValuesAsNullable: boolean, errorPrefix: string, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (value === null || value === undefined) {
             if (nodeValueSource.__optionalType === 'required') {
@@ -299,7 +302,7 @@ export abstract class AbstractQueryBuilder {
             const nodeColumn = __asNodeValueSource(columns)
             if (nodeColumn.__aggregatedArrayColumns) {
                 for (let i = 0, length = json.length; i < length; i++) {
-                    const resultValue = this.__transformAggregatedArray(!!nodeColumn.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + ']', columns, json[i], index)
+                    const resultValue = this.__transformAggregatedArray(!!nodeColumn.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + ']', columns, json[i], read, index)
                     if (resultValue === null || resultValue === undefined) {
                         continue
                     }
@@ -317,7 +320,7 @@ export abstract class AbstractQueryBuilder {
         } else if (nodeValueSource.__aggregatedArrayMode === 'ResultObject') {
             for (let i = 0, length = json.length; i < length; i++) {
                 let row = json[i]
-                const resultObject = this.__transformRootObject(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + '].', columns, row, 'aggregatedArrayValue', index)
+                const resultObject = this.__transformRootObject(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + '].', columns, row, 'aggregatedArrayValue', read, index)
                 if (resultObject === null || resultObject === undefined) {
                     continue
                 }
@@ -326,7 +329,7 @@ export abstract class AbstractQueryBuilder {
         } else {
             for (let i = 0, length = json.length; i < length; i++) {
                 const row = json[i]
-                const resultObject = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix + '[' + i + '].', '', columns, row, 'aggregatedArrayValue', index)
+                const resultObject = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix + '[' + i + '].', '', columns, row, 'aggregatedArrayValue', read, index)
                 if (resultObject === null || resultObject === undefined) {
                     continue
                 }
@@ -345,7 +348,7 @@ export abstract class AbstractQueryBuilder {
         return result
     }
 
-    __transformProjectedObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, pathPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, index?: number): any {
+    __transformProjectedObject(projectOptionalValuesAsNullable: boolean, errorPrefix: string, pathPrefix: string, columns: QueryColumns, row: any, output: ProjectionOutput, read: number, index?: number): any {
         const result: any = {}
         let keepObject = false
         // Rule 1
@@ -354,7 +357,7 @@ export abstract class AbstractQueryBuilder {
         // Rule 2
         let originallyRequiredHaveValue = true
 
-        const info = projectedObjectInfoOf(columns, pathPrefix, this.__sqlBuilder)
+        const info = projectedObjectInfoOf(columns, pathPrefix, this.__sqlBuilder, read)
         const props = info.props
         const paths = info.paths
         for (let p = 0, propsLength = props.length; p < propsLength; p++) {
@@ -382,7 +385,7 @@ export abstract class AbstractQueryBuilder {
                 }
                 const nodeValueSource = __asNodeValueSource(valueSource)
                 if (nodeValueSource.__aggregatedArrayColumns) {
-                    transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, propName, valueSource, value, index)
+                    transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, propName, valueSource, value, read, index)
                 } else {
                     transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix + propName, index)
                 }
@@ -400,7 +403,7 @@ export abstract class AbstractQueryBuilder {
                     }
                 }
             } else {
-                transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, paths[p]!, valueSource, row, output, index)
+                transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, paths[p]!, valueSource, row, output, read, index)
             }
             if (transformed !== undefined && transformed !== null) {
                 keepObject = true
@@ -571,10 +574,10 @@ export abstract class AbstractQueryBuilder {
 
 /**
  * What reading an object of a projection needs that depends only on the projection, the SQL builder that reads it and
- * where the object is in the row, the same for every row
+ * where the object is in the row, the same for every row of a reading
  */
 interface ProjectedObjectInfo {
-    sqlBuilder: SqlBuilder
+    read: number
     pathPrefix: string
     /** The properties of the object to read, in its order */
     props: string[]
@@ -592,16 +595,22 @@ interface ProjectedObjectInfo {
 const projectedObjectInfoKey: unique symbol = Symbol('projectedObjectInfo')
 
 /**
- * The info of an object of a projection, computed on its first row and kept in the object. An object that is read with
- * another SQL builder or in another place of the row computes it again; one that can't be extended (frozen) computes it
- * on every row.
+ * The number of the last reading of the result of an execution: the info of an object is valid only during the reading
+ * that computed it, because the user can change the object between two executions
  */
-function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder): ProjectedObjectInfo {
+let readNumber = 0
+
+/**
+ * The info of an object of a projection, computed on its first row of a reading and kept in the object. An object that
+ * is read in another reading or in another place of the row computes it again; one that can't be extended (frozen)
+ * computes it on every row.
+ */
+function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder, read: number): ProjectedObjectInfo {
     const holder = columns as unknown as { [projectedObjectInfoKey]?: ProjectedObjectInfo }
     const hasKept = Object.hasOwn(columns, projectedObjectInfoKey)
     if (hasKept) {
         const kept = holder[projectedObjectInfoKey]!
-        if (kept.sqlBuilder === sqlBuilder && kept.pathPrefix === pathPrefix) {
+        if (kept.read === read && kept.pathPrefix === pathPrefix) {
             return kept
         }
     }
@@ -687,7 +696,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
     }
 
     const result: ProjectedObjectInfo = {
-        sqlBuilder,
+        read,
         pathPrefix,
         props,
         paths,

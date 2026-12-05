@@ -159,6 +159,124 @@ describe(ctx.label, () => {
         expect(ref).toEqual(REF1)
     })
 
+    test('uuid-asString-concatIgnoringNull', async () => {
+        // Issue 1 has a NULL body: the uuid-derived text is the receiver of one
+        // concatIgnoringNull and the value of the other, and the NULL adds nothing.
+        const expected = [{ id: 1, refFirst: REF1, refLast: REF1 }]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                id: tIssue.id,
+                refFirst: tIssue.externalRef.asString().concatIgnoringNull(tIssue.body),
+                refLast: tIssue.body.concatIgnoringNull(tIssue.externalRef.asString()),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, concat_ws('', bin_to_uuid(external_ref), body) as refFirst, concat_ws('', body, bin_to_uuid(external_ref)) as refLast from issue where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; refFirst?: string; refLast?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('uuid-asString-nullIfValue', async () => {
+        // Issue 1's ref is not 'none', so it is kept; it is its own ref, so it is null; the title of
+        // issue 1 is not its ref, so it is kept.
+        const expected = [{ id: 1, kept: REF1, title: 'Update hero copy' }]
+        ctx.mockNext([{ id: 1, kept: REF1, removed: null, title: 'Update hero copy' }])
+        const rows = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                id: tIssue.id,
+                kept: tIssue.externalRef.asString().nullIfValue('none'),
+                removed: tIssue.externalRef.asString().nullIfValue(REF1),
+                title: tIssue.title.nullIfValue(tIssue.externalRef.asString()),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, nullif(bin_to_uuid(external_ref), ?) as kept, nullif(bin_to_uuid(external_ref), ?) as removed, nullif(title, bin_to_uuid(external_ref)) as title from issue where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "none",
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; kept?: string; removed?: string; title?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('uuid-asString-max-and-min', async () => {
+        // The refs of project 1 are REF1 and REF2; as text REF1 is the first.
+        const expected = [{ smallest: REF1, largest: REF2 }]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.projectId.equals(1))
+            .select({
+                smallest: ctx.conn.min(tIssue.externalRef.asString()),
+                largest: ctx.conn.max(tIssue.externalRef.asString()),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(bin_to_uuid(external_ref)) as smallest, max(bin_to_uuid(external_ref)) as largest from issue where project_id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ smallest?: string; largest?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the case-insensitive replace emits regexp_replace, which requires MySQL 8.0.4+; MySQL 5.7 has no regexp_replace function (ER_SP_DOES_NOT_EXIST 1305).
+    /*
+    test('uuid-asString-replaceAll-and-replaceAllInsensitive', async () => {
+        // The first 4 characters of issue 1's ref replaced: the rest keeps the case of the text of the uuid.
+        const expected = [{ id: 1, sensitive: 'zz' + REF1.substring(4), insensitive: 'zz' + REF1.substring(4) }]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                id: tIssue.id,
+                sensitive: tIssue.externalRef.asString().replaceAll('0a8f', 'zz'),
+                insensitive: tIssue.externalRef.asString().replaceAllInsensitive('0a8f', 'zz'),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(bin_to_uuid(external_ref), ?, ?) as \`sensitive\`, regexp_replace(bin_to_uuid(external_ref), ?, ?) as \`insensitive\` from issue where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0a8f",
+            "zz",
+            "0a8f",
+            "zz",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; sensitive?: string; insensitive?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+    */
+
+    test('uuid-asString-replaceAll-with-an-empty-text-to-look-for', async () => {
+        // regexp_replace came with MySQL 8.0: before it, replace gives issue 1's ref as it is
+        const expected = [{ id: 1, v: REF1 }]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ id: tIssue.id, v: tIssue.externalRef.asString().replaceAll('', '-') })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(bin_to_uuid(external_ref), '', ?) as v from issue where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "-",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; v?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('uuid-asString-stringConcat', async () => {
         // Aggregates the two seeded refs of project 1. The aggregate is
         // unordered, so the value assertion split-and-sorts.

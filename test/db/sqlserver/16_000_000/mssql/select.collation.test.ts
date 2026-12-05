@@ -114,6 +114,27 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    // The opt-out on a uuid receiver: the text of the uuid stays in lower case
+    test('replaceAll opt-out to native replace on a uuid receiver', async () => {
+        const opted = ctx.withReplaceCollation('')
+        const expected = [{ id: 1, v: 'zz9c1e-1111-4222-8333-444455556666' }]
+        ctx.mockNext(expected)
+        const result = await opted.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({ id: tIssue.id, v: tIssue.externalRef.asString().replaceAll('0a8f', 'zz') })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(lower(convert(nvarchar(36), external_ref)), @0, @1) as v from issue where id = @2"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0a8f",
+            "zz",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; v?: string }>>>()
+        expect(result).toEqual(expected)
+    })
+
     // ── uuid receivers ────────────────────────────────────────────────
     // `uuid.asString().replaceAll(...)` / `.replaceAllInsensitive(...)` must produce valid SQL
     // and round-trip on every dialect — replacing the whole uuid by itself yields 'X' whatever

@@ -587,6 +587,28 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         result += ')'
         return result
     }
+    // A uniqueidentifier compared with a text converts the text to a uniqueidentifier, which fails for one that isn't a uuid
+    override _nullIfValue(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+        const receiverIsUuidText = valueSource instanceof UuidTextType
+        const valueIsUuidText = value instanceof UuidTextType
+        if (!receiverIsUuidText && !valueIsUuidText) {
+            return super._nullIfValue(context, valueSource, value, typeClass)
+        }
+        let result = 'nullif('
+        if (receiverIsUuidText) {
+            result += this._uuidAsText(this._appendSql(valueSource, context, false))
+        } else {
+            result += this._appendSql(valueSource, context, false)
+        }
+        result += ', '
+        if (valueIsUuidText) {
+            result += this._uuidAsText(this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
+        } else {
+            result += this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        }
+        result += ')'
+        return result
+    }
     override _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
             value = value.replace(/\[/g, '[[]')
@@ -606,7 +628,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // `replaceCollation` opts out to the native `replace`.
         const collation = this._connectionConfiguration.replaceCollation
         if (!collation) {
-            return super._replaceText(context, valueSource, value, value2, typeClass)
+            return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
         }
         return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
     }
@@ -619,7 +641,16 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (collation) {
             return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + collation + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + collation + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
         }
-        return 'replace(' + this._appendSql(valueSource, context, false) + ', ' + this._appendReplaceOperand(value, context, typeClass) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
+        return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
+    }
+    _replaceTextWithTheCollationOfTheDatabase(context: SqlBuildContext, valueSource: ToSql, value: any, value2: any, typeClass: DataTypeClass): string {
+        let result = 'replace(' + this._appendSqlMaybeUuidText(valueSource, context) + ', '
+        if (this._isUuid(value)) {
+            result += this._uuidAsText(this._appendValue(value, context, typeClass, false))
+        } else {
+            result += this._appendReplaceOperand(value, context, typeClass)
+        }
+        return result + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
     }
     _appendReplaceFindMaybeUuidText(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
@@ -632,7 +663,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._connectionConfiguration.compatibilityVersion >= 17_000_000
     }
     override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: ToSql, value2: any, typeClass: DataTypeClass): string {
-        return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?:)', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
+        return 'regexp_replace(' + this._appendSqlMaybeUuidText(valueSource, context) + ", '(?:)', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
     }
     // len and a comparison with an empty text ignore the spaces at the end
     override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
@@ -896,14 +927,27 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return result
     }
     /**
-     * T-SQL's `concat(...)` is this operation: it reads a NULL argument as the empty string and
-     * converts a `uniqueidentifier` implicitly, so no operand needs neutralising. It is binary
-     * because the build-time NULL check above already removed the operands that contribute
-     * nothing, and `concat` here "requires 2 to 254 arguments".
+     * T-SQL's `concat(...)` is this operation: it reads a NULL argument as the empty string, so no
+     * operand needs neutralising. It is binary because the build-time NULL check above already
+     * removed the operands that contribute nothing, and `concat` here "requires 2 to 254 arguments".
      */
     override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
-        const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
-        const right = this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        let left: string
+        if (this._isUuid(valueSource)) {
+            left = this._uuidAsText(this._appendSql(valueSource, context, false))
+        } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+            left = "''"
+        } else {
+            left = this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+        }
+        let right: string
+        if (this._isUuid(value)) {
+            right = this._uuidAsText(this._appendValue(value, context, typeClass, false))
+        } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            right = "''"
+        } else {
+            right = this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        }
         return 'concat(' + left + ', ' + right + ')'
     }
     override _length(context: SqlBuildContext, valueSource: ToSql): string {
@@ -1448,6 +1492,21 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
 
         return result
+    }
+    // The text of a uuid is compared as a text, as on the other databases, not in the order of a uniqueidentifier
+    override _max(context: SqlBuildContext, value: any): string {
+        const valueSource: ToSql = value
+        if (valueSource instanceof UuidTextType) {
+            return 'max(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
+        }
+        return super._max(context, value)
+    }
+    override _min(context: SqlBuildContext, value: any): string {
+        const valueSource: ToSql = value
+        if (valueSource instanceof UuidTextType) {
+            return 'min(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
+        }
+        return super._min(context, value)
     }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
         // SQL Server's STRING_AGG rejects NVARCHAR(MAX) for the separator

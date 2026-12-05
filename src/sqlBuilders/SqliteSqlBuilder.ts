@@ -41,6 +41,11 @@ function canonicalDecimalText(text: string): string {
     return match[1] + integer + (fraction ? '.' + fraction : '')
 }
 
+// A run of the characters of a name without quotes, with the dots between the parts of a name: a part that starts with
+// `$` (as `@`, `#` or `:`) is a parameter
+const unquotedNameRun = /(?:[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+/uy
+const collationName = /^[\p{L}\p{N}_][\p{L}\p{N}_$]*$/u
+
 export class SqliteSqlBuilder extends AbstractSqlBuilder {
     declare sqlite: true
     override _operationsThatNeedParenthesis() {
@@ -918,6 +923,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _isReservedKeyword(word: string): boolean {
         return isSqliteReservedWord(word)
+    }
+    protected override _unquotedNameRun(): RegExp {
+        return unquotedNameRun
+    }
+    protected override _unquotedCollationName(): RegExp {
+        return collationName
     }
     // SQLite also reads `name` and [name] as the quotes of a name; a [name] ends at its first ], never doubled
     override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {

@@ -16,9 +16,9 @@ import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
 import type { ToSql } from '../nodes/queryPart.js'
 
-// The characters of the names of collations written without quotes (`utf8mb4_bin`, `Latin1_General_CI_AS`, `BINARY_CI`,
-// `NOCASE`)
-const collationName = /^[\p{L}\p{N}_$#]+$/u
+// The characters of the names of collations written without quotes on MariaDB and MySQL (`utf8mb4_bin`): `#` would
+// start a comment there
+const collationName = /^[\p{L}\p{N}_$]+$/u
 
 /** A character that a pattern of like reads as a wildcard (`%`, `_`) or as its escape (the backslash) */
 const likeWildcardOrEscape = /[\\%_]/
@@ -288,10 +288,14 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
      * names of collations of the database, otherwise quoted as an identifier (the database says if it exists)
      */
     _collationName(collation: string): string {
-        if (collationName.test(collation)) {
+        if (this._unquotedCollationName().test(collation)) {
             return collation
         }
         return this._forceAsIdentifier(collation)
+    }
+    /** An expression that matches a whole name of a collation the database accepts without quotes */
+    protected _unquotedCollationName(): RegExp {
+        return collationName
     }
     /** The `collate` the insensitive like predicates write after the pattern: none without the name of a collation */
     _insensitiveCollate(collation: string | undefined): string {

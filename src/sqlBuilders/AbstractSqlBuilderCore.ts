@@ -18,9 +18,9 @@ import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adapted
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
 
-// A run of the characters of a name that the databases accept without quotes (Oracle's `$`, `#` and `@link`, SQL
-// Server's `#temp` and `@table`), with the dots between the parts of a name
-const unquotedNameRun = /[\p{L}\p{M}\p{N}_$#@.]+/uy
+// A run of the characters of a name that MariaDB and MySQL accept without quotes, with the dots between the parts of
+// a name: `#` would start a comment there
+const unquotedNameRun = /[\p{L}\p{M}\p{N}_$.]+/uy
 
 /**
  * Where the part of a name quoted with `open` and `close` that starts at `i` ends (the index after its closing quote,
@@ -210,29 +210,41 @@ export abstract class AbstractSqlBuilderCore {
     }
     /**
      * 0 when the identifier isn't a sequence of parts without quotes and parts quoted well; 1 when it is, without quoted
-     * parts; 2 with some. `alternativeQuotes` also takes the quotes of a name the database reads besides its own
+     * parts; 2 with some. `alternativeQuotes` also takes the quotes of a name the database reads besides its own;
+     * without them (a column, an alias) a quoted part is only next to a dot or an end of the name
      */
     _nameParts(identifier: string, alternativeQuotes: boolean): 0 | 1 | 2 {
+        const unquotedRun = this._unquotedNameRun()
         let result: 0 | 1 | 2 = 0
         let i = 0
         const length = identifier.length
         while (i < length) {
-            unquotedNameRun.lastIndex = i
-            if (unquotedNameRun.test(identifier)) {
-                i = unquotedNameRun.lastIndex
-                if (result === 0) {
-                    result = 1
+            const end = this._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+            if (end >= 0) {
+                if (!alternativeQuotes && ((i > 0 && identifier[i - 1] !== '.') || (end < length && identifier[end] !== '.'))) {
+                    return 0
                 }
+                result = 2
+                i = end
                 continue
             }
-            const end = this._endOfQuotedNamePart(identifier, i, alternativeQuotes)
-            if (end < 0) {
+            unquotedRun.lastIndex = i
+            if (!unquotedRun.test(identifier)) {
                 return 0
             }
-            result = 2
-            i = end
+            i = unquotedRun.lastIndex
+            if (result === 0) {
+                result = 1
+            }
         }
         return result
+    }
+    /**
+     * A sticky expression that matches a run of the characters the database accepts in a name without quotes, with the
+     * dots between the parts of a name (see README.md, "No text ends early")
+     */
+    protected _unquotedNameRun(): RegExp {
+        return unquotedNameRun
     }
     /**
      * The index after the part of a name quoted well that starts at `i`, or -1 when none starts there. Besides the quotes

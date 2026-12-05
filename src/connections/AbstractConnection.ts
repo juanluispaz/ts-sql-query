@@ -1562,8 +1562,8 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * The identifier written in the SQL: as it is when it is already quoted the way the database quotes one (a table or a
      * column declared `"plan"`, `` `plan` `` or `[plan]`, or a name of several parts with one of them quoted, like
      * `"s"."T"` or `dbo.[Order]`); otherwise quoted when it is a reserved word, or, when `strict`, when it isn't made only
-     * of letters, digits and underscores, or, when not `strict`, when it has a character the databases don't accept in a
-     * name without quotes (a space, a quote, a parenthesis...). `allowReservedKeyword` keeps a reserved word as it is: the name
+     * of letters, digits and underscores, or, when not `strict`, when it has a character the database doesn't accept in a
+     * name without quotes (a space, a quote, a parenthesis, a `#` on MySQL...). `allowReservedKeyword` keeps a reserved word as it is: the name
      * of a function or a procedure called with executeFunction or executeProcedure, which quoted would no longer be the
      * built-in one of that name (SQL Server reads `[upper](@0)` as a function of the user without its schema)
      */

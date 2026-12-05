@@ -24,6 +24,11 @@ import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem
 import { __asTableOrViewRoot } from '../internal/TableOrViewRoot.js'
 import { type ToSql, type HasOperation, hasToSql } from '../nodes/queryPart.js'
 
+// A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a
+// temporary table (`#tmp`, `##global`) and the `@` of a variable (`@table`)
+const unquotedNameRun = /[\p{L}\p{M}\p{N}_$#@.]+/uy
+const collationName = /^[\p{L}\p{N}_$#]+$/u
+
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     declare sqlServer: true
     override _operationsThatNeedParenthesis() {
@@ -57,6 +62,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _isReservedKeyword(word: string): boolean {
         return isSqlServerReservedWord(word)
+    }
+    protected override _unquotedNameRun(): RegExp {
+        return unquotedNameRun
+    }
+    protected override _unquotedCollationName(): RegExp {
+        return collationName
     }
     override _nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass) {
         return 'next value for ' + this._escape(sequenceName, false)

@@ -4,6 +4,7 @@ import type { SelectColumnSql, SqlBuildContext } from '../internal/SqlBuildConte
 import type { SelectData, WithValuesData } from './SqlBuilder.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
+import { __endOfQuotedNamePart } from './AbstractSqlBuilderCore.js'
 import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../utils/temporal/zonedOptions.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../utils/temporal/plainTemporalRounding.js'
@@ -58,6 +59,14 @@ function utf8LengthAtMost(text: string, maxBytes: number): boolean {
     return true
 }
 
+// A run of the characters of a name without quotes, with the dots between the parts of a name: `#` and `@` are
+// operators, a part that starts with `$` is a parameter or opens a text quoted with dollars (`$$`), and one that starts
+// with `U&` is quoted with unicode escapes
+const unquotedNameRun = /(?:(?![Uu]&)[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+/uy
+// The `UESCAPE '<character>'` after a `U&"..."`: not a backslash, which escapes the quote of the text when
+// standard_conforming_strings is off
+const unicodeEscapeClause = /[ \t\n\r\f]+uescape[ \t\n\r\f]+'[^0-9a-f+'"\\ \t\n\r\f]'/iuy
+
 export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     declare postgreSql: true
     override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
@@ -66,6 +75,22 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     override _isReservedKeyword(word: string): boolean {
         return isPostgreSqlReservedWord(word)
+    }
+    protected override _unquotedNameRun(): RegExp {
+        return unquotedNameRun
+    }
+    // `U&"..."` quotes a name with unicode escapes (`U&"d\0061t"`), with its `UESCAPE`
+    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+        const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+        if (end >= 0 || !alternativeQuotes || (identifier[i] !== 'U' && identifier[i] !== 'u') || identifier[i + 1] !== '&') {
+            return end
+        }
+        const quotedEnd = __endOfQuotedNamePart(identifier, i + 2, '"', '"')
+        if (quotedEnd < 0) {
+            return -1
+        }
+        unicodeEscapeClause.lastIndex = quotedEnd
+        return unicodeEscapeClause.test(identifier) ? unicodeEscapeClause.lastIndex : quotedEnd
     }
     override _cbrt(context: SqlBuildContext, valueSource: ToSql): string {
         return 'cbrt(' + this._appendSql(valueSource, context, false) + ')'

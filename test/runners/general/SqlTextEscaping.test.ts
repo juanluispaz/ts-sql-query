@@ -128,6 +128,42 @@ describe('Names written as they are', () => {
         expect(fromOf('postgreSql', '[a]')).toBe('"[a]"')
         expect(fromOf('oracle', '`a`')).toBe('"`a`"')
     })
+
+    test('a-name-with-a-character-that-only-other-databases-accept-without-quotes-is-quoted', () => {
+        // On MariaDB and MySQL `#` starts a comment that runs to the end of the line
+        const deleteOf = (database: Database) => {
+            const t = tableNamed('t#', 'value')
+            return connectionFor(database).deleteFrom(t).where(t.id.equals(1)).query()
+        }
+        expect(deleteOf('mySql')).toBe('delete from `t#` where id = ?')
+        expect(deleteOf('mariaDB')).toBe('delete from `t#` where id = ?')
+        // On PostgreSQL `#` and `@` are operators, and `$` starting a part is a parameter or opens a text quoted with dollars
+        expect(fromOf('postgreSql', 't#x')).toBe('"t#x"')
+        expect(fromOf('postgreSql', 't@x')).toBe('"t@x"')
+        expect(fromOf('postgreSql', 's.$$')).toBe('"s.$$"')
+        expect(fromOf('postgreSql', 's.t$1')).toBe('s.t$1')
+        // On SQLite `#x`, `@x` and `$x` are parameters
+        expect(fromOf('sqlite', 't#x')).toBe('"t#x"')
+        expect(fromOf('sqlite', 't@x')).toBe('"t@x"')
+        expect(fromOf('sqlite', '$t')).toBe('"$t"')
+        expect(fromOf('sqlite', 't$1')).toBe('t$1')
+    })
+
+    test('a-quoted-name-followed-by-characters-without-quotes-is-quoted-as-an-alias-or-a-key-of-the-projection', () => {
+        const sqlOf = (database: Database) => {
+            const t = tableNamed('t', 'value').as('`a`#')
+            return connectionFor(database).selectFrom(t).where(t.id.equals(1)).select({ '`a`#': t.id }).query()
+        }
+        expect(sqlOf('mySql')).toBe('select ```a``#`.id as ```a``#` from t as ```a``#` where ```a``#`.id = ?')
+        expect(sqlOf('mariaDB')).toBe('select ```a``#`.id as ```a``#` from t as ```a``#` where ```a``#`.id = ?')
+    })
+
+    test('a-name-quoted-with-unicode-escapes-is-written-as-it-is-on-postgresql', () => {
+        expect(fromOf('postgreSql', 'U&"d\\0061t"')).toBe('U&"d\\0061t"')
+        expect(fromOf('postgreSql', 's.U&"d!0061t" UESCAPE \'!\'')).toBe('s.U&"d!0061t" UESCAPE \'!\'')
+        // A backslash in UESCAPE would escape the quote of its text with standard_conforming_strings off
+        expect(fromOf('postgreSql', 'U&"a" UESCAPE \'\\\'')).toBe('"U&""a"" UESCAPE \'\\\'"')
+    })
 })
 
 describe('Literals', () => {
@@ -209,6 +245,9 @@ describe('Names of collations', () => {
         expect(collateOf('sqlServer', 'Latin1_General_BIN2')).toBe('select id as id from t where (value collate Latin1_General_BIN2) = @0')
         expect(collateOf('sqlServer', 'x] = 1 or [y')).toBe('select id as id from t where (value collate [x]] = 1 or [y]) = @0')
         expect(collateOf('mariaDB', 'utf8mb4_bin')).toBe('select id as id from t where (`value` collate utf8mb4_bin) = ?')
+        // `#` starts a comment on MariaDB and MySQL, not on SQL Server
+        expect(collateOf('mySql', 'x#')).toBe('select id as id from t where (value collate `x#`) = ?')
+        expect(collateOf('sqlServer', 'x#')).toBe('select id as id from t where (value collate x#) = @0')
     })
 })
 

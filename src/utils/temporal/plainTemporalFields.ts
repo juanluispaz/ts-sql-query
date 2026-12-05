@@ -3,7 +3,7 @@
 // range is taken to the last value it can have (the day, to the last day of its month, which only the database knows
 // for a month it computes), and a field of a time out of its range to the nearest value it can have.
 
-import { daysInMonth } from './calendar.js'
+import { daysInMonth } from '../calendar.js'
 
 /**
  * A field of the query given to with (an int, like a column): its value is only known by the database, which takes it

@@ -3,10 +3,10 @@ import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../exactDecimalPa
 import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { oracleDateParam, oracleZonedParam } from './oracleParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../../internal/QueryContextImpl.js'
-import { dateOfStoredTimesOf } from '../temporalReference.js'
+import { dateOfStoredTimesOf } from '../temporal/temporalReference.js'
 import { pad } from '../calendar.js'
-import { isDurationValue } from '../durationValues.js'
-import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../instantValues.js'
+import { isDurationValue } from '../temporal/durationValues.js'
+import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../temporal/instantValues.js'
 import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../typeSystem/temporal.js'
 
 /**

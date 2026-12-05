@@ -113,18 +113,18 @@ export {
 
 export {
     durationTotalOf,
-} from '../../utils/durationTotal.js'
+} from '../../utils/temporal/durationTotal.js'
 
 export {
     durationIsoText,
     durationIsoTextWithoutWeeks,
     durationPartsFor,
-} from '../../utils/durationValues.js'
+} from '../../utils/temporal/durationValues.js'
 
 export {
     instantDifferenceOptionsOf,
     instantRoundingOf,
-} from '../../utils/instantOptions.js'
+} from '../../utils/temporal/instantOptions.js'
 
 export {
     mySqlMariaDBDriverParams,
@@ -136,19 +136,19 @@ export {
 
 export {
     parseZonedDateTimeText,
-} from '../../utils/plainDateTimeText.js'
+} from '../../utils/temporal/plainDateTimeText.js'
 
 export {
     plainTemporalDifferenceOf,
-} from '../../utils/plainTemporalDifference.js'
+} from '../../utils/temporal/plainTemporalDifference.js'
 
 export {
     plainTemporalFieldsOf,
-} from '../../utils/plainTemporalFields.js'
+} from '../../utils/temporal/plainTemporalFields.js'
 
 export {
     plainTemporalRoundingOf,
-} from '../../utils/plainTemporalRounding.js'
+} from '../../utils/temporal/plainTemporalRounding.js'
 
 export {
     postgreSqlDriverParams,
@@ -175,4 +175,4 @@ export {
 
 export {
     offsetNanosecondsOf,
-} from '../../utils/zonedOptions.js'
+} from '../../utils/temporal/zonedOptions.js'

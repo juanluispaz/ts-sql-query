@@ -2,8 +2,8 @@ import type { DataTypeClass } from '../../TypeAdapter.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../exactDecimalParams.js'
 import { __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { utcDateText, utcTimeText } from '../utcDateTimeText.js'
-import { plainTemporalText } from '../plainTemporalValues.js'
-import { instantUtcDateTime } from '../instantValues.js'
+import { plainTemporalText } from '../temporal/plainTemporalValues.js'
+import { instantUtcDateTime } from '../temporal/instantValues.js'
 import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
 
 /**

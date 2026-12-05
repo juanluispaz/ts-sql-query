@@ -1,7 +1,7 @@
 // The text of a date and time as PostgreSQL reads it and gives it.
 
-import { instantUtcDateTime, isZonedDateTimeValue } from '../instantValues.js'
-import { plainTemporalText } from '../plainTemporalValues.js'
+import { instantUtcDateTime, isZonedDateTimeValue } from '../temporal/instantValues.js'
+import { plainTemporalText } from '../temporal/plainTemporalValues.js'
 import { parseUtcDateTimeText } from '../utcDateTimeText.js'
 
 /**

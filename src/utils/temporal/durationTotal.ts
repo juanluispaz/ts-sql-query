@@ -3,10 +3,10 @@
 // which only the date counts), or a value source of a plainDate or a plainDateTime. A unit of years, months or weeks
 // needs the date of reference.
 
-import { isValueSource, __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { __classOf } from '../nodes/adaptedTypeClass.js'
-import { __isPlainDateClass, __isPlainDateTimeClass } from '../typeSystem/dataTypeQuestions.js'
-import { __temporalIfAvailable, type TemporalPlainDate } from '../typeSystem/temporal.js'
+import { isValueSource, __asNodeValueSource } from '../../nodes/NodeStrategy.js'
+import { __classOf } from '../../nodes/adaptedTypeClass.js'
+import { __isPlainDateClass, __isPlainDateTimeClass } from '../../typeSystem/dataTypeQuestions.js'
+import { __temporalIfAvailable, type TemporalPlainDate } from '../../typeSystem/temporal.js'
 
 /** A unit of a total, from the largest */
 export type DurationTotalUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'

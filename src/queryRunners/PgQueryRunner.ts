@@ -10,7 +10,7 @@ import { parseUtcDateTimeTextOrKeepIt } from '../utils/postgreSql/postgreSqlDate
 import { pgSessionTimeZone, requirePgTextMode } from '../utils/postgreSql/pgConfiguration.js'
 import { rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../utils/processTimeZone.js'
 import { postgreSqlDriverParams } from '../utils/postgreSql/postgreSqlParamTypes.js'
-import { plainTemporalResultColumns } from '../utils/plainTemporalValues.js'
+import { plainTemporalResultColumns } from '../utils/temporal/plainTemporalValues.js'
 import type { DataTypeClass } from '../TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 

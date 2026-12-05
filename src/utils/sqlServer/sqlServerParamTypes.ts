@@ -4,7 +4,7 @@ import { __typeSqlDataTypeOf } from '../../typeSystem/dataTypes.js'
 import { existingParamContextOf } from '../../internal/QueryContextImpl.js'
 import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../typeSystem/temporal.js'
 import { utcDateText, utcTimeText } from '../utcDateTimeText.js'
-import { instantUtcDateTime } from '../instantValues.js'
+import { instantUtcDateTime } from '../temporal/instantValues.js'
 
 /**
  * The placeholder of a parameter on SQL Server, for every query runner of it. An exact number sent as its text (a

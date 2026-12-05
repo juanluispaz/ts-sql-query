@@ -2,8 +2,8 @@
 // it: the same grammar as the text of a localDate, a localTime or a localDateTime (utcDateTimeText.ts), keeping all the
 // digits of the fraction of a second, up to the nanosecond.
 
-import { __temporal, type TemporalInstant, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime, type TemporalZonedDateTime } from '../typeSystem/temporal.js'
-import { dateTimeTextWithEraPattern, pad, yearText } from './calendar.js'
+import { __temporal, type TemporalInstant, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime, type TemporalZonedDateTime } from '../../typeSystem/temporal.js'
+import { dateTimeTextWithEraPattern, pad, yearText } from '../calendar.js'
 
 /** The digits of a text of a date, a time or both, and the seconds of its offset when it has one */
 interface DateTimeTextParts {

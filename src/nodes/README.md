@@ -24,7 +24,7 @@ import a file of this folder directly:
 - [`adaptedTypeClass.ts`](./adaptedTypeClass.ts), the class of a value source with its type adapter: the tables, the
   connections, the query builders and the SQL builders, to give a value its class;
 - [`NodeStrategy.ts`](./NodeStrategy.ts) (`isValueSource`, `__asNodeValueSource`, ...): `AbstractConnection`,
-  `src/internal/columnsFrom.ts` and `src/utils/durationTotal.ts`;
+  `src/internal/columnsFrom.ts` and `src/utils/temporal/durationTotal.ts`;
 - [`durationOfFields.ts`](./durationOfFields.ts): the SQL builders, which write the fields given to an operation of
   Temporal (`__durationFieldsOf`, `__withFieldsOf`), and `AbstractConnection` (`durationFieldNames`);
 - the SQL builders, for what they write from the node of a value source: `__dateOfCalendarValue`

@@ -3,8 +3,8 @@
 // time of the day, the date of a time (localTime, plainTime): dayOfStoredYearMonths, yearOfStoredMonthDays and
 // dateOfStoredTimes of the connection, Temporal's by default (the 1st of the month, the year 1972, 1972-01-01)
 
-import { TsSqlProcessingError } from '../TsSqlError.js'
-import { isLeapYear } from './calendar.js'
+import { TsSqlProcessingError } from '../../TsSqlError.js'
+import { isLeapYear } from '../calendar.js'
 
 /** The day of the date of a stored month of a year: from 1 to 28, a day every month has; INVALID_CONFIGURATION otherwise */
 export function dayOfStoredYearMonthsOf(day: number | undefined): number {

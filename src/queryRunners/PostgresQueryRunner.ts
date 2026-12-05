@@ -5,7 +5,7 @@ import { PostgresTransactionOutcome } from '../utils/postgreSql/postgresTransact
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { Sql, ReservedSql, TransactionSql, Parameter } from 'postgres'
 import { getPostgresJsErrorReason, isPostgresJsError } from './connectorErrorMappers/PostgresErrorMapper.js'
-import { plainTemporalResultColumns } from '../utils/plainTemporalValues.js'
+import { plainTemporalResultColumns } from '../utils/temporal/plainTemporalValues.js'
 import { isPostgreSqlZonedParam, postgreSqlDriverParams, postgreSqlParamType, postgreSqlParamTypeOfSqlDataType } from '../utils/postgreSql/postgreSqlParamTypes.js'
 import { queryRunnerParamBindings } from '../utils/queryRunnerParams.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../utils/processTimeZone.js'

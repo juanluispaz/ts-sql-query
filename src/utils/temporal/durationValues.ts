@@ -1,7 +1,7 @@
 // The durations (Temporal.Duration) as the library sends and reads them: the ISO 8601 text each database reads, and
 // the forms the databases deliver.
 
-import { __temporal, __temporalIfAvailable, type TemporalDuration } from '../typeSystem/temporal.js'
+import { __temporal, __temporalIfAvailable, type TemporalDuration } from '../../typeSystem/temporal.js'
 
 /** Whether the value is a Temporal.Duration */
 export function isDurationValue(value: unknown): value is TemporalDuration {

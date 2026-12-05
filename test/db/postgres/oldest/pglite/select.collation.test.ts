@@ -4,7 +4,7 @@
 // PostgreSQL, whose REPLACE ignores collation), and `replaceAllInsensitive`
 // (regex `'gi'`, case-only on PostgreSQL). The test-name set is shared across
 // every dialect cell; the ones a dialect cannot run are kept commented for
-// symmetry with a NOT-APPLICABLE reason.
+// symmetry with a NOT-APPLICABLE or NOT-SUPPORTED reason.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
@@ -41,7 +41,7 @@ describe(ctx.label, () => {
     // object; the domain schema registers `case_insensitive` (ICU `und-u-ks-level2`) and real
     // PostgreSQL folds case with it, but pglite's bundled ICU creates the collation yet does NOT
     // fold it ('ABC' = 'abc' -> false), so this cell cannot demonstrate the fold.
-    // NOT-APPLICABLE: pglite's bundled ICU does not case-fold a non-deterministic collation.
+    // NOT-SUPPORTED: PGlite's ICU build does not case-fold a nondeterministic collation ('ABC' = 'abc' is false).
     /*
     test('collate forces case-insensitive equality', async () => {
         // see the canonical body in postgres/newest/pg

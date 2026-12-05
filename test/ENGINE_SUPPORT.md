@@ -1222,6 +1222,16 @@ cells of MySQL 8.0 and later. The `oldest` cell (MySQL 5.7) expects the scale of
 the rounding on its own engine (`--docker-version closest`) and the scale of the
 column on the newest image, which a run without that flag uses.
 
+## PGlite's ICU doesn't fold case with a nondeterministic collation
+
+PGlite creates an ICU collation with `deterministic = false`, but its build of ICU doesn't apply the strength of the
+locale: with the `case_insensitive` collation of the domain (`und-u-ks-level2`), `('ABC' collate "case_insensitive") =
+'abc'` is `false`, where PostgreSQL folds the case and gives `true` (the `pg` cells assert it). Verified on PGlite 0.5.11
+(PostgreSQL 18.6), with literals and with the parameters the library sends. The library writes the same SQL on every
+PostgreSQL connector, and only another build of PGlite would close it. `collate forces case-insensitive equality` in
+`select.collation` is therefore commented out with `// NOT-SUPPORTED:` in the `postgres/*/pglite` cells and runs live
+on the other PostgreSQL connectors.
+
 ### Oracle rejects a cycle in a recursive `with` even with a limit on the depth
 
 When the rows of a recursive `with` form a cycle, Oracle answers `ORA-32044: cycle detected while executing recursive WITH query`, also when a condition on a level column would end the walk (verified on the `newest` and `oldest` images). PostgreSQL, MySQL, MariaDB, SQLite and SQL Server follow the cycle until the condition stops it. On Oracle, `connectByNoCycle` is the way to walk data with a cycle. The test `docs:recursive-select/depth-limit` is commented out with `// NOT-SUPPORTED:` on the Oracle cells.

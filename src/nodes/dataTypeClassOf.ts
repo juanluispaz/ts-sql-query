@@ -1,5 +1,5 @@
 import { __classOf, __computedClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
-import { computedType } from '../utils/symbols.js'
+import { computedType } from '../vocabulary/symbols.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'

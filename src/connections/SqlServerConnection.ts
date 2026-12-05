@@ -1,4 +1,4 @@
-import type { NConnection } from '../utils/sourceName.js'
+import type { NConnection } from '../vocabulary/sourceName.js'
 import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../utils/sqlDataTypeNames.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../sqlBuilders/SqlServerSqlBuilder.js'

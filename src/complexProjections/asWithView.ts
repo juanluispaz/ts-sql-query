@@ -1,5 +1,5 @@
-import type { Expand, UsableKeyOf } from '../utils/objectUtils.js'
-import type { NSource } from '../utils/sourceName.js'
+import type { Expand, UsableKeyOf } from '../vocabulary/objectTypes.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 

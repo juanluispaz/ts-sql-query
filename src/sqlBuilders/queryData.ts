@@ -1,4 +1,4 @@
-import type { IWithView } from '../utils/ITableOrView.js'
+import type { IWithView } from '../tables/ITableOrView.js'
 import type { WithData, WithValuesData } from './SqlBuilder.js'
 
 export function hasWithData(value: any): value is WithData {

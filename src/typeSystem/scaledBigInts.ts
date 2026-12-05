@@ -6,7 +6,7 @@ import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __operation0, __operation1 } from '../nodes/operations.js'
 import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
-import { arithmeticOperandClass, ofStatics } from '../utils/symbols.js'
+import { arithmeticOperandClass, ofStatics } from '../vocabulary/symbols.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 

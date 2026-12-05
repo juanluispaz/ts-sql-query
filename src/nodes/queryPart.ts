@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
-import type { DBColumn } from '../utils/Column.js'
+import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { DBColumn } from '../tables/Column.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import type { NodeValueSource } from './NodeStrategy.js'
 

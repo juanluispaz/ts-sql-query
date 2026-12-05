@@ -1,7 +1,7 @@
-import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, ITableOrView } from '../utils/ITableOrView.js'
-import type { UsableKeyOf } from '../utils/objectUtils.js'
-import type { NSource } from '../utils/sourceName.js'
-import type { source } from '../utils/symbols.js'
+import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, ITableOrView } from '../tables/ITableOrView.js'
+import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
+import type { NSource } from '../vocabulary/sourceName.js'
+import type { source } from '../vocabulary/symbols.js'
 import type { AnyValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
 // [source]?: SOURCE improves the error messages of TypeScript

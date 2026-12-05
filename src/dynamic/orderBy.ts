@@ -1,4 +1,4 @@
-import type { PrimitiveValue, TerminalValue, TerminalValueObject, NonValueObject } from '../utils/objectUtils.js'
+import type { PrimitiveValue, TerminalValue, TerminalValueObject, NonValueObject } from '../vocabulary/objectTypes.js'
 import type { Dnum } from '../typeSystem/decimals.js'
 import type { OrderByMode } from '../expressions/select.js'
 

@@ -2,7 +2,7 @@ import type { DataToProjectOfAny } from '../complexProjections/dataToProject.js'
 import type { PickablePaths, PickWitOthersAsOptionals, PickingAsBooleanObjectMap, PickMandatoryOnly } from '../complexProjections/picking.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
-import type { Expand } from '../utils/objectUtils.js'
+import type { Expand } from '../vocabulary/objectTypes.js'
 import type { DeepPick } from '../extras/deepUtilities.js'
 import { isValueSource } from '../typeSystem/valueSourceFactory.js'
 

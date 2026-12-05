@@ -1,13 +1,13 @@
-import type { ForUseInLeftJoin, HasSource, ITableOrView, OfDB, OfSameDB } from '../utils/ITableOrView.js'
-import type { RawFragment } from '../utils/RawFragment.js'
-import type { NNoTableOrViewRequiredFrom, NSource } from '../utils/sourceName.js'
-import type { source, from, using, type, resultType } from '../utils/symbols.js'
+import type { ForUseInLeftJoin, HasSource, ITableOrView, OfDB, OfSameDB } from '../tables/ITableOrView.js'
+import type { RawFragment } from '../nodes/RawFragment.js'
+import type { NNoTableOrViewRequiredFrom, NSource } from '../vocabulary/sourceName.js'
+import type { source, from, using, type, resultType } from '../vocabulary/symbols.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableDeleteQuery, ValueSourceOf, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
 export interface DeleteCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `delete` keyword, for a hint or a modifier of your database */

@@ -1,7 +1,7 @@
-import type { AnyTableOrView, IWithView } from '../utils/ITableOrView.js'
-import type { DBColumn } from '../utils/Column.js'
-import type { RawFragment } from '../utils/RawFragment.js'
-import type { isTableOrViewObject } from '../utils/symbols.js'
+import type { AnyTableOrView, IWithView } from './ITableOrView.js'
+import type { DBColumn } from './Column.js'
+import type { RawFragment } from '../nodes/RawFragment.js'
+import type { isTableOrViewObject } from '../vocabulary/symbols.js'
 import { type Discovery, LibraryObject, __addWiths, __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
 
 /** A table, a view, values or a `with` at run time: see README.md, "Tables, views, values and `with`s" */

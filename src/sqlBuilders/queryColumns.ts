@@ -1,5 +1,5 @@
 import { __isTableOrView } from '../tables/TableOrViewRoot.js'
-import { __isColumnsGroup } from '../utils/columnPaths.js'
+import { __isColumnsGroup } from '../tables/columnPaths.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'

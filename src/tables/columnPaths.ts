@@ -1,4 +1,4 @@
-import { __isTableOrView } from '../tables/TableOrViewRoot.js'
+import { __isTableOrView } from './TableOrViewRoot.js'
 import { __isColumn, isValueSource } from '../typeSystem/valueSourceFactory.js'
 
 /*

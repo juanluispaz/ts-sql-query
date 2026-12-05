@@ -1,6 +1,6 @@
 import type { AnyType, IValueWithType, SourceOf, ValueSource } from './base.js'
 import type { OptionalType, ValueSourceOf } from './valueSource.js'
-import type { NSource } from '../utils/sourceName.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 
 /**
  * The SQL of a fragment of a data type: the text and the value sources it embeds give a value source of the data type,

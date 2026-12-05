@@ -1,4 +1,4 @@
-import type { typeName } from '../utils/symbols.js'
+import type { typeName } from '../vocabulary/symbols.js'
 
 /**
  * The operations a class of a data type exposes to a dynamic filter: a static of the class, created with

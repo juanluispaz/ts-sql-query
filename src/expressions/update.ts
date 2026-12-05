@@ -1,16 +1,16 @@
-import type { ForUseInLeftJoin, HasSource, ITableOrView, OfDB, OfSameDB, ResolvedShape } from '../utils/ITableOrView.js'
-import type { RawFragment } from '../utils/RawFragment.js'
-import type { from, source, using, type, resultType } from '../utils/symbols.js'
+import type { ForUseInLeftJoin, HasSource, ITableOrView, OfDB, OfSameDB, ResolvedShape } from '../tables/ITableOrView.js'
+import type { RawFragment } from '../nodes/RawFragment.js'
+import type { from, source, using, type, resultType } from '../vocabulary/symbols.js'
 import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup } from '../complexProjections/columnGroups.js'
-import type { ColumnPathsOf, ColumnsForSetOf, ColumnsForSetOfWithShape, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, ResolveShape } from '../utils/tableOrViewUtils.js'
-import type { WritableDBColumn } from '../utils/Column.js'
-import type { NNoTableOrViewRequiredFrom, NOldValuesFrom, NSource } from '../utils/sourceName.js'
+import type { ColumnPathsOf, ColumnsForSetOf, ColumnsForSetOfWithShape, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, ResolveShape } from '../tables/tableOrViewTypes.js'
+import type { WritableDBColumn } from '../tables/Column.js'
+import type { NNoTableOrViewRequiredFrom, NOldValuesFrom, NSource } from '../vocabulary/sourceName.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { AnyValueSource, IExecutableUpdateQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
 export interface UpdateCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
     /** Raw SQL right after the `update` keyword, for a hint or a modifier of your database */

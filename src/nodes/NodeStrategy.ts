@@ -3,11 +3,11 @@ import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
-import type { InCreation } from '../utils/inCreation.js'
+import type { InCreation } from './inCreation.js'
 import type { ToSql, IQueryDataDiscovery, NodeStrategy } from './queryPart.js'
 
-// A value source is written only while it is created (see src/utils/inCreation.ts)
-export { type InCreation, __inCreation } from '../utils/inCreation.js'
+// A value source is written only while it is created (see src/nodes/inCreation.ts)
+export { type InCreation, __inCreation } from './inCreation.js'
 
 /** A value source at run time: see README.md, "A value source for TypeScript and at run time" */
 export interface NodeValueSource extends AnyValueSource, IQueryDataDiscovery, ToSql {

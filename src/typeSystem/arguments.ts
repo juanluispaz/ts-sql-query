@@ -1,8 +1,8 @@
 import type { AnyType, IValueSource, ValueSource, ValueTypeOf } from './base.js'
 import type { OptionalValueType } from './valueSource.js'
 import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import type { NSource } from '../utils/sourceName.js'
-import { valueSourceType } from '../utils/symbols.js'
+import type { NSource } from '../vocabulary/sourceName.js'
+import { valueSourceType } from '../vocabulary/symbols.js'
 
 /** Whether an argument of a fragment can be null: `'optional'`, or never: `'required'` */
 type ArgumentOptionalType = 'required' | 'optional'

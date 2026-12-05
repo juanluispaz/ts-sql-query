@@ -1,6 +1,6 @@
-import type { UsableKeyOf } from '../utils/objectUtils.js'
-import type { NSource } from '../utils/sourceName.js'
-import type { WritableColumnBrandsOf } from '../utils/Column.js'
+import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
+import type { NSource } from '../vocabulary/sourceName.js'
+import type { WritableColumnBrandsOf } from '../tables/Column.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceType } from '../typeSystem/base.js'
 

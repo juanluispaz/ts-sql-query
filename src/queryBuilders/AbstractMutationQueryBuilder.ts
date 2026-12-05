@@ -1,5 +1,5 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { IWithView } from '../utils/ITableOrView.js'
+import type { IWithView } from '../tables/ITableOrView.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'

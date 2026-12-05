@@ -1,5 +1,5 @@
-import type { optionalType, source } from '../utils/symbols.js'
-import type { NSource } from '../utils/sourceName.js'
+import type { optionalType, source } from '../vocabulary/symbols.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import type { CombinedOptionalityOfUnion, OptionalType, OptionalTypeOfValue, TypedValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
 import type { ArgBaseTypeForFn, ArgForBuilderIfValue, ArgForFn, MapArgumentToValueSource, TypeOfArgument } from '../typeSystem/arguments.js'

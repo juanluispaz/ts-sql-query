@@ -6,7 +6,7 @@ import type { TemporalDateUnit, TemporalDifferenceOptions, TemporalDisambiguatio
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
-import type { NSource } from '../utils/sourceName.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
 import { __newSqlOperationConstValueSource } from '../nodes/constants.js'

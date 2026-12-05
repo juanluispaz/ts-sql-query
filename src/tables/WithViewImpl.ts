@@ -1,11 +1,11 @@
-import type { IWithView } from '../utils/ITableOrView.js'
-import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from '../utils/tableOrViewUtils.js'
+import type { IWithView } from './ITableOrView.js'
+import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { SelectData, SqlBuilder, WithSelectData } from '../sqlBuilders/SqlBuilder.js'
 import { createColumnsFrom } from '../typeSystem/valueSourceFactory.js'
-import type { source, type } from '../utils/symbols.js'
-import { __setColumnsForLeftJoin } from '../utils/leftJoinUtils.js'
+import type { source, type } from '../vocabulary/symbols.js'
+import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'
-import { __inCreation } from '../utils/inCreation.js'
+import { __inCreation } from '../nodes/inCreation.js'
 import type { Discovery } from '../nodes/queryPart.js'
 
 /** A `with` of a select (`forUseInQueryAs`): a TableOrViewRoot with the select it writes */

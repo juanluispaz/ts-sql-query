@@ -1,4 +1,4 @@
-import type { AnyTableOrView } from '../utils/ITableOrView.js'
+import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import { valueSourceNode, type NodeValueSource, type InCreation } from './NodeStrategy.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
 import type { NodeStrategy } from './queryPart.js'

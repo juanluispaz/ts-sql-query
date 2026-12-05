@@ -1,4 +1,4 @@
-import type { HasSource } from './ITableOrView.js'
+import type { HasSource } from '../tables/ITableOrView.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 
 /*

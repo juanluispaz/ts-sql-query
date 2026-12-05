@@ -1,4 +1,4 @@
-import type { NSource } from '../utils/sourceName.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import type { OptionalType } from './valueSource.js'
 import type { BooleanType } from './logical.js'
 import type { DoubleType, IntType } from './number.js'

@@ -1,8 +1,8 @@
-import type { ForUseInLeftJoin, HasSource, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../utils/ITableOrView.js'
-import type { RawFragment } from '../utils/RawFragment.js'
-import type { WithView } from '../utils/tableOrViewUtils.js'
-import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy, recursivePartShape } from '../utils/symbols.js'
-import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../utils/sourceName.js'
+import type { ForUseInLeftJoin, HasSource, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../tables/ITableOrView.js'
+import type { RawFragment } from '../nodes/RawFragment.js'
+import type { WithView } from '../tables/tableOrViewTypes.js'
+import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy, recursivePartShape } from '../vocabulary/symbols.js'
+import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../vocabulary/sourceName.js'
 import type { DataToProject, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -13,7 +13,7 @@ import type { IntType } from '../typeSystem/number.js'
 import type { AnyValueSource, IExecutableSelectQuery, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { BooleanType } from '../typeSystem/logical.js'
-import type { CompileError, NotOnThisDatabase } from '../utils/compileErrors.js'
+import type { CompileError, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
 export type OrderByMode = 'asc' | 'desc' | 'asc nulls first' | 'asc nulls last' | 'desc nulls first' | 'desc nulls last' | 'insensitive' |
                           'asc insensitive' | 'desc insensitive' | 'asc nulls first insensitive' | 'asc nulls last insensitive' |

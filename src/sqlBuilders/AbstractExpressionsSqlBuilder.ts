@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { AnyTableOrView } from '../utils/ITableOrView.js'
-import type { DBColumn } from '../utils/Column.js'
+import type { AnyTableOrView } from '../tables/ITableOrView.js'
+import type { DBColumn } from '../tables/Column.js'
 import { type DataTypeClass, CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { __isColumn, __asDBColumnValueSource, __asNodeValueSource, isValueSource } from '../typeSystem/valueSourceFactory.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'

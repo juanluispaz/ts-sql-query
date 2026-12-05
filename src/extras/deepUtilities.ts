@@ -1,4 +1,4 @@
-import type { TerminalValue } from '../utils/objectUtils.js'
+import type { TerminalValue } from '../vocabulary/objectTypes.js'
 
 /**
  * Union of every legal dotted path of `MODEL` (the deep analogue of `keyof MODEL`).

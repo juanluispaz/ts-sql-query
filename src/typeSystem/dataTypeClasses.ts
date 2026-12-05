@@ -1,5 +1,5 @@
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
-import { arithmeticOperandClass, valueOperandClass } from '../utils/symbols.js'
+import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/symbols.js'
 import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
 import { __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'

@@ -109,7 +109,7 @@ export {
 // The internal helpers: the parameters each driver receives, the temporal conversions, the functions registered in SQLite, the symbols of a value source and the columns
 export {
     type Column,
-} from '../../utils/Column.js'
+} from '../../tables/Column.js'
 
 export {
     durationTotalOf,
@@ -171,7 +171,7 @@ export {
 export {
     typeName,
     valueSourceType,
-} from '../../utils/symbols.js'
+} from '../../vocabulary/symbols.js'
 
 export {
     offsetNanosecondsOf,

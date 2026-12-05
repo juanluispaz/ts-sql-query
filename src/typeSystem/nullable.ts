@@ -1,5 +1,5 @@
 import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf, BaseType } from './base.js'
-import type { nullableType } from '../utils/symbols.js'
+import type { nullableType } from '../vocabulary/symbols.js'
 import { type SqlDataType, type TypeAdapter, OracleDateAsTimestampTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'

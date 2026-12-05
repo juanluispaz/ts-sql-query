@@ -1,5 +1,5 @@
-import type { RequiredKeys } from '../utils/objectUtils.js'
-import type { NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../utils/sourceName.js'
+import type { RequiredKeys } from '../vocabulary/objectTypes.js'
+import type { NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
 import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 
 // See README.md, "The projection rules" and "The run-time twins"

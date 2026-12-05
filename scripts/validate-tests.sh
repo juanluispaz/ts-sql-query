@@ -135,8 +135,8 @@ EOF
     rm -f "$cfg"
 }
 
-# The query-runner tests (test/runners/) and the environment tests
-# (test/environments/) sit outside the cell matrix: one program over them,
+# The query-runner tests (test/runners/), the environment tests
+# (test/environments/) and the bench (test/bench/) sit outside the cell matrix: one program over them,
 # every database's runners.ts they acquire engines from and that file's domain.
 run_runners_slice() {
     local cfg="test/tsconfig.runners.generated.json"
@@ -155,7 +155,7 @@ run_runners_slice() {
 }
 EOF
     echo ""
-    echo ">>> validate:tests — runners and environments"
+    echo ">>> validate:tests — runners, environments and bench"
     tsc -p "$cfg" --noEmit --checkers "$checkers"
     rm -f "$cfg"
 }

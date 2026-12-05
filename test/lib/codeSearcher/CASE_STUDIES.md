@@ -88,8 +88,7 @@ is **data-flow, not a call** — `orderBy` stores the `'insensitive'` mode; the 
 build time. The chain connects the builder side; the user side is the `OrderByMode` literal.
 
 ## Referenced in implements/extends (implemented by)
-`AbstractSqlBuilder` (base) + overridden in PostgreSqlSqlBuilder / the MySQL-Maria / Oracle /
-SqlServer / Sqlite builders — the per-dialect emission differs (`--ref-implements full` to list).
+`AbstractSqlBuilder` (base) only: no dialect overrides it (`--ref-implements full` to list).
 
 ## Explained in docs (full)
 docs/api/select.md ("Order by", the `OrderByMode` modes) · docs/queries/select.md · dynamic-queries
@@ -1015,7 +1014,7 @@ bun run tests:where-is --search source --signature full
 - internal const `source` — src/utils/symbols.ts:6
 ## Signature
 - class `TsSqlQueryExecutionError.source: QueryExecutionSource`    — src/TsSqlError.ts:409     ← plain `source` property
-- interface `ErrorContainer.readonly source: QueryExecutionSource` — src/utils/transactionDeferredFunctions.ts:147 ← plain `source` property
+- interface `ErrorContainer.readonly source: QueryExecutionSource` — src/utils/transactionDeferredFunctions.ts:165 ← plain `source` property
 ```
 
 `--search source` resolves to the **const** (the symbol's declaration) and to plain string-named

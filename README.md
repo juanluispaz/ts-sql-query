@@ -220,7 +220,7 @@ import { Table } from 'ts-sql-query'
 // Unsupported, no stability guarantees
 import { AbstractSqlBuilder } from 'ts-sql-query/__UNSUPPORTED__/sqlBuilders/AbstractSqlBuilder'
 import { ManagedTransactionQueryRunner } from 'ts-sql-query/__UNSUPPORTED__/queryRunners/ManagedTransactionQueryRunner'
-import { PostgresErrorMapper } from 'ts-sql-query/__UNSUPPORTED__/queryRunners/postgreSql/errorMappers/PostgresErrorMapper'
+import { getPostgresEngineErrorReason } from 'ts-sql-query/__UNSUPPORTED__/queryRunners/postgreSql/errorMappers/PostgresErrorMapper'
 ```
 
 Anything imported through `__UNSUPPORTED__/` may change, break or disappear in any release, including patch releases. The `__UNSUPPORTED__/` prefix is mandatory — the natural paths (e.g. `ts-sql-query/sqlBuilders/...`) remain blocked.

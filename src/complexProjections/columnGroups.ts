@@ -11,11 +11,11 @@ export type IsColumnsGroupCandidate<V> =
     : V extends object ? true
     : false
 
-type HasWritableColumn<T> = HasWritableColumnAt1<T>
-type HasWritableColumnAt1<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt2<T[K]> : never }[keyof T]
-type HasWritableColumnAt2<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt3<T[K]> : never }[keyof T]
-type HasWritableColumnAt3<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasWritableColumnAt4<T[K]> : never }[keyof T]
-type HasWritableColumnAt4<T> = { [K in keyof T]-?: T[K] extends WritableDBColumn ? true : never }[keyof T]
+type HasWritableColumn<T> = HasColumnAt1<T, WritableDBColumn>
+type HasColumnAt1<T, COLUMN> = { [K in keyof T]-?: T[K] extends COLUMN ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasColumnAt2<T[K], COLUMN> : never }[keyof T]
+type HasColumnAt2<T, COLUMN> = { [K in keyof T]-?: T[K] extends COLUMN ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasColumnAt3<T[K], COLUMN> : never }[keyof T]
+type HasColumnAt3<T, COLUMN> = { [K in keyof T]-?: T[K] extends COLUMN ? true : IsColumnsGroupCandidate<T[K]> extends true ? HasColumnAt4<T[K], COLUMN> : never }[keyof T]
+type HasColumnAt4<T, COLUMN> = { [K in keyof T]-?: T[K] extends COLUMN ? true : never }[keyof T]
 
 export type ColumnsGroupKeyOf<T> = { [K in keyof T]-?: K extends string
     ? (IsColumnsGroupCandidate<T[K]> extends true ? ([HasWritableColumn<T[K]>] extends [never] ? never : K) : never)
@@ -23,6 +23,20 @@ export type ColumnsGroupKeyOf<T> = { [K in keyof T]-?: K extends string
 }[keyof T]
 
 export type ColumnsKeyOf<T> = ({ [K in keyof T]-?: T[K] extends WritableDBColumn ? K : never })[keyof T] | ColumnsGroupKeyOf<T>
+
+// A table, view or left join placed whole in a projection: its values and its groups (an object with a value inside),
+// what the result of the projection has; see README.md, "Numbered levels, not recursion"
+export type ProjectedColumnsOf<T> = ProjectedColumnsAt1<T>
+type ProjectedColumnsAt1<T> = { [K in ProjectedKeysAt1<T>]: T[K] extends AnyValueSource ? T[K] : ProjectedColumnsAt2<T[K]> }
+type ProjectedColumnsAt2<T> = { [K in ProjectedKeysAt2<T>]: T[K] extends AnyValueSource ? T[K] : ProjectedColumnsAt3<T[K]> }
+type ProjectedColumnsAt3<T> = { [K in ProjectedKeysAt3<T>]: T[K] extends AnyValueSource ? T[K] : ProjectedColumnsAt4<T[K]> }
+type ProjectedColumnsAt4<T> = { [K in ProjectedKeysAt4<T>]: T[K] extends AnyValueSource ? T[K] : ProjectedColumnsAt5<T[K]> }
+type ProjectedColumnsAt5<T> = { [K in ProjectedKeysAt5<T>]: T[K] }
+type ProjectedKeysAt1<T> = { [K in keyof T]-?: K extends string ? (T[K] extends AnyValueSource ? K : IsColumnsGroupCandidate<T[K]> extends true ? ([HasColumnAt1<T[K], AnyValueSource>] extends [never] ? never : K) : never) : never }[keyof T]
+type ProjectedKeysAt2<T> = { [K in keyof T]-?: K extends string ? (T[K] extends AnyValueSource ? K : IsColumnsGroupCandidate<T[K]> extends true ? ([HasColumnAt2<T[K], AnyValueSource>] extends [never] ? never : K) : never) : never }[keyof T]
+type ProjectedKeysAt3<T> = { [K in keyof T]-?: K extends string ? (T[K] extends AnyValueSource ? K : IsColumnsGroupCandidate<T[K]> extends true ? ([HasColumnAt3<T[K], AnyValueSource>] extends [never] ? never : K) : never) : never }[keyof T]
+type ProjectedKeysAt4<T> = { [K in keyof T]-?: K extends string ? (T[K] extends AnyValueSource ? K : IsColumnsGroupCandidate<T[K]> extends true ? ([HasColumnAt4<T[K], AnyValueSource>] extends [never] ? never : K) : never) : never }[keyof T]
+type ProjectedKeysAt5<T> = { [K in keyof T]-?: K extends string ? (T[K] extends AnyValueSource ? K : never) : never }[keyof T]
 
 type HasRequiredColumn<T> = HasRequiredColumnAt1<T>
 type HasRequiredColumnAt1<T> = { [K in ColumnsKeyOf<T>]-?: T[K] extends TypedValueSource<any, any, 'required'> & WritableDBColumnWithoutDefaultValue ? true : T[K] extends AnyValueSource ? never : HasRequiredColumnAt2<T[K]> }[ColumnsKeyOf<T>]

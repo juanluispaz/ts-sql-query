@@ -26,7 +26,7 @@ see [The run-time twins](#the-run-time-twins). For the rest of the library see t
 | [`asWithView.ts`](./asWithView.ts) | `ColumnsForWithView`: the columns of a select used as a view (`forUseInQueryAs`, the recursive views) |
 | [`asLeftJoin.ts`](./asLeftJoin.ts) | `ColumnsForLeftJoin`: the columns of a table, view or with view prepared for a left join (`forUseInLeftJoin`, `forUseInLeftJoinAs`) |
 | [`tableAlias.ts`](./tableAlias.ts) | `ColumnsForAlias`: the columns of a table or view under another alias (`as`) |
-| [`columnGroups.ts`](./columnGroups.ts) | The columns a table, view or values groups in plain objects: which keys are groups, the paths and names of their columns, and what an insert, an update or a set receives for a group |
+| [`columnGroups.ts`](./columnGroups.ts) | The columns a table, view or values groups in plain objects: which keys are groups, the paths and names of their columns, what an insert, an update or a set receives for a group, and what a table placed whole in a projection gives (`ProjectedColumnsOf`) |
 | [`picking.ts`](./picking.ts) | The dynamic picks: the paths that can be picked (`PickablePaths`), the object of booleans of `dynamicPick` (`PickingAsBooleanObjectMap`), and the projection after a pick (`PickWitOthersAsOptionals`, `PickMandatoryOnly`) |
 
 Who uses them: [`expressions/select.ts`](../expressions/select.ts), `insert.ts`, `update.ts` and `delete.ts` (the
@@ -196,16 +196,22 @@ folder that walks a projection is written as numbered levels (`ResultObjectValue
 | A projection (`DataToProject`, `DataToProjectOfAny`, `DataToProjectOf`, the result types, `GetDataToProjectSource`, `NonAggregatedColumnNames`, `RequiredColumnNames`, the picks) | 5: the first level plus 4 nested objects (`a.b.c.d`, the deepest leaf `a.b.c.d.x`) | accepts only values; the result types map a deeper object to `never` |
 | `ContainsRequired` … `ContainsRequired5` | 5: the object it judges and 4 levels of inner objects | an inner object one level deeper is taken as required unless rule 1 or 2 matches it |
 | `ColumnsForCompound`, `ColumnsForWithView`, `ColumnsForLeftJoin`, `ColumnsForAlias` | 5 | keeps a deeper object as it is, without remapping it |
+| A table placed whole in a projection (`ProjectedColumnsOf`, `ResultTableValues…`, `ContainsRequiredTable…`, `ColumnsForCompoundTable…`, `ColumnsForWithViewTable…`) | 5: the table and 4 levels of groups, wherever the table is in the projection | takes only columns |
 | The groups of a table (`HasWritableColumnAt…`, `HasRequiredColumnAt…`, `InsertInputOfGroupAt…`, `PartialInputOfGroupAt…`, `InsertValuesOfGroupAt…`, `UpdateValuesOfGroupAt…`, `SelectForInsertOfGroupAt…`) | 4 levels of groups | accepts only columns |
 | The paths and names of a table's columns (`ColumnPathsAt…`, `ColumnNamesAt…`, `RequiredColumnPathsAt…`, `ColumnAtPath…`, `ShapeValuesAt…`, `ResolveShapeContentAt…`, `ShapeOfColumns`) | 5 segments: up to 4 groups and the column | enters no group (`ColumnNamesAt5` still names a group, without its columns) |
 
 Beyond the limit, the input doesn't compile: a fifth nested object in a `select` is rejected, because the slot at that
 depth expects a value source (`types.negative/select.test.ts`). The exception is a table placed whole: `DataToProject1`
-to `DataToProject4` accept a table or a table for a left join without looking inside it, and the walks treat its
-groups as nested objects. A table with groups placed deep enough goes past the fifth level, where the result types
-give `never` and `ContainsRequired5` makes its assumption; nothing else reaches them. A group whose only columns are
-deeper than four levels of groups has no writable column the types can see, so `ColumnsGroupKeyOf` doesn't take it as
-a group; the run time (`__columnPathsOf` of [`utils/columnPaths.ts`](../utils/columnPaths.ts)) has no limit.
+to `DataToProject4` accept a table, a view or a table for a left join without looking inside it. When a walk meets
+one, it takes only its values and its groups (`ProjectedColumnsOf` of [`columnGroups.ts`](./columnGroups.ts): an object
+with a value inside, up to four levels of groups; any other property of the object, another table among them, is not
+in the result) and goes on with levels of its own (`ResultTableValues1` … `5`, `ContainsRequiredTable1` … `5`,
+`ColumnsForCompoundTable1` … `5`, `ColumnsForWithViewTable1` … `5`), so its groups have the same type at any level of
+the projection. These levels never meet another table, so no walk refers back to itself. `ColumnsForLeftJoin` and
+`ColumnsForAlias` remap only the values and the objects that can be groups, and keep any other property as it is. A
+group whose only columns are deeper than four levels of groups is not a group for the types, as it isn't at run time
+(`__isColumnsGroup` of [`utils/columnPaths.ts`](../utils/columnPaths.ts)); `ColumnsGroupKeyOf`, for the inserts and
+updates, also asks that it has a writable column.
 
 All the levels of one walk change together: a fix at one level is a fix at every level, in both projectors.
 
@@ -279,9 +285,9 @@ two queries are compared with; the result type of the compound select is the one
 - **Rule 2 needs at least one `originallyRequired` leaf.** All leaves from the same left join, all optional in their
   table, is rule 4: a row found with nulls and no row found give the same result.
 - **`asOptional()` takes a value out of rules 2 and 3**, since it is no longer `originallyRequired` or `required`.
-- **The decision tree is written many times:** at levels 2 to 5 of each projector, and at the first level of each
-  `ForAggregatedArray` variant (which goes on with level 2 of its projector). A change to one branch is a change to all
-  of them.
+- **The decision tree is written many times:** at levels 2 to 5 of each projector, at the five levels of a table placed
+  whole (`ResultTableValues…`), and at the first level of each `ForAggregatedArray` variant (which goes on with level 2
+  of its projector). A change to one branch is a change to all of them.
 
 ## How it is tested
 

@@ -1,4 +1,6 @@
 import type { RequiredKeys } from '../utils/objectUtils.js'
+import type { HasSource } from '../utils/ITableOrView.js'
+import type { ProjectedColumnsOf } from './columnGroups.js'
 import type { NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../utils/sourceName.js'
 import type { OptionalType, ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 
@@ -33,6 +35,7 @@ export type ContainsRequired<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
         TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
+        : NonNullable<TYPE[K]> extends HasSource<any> ? ContainsRequiredOfTable<ProjectedColumnsOf<NonNullable<TYPE[K]>>>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
         : ContainsRequired2<NonNullable<TYPE[K]>> extends true ? true
@@ -43,6 +46,7 @@ type ContainsRequired2<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
         TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
+        : NonNullable<TYPE[K]> extends HasSource<any> ? ContainsRequiredOfTable<ProjectedColumnsOf<NonNullable<TYPE[K]>>>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
         : ContainsRequired3<NonNullable<TYPE[K]>> extends true ? true
@@ -53,6 +57,7 @@ type ContainsRequired3<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
         TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
+        : NonNullable<TYPE[K]> extends HasSource<any> ? ContainsRequiredOfTable<ProjectedColumnsOf<NonNullable<TYPE[K]>>>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
         : ContainsRequired4<NonNullable<TYPE[K]>> extends true ? true
@@ -63,6 +68,7 @@ type ContainsRequired4<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
         TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>
+        : NonNullable<TYPE[K]> extends HasSource<any> ? ContainsRequiredOfTable<ProjectedColumnsOf<NonNullable<TYPE[K]>>>
         : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
         : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
         : ContainsRequired5<NonNullable<TYPE[K]>> extends true ? true
@@ -70,6 +76,63 @@ type ContainsRequired4<TYPE> = FalseWhenNever<
     }[RequiredKeys<TYPE>]>
 
 type ContainsRequired5<TYPE> = FalseWhenNever<
+    { [K in RequiredKeys<TYPE>]-?:
+        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        ? IsRequired<OPTIONAL_TYPE>
+        : NonNullable<TYPE[K]> extends HasSource<any> ? ContainsRequiredOfTable<ProjectedColumnsOf<NonNullable<TYPE[K]>>>
+        : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
+        : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
+        : true
+    }[RequiredKeys<TYPE>]>
+
+// A table placed whole: its columns and groups, with levels of their own (ProjectedColumnsOf)
+type ContainsRequiredOfTable<TYPE> =
+    ContainsRequiredInOptionalObject<TYPE> extends true ? never
+    : AllFromSameLeftJoinWithOriginallyRequired<TYPE> extends true ? never
+    : ContainsRequiredTable1<TYPE> extends true ? true
+    : never
+
+type ContainsRequiredTable1<TYPE> = FalseWhenNever<
+    { [K in RequiredKeys<TYPE>]-?:
+        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        ? IsRequired<OPTIONAL_TYPE>
+        : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
+        : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
+        : ContainsRequiredTable2<NonNullable<TYPE[K]>> extends true ? true
+        : never
+    }[RequiredKeys<TYPE>]>
+
+type ContainsRequiredTable2<TYPE> = FalseWhenNever<
+    { [K in RequiredKeys<TYPE>]-?:
+        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        ? IsRequired<OPTIONAL_TYPE>
+        : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
+        : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
+        : ContainsRequiredTable3<NonNullable<TYPE[K]>> extends true ? true
+        : never
+    }[RequiredKeys<TYPE>]>
+
+type ContainsRequiredTable3<TYPE> = FalseWhenNever<
+    { [K in RequiredKeys<TYPE>]-?:
+        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        ? IsRequired<OPTIONAL_TYPE>
+        : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
+        : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
+        : ContainsRequiredTable4<NonNullable<TYPE[K]>> extends true ? true
+        : never
+    }[RequiredKeys<TYPE>]>
+
+type ContainsRequiredTable4<TYPE> = FalseWhenNever<
+    { [K in RequiredKeys<TYPE>]-?:
+        TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
+        ? IsRequired<OPTIONAL_TYPE>
+        : ContainsRequiredInOptionalObject<NonNullable<TYPE[K]>> extends true ? never
+        : AllFromSameLeftJoinWithOriginallyRequired<NonNullable<TYPE[K]>> extends true ? never
+        : ContainsRequiredTable5<NonNullable<TYPE[K]>> extends true ? true
+        : never
+    }[RequiredKeys<TYPE>]>
+
+type ContainsRequiredTable5<TYPE> = FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?:
         TYPE[K] extends TypedValueSource<any, any, infer OPTIONAL_TYPE> | undefined
         ? IsRequired<OPTIONAL_TYPE>

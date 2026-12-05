@@ -638,6 +638,8 @@ describe(ctx.label, () => {
         expect(inASelect).toEqual([{ id: 1 }])
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — on MariaDB 10.5 and earlier a server-side prepared statement's parameter has the binary character set (COLLATE over it is rejected, an expression over it comes back as bytes), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
+    /*
     test('uuid-asString-equalsInsensitive-with-a-text-that-is-not-a-uuid-and-a-collation', async () => {
         // With insensitiveCollation set, and set to '': 'none' equals no ref ignoring case, the two refs are different
         // from 'NONE'.
@@ -662,6 +664,7 @@ describe(ctx.label, () => {
         }
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where external_ref <> ? order by id"`)
     })
+    */
 
     test('uuid-asString-replaceAll-and-replaceAllInsensitive', async () => {
         // The first 4 characters of issue 1's ref replaced: the rest keeps the case of the text of the uuid.

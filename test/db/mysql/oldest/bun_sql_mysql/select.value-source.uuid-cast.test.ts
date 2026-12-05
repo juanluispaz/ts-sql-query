@@ -235,6 +235,8 @@ describe(ctx.label, () => {
         })
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — an ordered aggregated array emits json_arrayagg over a derived table that refers to the outer query, which needs MySQL 8.0.14+; MySQL 5.7 rejects it (1054 Unknown column 'project.id').
+    /*
     test('uuid-asString-ordered-by-its-text', async () => {
         // Issue 2's ref becomes REF_F: as texts REF1 (0a8f...) is before REF_F (f000...), though the last bytes of
         // REF_F are the smaller, and its version fields too. Issues 3 and 4 have no ref.
@@ -375,6 +377,7 @@ describe(ctx.label, () => {
             expect(distinctAggregated).toEqual({ id: 1, refs: [REF_F, REF1] })
         })
     })
+    */
 
     test('uuid-asString-computed-text-compared-with-a-text', async () => {
         // A text computed from the text of a uuid (nullIfValue, valueWhenNull, max) compared with a text that isn't a
@@ -632,6 +635,8 @@ describe(ctx.label, () => {
         expect(inASelect).toEqual([{ id: 1 }])
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — on MySQL 5.7 a server-side prepared statement's parameter has the binary character set (COLLATE over it is rejected, an expression over it comes back as bytes), and Bun SQL always sends a prepared statement; runs on the mysql2 connector.
+    /*
     test('uuid-asString-equalsInsensitive-with-a-text-that-is-not-a-uuid-and-a-collation', async () => {
         // With insensitiveCollation set, and set to '': 'none' equals no ref ignoring case, the two refs are different
         // from 'NONE'.
@@ -656,6 +661,7 @@ describe(ctx.label, () => {
         }
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where bin_to_uuid(external_ref) <> ? order by id"`)
     })
+    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the case-insensitive replace emits regexp_replace, which requires MySQL 8.0.4+; MySQL 5.7 has no regexp_replace function (ER_SP_DOES_NOT_EXIST 1305).
     /*

@@ -329,6 +329,94 @@ describe(ctx.label, () => {
         })
     })
 
+    test('aggregate-of-object-with-double-as-inline-array-ordered-by-the-double', async () => {
+        // The inline aggregated array of objects ordered by a double: 1e-5, 2 and 10 are in
+        // numeric order, and in another order as text ('1e-05', '10', '2').
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 10 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.00001 }).where(tIssue.id.equals(2)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+                .where(tIssue.projectId.lessOrEqual(tProject.id))
+                .select({ id: tIssue.id, hours: tIssue.estimatedHours })
+                .orderBy('hours')
+                .forUseAsInlineAggregatedArrayValue()
+
+            ctx.mockNext({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
+            const row = await ctx.conn.selectFrom(tProject)
+                .where(tProject.id.equals(2))
+                .select({ id: tProject.id, issues })
+                .executeSelectOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_arrayagg(json_object('id':a_1_.id, 'hours':convert(nvarchar(41), a_1_.hours, 3))) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours offset 0 rows) as a_1_) as issues from project where id = @0"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                2,
+              ]
+            `)
+            assertType<Exact<typeof row, { id: number; issues: Array<{ id: number; hours?: number }> }>>()
+            expect(row).toEqual({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
+        })
+    })
+
+    // NOT-APPLICABLE: SQL Server's json_arrayagg and for json path have no DISTINCT, so the connection doesn't offer aggregateAsArrayOfOneColumnDistinct nor aggregateAsArrayDistinct.
+    /*
+    test('aggregate-of-full-precision-double-column-as-distinct-array', async () => {
+        // Two rows with the same double that needs 17 significant digits to be read back:
+        // the distinct aggregate keeps one, with every digit.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.30000000000000004 }).where(tIssue.projectId.equals(1)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, hours: [0.30000000000000004] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumnDistinct(tIssue.estimatedHours),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            expect(rows).toEqual([{ projectId: 1, hours: [0.30000000000000004] }])
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: SQL Server's json_arrayagg and for json path have no DISTINCT, so the connection doesn't offer aggregateAsArrayOfOneColumnDistinct nor aggregateAsArrayDistinct.
+    /*
+    test('aggregate-of-object-with-full-precision-double-as-distinct-array', async () => {
+        // Two rows with the same double that needs 17 significant digits to be read back:
+        // the distinct aggregate of objects keeps one, with every digit.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.30000000000000004 }).where(tIssue.projectId.equals(1)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, issues: [{ hours: 0.30000000000000004 }] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    issues:    ctx.conn.aggregateAsArrayDistinct({ hours: tIssue.estimatedHours }),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof rows, Array<{ projectId: number; issues: Array<{ hours?: number }> }>>>()
+            expect(rows).toEqual([{ projectId: 1, issues: [{ hours: 0.30000000000000004 }] }])
+        })
+    })
+    */
+
     test('aggregate-of-optional-uuid-column-as-array', async () => {
         // Pins the `uuid` case in the SqlServer JSON switch.
         // `tIssue.externalRef` is `optionalColumn('uuid')`. On SqlServer

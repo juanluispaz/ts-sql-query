@@ -180,6 +180,8 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('distinct: order-by-insensitive-of-a-column-of-the-select', async () => {
         // A distinct select is ordered insensitively by a column it selects: by its name, by the same value source,
         // with the nulls on the other side, and as an aggregated array (the titles of project 1). Issue 2's title
@@ -238,6 +240,7 @@ describe(ctx.label, () => {
             expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })
         })
     })
+    */
 
     test('distinct: order-by-a-column-of-a-table-of-the-select', async () => {
         // A distinct select of a whole table, alone or inside an object, ordered by one of its columns: as it is,

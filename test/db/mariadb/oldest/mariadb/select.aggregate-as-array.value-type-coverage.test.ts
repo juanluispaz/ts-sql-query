@@ -290,6 +290,8 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('aggregate-of-full-precision-double-column-as-array', async () => {
         // A double that needs 17 significant digits to be read back (0.1 + 0.2 and
         // 1.2345678901234568e20) keeps every digit inside the JSON of the aggregate.
@@ -320,7 +322,10 @@ describe(ctx.label, () => {
             expect(sorted).toEqual([{ projectId: 1, hours: [0.30000000000000004, 1.2345678901234568e20] }])
         })
     })
+    */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('aggregate-of-object-with-full-precision-double-as-inline-array', async () => {
         // The inline aggregated array of a select of objects with a double that needs 17
         // significant digits to be read back: every digit is kept inside the JSON.
@@ -350,6 +355,97 @@ describe(ctx.label, () => {
             assertType<Exact<typeof row, { id: number; issues: Array<{ id: number; hours?: number }> }>>()
             const sorted = { ...row, issues: [...row.issues].sort((a, b) => a.id - b.id) }
             expect(sorted).toEqual({ id: 1, issues: [{ id: 1, hours: 0.30000000000000004 }, { id: 2, hours: 1.2345678901234568e20 }] })
+        })
+    })
+    */
+
+    test('aggregate-of-object-with-double-as-inline-array-ordered-by-the-double', async () => {
+        // The inline aggregated array of objects ordered by a double: 1e-5, 2 and 10 are in
+        // numeric order, and in another order as text ('1e-05', '10', '2').
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 10 }).where(tIssue.id.equals(1)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.00001 }).where(tIssue.id.equals(2)).executeUpdate()
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const issues = ctx.conn.subSelectUsing(tProject).from(tIssue)
+                .where(tIssue.projectId.lessOrEqual(tProject.id))
+                .select({ id: tIssue.id, hours: tIssue.estimatedHours })
+                .orderBy('hours')
+                .forUseAsInlineAggregatedArrayValue()
+
+            ctx.mockNext({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
+            const row = await ctx.conn.selectFrom(tProject)
+                .where(tProject.id.equals(2))
+                .select({ id: tProject.id, issues })
+                .executeSelectOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast((select json_arrayagg(json_object('id', id, 'hours', estimated_hours) order by estimated_hours) from issue where project_id <= project.id) as char) as issues from project where id = ?"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                2,
+              ]
+            `)
+            assertType<Exact<typeof row, { id: number; issues: Array<{ id: number; hours?: number }> }>>()
+            expect(row).toEqual({ id: 2, issues: [{ id: 2, hours: 0.00001 }, { id: 3, hours: 2 }, { id: 1, hours: 10 }] })
+        })
+    })
+
+    test('aggregate-of-full-precision-double-column-as-distinct-array', async () => {
+        // Two rows with the same double that needs 17 significant digits to be read back:
+        // the distinct aggregate keeps one, with every digit.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.30000000000000004 }).where(tIssue.projectId.equals(1)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, hours: [0.30000000000000004] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    hours:     ctx.conn.aggregateAsArrayOfOneColumnDistinct(tIssue.estimatedHours),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(distinct estimated_hours) as char) as hours from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ projectId: number; hours: number[] }>>>()
+            expect(rows).toEqual([{ projectId: 1, hours: [0.30000000000000004] }])
+        })
+    })
+
+    test('aggregate-of-object-with-full-precision-double-as-distinct-array', async () => {
+        // Two rows with the same double that needs 17 significant digits to be read back:
+        // the distinct aggregate of objects keeps one, with every digit.
+        await ctx.withRollback(async () => {
+            ctx.mockNext(1)
+            await ctx.conn.update(tIssue).set({ estimatedHours: 0.30000000000000004 }).where(tIssue.projectId.equals(1)).executeUpdate()
+
+            ctx.mockNext([{ projectId: 1, issues: [{ hours: 0.30000000000000004 }] }])
+            const rows = await ctx.conn.selectFrom(tIssue)
+                .where(tIssue.projectId.equals(1))
+                .select({
+                    projectId: tIssue.projectId,
+                    issues:    ctx.conn.aggregateAsArrayDistinct({ hours: tIssue.estimatedHours }),
+                })
+                .groupBy('projectId')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, cast(json_arrayagg(distinct json_object('hours', estimated_hours)) as char) as issues from issue where project_id = ? group by project_id"`)
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof rows, Array<{ projectId: number; issues: Array<{ hours?: number }> }>>>()
+            expect(rows).toEqual([{ projectId: 1, issues: [{ hours: 0.30000000000000004 }] }])
         })
     })
 

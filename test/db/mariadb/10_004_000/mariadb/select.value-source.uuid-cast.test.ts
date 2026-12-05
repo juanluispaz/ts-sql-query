@@ -241,6 +241,8 @@ describe(ctx.label, () => {
         })
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('uuid-asString-ordered-by-its-text', async () => {
         // Issue 2's ref becomes REF_F: as texts REF1 (0a8f...) is before REF_F (f000...), though the last bytes of
         // REF_F are the smaller, and its version fields too. Issues 3 and 4 have no ref.
@@ -381,6 +383,7 @@ describe(ctx.label, () => {
             expect(distinctAggregated).toEqual({ id: 1, refs: [REF_F, REF1] })
         })
     })
+    */
 
     test('uuid-asString-computed-text-compared-with-a-text', async () => {
         // A text computed from the text of a uuid (nullIfValue, valueWhenNull, max) compared with a text that isn't a

@@ -585,7 +585,9 @@ string, not a JSON array), so this is deliberately **not** a
 
 **What this means for tests** — the `aggregate-as-array*`,
 `aggregate-nested-object`, `docs:aggregate-as-object-array` and every
-inline-aggregated-array test is commented out with `// NOT-SUPPORTED: see
+inline-aggregated-array test (also the tests that end with one, like
+`distinct: order-by-insensitive-of-a-column-of-the-select` and
+`uuid-asString-ordered-by-its-text`) is commented out with `// NOT-SUPPORTED: see
 ENGINE_SUPPORT.md` on the MariaDB cells below 10.5 (`10_004_000` / `10_003_003` /
 `oldest`) and runs live on MariaDB 10.5+ (`10_005_000` and `newest`) and the
 other dialects — keyed to the engine version, not the `newest` label. Stays
@@ -951,8 +953,9 @@ Verified against real `mysql:5.7` (5.7.44): the inline aggregate-as-array querie
 
 **What this means for tests** — the affected cases in
 `select.aggregate-as-array-inline-wrapped`, `docs.aggregate-as-object-array`,
-`select.compound`, `select.runtime-value-coverage` and the ordered aggregated array of
-`config.type-adapter.transform-projection-decoded` are commented out with
+`select.compound`, `select.runtime-value-coverage`, the ordered aggregated array of
+`config.type-adapter.transform-projection-decoded` and the aggregated arrays of
+`select.value-source.uuid-cast` → `uuid-asString-ordered-by-its-text` are commented out with
 `// NOT-SUPPORTED: see ENGINE_SUPPORT.md` on any cell whose engine is below MySQL
 8.0.14 (today only the 5.7 `oldest` cell) and run live on the rest — keyed to the
 real engine version, not the `newest` label. A correlated CTE (`subSelectUsing(...)…forUseInQueryAs`)
@@ -1227,8 +1230,10 @@ bytes, which the library refuses as a string (`INVALID_VALUE_RECEIVED_FROM_DATAB
 The `mariadb` connector is not affected (text protocol); **Bun SQL always
 prepares the statement**.
 
-The collation tests and the parameter-only fragment tests that hit this are
-therefore commented out with `// NOT-SUPPORTED:` in the `bun_sql_mysql` cells of
+The collation tests, the parameter-only fragment tests and the text of a uuid compared
+insensitively with a collation (`select.value-source.uuid-cast` →
+`uuid-asString-equalsInsensitive-with-a-text-that-is-not-a-uuid-and-a-collation`, which writes
+`… = ? collate utf8mb4_general_ci`) that hit this are therefore commented out with `// NOT-SUPPORTED:` in the `bun_sql_mysql` cells of
 the tiers whose engine is 10.5 or earlier (`10_005_000`, `10_004_000`,
 `10_003_003`, `oldest`) and run live on `newest` and on the `mariadb` connector.
 Verified with `--docker-version closest`.

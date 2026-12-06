@@ -62,7 +62,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is equal to the one given, SQL `=`. With a null on either side the result is
      * null, which a `where` doesn't match: use `is` to match a null
      */
-    equals<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    equals<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     equals(value: any): any {
         return newSqlOperation1ValueSource('_equals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
@@ -83,7 +83,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is different from the one given, SQL `<>`. With a null on either side the
      * result is null, which a `where` doesn't match: use `isNot` to compare with a null
      */
-    notEquals<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notEquals<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEquals(value: any): any {
         return newSqlOperation1ValueSource('_notEquals', this, value, internalDataType('condition'), getOptionalType2(this, value))
     }
@@ -115,7 +115,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * result is never null (`is not distinct from`, `<=>` on MariaDB and MySQL, `is` on SQLite, an
      * equivalent expression on Oracle and SQL Server)
      */
-    is<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
+    is<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
     is(value: any): any {
         return newSqlOperation1ValueSource('_is', this, value, internalDataType('condition'), 'required')
     }
@@ -139,7 +139,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * from any value and not from another null, and the result is never null (`is distinct from`, `not
      * <=>` on MariaDB and MySQL, `is not` on SQLite, an equivalent expression on Oracle and SQL Server)
      */
-    isNot<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
+    isNot<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
     isNot(value: any): any {
         return newSqlOperation1ValueSource('_isNot', this, value, internalDataType('condition'), 'required')
     }
@@ -161,7 +161,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
      */
-    in<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    in<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
@@ -195,7 +195,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * data type, or the rows of a select of one column. An empty list is always true. If the select
      * returns a null, no row matches: take the nulls out of it
      */
-    notIn<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notIn<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Whether this value is none of the given ones, SQL `not in`: a list of values, a value of the same
      * data type, or the rows of a select of one column. An empty list is always true. If the select

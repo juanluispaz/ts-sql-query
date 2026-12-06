@@ -5,7 +5,8 @@ import type { ScaledBigInt, ScaledBigIntsType, ScaledBigIntType } from '../typeS
 import type { DynamicCondition, DynamicConditionExtension } from '../expressions/dynamicConditionUsingFilters.js'
 import type { ComparableType } from '../typeSystem/comparable.js'
 import type { EnumType } from '../typeSystem/enum.js'
-import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
+import type { ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
+import type { typeName } from '../vocabulary/marks.js'
 import type { FilterOperationNamesOf } from '../typeSystem/filterOperations.js'
 
 export type { DynamicCondition }
@@ -15,11 +16,11 @@ type ParameterOfOverloads<METHOD> =
 
 /**
  * The value a filter gives to an operation: without parameters, a boolean (true, the condition; false, its negation);
- * with one, what the method accepts that is not a value source nor a select
+ * with one, what the method accepts that is not a value source (nor the data type, `this` in its class) nor a select
  */
 type FilterValueOf<METHOD> =
     METHOD extends () => any ? boolean :
-    Exclude<ParameterOfOverloads<METHOD>, AnyValueSource | ExecutableSelectQueryLike<any, any, any>>
+    Exclude<ParameterOfOverloads<METHOD>, { [typeName]: string } | ExecutableSelectQueryLike<any, any, any>>
 
 /** The filter of a data type: an optional property for each operation it exposes, with the value its method takes */
 export type FilterOf<TYPE> = {

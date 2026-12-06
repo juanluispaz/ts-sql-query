@@ -556,6 +556,55 @@ describe('The operations of the data types', () => {
         expect(CashType.is(cashTotal)).toBe(true)
     })
 
+    test('a-method-of-a-data-type-of-the-user-takes-the-value-source-itself', () => {
+        // Inside the class, `this` is the value source the method is called on: it is an operand of its own data type
+        abstract class StockType extends IntegersType<number, 'Stock'> {
+            static override readonly type = 'Stock'
+            atLeastItself() { return this.minValue(this) }
+            doubled() { return this.add(this) }
+            squared() { return this.multiply(this) }
+            sameAsItself() { return this.equals(this) }
+            betweenItself() { return this.between(this, this) }
+            orItself() { return this.valueWhenNull(this) }
+            // @ts-expect-error a data type of the user works only with itself, also inside its class
+            plusADouble() { return this.add(this.const(1.5, 'double')) }
+        }
+        abstract class GaugeType extends RealsType<number, 'Gauge'> {
+            static override readonly type = 'Gauge'
+            halved() { return this.divide(this.add(this)) }
+            // @ts-expect-error nor an int
+            plusAnInt() { return this.add(this.const(1, 'int')) }
+        }
+        class TStock extends Table<DBConnection, 'TStock'> {
+            stock = this.column('stock', StockType)
+            reserved = this.optionalColumn('reserved', StockType)
+            gauge = this.column('gauge', GaugeType)
+            constructor() {
+                super('stock')
+            }
+        }
+        const tStock = new TStock()
+        type SS = SourceOf<typeof tStock.stock>
+        const atLeastItself = tStock.stock.atLeastItself()
+        assertType<Exact<typeof atLeastItself, ValueSource<SS, StockType, 'required'>>>()
+        const doubled = tStock.reserved.doubled()
+        assertType<Exact<typeof doubled, ValueSource<SS, StockType, 'optional'>>>()
+        const squared = tStock.stock.squared()
+        assertType<Exact<typeof squared, ValueSource<SS, StockType, 'required'>>>()
+        const sameAsItself = tStock.reserved.sameAsItself()
+        assertType<Exact<typeof sameAsItself, ValueSource<SS, BooleanType, 'optional'>>>()
+        const betweenItself = tStock.stock.betweenItself()
+        assertType<Exact<typeof betweenItself, ValueSource<SS, BooleanType, 'required'>>>()
+        const orItself = tStock.reserved.orItself()
+        assertType<Exact<typeof orItself, ValueSource<SS, StockType, 'optional'>>>()
+        const halved = tStock.gauge.halved()
+        assertType<Exact<typeof halved, ValueSource<SS, GaugeType, 'required'>>>()
+        // Outside the class the receiver is still the only value source of its type it takes besides another of its data type
+        // @ts-expect-error a value source of another table is not the receiver nor of its data type
+        tStock.stock.minValue(tFirst.anInt)
+        expect([tStock.stock.plusADouble, tStock.gauge.plusAnInt].length).toBe(2)
+    })
+
     test('a-dynamic-condition-gives-each-column-the-filter-of-its-data-type', () => {
         abstract class RefType extends UuidsType<string, 'Ref'> { static override readonly type = 'Ref' }
         abstract class TagType extends EqualableType<string, 'Tag'> { static override readonly type = 'Tag' }

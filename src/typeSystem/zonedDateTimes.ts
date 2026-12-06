@@ -349,14 +349,14 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     until(this: OfDatabaseWithZoneRules, other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from this zoned date and time to the other one, as Temporal's `until` */
-    until<VALUE extends OperandOf<this>>(this: OfDatabaseWithZoneRules, other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this> | this>(this: OfDatabaseWithZoneRules, other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return difference(this, '_until', other, options)
     }
     /** The duration from the other zoned date and time to this one, as Temporal's `since`: `until` with the rounding mode inverted, negated */
     since(this: OfDatabaseWithZoneRules, other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
     /** The duration from the other zoned date and time to this one, as Temporal's `since` */
-    since<VALUE extends OperandOf<this>>(this: OfDatabaseWithZoneRules, other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this> | this>(this: OfDatabaseWithZoneRules, other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return difference(this, '_since', other, options)
     }

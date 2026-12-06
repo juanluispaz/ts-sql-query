@@ -223,7 +223,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * default; `largestUnit` asks for larger ones, and `smallestUnit`, `roundingIncrement` and `roundingMode` round it
      * (`{ largestUnit: 'month' }` from Jan 31 to Mar 30 is P1M30D)
      */
-    until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this> | this>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_until', other, options)
     }
@@ -236,7 +236,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * The duration from the other date to this one, as Temporal's `since`: `until` from this one to the other, with
      * the rounding mode inverted (floor for ceil), negated
      */
-    since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this> | this>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_since', other, options)
     }
@@ -344,7 +344,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * default; `largestUnit` asks for larger ones, and `smallestUnit`, `roundingIncrement` and `roundingMode` round it
      * (from 10:00 to 08:30 is -PT1H30M)
      */
-    until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this> | this>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_until', other, options)
     }
@@ -357,7 +357,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * The duration from the other time to this one, as Temporal's `since`: `until` from this one to the other, with
      * the rounding mode inverted (floor for ceil), negated
      */
-    since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this> | this>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_since', other, options)
     }
@@ -557,7 +557,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * default; `largestUnit` asks for larger ones, and `smallestUnit`, `roundingIncrement` and `roundingMode` round it
      * (`{ smallestUnit: 'hour', roundingMode: 'halfExpand' }` to the nearest hour)
      */
-    until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    until<VALUE extends OperandOf<this> | this>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_until', other, options)
     }
@@ -570,7 +570,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * The duration from the other date and time to this one, as Temporal's `since`: `until` from this one to the other, with
      * the rounding mode inverted (floor for ceil), negated
      */
-    since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    since<VALUE extends OperandOf<this> | this>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
         return plainTemporalDifference(this, '_since', other, options)
     }

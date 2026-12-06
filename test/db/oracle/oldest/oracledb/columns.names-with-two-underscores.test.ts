@@ -17,6 +17,10 @@ class TIssueUnderscored extends Table<DBConnection, 'TIssueUnderscored'> {
     }
     __name = this.column('number', 'int')
     __as = this.column('project_id', 'int')
+    // Named like the methods a walk of the query could call on a table: still columns
+    __addWiths = this.column('title', 'string')
+    __isAllowed = this.column('status', 'string')
+    __registerRequiredColumn = this.column('priority', 'int')
     constructor() { super('issue') }
 }
 const tUnderscored = new TIssueUnderscored()

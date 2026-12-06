@@ -59,10 +59,19 @@ export abstract class QueryPart {
 }
 
 /**
- * The root of every object of the library the user holds, recognised with `instanceof`, with the neutral answers of the
- * walks of the discovery: see README.md, "The protocol of the parts of a query"
+ * The root of every object of the library the user holds, recognised with `instanceof`. It has no member: a table, a
+ * view, values or a `with` extends it, and every name of their prototype would be a name its columns can't take. Its
+ * part is its `[impl]`; until an object keeps its part there, it is a `SqlPart` that answers with the names of the
+ * protocol of the facade. See README.md, "The protocol of the parts of a query"
  */
-export abstract class LibraryObject implements IQueryDataDiscovery {
+export abstract class LibraryObject {
+}
+
+/**
+ * An object of the library that writes its own SQL, with the neutral answers of the walks of the discovery under the
+ * names of the protocol of the facade
+ */
+export abstract class SqlPart extends LibraryObject implements ToSql, IQueryDataDiscovery {
     __addWiths(_discovery: Discovery, _withs: Array<IWithView<any>>): void {}
     __registerTableOrView(_discovery: Discovery, _requiredTablesOrViews: Set<AnyTableOrView>): void {}
     __registerRequiredColumn(_discovery: Discovery, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {}
@@ -78,10 +87,6 @@ export abstract class LibraryObject implements IQueryDataDiscovery {
     __hasAggregation(_discovery: Discovery): boolean {
         return false
     }
-}
-
-/** An object of the library that writes its own SQL */
-export abstract class SqlPart extends LibraryObject implements ToSql {
     abstract __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
     __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return this.__toSql(sqlBuilder, context, forceTypeCast)
@@ -97,9 +102,9 @@ export abstract class SqlPart extends LibraryObject implements ToSql {
  * query, a raw fragment, `Default`), until it keeps it under `[impl]`
  */
 class LibraryObjectPart extends QueryPart {
-    private readonly object: LibraryObject
+    private readonly object: SqlPart
 
-    constructor(object: LibraryObject) {
+    constructor(object: SqlPart) {
         super()
         this.object = object
     }
@@ -132,9 +137,14 @@ class LibraryObjectPart extends QueryPart {
  */
 export function queryPartOf(value: unknown): QueryPart | undefined {
     if (value instanceof LibraryObject) {
-        return (value as { readonly [impl]?: QueryPart | undefined })[impl] ?? new LibraryObjectPart(value)
+        return ownPartOf(value) ?? new LibraryObjectPart(value as SqlPart)
     }
     return undefined
+}
+
+/** The `[impl]` of an object of the library that keeps its part there; undefined for one that is still its own part */
+function ownPartOf(value: LibraryObject): QueryPart | undefined {
+    return (value as { readonly [impl]?: QueryPart | undefined })[impl]
 }
 
 /** The value is an object of the library that writes its own SQL; anything else is a value, sent as a parameter */
@@ -150,50 +160,70 @@ export function operationOf(value: unknown): keyof SqlOperation | null {
     return null
 }
 
-// The walks of the discovery over anything a query keeps: an object of the library answers, a value reaches nothing
+// The walks of the discovery over anything a query keeps: an object of the library answers through its part (never
+// through a name on the object: a table can have a column with that name), a value reaches nothing
 
 export function __addWiths(value: unknown, discovery: Discovery, withs: Array<IWithView<any>>): void {
     if (value instanceof LibraryObject) {
-        value.__addWiths(discovery, withs)
+        const part = ownPartOf(value)
+        if (part) {
+            part.addWiths(discovery, withs)
+        } else {
+            (value as SqlPart).__addWiths(discovery, withs)
+        }
     }
 }
 
 export function __registerTableOrView(value: unknown, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
     if (value instanceof LibraryObject) {
-        value.__registerTableOrView(discovery, requiredTablesOrViews)
+        const part = ownPartOf(value)
+        if (part) {
+            part.registerTableOrView(discovery, requiredTablesOrViews)
+        } else {
+            (value as SqlPart).__registerTableOrView(discovery, requiredTablesOrViews)
+        }
     }
 }
 
 export function __registerRequiredColumn(value: unknown, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
     if (value instanceof LibraryObject) {
-        value.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        const part = ownPartOf(value)
+        if (part) {
+            part.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        } else {
+            (value as SqlPart).__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        }
     }
 }
 
 export function __getOldValues(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
     if (value instanceof LibraryObject) {
-        return value.__getOldValues(discovery)
+        const part = ownPartOf(value)
+        return part ? part.getOldValues(discovery) : (value as SqlPart).__getOldValues(discovery)
     }
     return undefined
 }
 
 export function __getValuesForInsert(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
     if (value instanceof LibraryObject) {
-        return value.__getValuesForInsert(discovery)
+        const part = ownPartOf(value)
+        return part ? part.getValuesForInsert(discovery) : (value as SqlPart).__getValuesForInsert(discovery)
     }
     return undefined
 }
 
 export function __isAllowed(value: unknown, discovery: Discovery): boolean {
     if (value instanceof LibraryObject) {
-        return value.__isAllowed(discovery)
+        const part = ownPartOf(value)
+        return part ? part.isAllowed(discovery) : (value as SqlPart).__isAllowed(discovery)
     }
     return true
 }
 
 export function __hasAggregation(value: unknown, discovery: Discovery): boolean {
     if (value instanceof LibraryObject) {
-        return value.__hasAggregation(discovery)
+        const part = ownPartOf(value)
+        return part ? part.hasAggregation(discovery) : (value as SqlPart).__hasAggregation(discovery)
     }
     return false
 }

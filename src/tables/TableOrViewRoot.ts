@@ -1,8 +1,6 @@
-import type { AnyTableOrView, IWithView } from './ITableOrView.js'
-import type { DBColumn } from './Column.js'
 import type { isTableOrViewObject } from '../vocabulary/symbols.js'
 import { impl } from '../nodes/impl.js'
-import { type Discovery, LibraryObject } from '../nodes/queryPart.js'
+import { LibraryObject } from '../nodes/queryPart.js'
 import { TableOrViewImpl } from './TableOrViewImpl.js'
 
 /**
@@ -20,28 +18,6 @@ export abstract class TableOrViewRoot extends LibraryObject {
         tableOrViewImpl.tableOrView = this
         // Not enumerable: a spread of a table copies only its columns
         Object.defineProperty(this, impl, { value: tableOrViewImpl })
-    }
-
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this[impl].addWiths(discovery, withs)
-    }
-    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this[impl].registerTableOrView(discovery, requiredTablesOrViews)
-    }
-    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    }
-    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this[impl].getOldValues(discovery)
-    }
-    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this[impl].getValuesForInsert(discovery)
-    }
-    override __isAllowed(discovery: Discovery): boolean {
-        return this[impl].isAllowed(discovery)
-    }
-    override __hasAggregation(discovery: Discovery): boolean {
-        return this[impl].hasAggregation(discovery)
     }
 }
 

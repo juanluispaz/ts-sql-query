@@ -613,7 +613,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
 
             const withView = new WithViewImpl(this.__sqlBuilder, 'result_for_count', data)
             const withs: Array<IWithView<any>> = []
-            withView.__addWiths(this.__sqlBuilder.discovery, withs)
+            withView[impl].addWiths(this.__sqlBuilder.discovery, withs)
             
             const selectCountData: PlainSelectData = {
                 [isSelectQueryObject]: true,
@@ -1451,7 +1451,7 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements CompoundSelec
 
         const withView = new WithViewImpl(this.__sqlBuilder, 'result_for_count', data)
         const withs: Array<IWithView<any>> = []
-        withView.__addWiths(this.__sqlBuilder.discovery, withs)
+        withView[impl].addWiths(this.__sqlBuilder.discovery, withs)
         
         const selectCountData: PlainSelectData = {
             [isSelectQueryObject]: true,

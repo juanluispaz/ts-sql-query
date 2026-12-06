@@ -5,6 +5,7 @@ import type { FlatQueryColumns, InsertData, SelectData } from '../SqlBuilder.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
 import { isUuidText } from '../uuidTextSql.js'
+import { SqlOperation0Node } from '../../nodes/operations.js'
 import { valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { asDBColumnValueSource } from '../../nodes/column.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
@@ -39,8 +40,9 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     private _hasNativeUuid(): boolean {
         return this._getUuidStrategy() === 'uuid' && this.connectionConfiguration.compatibilityVersion >= 10_007_000
     }
+    // The text of a constant uuid is its parameter, sent as a text: it has no UUID type to convert
     private _isUuidText(value: unknown): boolean {
-        return isUuidText(value)
+        return isUuidText(value) && !(value instanceof SqlOperation0Node && value.receiver.isConstValue())
     }
     private _appendUuidTextAsChar(sql: string): string {
         return 'cast(' + sql + ' as char(36))'

@@ -46,7 +46,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** Whether this value is less than the one given, SQL `<` */
     lessThan(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     /** Whether this value is less than the one given, SQL `<` */
-    lessThan<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    lessThan<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     lessThan(value: any): any {
         return newSqlOperation1ValueSource('_lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
@@ -61,7 +61,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** Whether this value is greater than the one given, SQL `>` */
     greaterThan(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     /** Whether this value is greater than the one given, SQL `>` */
-    greaterThan<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    greaterThan<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     greaterThan(value: any): any {
         return newSqlOperation1ValueSource('_greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
@@ -76,7 +76,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** Whether this value is less than or equal to the one given, SQL `<=` */
     lessOrEqual(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     /** Whether this value is less than or equal to the one given, SQL `<=` */
-    lessOrEqual<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    lessOrEqual<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     lessOrEqual(value: any): any {
         return newSqlOperation1ValueSource('_lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
@@ -91,7 +91,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** Whether this value is greater than or equal to the one given, SQL `>=` */
     greaterOrEqual(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     /** Whether this value is greater than or equal to the one given, SQL `>=` */
-    greaterOrEqual<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    greaterOrEqual<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     greaterOrEqual(value: any): any {
         return newSqlOperation1ValueSource('_greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
@@ -106,19 +106,19 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      * `value >= value1 and value <= value2`. With the first bound greater than the second nothing
      * matches
      */
-    between<VALUE2 extends OperandOf<this> | this>(value: VALUE_TYPE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE2>>>
+    between<VALUE2 extends OperandOf<this>>(value: VALUE_TYPE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE2>>>
     /**
      * Whether this value is between the two given, both included, SQL `between`: the same as
      * `value >= value1 and value <= value2`. With the first bound greater than the second nothing
      * matches
      */
-    between<VALUE extends OperandOf<this> | this>(value: VALUE, value2: VALUE_TYPE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    between<VALUE extends OperandOf<this>>(value: VALUE, value2: VALUE_TYPE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Whether this value is between the two given, both included, SQL `between`: the same as
      * `value >= value1 and value <= value2`. With the first bound greater than the second nothing
      * matches
      */
-    between<VALUE extends OperandOf<this> | this, VALUE2 extends OperandOf<this> | this>(value: VALUE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>>
+    between<VALUE extends OperandOf<this>, VALUE2 extends OperandOf<this>>(value: VALUE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>>
     between(value: any, value2: any): any {
         return newSqlOperation2ValueSource('_between', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
     }
@@ -131,17 +131,17 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      * Whether this value is out of the two given, SQL `not between`: less than the first or
      * greater than the second
      */
-    notBetween<VALUE2 extends OperandOf<this> | this>(value: VALUE_TYPE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE2>>>
+    notBetween<VALUE2 extends OperandOf<this>>(value: VALUE_TYPE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE2>>>
     /**
      * Whether this value is out of the two given, SQL `not between`: less than the first or
      * greater than the second
      */
-    notBetween<VALUE extends OperandOf<this> | this>(value: VALUE, value2: VALUE_TYPE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notBetween<VALUE extends OperandOf<this>>(value: VALUE, value2: VALUE_TYPE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /**
      * Whether this value is out of the two given, SQL `not between`: less than the first or
      * greater than the second
      */
-    notBetween<VALUE extends OperandOf<this> | this, VALUE2 extends OperandOf<this> | this>(value: VALUE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>>
+    notBetween<VALUE extends OperandOf<this>, VALUE2 extends OperandOf<this>>(value: VALUE, value2: VALUE2): ValueSource<SourceOf<this> | SourceOf<VALUE> | SourceOf<VALUE2>, BooleanType, CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>>
     notBetween(value: any, value2: any): any {
         return newSqlOperation2ValueSource('_notBetween', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
     }

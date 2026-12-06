@@ -155,7 +155,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * database that does the same, like `nvl` on Oracle). The result is optional only if the
      * value given is. An int with a fallback with decimals is a double
      */
-    valueWhenNull<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, OptionalityOf<VALUE>>
+    valueWhenNull<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, OptionalityOf<VALUE>>
     valueWhenNull(value: any): any {
         const vs = asNodeValueSource(this)
         let typeClass = typeClassOf(vs)
@@ -191,7 +191,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      * Null when this value is equal to the one given, and this value otherwise: SQL `nullif`.
      * The result is optional
      */
-    nullIfValue<VALUE extends OperandOf<this> | this>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, 'optional'>
+    nullIfValue<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, 'optional'>
     nullIfValue(value: any): any {
         return newSqlOperation1ValueSource('_nullIfValue', this, value, keptClassOf(this, typeClassOf(this)), 'optional')
     }

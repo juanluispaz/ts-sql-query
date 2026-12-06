@@ -135,7 +135,16 @@ export type RemapValueSourceLikeTypeWithOptionalType<SOURCE extends NSource, VAL
  * A value source that can be an operand of the data type: of the same data type, or of the group it works with (an int
  * and a double); in a class of a data type, `OperandOf<this>`
  */
-export type OperandOf<DATA_TYPE extends { [operandTypeName]: string }> = OperandOfType<DATA_TYPE[typeof operandTypeName]>
+export type OperandOf<DATA_TYPE extends { [operandTypeName]: string }> = OperandOfTypeLike<DATA_TYPE[typeof operandTypeName]>
+
+/**
+ * What a position that takes an operand of the data type of the receiver accepts: only the operand NType, what it
+ * compares. In the class of a data type, `this` is the value source the method is called on, but TypeScript sees it
+ * there without its source and optionality: asking only for the NType accepts it (`this.minValue(this)`)
+ */
+export interface OperandOfTypeLike<OPERAND_TYPE_NAME extends string> {
+    [typeName]: OPERAND_TYPE_NAME
+}
 
 /** What a position that takes a value source with the given operand NType accepts */
 export interface OperandOfType<OPERAND_TYPE_NAME extends string> extends TypedValueSource<any, any, any> {

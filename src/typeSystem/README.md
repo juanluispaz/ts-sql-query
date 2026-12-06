@@ -107,8 +107,10 @@ abstract equals<VALUE extends OperandOf<this>>(value: VALUE):
     ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
 ```
 
-An operand of the data type of the value source is `OperandOf<this>` (`OperandOfType<this[typeof operandTypeName]>`),
-the public type a class of the user writes its methods with: the library's own classes use it too.
+An operand of the data type of the value source is `OperandOf<this>` (`OperandOfTypeLike<this[typeof operandTypeName]>`),
+the public type a class of the user writes its methods with: the library's own classes use it too. It asks only for the
+operand NType, so inside the class `this`, which TypeScript sees there as the data type without the source and the
+optionality of a value source, is an operand of its own methods (`this.minValue(this)`).
 
 **A family is named in plural, its data types in singular.** A class in plural is a family: the base that its data
 types extend, which has their shared methods and no type of its own (`UuidsType` for `UuidType`; `LocalDatesType` for
@@ -233,6 +235,7 @@ what each one saves, measured: [`COMPILER.md`](../COMPILER.md#light-shapes-a-pos
 | Gate | Accepts |
 |---|---|
 | `OperandOfType<OPERAND_NTYPE>` | a value source whose NType matches (the operand of `equals`, `add`, ...) |
+| `OperandOf<DATA_TYPE>` = `OperandOfTypeLike<DATA_TYPE[operandTypeName]>` | anything with the operand NType of the data type, also `this` in its class (the operand of `equals`, `add`, ... of a family) |
 | `ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE>` = `ValueSourceOfOperandLike<SOURCE, TYPE[operandTypeName], OPTIONAL_TYPE>` | a value source of the data type, with a source and an optionality |
 | `NumberOperand`, `StringOperand`, `BooleanOperand` | an int or double, a text, a boolean value |
 | `LogicalValueSourceLike<S, O>`, `LogicalOperand` (= `LogicalValueSourceLike<any, any>`) | a boolean or a condition (`and`, `or`) |

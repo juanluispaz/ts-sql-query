@@ -6,7 +6,7 @@ import type { AnyTableOrView, ForUseInLeftJoin, WithViewLike } from '../tables/T
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { newAggregateFunctions0ValueSource } from '../nodes/aggregateFunctions.js'
 import { newAggregateSelectValueSource } from '../nodes/aggregatedArrays.js'
-import { newInlineSelectValueSource } from '../nodes/inlineSelect.js'
+import { newInlineSelectValueSource, selectDataOf } from '../nodes/inlineSelect.js'
 import { priorOf } from '../nodes/operations.js'
 import { createColumnsFrom, projectedColumnClassOf } from '../tables/columnsFrom.js'
 import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
@@ -25,7 +25,7 @@ import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource, andC
 import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type HasImpl, impl } from '../nodes/impl.js'
+import { impl } from '../nodes/impl.js'
 import { addJoin, addOnToLastJoin, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
 import { type Discovery, type SqlPart, operandOf, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
@@ -230,7 +230,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
 
     /** The data of the compound select of this one with another: the select of the user, or the recursive part of a recursive select */
     compound(compoundOperator: CompoundOperator, select: CompoundableSelectLike<any, any, any> | AbstractSelectData): CompoundSelectData {
-        const other = select instanceof AbstractSelectData ? select : (select as unknown as HasImpl<AbstractSelectData>)[impl]
+        const other = selectDataOf(select) as unknown as AbstractSelectData
         const result = new CompoundSelectData(this.sqlBuilder, this.asSelectData(), compoundOperator, other.asSelectData())
         result.projectOptionalValuesAsNullable = this.projectOptionalValuesAsNullable
         return result

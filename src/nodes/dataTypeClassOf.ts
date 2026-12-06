@@ -1,5 +1,5 @@
 import { classOf, computedClassOf, unadaptedClassOf } from './adaptedTypeClass.js'
-import { impl } from './impl.js'
+import { operandOf } from './queryPart.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { type NodeValueSource, ValueSourceNode } from './ValueSourceNode.js'
@@ -38,7 +38,7 @@ export function computedTypeClassOf(valueSource: AnyType | NodeValueSource): Dat
 export function sameTypeClassOf(valueSource: AnyType | NodeValueSource): DataTypeClass {
     // A value without a node is not a value source, and has no class of a data type (the raw fragment of a table has a
     // node: its class is ValueSourceRoot)
-    if ((valueSource as Partial<NodeValueSource>)[impl] instanceof ValueSourceNode) {
+    if (operandOf(valueSource) instanceof ValueSourceNode) {
         return unadaptedClassOf(classOf(valueSource))
     }
     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'The value source has no class of a data type')

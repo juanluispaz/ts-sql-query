@@ -1,8 +1,6 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { fitsInANumberSql } from './sqlFamilyQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { classOf } from '../nodes/adaptedTypeClass.js'
-import { isSelectColumnReference } from '../nodes/selectColumnReference.js'
 
 // The families a class is of, as bits: computed the first time a class is asked, and kept in the class itself
 const BOOLEAN = 1 << 0
@@ -187,15 +185,8 @@ export function isBooleanClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, BOOLEAN)
 }
 /** The boolean of a condition (BooleanConditionType), only for the run time: its SQL is a condition */
-function isBooleanConditionClass(typeClass: DataTypeClass): boolean {
+export function isBooleanConditionClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, BOOLEAN_CONDITIONS)
-}
-/**
- * Whether the value source is written as a condition: the boolean of a condition, but not the reference to a column of
- * a select that is one (the select list writes it as a value)
- */
-export function isCondition(valueSource: object): boolean {
-    return isBooleanConditionClass(classOf(valueSource)) && !isSelectColumnReference(valueSource)
 }
 /**
  * An int, a number of JavaScript: an IntType, or an integer (IntegersType) whose SQL data type fits in a number (an int

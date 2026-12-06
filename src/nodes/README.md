@@ -69,7 +69,7 @@ to the class of its node: of a value source the user holds, through [`nodeQuesti
 
 The reference to a column of a select, used in the `having` (`createSelectColumnReferences` of the data of the select), is a
 value source of the class of the column with a node of its own ([`selectColumnReference.ts`](./selectColumnReference.ts)):
-it is written as the select list writes the column, a value also when the column is a condition (`isCondition`), and
+it is written as the select list writes the column, a value also when the column is a condition (`isCondition` of [`nodeQuestions.ts`](./nodeQuestions.ts)), and
 reaches what the column reaches.
 
 Each kind of node has two things, side by side in its file:
@@ -314,7 +314,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`asPrimaryKey`, ...) |
 | [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |
 | [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
-| [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value the user holds is a value source of one node (`isColumn`, `isAggregateValueAsArray`, `isIfValueAlwaysNoop`), for the rest of the library; the SQL builder asks the class of the part it receives |
+| [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value the user holds is a value source of one node (`isColumn`, `isAggregateValueAsArray`, `isIfValueAlwaysNoop`, `isSelectColumnReference`), and whether one is written as a condition (`isCondition`: the boolean of a condition that isn't a reference to a column of a select), for the rest of the library; the SQL builder asks the class of the part it receives |
 | [`fragmentBuilders.ts`](./fragmentBuilders.ts) | the builders of the fragments of the connection (`FragmentQueryBuilder`, `FragmentFunctionBuilder` and their forms with `IfValue` and optional arguments): they create value sources from SQL |
 | [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update: `defaultObject`, the one `Default` every connection returns, and `DefaultPart`, its `[impl]`, which writes it |
 | [`RawFragment.ts`](./RawFragment.ts) | `RawFragment<SOURCE>`, the type of a fragment of SQL without a data type (`connection.rawFragment`) |
@@ -369,7 +369,7 @@ builder changes on the result goes on a copy of its node, in a new value source 
 - **A node never imports a class of a data type, nor `ValueSourceRoot`.** It types a value source as a
   `NodeValueSource` and creates it with the class it receives. `ValueSourceRoot` and the classes of the data types
   import the nodes, never the other way round, and the files of this folder don't import each other in a cycle. The
-  questions that recognise a value source of the user's hands (`nodeQuestions.ts`, `selectColumnReference.ts`) import
+  questions that recognise a value source of the user's hands (`nodeQuestions.ts`) import
   `ValueSourceRoot`, and no node imports them.
 - **A value source is created only through the creation of its node**, called by the methods of the classes,
   `src/tables/columnsFrom.ts` or the code that gives the class of its data type; the SQL builder makes from a constant the one it writes once and

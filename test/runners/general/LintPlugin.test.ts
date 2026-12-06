@@ -1,0 +1,278 @@
+// The rules of the plugin of the linter (test/lib/lint/plugin.ts): each one with code it accepts and code it reports.
+// The cases run through the oxlint of the repository, one run for each rule: its RuleTester doesn't run on Bun.
+
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, normalize } from 'node:path'
+import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
+
+const ROOT = normalize(join(import.meta.dirname, '..', '..', '..'))
+const PLUGIN = join(ROOT, 'test', 'lib', 'lint', 'plugin.ts')
+const OXLINT = join(ROOT, 'node_modules', 'oxlint', 'bin', 'oxlint')
+
+interface Case {
+    readonly code: string
+    readonly filename?: string
+    readonly options?: readonly unknown[]
+    readonly errors?: number
+}
+
+interface Cases {
+    readonly valid: readonly (string | Case)[]
+    readonly invalid: readonly Case[]
+}
+
+interface Diagnostic {
+    readonly filename: string
+    readonly code: string
+}
+
+const work = mkdtempSync(join(tmpdir(), 'ts-sql-query-lint-'))
+afterAll(() => rmSync(work, { recursive: true, force: true }))
+
+/** Lints each case with only the rule on, each with its options, and gives the number of reports of the rule in each */
+function reportsOf(rule: string, cases: readonly Case[]): number[] {
+    const groups = new Map<string, number[]>()
+    for (let i = 0; i < cases.length; i++) {
+        const key = JSON.stringify(cases[i]!.options ?? [])
+        groups.set(key, [...groups.get(key) ?? [], i])
+    }
+    const counts = cases.map(() => 0)
+    let group = 0
+    for (const [options, indexes] of groups) {
+        const folder = join(work, rule, String(group++))
+        const files = indexes.map(index => {
+            const file = join(folder, cases[index]!.filename ?? `case${index}.ts`)
+            mkdirSync(dirname(file), { recursive: true })
+            writeFileSync(file, cases[index]!.code)
+            return file
+        })
+        const config = join(folder, '.oxlintrc.json')
+        writeFileSync(config, JSON.stringify({ jsPlugins: [PLUGIN], categories: { correctness: 'off' }, rules: { ['ts-sql-query/' + rule]: ['error', ...JSON.parse(options)] } }))
+        let output: string
+        try {
+            output = execFileSync(process.execPath, [OXLINT, '-c', config, '-f', 'json', ...files], { cwd: folder, encoding: 'utf8' })
+        } catch (error) {
+            output = (error as { stdout: string }).stdout
+        }
+        const diagnostics = (JSON.parse(output) as { diagnostics: Diagnostic[] }).diagnostics
+        for (const diagnostic of diagnostics) {
+            const index = indexes[files.findIndex(file => file.endsWith(diagnostic.filename))]
+            if (index === undefined || diagnostic.code !== `ts-sql-query(${rule})`) {
+                throw new Error('Unexpected diagnostic: ' + JSON.stringify(diagnostic))
+            }
+            counts[index]!++
+        }
+    }
+    return counts
+}
+
+function run(rule: string, cases: Cases): void {
+    const all: Case[] = [...cases.valid.map(valid => typeof valid === 'string' ? { code: valid } : valid), ...cases.invalid]
+    const expected = all.map((item, index) => index < cases.valid.length ? 0 : item.errors ?? 1)
+    describe(rule, () => {
+        let counts: number[] = []
+        beforeAll(() => { counts = reportsOf(rule, all) })
+        for (let i = 0; i < all.length; i++) {
+            test(`${i < cases.valid.length ? 'accepts' : 'reports'}: ${all[i]!.code.split('\n')[0]}`, () => {
+                expect({ code: all[i]!.code, reports: counts[i] }).toEqual({ code: all[i]!.code, reports: expected[i] })
+            })
+        }
+    })
+}
+
+run('no-export-all', {
+    valid: [
+        `export { a, type B } from './a.js'`,
+        `export const x = 1`,
+    ],
+    invalid: [
+        { code: `export * from './a.js'`, errors: 1 },
+        { code: `export * as a from './a.js'`, errors: 1 },
+    ],
+})
+
+run('no-array-callback', {
+    valid: [
+        `for (let i = 0, length = a.length; i < length; i++) { f(a[i]) }`,
+        `a.map(toText)`,
+        `promise.then(value => value)`,
+        `a.sort((x, y) => x - y)`,
+    ],
+    invalid: [
+        { code: `a.map(x => x + 1)`, errors: 1 },
+        { code: `a.filter(function (x) { return x })`, errors: 1 },
+        { code: `a.some(x => x)`, errors: 1 },
+        { code: `a.every(x => x)`, errors: 1 },
+        { code: `a.find(x => x)`, errors: 1 },
+        { code: `a.findIndex(x => x)`, errors: 1 },
+        { code: `a.reduce((sum, x) => sum + x, 0)`, errors: 1 },
+        { code: `a.forEach(x => f(x))`, errors: 1 },
+        { code: `a.flatMap(x => [x])`, errors: 1 },
+        { code: `a.filter(x => x).map(x => x)`, errors: 2 },
+    ],
+})
+
+run('indexed-loops', {
+    valid: [
+        `const m = new Map<string, number>(); for (const [k, v] of m) { f(k, v) }`,
+        `const s = new Set<string>(); for (const v of s) { f(v) }`,
+        `for (const v of m.values()) { f(v) }`,
+        `for (const match of text.matchAll(/a/g)) { f(match) }`,
+        `function g(name: string) { for (const char of name) { f(char) } }`,
+        `function g(items: Iterable<number>) { for (const v of items) { f(v) } }`,
+        `for (const v of this.items) { f(v) }`,
+    ],
+    invalid: [
+        { code: `for (const v of [1, 2]) { f(v) }`, errors: 1 },
+        { code: `for (const k of Object.keys(o)) { f(k) }`, errors: 1 },
+        { code: `for (const [k, v] of Object.entries(o)) { f(k, v) }`, errors: 1 },
+        { code: `const a = [1, 2]; for (const v of a) { f(v) }`, errors: 1 },
+        { code: `function g(a: number[]) { for (const v of a) { f(v) } }`, errors: 1 },
+        { code: `function g(a: readonly number[]) { for (const v of a) { f(v) } }`, errors: 1 },
+        { code: `function g(a: ReadonlyArray<number>) { for (const v of a) { f(v) } }`, errors: 1 },
+        { code: `const a: Array<number> = g(); for (const v of a) { f(v) }`, errors: 1 },
+    ],
+})
+
+run('no-temporary-spread', {
+    valid: [
+        `const x = { ...a, b }`,
+        `const x = [...a, b]`,
+        `f(...args)`,
+    ],
+    invalid: [
+        { code: `const x = { ...(c ? { b } : {}) }`, errors: 1 },
+        { code: `const x = { ...(c ? { b } : undefined) }`, errors: 1 },
+        { code: `const x = { ...(c && { b }) }`, errors: 1 },
+        { code: `const x = { ...{ b } }`, errors: 1 },
+        { code: `const x = [...(c ? [b] : [])]`, errors: 1 },
+    ],
+})
+
+run('module-without-side-effects', {
+    valid: [
+        `import { a } from './a.js'
+         export const x = 1
+         const y = Symbol('ts-sql-query.y')
+         const m = new Map<string, number>([['a', 1]])
+         const s = new Set([1, 2])
+         const o = { a: 1, b: [2, 3], c: () => 1 }
+         const e = Object.create(null)
+         const p = Object.setPrototypeOf({ a: 1 }, null)
+         const f = Array.from(m, ([k, v]) => [v, k])
+         const k = new Set(m.keys())
+         export function g() { return process.env.X }
+         export class C { static readonly a = 1; static { Object.defineProperty(this, 'b', { value: 2 }) } }
+         class D { static { D.prototype.x = 1 } }
+         function build() { return 1 }
+         const built = build()
+         void function (_a: number) {}
+         export type T = number
+         declare const mark: unique symbol`,
+        { code: `const words = reservedWordsOf({ select: true })`, options: [{ allowCalls: ['reservedWordsOf'] }] },
+    ],
+    invalid: [
+        { code: `register('a')`, errors: 1 },
+        { code: `import { register } from './r.js'\nconst x = register('a')`, errors: 1 },
+        { code: `const zone = process.env.TZ`, errors: 1 },
+        { code: `const zone = globalThis.Temporal`, errors: 1 },
+        { code: `if (a) { b() }`, errors: 1 },
+        { code: `Other.prototype.x = 1`, errors: 1 },
+        { code: `const x = Object.freeze({ a: 1 })`, errors: 1 },
+        { code: `import { Other } from './o.js'\nconst x = new Other()`, errors: 1 },
+        { code: `class C { static { register(this) } }`, errors: 1 },
+        { code: `import { Other } from './o.js'\nclass C { static { Other.x = 1 } }`, errors: 1 },
+        { code: `class C { static readonly x = compute() }`, errors: 1 },
+        { code: `const x = await f()`, errors: 1 },
+    ],
+})
+
+run('no-field-initializer', {
+    valid: [
+        `class C { x: number; constructor() { this.x = 1 } }`,
+        `class C { static readonly x = 1 }`,
+        `class C { declare x: number }`,
+        `class C { private readonly ended = (use: number): void => { f(use) } }`,
+        { code: `class C { protected option: boolean = false }`, options: [{ allowProtected: true }] },
+    ],
+    invalid: [
+        { code: `class C { x = 1 }`, errors: 1 },
+        { code: `class C { private readonly x: number[] = [] }`, errors: 1 },
+        { code: `class C { protected option: boolean = false }`, errors: 1 },
+        { code: `class C { private option: boolean = false }`, options: [{ allowProtected: true }], errors: 1 },
+    ],
+})
+
+run('no-hash-private', {
+    valid: [`class C { private x = 1; protected y(): void {} }`],
+    invalid: [
+        { code: `class C { #x = 1 }`, errors: 1 },
+        { code: `class C { #m(): void {} }`, errors: 1 },
+    ],
+})
+
+run('no-dunder-names', {
+    valid: [
+        `function isIntClass() {}`,
+        `const x = { __proto__: null }`,
+        `class C { [impl]: number }`,
+    ],
+    invalid: [
+        { code: `function __isIntClass() {}`, errors: 1 },
+        { code: `const __x = 1`, errors: 1 },
+        { code: `class C { __x = 1; __m(): void {} }`, errors: 2 },
+        { code: `interface I { __x: number; __m(): void }`, errors: 2 },
+        { code: `type __T = number`, errors: 1 },
+        { code: `class __C {}`, errors: 1 },
+    ],
+})
+
+run('impl-written-in-constructor', {
+    valid: [
+        `class C { constructor(node: N) { this[impl] = node } }`,
+        `class C { constructor(value: V) { Object.defineProperty(this, impl, { value }) } }`,
+        `const QueryOf = function QueryOf(this: Q, data: D) { this[impl] = data }`,
+        `const x = this[impl]`,
+    ],
+    invalid: [
+        { code: `class C { set(node: N) { this[impl] = node } }`, errors: 1 },
+        { code: `function f(o: O, node: N) { o[impl] = node }`, errors: 1 },
+        { code: `class C { constructor() { setTimeout(() => { this[impl] = 1 }) } }`, errors: 1 },
+        { code: `function f(o: O) { Object.defineProperty(o, impl, { value: 1 }) }`, errors: 1 },
+    ],
+})
+
+run('no-underscore-import', {
+    valid: [`import { a, type B } from './a.js'`, `import * as path from 'node:path'`],
+    invalid: [
+        { code: `import { a as _a } from './a.js'`, errors: 1 },
+        { code: `import _a from './a.js'`, errors: 1 },
+        { code: `import type { A as _A } from './a.js'`, errors: 1 },
+        { code: `import * as _path from 'node:path'`, errors: 1 },
+    ],
+})
+
+const allowedInARunner = [{ allow: [{ file: 'src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts', sql: 'select last_insert_rowid()', reason: 'the one way' }] }]
+
+run('sql-literal-in-runner', {
+    valid: [
+        `const queryType = 'insert'`,
+        `const message = 'Invalid result of the mock for the query ' + queryType + ' with index ' + index`,
+        `runner.execute('begin transaction')`,
+        `runner.execute('commit')`,
+        `runner.execute('rollback')`,
+        `runner.execute('set transaction isolation level serializable')`,
+        `runner.execute('start transaction read only')`,
+        `type T = 'insert' | 'update' | 'delete'`,
+        { code: `db.selectValue('select last_insert_rowid()')`, filename: 'src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts', options: allowedInARunner },
+    ],
+    invalid: [
+        { code: `runner.execute('select @@in_transaction')`, errors: 1 },
+        { code: `runner.execute(\`select changes()\`)`, errors: 1 },
+        { code: `runner.execute('do 0')`, errors: 1 },
+        { code: `runner.execute('pragma foreign_keys')`, errors: 1 },
+        { code: `db.selectValue('select last_insert_rowid()')`, filename: 'src/queryRunners/sqlite/OtherQueryRunner.ts', options: allowedInARunner, errors: 1 },
+    ],
+})

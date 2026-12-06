@@ -77,6 +77,12 @@ jobs:
       - name: Bun build
         run: bun run validate
 
+      # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types over src/
+      - name: Bun lint
+        run: bun run lint -f github
+      - name: Bun lint with types
+        run: bun run lint:types -f github
+
       # Type-check the test/ tree against the published library types, with
       # tsrs. `validate:tests` splits one program per connector.
       - name: Bun validate tests
@@ -131,6 +137,12 @@ jobs:
         run: npm run codegen
       - name: Build
         run: npm run build
+
+      # The linter: oxlint with the rules of the project (.oxlintrc.json), then the rules with types over src/
+      - name: Lint
+        run: npm run lint -- -f github
+      - name: Lint with types
+        run: npm run lint:types -- -f github
 
       # Type-check the test/ tree against the published library types (same
       # gate as the bun job and ci.yml, with tsrs).

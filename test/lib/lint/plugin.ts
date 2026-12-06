@@ -1,0 +1,690 @@
+// The rules of ts-sql-query that oxlint has no rule for, as a JS plugin of oxlint (.oxlintrc.json, `jsPlugins`).
+// Each message says what to do and why, so whoever reads it (a person or an agent) can fix the code without looking
+// for the rule. What each rule checks, its exceptions and its tests: README.md next to this file.
+//
+// oxlint loads this file as it is (Node strips the types), so it imports nothing: no module of the repository, no
+// `.js` that should resolve to a `.ts`.
+
+interface Node {
+    readonly type: string
+    readonly parent?: Node | null
+    readonly name?: string
+    readonly value?: unknown
+    readonly raw?: string
+    readonly kind?: string
+    readonly computed?: boolean
+    readonly static?: boolean
+    readonly declare?: boolean
+    readonly accessibility?: string | null
+    readonly operator?: string
+    readonly callee?: Node
+    readonly object?: Node
+    readonly property?: Node
+    readonly arguments?: readonly Node[]
+    readonly argument?: Node | null
+    readonly expression?: Node | boolean
+    readonly declaration?: Node | null
+    readonly declarations?: readonly Node[]
+    readonly init?: Node | null
+    readonly id?: Node | null
+    readonly key?: Node
+    readonly left?: Node
+    readonly right?: Node
+    readonly test?: Node
+    readonly consequent?: Node
+    readonly alternate?: Node | null
+    readonly elements?: readonly (Node | null)[]
+    readonly properties?: readonly Node[]
+    readonly expressions?: readonly Node[]
+    readonly quasis?: readonly Node[]
+    readonly body?: Node | readonly Node[]
+    readonly typeAnnotation?: Node | null
+    readonly elementType?: Node
+    readonly typeName?: Node
+}
+
+interface Definition {
+    readonly type: string
+    readonly name: Node
+    readonly node: Node
+}
+
+interface Variable {
+    readonly defs: readonly Definition[]
+}
+
+interface Scope {
+    readonly set: ReadonlyMap<string, Variable>
+    readonly upper: Scope | null
+}
+
+interface RuleContext {
+    readonly filename: string
+    readonly options: readonly unknown[]
+    readonly sourceCode: { getScope(node: Node): Scope }
+    report(diagnostic: { node: Node, message: string }): void
+}
+
+type Visitor = Record<string, (node: Node) => void>
+
+interface Rule {
+    readonly meta: { readonly type: 'problem' | 'suggestion', readonly docs: { readonly description: string }, readonly schema?: unknown }
+    create(context: RuleContext): Visitor
+}
+
+function unwrap(node: Node): Node {
+    let current = node
+    while (current.type === 'TSAsExpression' || current.type === 'TSSatisfiesExpression' || current.type === 'TSNonNullExpression'
+        || current.type === 'TSTypeAssertion' || current.type === 'TSInstantiationExpression' || current.type === 'ParenthesizedExpression') {
+        current = current.expression as Node
+    }
+    return current
+}
+
+function variableOf(context: RuleContext, identifier: Node): Variable | undefined {
+    let scope: Scope | null = context.sourceCode.getScope(identifier)
+    while (scope) {
+        const variable = scope.set.get(identifier.name!)
+        if (variable) {
+            // A global of the environment (Map, process) is a variable without a definition
+            return variable.defs.length > 0 ? variable : undefined
+        }
+        scope = scope.upper
+    }
+    return undefined
+}
+
+function isFunction(node: Node | null | undefined): boolean {
+    return !!node && (node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression')
+}
+
+function memberName(node: Node): string | undefined {
+    if (node.type !== 'MemberExpression' || node.computed) {
+        return undefined
+    }
+    return node.property!.name
+}
+
+function isCallOf(node: Node, object: string, properties: readonly string[]): boolean {
+    if (node.type !== 'CallExpression') {
+        return false
+    }
+    const callee = unwrap(node.callee!)
+    const name = memberName(callee)
+    return name !== undefined && properties.includes(name) && unwrap(callee.object!).type === 'Identifier' && unwrap(callee.object!).name === object
+}
+
+// export *
+
+const noExportAll: Rule = {
+    meta: { type: 'problem', docs: { description: 'No `export *`: a re-export lists its names' } },
+    create(context) {
+        return {
+            ExportAllDeclaration(node) {
+                context.report({ node, message: '`export *` re-exports whatever the module adds later, an implementation detail too: list the names, `export { A, type B } from \'…\'` (CLAUDE.md, "Adding a public symbol or file").' })
+            },
+        }
+    },
+}
+
+// Callbacks of arrays
+
+const ARRAY_CALLBACK_METHODS = ['map', 'filter', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'reduce', 'reduceRight', 'forEach', 'flatMap']
+
+const noArrayCallback: Rule = {
+    meta: { type: 'suggestion', docs: { description: 'No callback of an array method written as a function: an indexed loop' } },
+    create(context) {
+        return {
+            CallExpression(node) {
+                const name = memberName(unwrap(node.callee!))
+                if (name === undefined || !ARRAY_CALLBACK_METHODS.includes(name) || !isFunction(node.arguments![0])) {
+                    return
+                }
+                context.report({ node, message: `\`.${name}(…)\` with a callback creates a function on each call, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").` })
+            },
+        }
+    },
+}
+
+// for…of over an array
+
+function isArrayType(type: Node | null | undefined): boolean {
+    if (!type) {
+        return false
+    }
+    if (type.type === 'TSTypeAnnotation') {
+        return isArrayType(type.typeAnnotation)
+    }
+    if (type.type === 'TSArrayType' || type.type === 'TSTupleType') {
+        return true
+    }
+    if (type.type === 'TSTypeOperator' && type.operator === 'readonly') {
+        return isArrayType(type.typeAnnotation)
+    }
+    if (type.type === 'TSTypeReference') {
+        const name = type.typeName!.name
+        return name === 'Array' || name === 'ReadonlyArray'
+    }
+    return false
+}
+
+function isArrayValue(node: Node | null | undefined): boolean {
+    if (!node) {
+        return false
+    }
+    const value = unwrap(node)
+    // Not a string: `for…of` reads it by code points, an indexed loop by UTF-16 units
+    if (value.type === 'ArrayExpression') {
+        return true
+    }
+    if (value.type === 'NewExpression' && value.callee!.type === 'Identifier' && value.callee!.name === 'Array') {
+        return true
+    }
+    return isCallOf(value, 'Object', ['keys', 'values', 'entries', 'getOwnPropertyNames']) || isCallOf(value, 'Array', ['from', 'of'])
+}
+
+function isDeclaredAsArray(context: RuleContext, identifier: Node): boolean {
+    const variable = variableOf(context, identifier)
+    if (!variable) {
+        return false
+    }
+    for (let i = 0, length = variable.defs.length; i < length; i++) {
+        const definition = variable.defs[i]!
+        if (isArrayType(definition.name.typeAnnotation)) {
+            return true
+        }
+        if (definition.type === 'Variable' && isArrayValue(definition.node.init)) {
+            return true
+        }
+    }
+    return false
+}
+
+const indexedLoops: Rule = {
+    meta: { type: 'suggestion', docs: { description: '`for…of` not over an array: an indexed loop' } },
+    create(context) {
+        return {
+            ForOfStatement(node) {
+                const iterable = unwrap(node.right!)
+                const isArray = isArrayValue(iterable) || (iterable.type === 'Identifier' && isDeclaredAsArray(context, iterable))
+                if (isArray) {
+                    context.report({ node, message: '`for…of` over an array creates an iterator on each loop: write an indexed `for` loop (`for (let i = 0, length = a.length; i < length; i++)`); `for…of` stays for a Map, a Set, an iterator and the code points of a string (CLAUDE.md, "Loops are indexed for loops").' })
+                }
+            },
+        }
+    },
+}
+
+// Spread of a temporary object
+
+function isTemporary(node: Node | null | undefined): boolean {
+    if (!node) {
+        return false
+    }
+    const value = unwrap(node)
+    if (value.type === 'ObjectExpression' || value.type === 'ArrayExpression') {
+        return true
+    }
+    if (value.type === 'ConditionalExpression') {
+        return isTemporary(value.consequent) || isTemporary(value.alternate)
+    }
+    if (value.type === 'LogicalExpression') {
+        return isTemporary(value.left) || isTemporary(value.right)
+    }
+    return false
+}
+
+const noTemporarySpread: Rule = {
+    meta: { type: 'suggestion', docs: { description: 'No spread of an object or array created only to be spread' } },
+    create(context) {
+        return {
+            SpreadElement(node) {
+                if (isTemporary(node.argument)) {
+                    context.report({ node, message: 'A spread of an object or an array written in place (`...(c ? { x } : {})`) builds an object only to copy it: write the property, `undefined` where it has no value, as the `?: T | undefined` of the types allows (CLAUDE.md, "No intermediate objects").' })
+                }
+            },
+        }
+    },
+}
+
+// A module does nothing when it is loaded
+
+const ENVIRONMENT = ['process', 'globalThis', 'window', 'self', 'navigator', 'document', 'Bun', 'Deno']
+const CONSTRUCTORS_OF_VALUES = ['Map', 'Set', 'Array', 'RegExp', 'Error', 'TypeError', 'RangeError', 'TextDecoder', 'TextEncoder']
+
+interface ModuleCheck {
+    readonly context: RuleContext
+    // Functions of other modules that only build a value from their arguments, named in the options of the rule
+    readonly allowCalls: readonly string[]
+}
+
+function rootOf(node: Node): Node {
+    let current = unwrap(node)
+    while (current.type === 'MemberExpression' || current.type === 'CallExpression') {
+        current = unwrap(current.type === 'MemberExpression' ? current.object! : current.callee!)
+    }
+    return current
+}
+
+function isOfThisModule(context: RuleContext, identifier: Node, kind: 'function' | 'class'): boolean {
+    const variable = variableOf(context, identifier)
+    if (!variable) {
+        return false
+    }
+    for (let i = 0, length = variable.defs.length; i < length; i++) {
+        const definition = variable.defs[i]!
+        if (kind === 'function' && definition.type === 'FunctionName') {
+            return true
+        }
+        if (kind === 'class' && definition.type === 'ClassName') {
+            return true
+        }
+        if (definition.type === 'Variable' && definition.node.init) {
+            const init = unwrap(definition.node.init)
+            if (kind === 'function' ? isFunction(init) : init.type === 'ClassExpression') {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+// `this`, or a class of this module, or a member of one of them: what a class may write on itself when it is loaded
+function isOwnClass(check: ModuleCheck, node: Node | null | undefined): boolean {
+    if (!node) {
+        return false
+    }
+    const root = rootOf(node)
+    return root.type === 'ThisExpression' || (root.type === 'Identifier' && isOfThisModule(check.context, root, 'class'))
+}
+
+function isCallAllowed(check: ModuleCheck, call: Node): boolean {
+    const callee = unwrap(call.callee!)
+    const args = call.arguments!
+    if (callee.type === 'Identifier') {
+        return (callee.name === 'Symbol' && !variableOf(check.context, callee))
+            || isOfThisModule(check.context, callee, 'function')
+            || check.allowCalls.includes(callee.name!)
+    }
+    const method = memberName(callee)
+    return isCallOf(call, 'Array', ['from', 'of'])
+        || ((method === 'keys' || method === 'values' || method === 'entries') && args.length === 0 && !effectOf(check, callee.object))
+        || (isCallOf(call, 'Object', ['create']) && args.length === 1 && unwrap(args[0]!).type === 'Literal' && unwrap(args[0]!).value === null)
+        || (isCallOf(call, 'Object', ['setPrototypeOf']) && args.length === 2 && unwrap(args[0]!).type === 'ObjectExpression')
+}
+
+// The first expression that does something when the module is loaded, or undefined
+function effectOf(check: ModuleCheck, node: Node | null | undefined): Node | undefined {
+    if (!node) {
+        return undefined
+    }
+    const value = unwrap(node)
+    switch (value.type) {
+        case 'Literal':
+        case 'Identifier':
+        case 'ArrowFunctionExpression':
+        case 'FunctionExpression':
+        case 'ThisExpression':
+            return undefined
+        case 'ClassExpression':
+            return effectOfClass(check, value)
+        case 'TemplateLiteral':
+            return firstEffect(check, value.expressions!)
+        case 'ArrayExpression':
+            return firstEffect(check, value.elements!)
+        case 'SpreadElement':
+            return effectOf(check, value.argument)
+        case 'ObjectExpression': {
+            const properties = value.properties!
+            for (let i = 0, length = properties.length; i < length; i++) {
+                const property = properties[i]!
+                const effect = property.type === 'SpreadElement'
+                    ? effectOf(check, property.argument)
+                    : (property.computed ? effectOf(check, property.key) : undefined) ?? effectOf(check, property.value as Node)
+                if (effect) {
+                    return effect
+                }
+            }
+            return undefined
+        }
+        case 'UnaryExpression':
+            return value.operator === 'delete' ? value : effectOf(check, value.argument)
+        case 'BinaryExpression':
+        case 'LogicalExpression':
+            return effectOf(check, value.left) ?? effectOf(check, value.right)
+        case 'ConditionalExpression':
+            return effectOf(check, value.test) ?? effectOf(check, value.consequent) ?? effectOf(check, value.alternate)
+        case 'MemberExpression': {
+            const root = rootOf(value)
+            if (root.type === 'Identifier' && ENVIRONMENT.includes(root.name!) && !variableOf(check.context, root)) {
+                return value
+            }
+            return effectOf(check, value.object) ?? (value.computed ? effectOf(check, value.property) : undefined)
+        }
+        case 'CallExpression':
+            return isCallAllowed(check, value) ? firstEffect(check, value.arguments!) : value
+        case 'NewExpression': {
+            const callee = unwrap(value.callee!)
+            const allowed = callee.type === 'Identifier'
+                && ((CONSTRUCTORS_OF_VALUES.includes(callee.name!) && !variableOf(check.context, callee)) || isOfThisModule(check.context, callee, 'class'))
+            return allowed ? firstEffect(check, value.arguments!) : value
+        }
+        default:
+            return value
+    }
+}
+
+function firstEffect(check: ModuleCheck, nodes: readonly (Node | null)[]): Node | undefined {
+    for (let i = 0, length = nodes.length; i < length; i++) {
+        const effect = effectOf(check, nodes[i])
+        if (effect) {
+            return effect
+        }
+    }
+    return undefined
+}
+
+// A static block may only define what the class has: a property of the class, of its prototype or of a class of the
+// same module, with values that do nothing
+function effectOfStaticBlock(check: ModuleCheck, block: Node): Node | undefined {
+    const statements = block.body as readonly Node[]
+    for (let i = 0, length = statements.length; i < length; i++) {
+        const statement = statements[i]!
+        const expression = statement.type === 'ExpressionStatement' ? unwrap(statement.expression as Node) : undefined
+        if (expression && expression.type === 'AssignmentExpression' && expression.operator === '=' && unwrap(expression.left!).type === 'MemberExpression' && isOwnClass(check, expression.left)) {
+            const effect = effectOf(check, expression.right)
+            if (effect) {
+                return effect
+            }
+            continue
+        }
+        if (expression && isCallOf(expression, 'Object', ['defineProperty']) && isOwnClass(check, expression.arguments![0])) {
+            const effect = firstEffect(check, expression.arguments!.slice(1))
+            if (effect) {
+                return effect
+            }
+            continue
+        }
+        return statement
+    }
+    return undefined
+}
+
+function effectOfClass(check: ModuleCheck, node: Node): Node | undefined {
+    const members = (node.body as Node).body as readonly Node[]
+    for (let i = 0, length = members.length; i < length; i++) {
+        const member = members[i]!
+        const effect = member.type === 'StaticBlock'
+            ? effectOfStaticBlock(check, member)
+            : (member.computed ? effectOf(check, member.key) : undefined)
+                ?? (member.static && (member.type === 'PropertyDefinition' || member.type === 'AccessorProperty') ? effectOf(check, member.value as Node | null) : undefined)
+        if (effect) {
+            return effect
+        }
+    }
+    return undefined
+}
+
+function effectOfStatement(check: ModuleCheck, statement: Node): Node | undefined {
+    switch (statement.type) {
+        case 'ImportDeclaration':
+        case 'ExportAllDeclaration':
+        case 'FunctionDeclaration':
+        case 'TSDeclareFunction':
+        case 'TSTypeAliasDeclaration':
+        case 'TSInterfaceDeclaration':
+        case 'TSModuleDeclaration':
+        case 'TSImportEqualsDeclaration':
+        case 'EmptyStatement':
+            return undefined
+        case 'ExportNamedDeclaration':
+            return statement.declaration ? effectOfStatement(check, statement.declaration) : undefined
+        case 'ExportDefaultDeclaration':
+            return statement.declaration!.type === 'FunctionDeclaration' || statement.declaration!.type === 'ClassDeclaration'
+                ? effectOfStatement(check, statement.declaration!)
+                : effectOf(check, statement.declaration)
+        case 'ClassDeclaration':
+            return effectOfClass(check, statement)
+        case 'ExpressionStatement':
+            // An expression that does nothing (`void function (…) {}`, which only makes the compiler check its types)
+            return effectOf(check, statement.expression as Node) === undefined ? undefined : statement
+        case 'VariableDeclaration': {
+            if (statement.declare) {
+                return undefined
+            }
+            const declarations = statement.declarations!
+            for (let i = 0, length = declarations.length; i < length; i++) {
+                const effect = effectOf(check, declarations[i]!.init)
+                if (effect) {
+                    return effect
+                }
+            }
+            return undefined
+        }
+        default:
+            return statement
+    }
+}
+
+const moduleWithoutSideEffects: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'A module does nothing when it is loaded' },
+        schema: [{ type: 'object', properties: { allowCalls: { type: 'array', items: { type: 'string' } } }, additionalProperties: false }],
+    },
+    create(context) {
+        const check: ModuleCheck = { context, allowCalls: (context.options[0] as { allowCalls?: readonly string[] } | undefined)?.allowCalls ?? [] }
+        return {
+            Program(node) {
+                const statements = node.body as readonly Node[]
+                for (let i = 0, length = statements.length; i < length; i++) {
+                    const effect = effectOfStatement(check, statements[i]!)
+                    if (effect) {
+                        context.report({ node: effect, message: 'A module does nothing when it is loaded: `sideEffects` of package.json lets a bundler drop a module whose exports aren\'t used. At the top level only declare and create values of its own (constants, `Symbol(…)`, `new Map(…)`, classes and what they define on themselves, functions, calls to a function of the same module or of the `allowCalls` of this rule); patch, register, configure or read the environment in a function, at call time. The one exception is src/typeSystem/registerDataTypes.ts (CLAUDE.md, "A module does nothing when it is loaded").' })
+                    }
+                }
+            },
+        }
+    },
+}
+
+// Fields with an initializer
+
+const noFieldInitializer: Rule = {
+    meta: {
+        type: 'suggestion',
+        docs: { description: 'A field of a class has no initializer: a constant is a method of the prototype, state is set in the constructor' },
+        schema: [{ type: 'object', properties: { allowProtected: { type: 'boolean' } }, additionalProperties: false }],
+    },
+    create(context) {
+        const allowProtected = (context.options[0] as { allowProtected?: boolean } | undefined)?.allowProtected === true
+        return {
+            PropertyDefinition(node) {
+                // A function bound to the instance (`readonly ended = (use) => {…}`) is state that must be created for each
+                // instance, once: what `.then` receives on each query without creating a closure
+                if (node.value == null || node.static || node.declare || unwrap(node.value as Node).type === 'ArrowFunctionExpression'
+                    || (allowProtected && node.accessibility === 'protected')) {
+                    return
+                }
+                context.report({ node, message: 'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`_x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").' })
+            },
+        }
+    },
+}
+
+// # private members
+
+const noHashPrivate: Rule = {
+    meta: { type: 'problem', docs: { description: 'No `#` private members: `private` or `protected`' } },
+    create(context) {
+        const check = (node: Node): void => {
+            if (node.key!.type === 'PrivateIdentifier') {
+                context.report({ node, message: 'A `#` member can\'t be written by a copy constructor that skips the constructor, nor read by the SQL builder, nor through a `Proxy`: mark it `private` (only the class reads it) or `protected` (a subclass does) (src/CONVENTIONS.md §3.2).' })
+            }
+        }
+        return { PropertyDefinition: check, MethodDefinition: check, AccessorProperty: check }
+    },
+}
+
+// Names that start with __
+
+const noDunderNames: Rule = {
+    meta: { type: 'problem', docs: { description: 'No name that starts with `__`' } },
+    create(context) {
+        const check = (name: Node | null | undefined): void => {
+            if (name && name.type === 'Identifier' && name.name!.startsWith('__')) {
+                context.report({ node: name, message: `\`${name.name}\`: no prefix says "internal" on a function, constant, type, field or method; what is public is what src/exports/ re-exports. Name it for what it does (src/CONVENTIONS.md §3.1).` })
+            }
+        }
+        const checkKey = (node: Node): void => {
+            if (!node.computed) {
+                check(node.key)
+            }
+        }
+        return {
+            FunctionDeclaration: node => check(node.id),
+            ClassDeclaration: node => check(node.id),
+            VariableDeclarator: node => check(node.id),
+            TSTypeAliasDeclaration: node => check(node.id),
+            TSInterfaceDeclaration: node => check(node.id),
+            PropertyDefinition: checkKey,
+            MethodDefinition: checkKey,
+            AccessorProperty: checkKey,
+            TSPropertySignature: checkKey,
+            TSMethodSignature: checkKey,
+        }
+    },
+}
+
+// [impl] is written in a constructor
+
+function isImplKey(node: Node | undefined): boolean {
+    return !!node && unwrap(node).type === 'Identifier' && unwrap(node).name === 'impl'
+}
+
+// In a constructor: of a class, or a function written as one (`function QueryOf(this: …, data) { this[impl] = data }`,
+// named in PascalCase), which a facade of a class uses
+function inConstructor(node: Node): boolean {
+    let current = node.parent
+    while (current) {
+        if (current.type === 'FunctionExpression' || current.type === 'FunctionDeclaration' || current.type === 'ArrowFunctionExpression') {
+            const parent = current.parent
+            if (parent && parent.type === 'MethodDefinition') {
+                return parent.kind === 'constructor'
+            }
+            return current.type !== 'ArrowFunctionExpression' && !!current.id && /^[A-Z]/.test(current.id.name!)
+        }
+        current = current.parent
+    }
+    return false
+}
+
+const implWrittenInConstructor: Rule = {
+    meta: { type: 'problem', docs: { description: '`[impl]` is written only in a constructor' } },
+    create(context) {
+        const message = '`[impl]` is written once, in the constructor of the root class, and never changes: an object whose `[impl]` changes isn\'t the object the user holds anymore. Assign it in the constructor (`this[impl] = node`), or with `Object.defineProperty(this, impl, { value })` for the objects created once (src/CONVENTIONS.md §2.2).'
+        return {
+            AssignmentExpression(node) {
+                const target = unwrap(node.left!)
+                if (target.type === 'MemberExpression' && target.computed && isImplKey(target.property) && !inConstructor(node)) {
+                    context.report({ node, message })
+                }
+            },
+            CallExpression(node) {
+                if ((isCallOf(node, 'Object', ['defineProperty']) || isCallOf(node, 'Reflect', ['defineProperty'])) && isImplKey(node.arguments![1]) && !inConstructor(node)) {
+                    context.report({ node, message })
+                }
+            },
+        }
+    },
+}
+
+// Imports named with _
+
+const noUnderscoreImport: Rule = {
+    meta: { type: 'problem', docs: { description: 'No import whose name starts with `_`' } },
+    create(context) {
+        const check = (node: Node): void => {
+            const local = (node as { local?: Node }).local
+            if (local && local.name!.startsWith('_')) {
+                context.report({ node, message: `\`${local.name}\`: a name that starts with \`_\` hides an unused import from noUnusedLocals, and one in capitals from no-unused-vars, which reads it as a type parameter: import what the module uses, by its name, and remove the rest.` })
+            }
+        }
+        return { ImportSpecifier: check, ImportDefaultSpecifier: check, ImportNamespaceSpecifier: check }
+    },
+}
+
+// SQL written by a query runner
+
+// The first word of a statement followed by more text: a word alone ('insert', 'delete') is a name of the library
+const SQL_START = /^(select|with|insert|update|delete|merge|do|pragma|set|declare|exec|execute|call|show|values|create|drop|alter|explain|begin|commit|rollback|savepoint|release|start)\s+\S/
+const TRANSACTION = /^(begin|commit|rollback|savepoint|release|start transaction|set transaction|set session characteristics as transaction|set (session )?transaction)\b/
+
+interface AllowedSql {
+    readonly file: string
+    readonly sql: string
+    readonly reason: string
+}
+
+const sqlLiteralInRunner: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'A query runner sends only the query the user asked for: no SQL of its own but the transaction' },
+        schema: [{
+            type: 'object',
+            properties: {
+                allow: {
+                    type: 'array',
+                    items: { type: 'object', properties: { file: { type: 'string' }, sql: { type: 'string' }, reason: { type: 'string' } }, required: ['file', 'sql', 'reason'], additionalProperties: false },
+                },
+            },
+            additionalProperties: false,
+        }],
+    },
+    create(context) {
+        const allowed = ((context.options[0] as { allow?: readonly AllowedSql[] } | undefined)?.allow ?? [])
+        const filename = context.filename.split('\\').join('/')
+        const check = (node: Node, text: string): void => {
+            // Not trimmed: a text that starts with a space is a piece of a message (' with index '), not a statement
+            const sql = text
+            if (!SQL_START.test(sql) || TRANSACTION.test(sql)) {
+                return
+            }
+            for (let i = 0, length = allowed.length; i < length; i++) {
+                if (filename.endsWith(allowed[i]!.file) && sql.startsWith(allowed[i]!.sql)) {
+                    return
+                }
+            }
+            context.report({ node, message: 'The library sends to the database only the query the user asked for (and the statements of a transaction): no probe, no `select changes()`, nothing to read a state. Read what you need from what the driver already gives; when it gives nothing, document the gap in test/LIMITATIONS.md. A known exception goes in the `allow` list of this rule in .oxlintrc.json, with its reason (CLAUDE.md, "The library\'s golden rule").' })
+        }
+        return {
+            Literal(node) {
+                if (typeof node.value === 'string') {
+                    check(node, node.value)
+                }
+            },
+            TemplateLiteral(node) {
+                check(node, String((node.quasis![0]!.value as { cooked?: string } | undefined)?.cooked ?? ''))
+            },
+        }
+    },
+}
+
+const plugin = {
+    meta: { name: 'ts-sql-query' },
+    rules: {
+        'no-export-all': noExportAll,
+        'no-array-callback': noArrayCallback,
+        'indexed-loops': indexedLoops,
+        'no-temporary-spread': noTemporarySpread,
+        'module-without-side-effects': moduleWithoutSideEffects,
+        'no-field-initializer': noFieldInitializer,
+        'no-hash-private': noHashPrivate,
+        'no-dunder-names': noDunderNames,
+        'impl-written-in-constructor': implWrittenInConstructor,
+        'no-underscore-import': noUnderscoreImport,
+        'sql-literal-in-runner': sqlLiteralInRunner,
+    },
+}
+
+export default plugin

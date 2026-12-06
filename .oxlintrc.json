@@ -1,0 +1,168 @@
+// The linter of the repository (`bun run lint`; `bun run lint:types` adds the rules with types, over src/ only).
+// Each exception goes here with its reason, never as an `oxlint-disable` comment in src/. The rules of the plugin of
+// the project (ts-sql-query/…) are described in test/lib/lint/README.md.
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn", "oxc", "import"],
+    "jsPlugins": ["./test/lib/lint/plugin.ts"],
+    "categories": { "correctness": "error" },
+    "options": { "reportUnusedDisableDirectives": "error" },
+    "ignorePatterns": [
+        "dist/**", "site/**", ".cache/**", ".test-report/**", ".bench/**", ".measure/**", ".venv/**",
+        "**/*.generated.test.ts", "test/db/*/newest/documentation/**"
+    ],
+    "rules": {
+        "eqeqeq": ["error", "always", { "null": "ignore" }],
+        // Without a pattern for the imports: one that starts with `_` is reported too, which noUnusedLocals lets pass.
+        // An unused type parameter starts with `_` and an upper-case letter (`_TABLE`), as noUnusedParameters expects
+        "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_[A-Z][A-Z0-9_]*$", "caughtErrors": "none", "ignoreRestSiblings": true }],
+        "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false, "fixStyle": "inline-type-imports" }],
+        "typescript/no-import-type-side-effects": "error",
+        // `new Array(length)` creates an array of the size it will have: the code that runs on each query uses it
+        "unicorn/no-new-array": "off"
+    },
+    "overrides": [
+        {
+            "files": ["src/**/*.ts"],
+            "rules": {
+                "oxc/no-async-await": "error",
+                "unicorn/no-array-for-each": "error",
+                "no-restricted-globals": ["error",
+                    { "name": "WeakMap", "message": "A WeakMap as a cache is slow: keep what is computed once on the object itself (CLAUDE.md, the code the library runs on each query)." },
+                    { "name": "WeakSet", "message": "A WeakSet is slow: mark the object itself (CLAUDE.md, the code the library runs on each query)." },
+                    { "name": "WeakRef", "message": "Not in the code of the library: keep what is computed once on the object itself." },
+                    { "name": "FinalizationRegistry", "message": "Not in the code of the library: keep what is computed once on the object itself." }
+                ],
+                "no-restricted-properties": ["error",
+                    { "object": "Object", "property": "freeze", "message": "The readonly of the types already says what isn't changed; freezing costs at run time and a frozen object can't keep a cache (CLAUDE.md)." },
+                    { "object": "Object", "property": "seal", "message": "Like Object.freeze: the types say it, and it costs at run time (CLAUDE.md)." },
+                    { "object": "Object", "property": "preventExtensions", "message": "Like Object.freeze: the types say it, and it costs at run time (CLAUDE.md)." },
+                    { "object": "Symbol", "property": "for", "message": "A symbol of the global registry is shared with every copy of the library and any other code: create it with Symbol('ts-sql-query.…') (src/CONVENTIONS.md §4)." },
+                    { "object": "Symbol", "property": "keyFor", "message": "The library creates no symbol of the global registry (src/CONVENTIONS.md §4)." },
+                    { "object": "Error", "property": "isError", "message": "Node 22, supported, has no Error.isError: use instanceof Error (src/CONVENTIONS.md §5)." }
+                ],
+                "typescript/parameter-properties": ["error", { "prefer": "class-property" }],
+                // The one module with effects when it is loaded, listed in `sideEffects` of package.json, imported for them
+                // by the modules a user always starts from (CLAUDE.md, "A module does nothing when it is loaded")
+                "import/no-unassigned-import": ["error", { "allow": ["**/typeSystem/registerDataTypes.js"] }],
+                "no-console": "error",
+                "ts-sql-query/no-export-all": "error",
+                "ts-sql-query/no-array-callback": "error",
+                "ts-sql-query/indexed-loops": "error",
+                "ts-sql-query/no-temporary-spread": "error",
+                // Functions of the library that only build a value from their arguments
+                "ts-sql-query/module-without-side-effects": ["error", { "allowCalls": ["reservedWordsOf", "facadeConstructorOf", "exposeFilterOperations"] }],
+                "ts-sql-query/no-field-initializer": "error",
+                "ts-sql-query/no-hash-private": "error",
+                "ts-sql-query/no-dunder-names": "error",
+                "ts-sql-query/impl-written-in-constructor": "error",
+                "ts-sql-query/no-underscore-import": "error",
+                // With types, only under `bun run lint:types` (oxlint --type-aware, over src/ only: a heavy job)
+                "typescript/no-floating-promises": "error",
+                "typescript/no-misused-promises": "error",
+                "typescript/no-base-to-string": "error",
+                "typescript/restrict-template-expressions": "error",
+                "typescript/only-throw-error": "error",
+                "typescript/require-array-sort-compare": "error",
+                // Rules with types of the category correctness not chosen for the library: `any` and `unknown` in a union
+                // or an intersection are its wildcards on purpose (src/COMPILER.md); `| undefined` on an optional is what
+                // exactOptionalPropertyTypes asks (CLAUDE.md); `void x` reads a parameter named only for its documentation
+                "typescript/no-redundant-type-constituents": "off",
+                "typescript/no-duplicate-type-constituents": "off",
+                "typescript/no-meaningless-void-operator": "off"
+            }
+        },
+        {
+            // The one module that does something when it is loaded: it fills the registry of the data types
+            "files": ["src/typeSystem/registerDataTypes.ts"],
+            "rules": { "ts-sql-query/module-without-side-effects": "off" }
+        },
+        {
+            // Its work is to write to the console
+            "files": ["src/queryRunners/ConsoleLogQueryRunner.ts"],
+            "rules": { "no-console": "off" }
+        },
+        {
+            // A protected option of a connection that the user overrides in a subclass is a field with its default
+            // value: that is API (CLAUDE.md, "Constants, marks and state of a class")
+            "files": ["src/connections/**/*.ts"],
+            "rules": { "ts-sql-query/no-field-initializer": ["error", { "allowProtected": true }] }
+        },
+        {
+            // Measured: the nodes and the context of the type adapters, created on each construction of a query,
+            // initialise a field whose initial value is a constant in its declaration; they are created faster so
+            // (src/CONVENTIONS.md §2.3)
+            "files": ["src/nodes/**/*.ts", "src/sqlBuilders/TypeAdapterContextImpl.ts"],
+            "rules": { "ts-sql-query/no-field-initializer": "off" }
+        },
+        {
+            // An ASCII range checks that a text is ASCII: the control characters are part of it
+            "files": ["src/queryRunners/sqlServer/MssqlPoolQueryRunner.ts"],
+            "rules": { "no-control-regex": "off" }
+        },
+        {
+            "files": ["src/queryRunners/**/*.ts"],
+            "rules": {
+                "ts-sql-query/sql-literal-in-runner": ["error", { "allow": [
+                    { "file": "src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts", "sql": "select last_insert_rowid()", "reason": "The OO1 Database gives no other way to read the id of an inserted row, only for an insert without returning (a compatibility version below SQLite 3.35), and the engine runs in the same thread (CLAUDE.md, the golden rule)" },
+                    { "file": "src/queryRunners/sqlite/functions/sqliteFunctions.ts", "sql": "select name, narg from pragma_function_list", "reason": "registerSqliteFunctions runs it when the user calls it, to skip the functions the database already has" }
+                ] }]
+            }
+        },
+        {
+            // Not distributed: a bundler never sees it, and the simplified view of the types names type parameters
+            // only to read like the real ones
+            "files": ["src/undistributed/**/*.ts"],
+            "rules": {
+                "ts-sql-query/module-without-side-effects": "off",
+                "no-unused-vars": "off",
+                "import/no-unassigned-import": "off"
+            }
+        },
+        {
+            // The tooling, the query-runner tests and the environment tests: async/await, callbacks and for…of are
+            // right here (CLAUDE.md: "The tests and the tooling under test/ aren't bound by this")
+            "files": ["test/**/*.ts", "scripts/**/*.ts"],
+            "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+            "rules": {
+                "vitest/no-focused-tests": "error",
+                "no-restricted-imports": ["error", { "paths": [{ "name": "typescript", "message": "TypeScript 7 has no API in the root module: reach the API of TypeScript 7.1 through test/lib/tsApi.ts" }] }]
+            }
+        },
+        {
+            // The function the constructor hands to super() reads the runner, which `this` can't name before super()
+            "files": ["test/lib/mockRunners/DocCodeMockRunner.ts"],
+            "rules": { "typescript/no-this-alias": "off" }
+        },
+        {
+            // The cells of the matrix and the templates of the doc-code blocks: a minimal profile. The audit
+            // (bun run tests:audit) checks the rules of the tests with finer exemptions, and the compiler
+            // (validate:tests) the unused names and the imports; the cells are copied by the propagation tools, so a
+            // rule of style would be noise repeated in every cell
+            "files": ["test/db/**/*.ts", "test/templates/**/*.ts"],
+            "rules": {
+                "vitest/valid-expect": "error",
+                "no-unused-vars": "off",
+                "no-unassigned-vars": "off",
+                "no-unused-expressions": "off",
+                "typescript/consistent-type-imports": "off",
+                "typescript/no-import-type-side-effects": "off"
+            }
+        },
+        {
+            // A negative-type cell reads on purpose a name the package doesn't export (with its @ts-expect-error)
+            "files": ["test/db/*/types.negative/**/*.ts"],
+            "rules": { "import/namespace": "off" }
+        },
+        {
+            // The literal is the double that JavaScript reads for the number the database holds
+            "files": ["test/db/sqlserver/*/mssql/config.aggregate-as-array-json-fallback.test.ts"],
+            "rules": { "no-loss-of-precision": "off" }
+        },
+        {
+            // The finally restores the sql_mode of the session after the body; a sql_mode it can't read fails the test
+            "files": ["test/db/mariadb/*/*/config.simultaneous-assignment.test.ts"],
+            "rules": { "no-unsafe-finally": "off" }
+        }
+    ]
+}

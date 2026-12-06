@@ -1,0 +1,59 @@
+# The linter
+
+`bun run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter) over the repository with the configuration of
+[`.oxlintrc.json`](../../../.oxlintrc.json), in about a second; `bun run lint:types` adds the rules that need the types,
+over `src/` only (oxlint `--type-aware`, with tsrs as its engine). Both block in CI (`ci.yml`, `release.yml`) and in the
+gates of the agents (CLAUDE.md). A rule enters with the repository clean: the code is fixed, or the exception goes in
+`.oxlintrc.json` with its reason, never as an `oxlint-disable` comment in `src/` (`tests:audit` reports one in the
+cells as it reports an `eslint-disable`).
+
+The rules of the project that oxlint doesn't have are the plugin of this folder, [`plugin.ts`](./plugin.ts), loaded as
+it is (Node strips the types; it imports nothing). Each message says what to do and why. Their tests are
+[`test/runners/general/LintPlugin.test.ts`](../../runners/general/LintPlugin.test.ts): code each rule accepts and code it
+reports, run through the oxlint of the repository (its `RuleTester` doesn't run on Bun).
+
+What needs several files (a graph) is a test next to `FolderLayers.test.ts`, with the same parser
+([`test/runners/lib/srcModules.ts`](../../runners/lib/srcModules.ts)): `DriversOfThePublicPaths` (a public path that
+isn't of a driver loads no driver), `SideEffects` (`sideEffects` of `package.json` and who imports the registry of the
+data types) and `RecursiveTypes` (no type alias refers to itself, but the listed exceptions).
+
+## The profiles
+
+| Files | Rules |
+|---|---|
+| everything | the category `correctness` of oxlint, `eqeqeq` (`== null` allowed), `no-unused-vars` (it replaces the old `UnusedImports` test, with `no-underscore-import`), `consistent-type-imports`, `no-import-type-side-effects` |
+| `src/` | the rules of the library below, native and of the plugin; with `lint:types`, `no-floating-promises`, `no-misused-promises`, `no-base-to-string`, `restrict-template-expressions`, `only-throw-error`, `require-array-sort-compare` |
+| `test/`, `scripts/` (the tooling, the query-runner and environment tests) | no `.only` (`vitest/no-focused-tests`), no import of the root module `typescript` (TypeScript 7 has no API there: `test/lib/tsApi.ts`) |
+| `test/db/`, `test/templates/` | a minimal profile: `correctness` and `vitest/valid-expect`, without the rules the audit (`tests:audit`) and the compiler (`validate:tests`) already apply with finer exemptions |
+
+## The rules of the library (`src/`)
+
+| Rule | What it reports | Source |
+|---|---|---|
+| `oxc/no-async-await` | `async` | CLAUDE.md: the code of `src/` chains promises, so it runs with the synchronous promises of the `-sync` runners |
+| `unicorn/no-array-for-each`, `ts-sql-query/no-array-callback` | `forEach`, and `map`, `filter`, `some`, `every`, `find`, `findIndex`, `findLast`, `findLastIndex`, `reduce`, `reduceRight` and `flatMap` with a function written in place | CLAUDE.md: a loop replaces a callback, which is garbage on each call |
+| `ts-sql-query/indexed-loops` | `for…of` over an array: an array literal, `Object.keys`/`values`/`entries`, `Array.from`, or a name declared as an array | CLAUDE.md: indexed loops; `for…of` stays for a `Map`, a `Set`, an iterator and the code points of a string. Without types it can't know the type of other expressions: a `for…of` over a member (`this.items`) or a call is not reported |
+| `ts-sql-query/no-temporary-spread` | a spread of an object or array written in place (`...(c ? { x } : {})`) | CLAUDE.md: no intermediate objects |
+| `no-restricted-globals` | `WeakMap`, `WeakSet`, `WeakRef`, `FinalizationRegistry` | CLAUDE.md: no `WeakMap` as a cache |
+| `no-restricted-properties` | `Object.freeze`, `Object.seal`, `Object.preventExtensions`, `Symbol.for`, `Symbol.keyFor`, `Error.isError` | CLAUDE.md; CONVENTIONS §4, §5 |
+| `ts-sql-query/module-without-side-effects` | at the top level of a module, anything but declarations and values of its own: a call to a function of another module (but those of its `allowCalls`), `new` of a class of another module, a read of the environment (`process`, `globalThis`), a statement, a static block that writes outside its class | CLAUDE.md: a module does nothing when it is loaded. Off for `src/typeSystem/registerDataTypes.ts`, the exception |
+| `import/no-unassigned-import` | an `import './x.js'`, but the registry of the data types | CLAUDE.md, the same rule |
+| `ts-sql-query/no-field-initializer` | a field with an initializer (not `static`, not `declare`, not a function bound to the instance) | CLAUDE.md: constants, marks and state of a class. Exceptions in the configuration: the protected options of a connection (API), the nodes and `TypeAdapterContextImpl` (measured, CONVENTIONS §2.3) |
+| `typescript/parameter-properties` | `constructor(private x: T)` | CLAUDE.md: state is a field created in the constructor |
+| `ts-sql-query/no-hash-private` | a `#` member | CONVENTIONS §3.2 |
+| `ts-sql-query/no-dunder-names` | a function, constant, type, class, field or method whose name starts with `__` | CONVENTIONS §3.1 |
+| `ts-sql-query/impl-written-in-constructor` | `x[impl] = …` or `Object.defineProperty(x, impl, …)` outside a constructor (of a class, or a function in PascalCase written as one) | CONVENTIONS §2.2 |
+| `ts-sql-query/no-underscore-import` | an import whose name starts with `_` | an unused import would hide from `noUnusedLocals` |
+| `ts-sql-query/no-export-all` | `export *` | CLAUDE.md: a re-export lists its names |
+| `ts-sql-query/sql-literal-in-runner` (`src/queryRunners/`) | a text that starts as an SQL statement other than one of a transaction | CLAUDE.md: the golden rule. A tripwire, not a proof: the known exceptions go in its `allow` list with their reason |
+| `no-console` | `console.*`, but in `ConsoleLogQueryRunner` | |
+
+The rules with types of the category `correctness` that the library didn't choose are off, with their reason in the
+configuration.
+
+## Adding a rule
+
+A native rule goes in `.oxlintrc.json`, in the profile it applies to. A rule of the plugin goes in `plugin.ts`, with a
+message that says what to do and where the rule is written, and its cases in `LintPlugin.test.ts`. Either way, run it
+over the repository first: each report is fixed (in commits of their own, by kind of rule, without changing behaviour)
+or becomes an exception of the configuration with its reason.

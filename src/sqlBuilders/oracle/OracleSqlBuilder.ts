@@ -871,8 +871,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             && (isLocalDateTimeValueSource(nodeValueSource) || isLocalTimeValueSource(nodeValueSource))
     }
     // An empty text is null in Oracle, also with allowEmptyString
-    protected override _isNullWhenSent(value: any): boolean {
-        return this._isNullValue(value) || this._isEmptyTextKnownWhenTheQueryIsBuilt(value)
+    protected override _isNullSent(sent: unknown): boolean {
+        return sent === null || sent === undefined || sent === ''
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, 'decode(', ', ', ', 1, 0 ) = 1')

@@ -72,13 +72,13 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     // SqlComparator0
     _isNull(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isValueKnownWhenTheQueryIsBuilt(valueSource)) {
-            return this._isNullWhenSent(valueSource) ? this._trueValueForCondition() : this._falseValueForCondition()
+            return this._isNullWhenSent(valueSource, undefined) ? this._trueValueForCondition() : this._falseValueForCondition()
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' is null'
     }
     _isNotNull(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isValueKnownWhenTheQueryIsBuilt(valueSource)) {
-            return this._isNullWhenSent(valueSource) ? this._falseValueForCondition() : this._trueValueForCondition()
+            return this._isNullWhenSent(valueSource, undefined) ? this._falseValueForCondition() : this._trueValueForCondition()
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' is not null'
     }
@@ -118,15 +118,29 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return valueSourceValue === null || valueSourceValue === undefined
     }
     /**
-     * Whether the value reaches the database as null: a null known when the query is built, or an empty text known then,
-     * which the connection sends as null without `allowEmptyString`. For a comparison with null (`isNull`, the `is` of SQL
-     * Server); the text operations write an empty text as what it means instead (`_isEmptyTextKnownWhenTheQueryIsBuilt`)
+     * Whether the value reaches the database as null: a null known when the query is built, or an empty text known then
+     * that its conversion sends as null (the connection without `allowEmptyString`, unless a type adapter sends another
+     * value). typeClass is the class a value that is not a value source is sent with. For a comparison with null
+     * (`isNull`, the `is` of SQL Server); the text operations write an empty text as what it means instead
+     * (`_isEmptyTextKnownWhenTheQueryIsBuilt`)
      */
-    protected _isNullWhenSent(value: any): boolean {
+    protected _isNullWhenSent(value: any, typeClass: DataTypeClass | undefined): boolean {
         if (this._isNullValue(value)) {
             return true
         }
-        return !this.connectionConfiguration.allowEmptyString && this._isEmptyTextKnownWhenTheQueryIsBuilt(value)
+        if (!this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            return false
+        }
+        return this._isNullSent(this._emptyTextSent(value, typeClass))
+    }
+    /** What the conversion of the position of an empty text known when the query is built sends (_isNullWhenSent) */
+    protected _emptyTextSent(value: any, typeClass: DataTypeClass | undefined): unknown {
+        const valueClass = value instanceof ValueSourceNode ? classOf(value.valueSource) : typeClass
+        return this._transformParamToDB('', valueClass ?? registeredDataType('string'))
+    }
+    /** Whether the database takes the value sent as null */
+    protected _isNullSent(sent: unknown): boolean {
+        return sent === null || sent === undefined
     }
     /**
      * Whether the database is the one deciding if this value is NULL. A constant carries its

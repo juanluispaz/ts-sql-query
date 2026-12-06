@@ -15,7 +15,14 @@ function mySqlMariaDBFamilyOf(nativeName: string, database: MySqlMariaDB): SqlDa
     const parts = nativeTypeParts(nativeName)
     const words = parts.key.split(' ')
     const unsigned = words.includes('unsigned')
-    const key = words.filter(word => word !== 'unsigned' && word !== 'zerofill' && word !== 'signed').join(' ')
+    let key: string | undefined
+    for (let i = 0, length = words.length; i < length; i++) {
+        const word = words[i]!
+        if (word !== 'unsigned' && word !== 'zerofill' && word !== 'signed') {
+            key = key === undefined ? word : key + ' ' + word
+        }
+    }
+    key ??= ''
     const { args } = parts
     const n0 = argumentNumber(args[0])
     const n1 = argumentNumber(args[1])
@@ -89,6 +96,19 @@ function quoted(value: string): string {
     return "'" + value.split("'").join("''") + "'"
 }
 
+/** The first of the types (a text or a blob) whose length holds the one given, or the largest */
+function nameOfLength(types: readonly [name: string, length: number][], length: number | undefined): string {
+    if (length !== undefined) {
+        for (let i = 0, count = types.length; i < count; i++) {
+            const type = types[i]!
+            if (length <= type[1]) {
+                return type[0]
+            }
+        }
+    }
+    return types[types.length - 1]![0]
+}
+
 /**
  * The type of MySQL or MariaDB for the SQL data type, in that version, or undefined when it can't hold it; a uuid as the
  * connection stores it (uuidStrategy)
@@ -125,14 +145,14 @@ export function mySqlMariaDBNativeSqlDataTypeOf(sqlDataType: SqlDataType, databa
             if (length !== undefined && !largeObject && length <= 16383) {
                 return 'varchar(' + length + ')'
             }
-            return (texts.find(([, max]) => length !== undefined && length <= max) ?? texts[texts.length - 1]!)[0]
+            return nameOfLength(texts, length)
         }
         case 'binary string': {
             const { length, fixed, largeObject, external } = sqlDataType
             if (external) return undefined
             if (fixed) return (length ?? 1) <= 255 ? 'binary(' + (length ?? 1) + ')' : undefined
             if (length !== undefined && !largeObject && length <= 65535) return 'varbinary(' + length + ')'
-            return (blobs.find(([, max]) => length !== undefined && length <= max) ?? blobs[blobs.length - 1]!)[0]
+            return nameOfLength(blobs, length)
         }
         case 'datetime': {
             const { fields, timeZone } = sqlDataType

@@ -720,8 +720,8 @@ function extractOracleUniqueTableAndColumnNames(message: string): OracleTableCol
     if (!match) {
         return extractOracleTableAndColumnNames(message)
     }
-    const columns = match[2]!.split(',').map(column => column.trim())
-    return { tableName: match[1], columnName: columns.length === 1 ? columns[0] : undefined }
+    const columns = match[2]!.split(',')
+    return { tableName: match[1], columnName: columns.length === 1 ? columns[0]!.trim() : undefined }
 }
 
 /** Gives the table and the column named in the message, the last two names between double quotes. */
@@ -773,7 +773,11 @@ function extractOracleParameterName(message: string): string | undefined {
 
 /** Gives all the names of the message between double quotes, in order. */
 function extractAllQuotedNames(message: string): string[] {
-    return [...message.matchAll(/"([^"]+)"/g)].map((match) => match[1]!)
+    const names: string[] = []
+    for (const match of message.matchAll(/"([^"]+)"/g)) {
+        names.push(match[1]!)
+    }
+    return names
 }
 
 /**

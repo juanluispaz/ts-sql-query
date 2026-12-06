@@ -73,12 +73,28 @@ function sameValue(a: unknown, b: unknown): boolean {
         return true
     }
     if (Array.isArray(a) && Array.isArray(b)) {
-        return a.length === b.length && a.every((value, index) => value === b[index])
+        if (a.length !== b.length) {
+            return false
+        }
+        for (let i = 0, length = a.length; i < length; i++) {
+            if (a[i] !== b[i]) {
+                return false
+            }
+        }
+        return true
     }
     if (a && b && typeof a === 'object' && typeof b === 'object') {
         const keysOfA = Object.keys(a)
-        const keysOfB = Object.keys(b)
-        return keysOfA.length === keysOfB.length && keysOfA.every(key => (a as OfStatics)[key] === (b as OfStatics)[key])
+        if (keysOfA.length !== Object.keys(b).length) {
+            return false
+        }
+        for (let i = 0, length = keysOfA.length; i < length; i++) {
+            const key = keysOfA[i]!
+            if ((a as OfStatics)[key] !== (b as OfStatics)[key]) {
+                return false
+            }
+        }
+        return true
     }
     return false
 }

@@ -345,7 +345,13 @@ function postgreSqlFamilyOf(nativeName: string): SqlDataType {
     }
     if (key.startsWith('interval')) {
         const fields = key.slice('interval'.length).trim()
-        const known = intervalFields.find(field => field === fields)
+        let known: IntervalSqlDataTypeFields | undefined
+        for (let i = 0, length = intervalFields.length; i < length; i++) {
+            if (intervalFields[i] === fields) {
+                known = intervalFields[i]
+                break
+            }
+        }
         if (fields === '' || known) {
             return { family: 'interval', fields: known, precision: n0 }
         }

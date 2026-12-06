@@ -14,11 +14,13 @@ function createUnambiguousErrorCodeNumbers(...maps: ErrorCodeNumberMap[]): Map<s
             numbersByCode.set(code, numbers)
         }
     }
-    return new Map(
-        Array.from(numbersByCode)
-            .filter(([, numbers]) => numbers.size === 1)
-            .map(([code, numbers]) => [code, Array.from(numbers)[0]!])
-    )
+    const result = new Map<string, number>()
+    for (const [code, numbers] of numbersByCode) {
+        if (numbers.size === 1) {
+            result.set(code, numbers.values().next().value!)
+        }
+    }
+    return result
 }
 
 /**
@@ -34,11 +36,13 @@ function createUnambiguousErrorNumberCodes(...maps: ErrorCodeNumberMap[]): Map<n
             codesByNumber.set(number, codes)
         }
     }
-    return new Map(
-        Array.from(codesByNumber)
-            .filter(([, codes]) => codes.size === 1)
-            .map(([number, codes]) => [number, Array.from(codes)[0]!])
-    )
+    const result = new Map<number, string>()
+    for (const [number, codes] of codesByNumber) {
+        if (codes.size === 1) {
+            result.set(number, codes.values().next().value!)
+        }
+    }
+    return result
 }
 
 /**

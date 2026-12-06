@@ -196,12 +196,41 @@ export function sqliteFunctionsToRegister(readFunctions: () => unknown, options:
     } catch {
         existing = undefined
     }
-    const skip = new Set((options?.skip ?? []).map(name => name.toLowerCase()))
-    const has = (name: string, arity: number) => skip.has(name) || !!existing?.some(fn => String(fn.name).toLowerCase() === name && (Number(fn.narg) === arity || Number(fn.narg) === -1))
-    return {
-        scalar: sqliteScalarFunctions.filter(fn => fn.replacesExisting ? !skip.has(fn.name) : !has(fn.name, fn.arity)),
-        aggregate: sqliteAggregateFunctions.filter(fn => !has(fn.name, fn.arity)),
+    const skip = new Set<string>()
+    const skipped = options?.skip ?? []
+    for (let i = 0, length = skipped.length; i < length; i++) {
+        skip.add(skipped[i]!.toLowerCase())
     }
+    const scalar: SqliteScalarFunction[] = []
+    for (let i = 0, length = sqliteScalarFunctions.length; i < length; i++) {
+        const fn = sqliteScalarFunctions[i]!
+        if (fn.replacesExisting ? !skip.has(fn.name) : !isSkippedOrInTheDatabase(skip, existing, fn.name, fn.arity)) {
+            scalar.push(fn)
+        }
+    }
+    const aggregate: SqliteAggregateFunction[] = []
+    for (let i = 0, length = sqliteAggregateFunctions.length; i < length; i++) {
+        const fn = sqliteAggregateFunctions[i]!
+        if (!isSkippedOrInTheDatabase(skip, existing, fn.name, fn.arity)) {
+            aggregate.push(fn)
+        }
+    }
+    return { scalar, aggregate }
+}
+
+function isSkippedOrInTheDatabase(skip: ReadonlySet<string>, existing: readonly SqliteFunctionOfTheDatabase[] | undefined, name: string, arity: number): boolean {
+    if (skip.has(name)) {
+        return true
+    }
+    if (existing) {
+        for (let i = 0, length = existing.length; i < length; i++) {
+            const fn = existing[i]!
+            if (String(fn.name).toLowerCase() === name && (Number(fn.narg) === arity || Number(fn.narg) === -1)) {
+                return true
+            }
+        }
+    }
+    return false
 }
 
 /** The query that lists the functions of the database, run once by registerSqliteFunctions */

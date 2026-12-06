@@ -29,7 +29,7 @@ export type ScaleOf<T extends ScaledBigInt<number>> = T[typeof scale]
  * value is the same bigint
  */
 export function scaledBigInt<SCALE extends number>(value: bigint, scale: SCALE): ScaledBigInt<SCALE> {
-    scale
+    void scale
     return value as ScaledBigInt<SCALE>
 }
 

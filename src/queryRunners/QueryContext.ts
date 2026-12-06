@@ -73,6 +73,6 @@ export interface QueryParamContext {
 
 /** The context of the query with these params; an empty one when the library didn't build the query */
 export function getQueryContext(query: string, params: any[]): QueryContext {
-    query
+    void query
     return existingQueryContextOf(params) ?? emptyQueryContext
 }

@@ -123,11 +123,11 @@ export type RemapValueSourceTypeWithOptionalType<SOURCE extends NSource, VALUE_S
     VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, any> ? ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /** What a position that takes a value source of the same data type and optionality with another source accepts */
-export type RemapIValueSourceType<SOURCE extends NSource, VALUE_SOURCE> =
+export type RemapValueSourceLikeType<SOURCE extends NSource, VALUE_SOURCE> =
     VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, infer OPTIONAL_TYPE> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /** What a position that takes a value source of the same data type with another source and optionality accepts */
-export type RemapIValueSourceTypeWithOptionalType<SOURCE extends NSource, VALUE_SOURCE, OPTIONAL_TYPE extends OptionalType> =
+export type RemapValueSourceLikeTypeWithOptionalType<SOURCE extends NSource, VALUE_SOURCE, OPTIONAL_TYPE extends OptionalType> =
     VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, any> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /**

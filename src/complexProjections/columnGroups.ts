@@ -3,7 +3,7 @@ import type { HasSource } from '../vocabulary/sources.js'
 import type { WritableDBColumn, WritableDBColumnWithDefaultValue, WritableDBColumnWithoutDefaultValue } from '../tables/Column.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { AnyValueSource, ValueSourceValueType, TypedValueSource } from '../typeSystem/valueSource.js'
-import type { RemapIValueSourceType, RemapIValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
+import type { RemapValueSourceLikeType, RemapValueSourceLikeTypeWithOptionalType } from '../typeSystem/base.js'
 
 export type IsColumnsGroupCandidate<V> =
     unknown extends V ? false
@@ -91,13 +91,13 @@ type ResolveShapeContentAt5<T, SHAPE> = { [P in keyof SHAPE]: SHAPE[P] extends k
 
 export type InputOfColumn<COLUMN, ALLOWING extends NSource> =
     COLUMN extends WritableDBColumnWithDefaultValue
-    ? ValueSourceValueType<COLUMN> | RemapIValueSourceType<ALLOWING, COLUMN> | Default
-    : ValueSourceValueType<COLUMN> | RemapIValueSourceType<ALLOWING, COLUMN>
+    ? ValueSourceValueType<COLUMN> | RemapValueSourceLikeType<ALLOWING, COLUMN> | Default
+    : ValueSourceValueType<COLUMN> | RemapValueSourceLikeType<ALLOWING, COLUMN>
 
 export type InputOfOptionalColumn<COLUMN, ALLOWING extends NSource> =
     COLUMN extends WritableDBColumnWithDefaultValue
-    ? ValueSourceValueType<COLUMN> | RemapIValueSourceTypeWithOptionalType<ALLOWING, COLUMN, any> | Default
-    : ValueSourceValueType<COLUMN> | RemapIValueSourceTypeWithOptionalType<ALLOWING, COLUMN, any>
+    ? ValueSourceValueType<COLUMN> | RemapValueSourceLikeTypeWithOptionalType<ALLOWING, COLUMN, any> | Default
+    : ValueSourceValueType<COLUMN> | RemapValueSourceLikeTypeWithOptionalType<ALLOWING, COLUMN, any>
 
 // In a group, what is required in the optional object is required when the group is provided, as it is when it's read
 type RequiredInGroupOf<GROUP> = { [K in OptionalColumnsForSetOf<GROUP>]-?:
@@ -187,24 +187,24 @@ type UpdateValuesOfGroupAt4<GROUP> = {
 
 export type SelectForInsertOfGroup<GROUP> = SelectForInsertOfGroupAt1<GROUP>
 type SelectForInsertOfGroupAt1<GROUP> = {
-    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapIValueSourceType<any, GROUP[P]> : SelectForInsertOfGroupAt2<GROUP[P]>
+    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeType<any, GROUP[P]> : SelectForInsertOfGroupAt2<GROUP[P]>
 } & {
-    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapIValueSourceTypeWithOptionalType<any, GROUP[P], any> : SelectForInsertOfGroupAt2<GROUP[P]>
+    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeTypeWithOptionalType<any, GROUP[P], any> : SelectForInsertOfGroupAt2<GROUP[P]>
 }
 type SelectForInsertOfGroupAt2<GROUP> = {
-    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapIValueSourceType<any, GROUP[P]> : SelectForInsertOfGroupAt3<GROUP[P]>
+    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeType<any, GROUP[P]> : SelectForInsertOfGroupAt3<GROUP[P]>
 } & {
-    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapIValueSourceTypeWithOptionalType<any, GROUP[P], any> : SelectForInsertOfGroupAt3<GROUP[P]>
+    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeTypeWithOptionalType<any, GROUP[P], any> : SelectForInsertOfGroupAt3<GROUP[P]>
 }
 type SelectForInsertOfGroupAt3<GROUP> = {
-    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapIValueSourceType<any, GROUP[P]> : SelectForInsertOfGroupAt4<GROUP[P]>
+    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeType<any, GROUP[P]> : SelectForInsertOfGroupAt4<GROUP[P]>
 } & {
-    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapIValueSourceTypeWithOptionalType<any, GROUP[P], any> : SelectForInsertOfGroupAt4<GROUP[P]>
+    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeTypeWithOptionalType<any, GROUP[P], any> : SelectForInsertOfGroupAt4<GROUP[P]>
 }
 type SelectForInsertOfGroupAt4<GROUP> = {
-    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapIValueSourceType<any, GROUP[P]> : never
+    [P in RequiredColumnsForSetOf<GROUP>]: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeType<any, GROUP[P]> : never
 } & {
-    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapIValueSourceTypeWithOptionalType<any, GROUP[P], any> : never
+    [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeTypeWithOptionalType<any, GROUP[P], any> : never
 }
 
 export type ShapeOfColumns<VALUE> = { [key: string]: VALUE | ShapeOfColumns2<VALUE> }

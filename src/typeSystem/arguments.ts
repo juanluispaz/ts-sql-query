@@ -42,11 +42,11 @@ export type MapArgumentToValueSource<SOURCE extends NSource, ARG> =
     ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /** What an argument accepts as a value source */
-type MapArgumentToIValueSource<SOURCE extends NSource, ARG> =
+type MapArgumentToValueSourceLike<SOURCE extends NSource, ARG> =
     ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /** What an optional argument accepts as a value source: one of any optionality */
-type MapArgumentToIValueSourceAsAnyOptionalType<SOURCE extends NSource, ARG> =
+type MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE extends NSource, ARG> =
     ARG extends Argument<infer TYPE, any, any> ? ValueSourceLike<SOURCE, TYPE, any> : never
 
 /** What the function of a fragment takes for an argument as a value source; an argument that takes only a value, none */
@@ -54,8 +54,8 @@ export type ArgForFn<SOURCE extends NSource, ARG> =
     ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE> ? (
         MODE extends 'value' ? never : (
             'required' extends OPTIONAL_TYPE
-            ? MapArgumentToIValueSource<SOURCE, ARG>
-            : MapArgumentToIValueSourceAsAnyOptionalType<SOURCE, ARG>
+            ? MapArgumentToValueSourceLike<SOURCE, ARG>
+            : MapArgumentToValueSourceLikeAsAnyOptionalType<SOURCE, ARG>
         )
     ): never
 
@@ -64,8 +64,8 @@ export type ArgBaseTypeForFn<ARG> =
     ARG extends Argument<any, infer OPTIONAL_TYPE, infer MODE> ? (
         MODE extends 'value' ? never : (
             'required' extends OPTIONAL_TYPE
-            ? MapArgumentToIValueSource<any, ARG>
-            : MapArgumentToIValueSourceAsAnyOptionalType<any, ARG>
+            ? MapArgumentToValueSourceLike<any, ARG>
+            : MapArgumentToValueSourceLikeAsAnyOptionalType<any, ARG>
         )
     ): never
 

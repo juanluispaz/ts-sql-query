@@ -9,7 +9,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ColumnsForCompound } from '../complexProjections/compound.js'
 import type { ColumnsForWithView } from '../complexProjections/asWithView.js'
-import type { ValueSource, LogicalValueSourceLike, ValueSourceLike, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
+import type { ValueSource, LogicalValueSourceLike, ValueSourceLike, RemapValueSourceLikeType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { IntType } from '../typeSystem/number.js'
 import type { AnyValueSource, ExecutableSelectQueryLike, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
@@ -161,9 +161,9 @@ type SelectQueryMark<CLAUSES> =
 
 type ExecutableSelectColumns<COLUMNS> =
     COLUMNS extends AnyValueSource
-    ? RemapIValueSourceType<any, COLUMNS>
+    ? RemapValueSourceLikeType<any, COLUMNS>
     : {
-        [P in keyof COLUMNS]: RemapIValueSourceType<any, COLUMNS[P]>
+        [P in keyof COLUMNS]: RemapValueSourceLikeType<any, COLUMNS[P]>
     }
 
 

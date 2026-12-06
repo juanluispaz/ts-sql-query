@@ -43,7 +43,7 @@ function specifiersOf(file: string): Specifier[] {
     let rest = code
     if (file.startsWith(join(exportsDir, 'v1') + '/')) {
         const self = relative(join(root, 'src'), file).replace(/\.ts$/, '')
-        const imports = /import \{[^}\n]*\} from '[^']+'\n?/g
+        const imports = /import (?:type )?\{[^}\n]*\} from '[^']+'\n?/g
         while ((match = imports.exec(code)) !== null) {
             rest = rest.replace(match[0], '')
         }

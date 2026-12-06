@@ -221,12 +221,17 @@ function withErrorMetadata(reason: TsSqlErrorReason, error: Error): TsSqlErrorRe
     const databaseErrorNumber = getErrorNumber(error)
     const databaseErrorMessage = error.message || undefined
 
-    return {
-        ...reason,
-        ...(databaseErrorCode ? { databaseErrorCode } : undefined),
-        ...(databaseErrorNumber !== undefined ? { databaseErrorNumber } : undefined),
-        ...(databaseErrorMessage ? { databaseErrorMessage } : undefined),
-    } as TsSqlErrorReason
+    const result: { [property: string]: unknown } = { ...reason }
+    if (databaseErrorCode) {
+        result['databaseErrorCode'] = databaseErrorCode
+    }
+    if (databaseErrorNumber !== undefined) {
+        result['databaseErrorNumber'] = databaseErrorNumber
+    }
+    if (databaseErrorMessage) {
+        result['databaseErrorMessage'] = databaseErrorMessage
+    }
+    return result as TsSqlErrorReason
 }
 
 /** Gives the `code` of the error when it is a non-empty text, otherwise `undefined`. */

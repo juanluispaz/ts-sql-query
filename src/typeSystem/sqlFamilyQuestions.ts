@@ -4,7 +4,7 @@ import { __classOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /** The type name of the data type of a value source, for the messages of the errors */
-export function __valueSourceTypeNameOf(valueSource: object): string {
+export function valueSourceTypeNameOf(valueSource: object): string {
     return __classOf(valueSource).type
 }
 
@@ -12,7 +12,7 @@ export function __valueSourceTypeNameOf(valueSource: object): string {
  * The SQL data type a data type gives its values: the `sqlDataType` of its class; undefined for one whose values only
  * the user knows (an enum, a type of the user that only it knows)
  */
-export function __typeSqlDataTypeOf(typeClass: DataTypeClass | undefined): SqlDataType | undefined {
+export function typeSqlDataTypeOf(typeClass: DataTypeClass | undefined): SqlDataType | undefined {
     return typeClass?.sqlDataType
 }
 
@@ -20,8 +20,8 @@ export function __typeSqlDataTypeOf(typeClass: DataTypeClass | undefined): SqlDa
  * The SQL data type a duration is kept in: the one declared for it (its column, or the one requested for it), or the
  * one of its data type (a class of the user can say a text with `static sqlDataType`)
  */
-export function __durationSqlDataTypeOf(declared: SqlDataType | undefined, typeClass: DataTypeClass | undefined): SqlDataType | undefined {
-    return declared ?? __typeSqlDataTypeOf(typeClass)
+export function durationSqlDataTypeOf(declared: SqlDataType | undefined, typeClass: DataTypeClass | undefined): SqlDataType | undefined {
+    return declared ?? typeSqlDataTypeOf(typeClass)
 }
 
 /**
@@ -32,7 +32,7 @@ export function __durationSqlDataTypeOf(declared: SqlDataType | undefined, typeC
  * how the database keeps a value it emulates (the char(36) of a uuid, the NUMBER(1) of a boolean), or the one of a
  * value sent as another type: it says nothing of the value sent
  */
-export function __sqlDataTypeDescribes(declared: SqlDataType, requestedType: DataTypeClass | undefined): boolean {
+export function sqlDataTypeDescribes(declared: SqlDataType, requestedType: DataTypeClass | undefined): boolean {
     const ofType = requestedType?.sqlDataType
     if (ofType === undefined) {
         return true
@@ -56,7 +56,7 @@ export function __sqlDataTypeDescribes(declared: SqlDataType, requestedType: Dat
  * plainDate (a plainYearMonth and a plainMonthDay too, kept as a date), `'time'` for a localTime or a plainTime,
  * `'timestamp'` for a localDateTime, a plainDateTime, an instant or a zonedDateTime; undefined for any other
  */
-export function __temporalFieldsOf(typeClass: DataTypeClass | undefined): 'date' | 'time' | 'timestamp' | undefined {
+export function temporalFieldsOf(typeClass: DataTypeClass | undefined): 'date' | 'time' | 'timestamp' | undefined {
     const sqlDataType = typeClass?.sqlDataType
     if (sqlDataType === undefined || sqlDataType.family !== 'datetime' || sqlDataType.fields === 'year') {
         return undefined
@@ -65,7 +65,7 @@ export function __temporalFieldsOf(typeClass: DataTypeClass | undefined): 'date'
 }
 
 /** The family of the SQL data type of a data type (its class); undefined for one without it (an enum, a type of the user that only it knows) */
-export function __sqlFamilyOf(typeClass: DataTypeClass | undefined): SqlDataType['family'] | undefined {
+export function sqlFamilyOf(typeClass: DataTypeClass | undefined): SqlDataType['family'] | undefined {
     return typeClass?.sqlDataType?.family
 }
 
@@ -73,13 +73,13 @@ export function __sqlFamilyOf(typeClass: DataTypeClass | undefined): SqlDataType
  * Whether a data type is an exact number that isn't an integer of a fixed size, by its SQL data type: a decimal, or an
  * integer of more digits than a bigint. Its value is kept as text where a number of JavaScript would lose digits
  */
-export function __isExactDecimalSql(typeClass: DataTypeClass | undefined): boolean {
+export function isExactDecimalSql(typeClass: DataTypeClass | undefined): boolean {
     const sqlDataType = typeClass?.sqlDataType
     return sqlDataType?.family === 'exact numeric' && !(sqlDataType.scale === 0 && sqlDataType.bytes !== undefined)
 }
 
 /** Whether a data type is an integer, by its SQL data type: an exact number without decimals */
-export function __isIntegerSql(typeClass: DataTypeClass | undefined): boolean {
+export function isIntegerSql(typeClass: DataTypeClass | undefined): boolean {
     const sqlDataType = typeClass?.sqlDataType
     return sqlDataType?.family === 'exact numeric' && sqlDataType.scale === 0
 }
@@ -88,7 +88,7 @@ export function __isIntegerSql(typeClass: DataTypeClass | undefined): boolean {
  * Whether the integers of a data type, by its SQL data type, fit in a number of JavaScript without losing digits (up
  * to 6 bytes, or 15 digits): an integer that doesn't (8 bytes, more digits, a precision without limit) is a bigint
  */
-export function __fitsInANumberSql(typeClass: DataTypeClass | undefined): boolean {
+export function fitsInANumberSql(typeClass: DataTypeClass | undefined): boolean {
     const sqlDataType = typeClass?.sqlDataType
     if (sqlDataType?.family !== 'exact numeric') {
         return true
@@ -102,7 +102,7 @@ export function __fitsInANumberSql(typeClass: DataTypeClass | undefined): boolea
 }
 
 /** Whether a data type is a JSON document, by its SQL data type: an aggregated array */
-export function __isJsonDocumentSql(typeClass: DataTypeClass | undefined): boolean {
+export function isJsonDocumentSql(typeClass: DataTypeClass | undefined): boolean {
     const sqlDataType = typeClass?.sqlDataType
     return sqlDataType?.family === 'document' && sqlDataType.format === 'json'
 }
@@ -111,31 +111,31 @@ export function __isJsonDocumentSql(typeClass: DataTypeClass | undefined): boole
 // instant and a zonedDateTime too (a timestamp)
 
 /** Whether the value source holds a boolean, by the SQL data type of its class */
-export function __isBooleanValueSource(nodeValueSource: NodeValueSource): boolean {
-    return __sqlFamilyOf(__classOf(nodeValueSource)) === 'boolean'
+export function isBooleanValueSource(nodeValueSource: NodeValueSource): boolean {
+    return sqlFamilyOf(__classOf(nodeValueSource)) === 'boolean'
 }
 
 /** Whether the value source holds a uuid, by the SQL data type of its class */
-export function __isUuidValueSource(nodeValueSource: NodeValueSource): boolean {
-    return __sqlFamilyOf(__classOf(nodeValueSource)) === 'uuid'
+export function isUuidValueSource(nodeValueSource: NodeValueSource): boolean {
+    return sqlFamilyOf(__classOf(nodeValueSource)) === 'uuid'
 }
 
 /** Whether the value source holds a text, by the SQL data type of its class */
-export function __isStringValueSource(nodeValueSource: NodeValueSource): boolean {
-    return __sqlFamilyOf(__classOf(nodeValueSource)) === 'character string'
+export function isStringValueSource(nodeValueSource: NodeValueSource): boolean {
+    return sqlFamilyOf(__classOf(nodeValueSource)) === 'character string'
 }
 
 /** Whether the value source holds a date without time, by the SQL data type of its class */
-export function __isLocalDateValueSource(nodeValueSource: NodeValueSource): boolean {
-    return __temporalFieldsOf(__classOf(nodeValueSource)) === 'date'
+export function isLocalDateValueSource(nodeValueSource: NodeValueSource): boolean {
+    return temporalFieldsOf(__classOf(nodeValueSource)) === 'date'
 }
 
 /** Whether the value source holds a time without date, by the SQL data type of its class */
-export function __isLocalTimeValueSource(nodeValueSource: NodeValueSource): boolean {
-    return __temporalFieldsOf(__classOf(nodeValueSource)) === 'time'
+export function isLocalTimeValueSource(nodeValueSource: NodeValueSource): boolean {
+    return temporalFieldsOf(__classOf(nodeValueSource)) === 'time'
 }
 
 /** Whether the value source holds a date with time, by the SQL data type of its class */
-export function __isLocalDateTimeValueSource(nodeValueSource: NodeValueSource): boolean {
-    return __temporalFieldsOf(__classOf(nodeValueSource)) === 'timestamp'
+export function isLocalDateTimeValueSource(nodeValueSource: NodeValueSource): boolean {
+    return temporalFieldsOf(__classOf(nodeValueSource)) === 'timestamp'
 }

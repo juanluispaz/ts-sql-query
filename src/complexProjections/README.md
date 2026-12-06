@@ -49,7 +49,7 @@ and `aggregateAsArrayDistinct`), [`dynamic/pick.ts`](../dynamic/pick.ts), [`extr
 | `requiredInOptionalObject` | `asRequiredInOptionalObject()` | the object that holds it makes no sense without it |
 | `originallyRequired` | a required column of a table prepared for a left join (`ColumnsForLeftJoin` turns `required` into it) | it is required in its table, so it is missing only when the join found no row |
 
-An operation over two values combines them (`CombinedOptionality` for TypeScript, `__mergeOptional` and
+An operation over two values combines them (`CombinedOptionality` for TypeScript, `mergeOptional` and
 [`nodes/operands.ts`](../nodes/operands.ts) at run time). A projection is an object whose leaves are value sources,
 and the rules below read the optionality of each leaf.
 
@@ -337,7 +337,7 @@ A change to these types is checked as any change of the type surface
   [complex-projections.md](../../docs/queries/complex-projections.md). Its tests assert the type and the rows in a
   select, a compound select, a with view and an aggregated array, under both projectors.
 - **A new optionality** is a new case in each `Is…` check, in the table of the leaves above, in `CombinedOptionality`
-  and `__mergeOptional`, in `OptionalTypeForWith` / `withColumnOptionalType`, `OptionalTypeForLeftJoin` /
+  and `mergeOptional`, in `OptionalTypeForWith` / `withColumnOptionalType`, `OptionalTypeForLeftJoin` /
   `__setColumnsForLeftJoin`, `CompoundColumnOptionalType`, and in the read.
 - **A new walk over a projection** (a remapping like `ColumnsForAlias`) is written with the same five numbered levels,
   the last one stopping. Over the groups of a table it follows the depths of `columnGroups.ts`.

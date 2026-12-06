@@ -10,7 +10,7 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from '../QueryContextImpl.js'
-import { __isDoubleClass } from '../../typeSystem/familyQuestions.js'
+import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 
@@ -227,7 +227,7 @@ function hasDoubleResultColumn(params: any[]): boolean {
     }
     for (let i = 0, length = columns.length; i < length; i++) {
         const requestedType = columns[i]!.requestedType
-        if (requestedType !== undefined && __isDoubleClass(requestedType)) {
+        if (requestedType !== undefined && isDoubleClass(requestedType)) {
             return true
         }
     }

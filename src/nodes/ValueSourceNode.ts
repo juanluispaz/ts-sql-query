@@ -2,7 +2,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
 import { impl } from './impl.js'
@@ -20,13 +20,13 @@ export type ValueSourceOf<NODE extends ValueSourceNode> = NodeValueSource & { re
 
 /** The shape of the elements of an aggregated array, which the result reads */
 export class AggregatedArrayShape {
-    readonly columns: __AggregatedArrayColumns | AnyValueSource
-    readonly mode: __AggregatedArrayMode
+    readonly columns: AggregatedArrayColumnsObject | AnyValueSource
+    readonly mode: AggregatedArrayMode
     readonly projectingOptionalValuesAsNullable: boolean | undefined
     /** Whether a number of its elements is read from its text: computed the first time the result reads it */
     needsTheTextOfItsNumbers: boolean | undefined
 
-    constructor(columns: __AggregatedArrayColumns | AnyValueSource, mode: __AggregatedArrayMode, projectingOptionalValuesAsNullable: boolean | undefined) {
+    constructor(columns: AggregatedArrayColumnsObject | AnyValueSource, mode: AggregatedArrayMode, projectingOptionalValuesAsNullable: boolean | undefined) {
         this.columns = columns
         this.mode = mode
         this.projectingOptionalValuesAsNullable = projectingOptionalValuesAsNullable

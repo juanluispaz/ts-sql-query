@@ -42,7 +42,7 @@ Code of the connections that lives elsewhere:
 | [`src/vocabulary/sourceName.ts`](../vocabulary/sourceName.ts) | `NDBType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
 | [`src/queryRunners/transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts) | The isolation levels each database offers, and their words in its SQL |
 | [`src/values/calendar.ts`](../values/calendar.ts) | `setTheHourOfALocalDate`, and the patterns of a temporal text |
-| [`src/typeSystem/familyQuestions.ts`](../typeSystem/familyQuestions.ts) | The questions about the family of a class (`__isIntClass`, ...) the conversions decide by |
+| [`src/typeSystem/familyQuestions.ts`](../typeSystem/familyQuestions.ts) | The questions about the family of a class (`isIntClass`, ...) the conversions decide by |
 | `ConnectionConfiguration` in [`src/queryRunners/QueryRunner.ts`](../queryRunners/QueryRunner.ts) | The options of a connection as its SQL builder and its query runner read them |
 
 ## The hierarchy
@@ -271,7 +271,7 @@ where the value comes from (`context.output`: a column of the result, a value in
 
 1. `null` and `undefined` give `null`; `''` gives `null` unless `allowEmptyString`.
 2. One `if` per family, asked with the questions of [`familyQuestions.ts`](../typeSystem/familyQuestions.ts)
-   (`__isEnumClass`, `__isBooleanClass`, `__isIntClass`, ..., `__isDurationClass`, `__isAggregatedArrayClass`), never by
+   (`isEnumClass`, `isBooleanClass`, `isIntClass`, ..., `isDurationClass`, `isAggregatedArrayClass`), never by
    the name of the type. A data type of the user is converted as its family.
 3. A value the family doesn't accept throws `INVALID_VALUE_TO_SEND_TO_DATABASE` or
    `INVALID_VALUE_RECEIVED_FROM_DATABASE`; one read that lost digits, `PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE`.
@@ -407,7 +407,7 @@ at the top level beyond constants of their own (patterns, tables of names).
   would be the default, not the user's.
 - **A member a database doesn't offer is absent**, not narrowed: declare it on each connection that has it, its body in
   `connectionMembers.ts`.
-- **The questions of a family go from the most specific.** `__isExactDecimalClass` answers yes for a scaled bigint and
+- **The questions of a family go from the most specific.** `isExactDecimalClass` answers yes for a scaled bigint and
   for a dnum too: the scaled bigint is asked before the exact decimal, and the dnum before the plain decimal when
   sending.
 - **A value is converted once.** The connection gives the query runner the form its SQL needs (Oracle's `1`/`0`,

@@ -1,8 +1,8 @@
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
-import { __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { existingParamContextOf } from '../QueryContextImpl.js'
-import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
+import { temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
 
@@ -16,7 +16,7 @@ import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
  * column can hold it. Call it before adding the parameter at that index.
  */
 export function sqlServerPlaceholder(placeholder: string, params: any[], index: number, value: unknown, requestedType: DataTypeClass | undefined): string {
-    const sqlDataType = __typeSqlDataTypeOf(requestedType)
+    const sqlDataType = typeSqlDataTypeOf(requestedType)
     if (sqlDataType?.family !== 'exact numeric') {
         return placeholder
     }
@@ -42,7 +42,7 @@ export function sqlServerPlaceholder(placeholder: string, params: any[], index: 
  * them. Undefined for any other value. Made when the query is executed: the params keep the Temporal value.
  */
 export function sqlServerTemporalDate(value: unknown): Date | undefined {
-    const temporal = __temporalIfAvailable()
+    const temporal = temporalIfAvailable()
     if (!temporal || value === null || typeof value !== 'object') {
         return undefined
     }

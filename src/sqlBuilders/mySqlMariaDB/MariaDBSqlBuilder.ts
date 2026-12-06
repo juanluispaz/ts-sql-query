@@ -5,7 +5,7 @@ import type { FlatQueryColumns, InsertData, SelectData } from '../SqlBuilder.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
 import { __isUuidText } from '../uuidTextSql.js'
-import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
@@ -59,7 +59,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     /** A function of two operands, each text of a uuid written as a char (see _hasNativeUuid) */
     _appendUuidTextFunction2AsChar(functionStart: string, context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         const receiver = this._appendSql(valueSource, context, false)
-        const operand = this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        const operand = this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         return functionStart + (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) + ', ' + (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) + ')'
     }
     override _max(context: SqlBuildContext, value: any): string {

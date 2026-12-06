@@ -2,7 +2,7 @@
 // it: the same grammar as the text of a localDate, a localTime or a localDateTime (utcDateTimeText.ts), keeping all the
 // digits of the fraction of a second, up to the nanosecond.
 
-import { __temporal, type TemporalInstant, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime, type TemporalZonedDateTime } from './temporal.js'
+import { temporalFor, type TemporalInstant, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime, type TemporalZonedDateTime } from './temporal.js'
 import { dateTimeTextWithEraPattern, pad, yearText } from '../calendar.js'
 
 /** The digits of a text of a date, a time or both, and the seconds of its offset when it has one */
@@ -39,7 +39,7 @@ function parseDateTimeText(text: string, typeName: string): DateTimeTextParts | 
             year = 1 - year
         }
     }
-    const temporal = __temporal(typeName)
+    const temporal = temporalFor(typeName)
     let dateTime: TemporalPlainDateTime
     try {
         // The constructor rejects the digits out of the calendar, as from with overflow: 'reject'
@@ -91,7 +91,7 @@ function instantOfParts(parts: DateTimeTextParts & { readonly offsetSeconds: num
         return undefined
     }
     try {
-        return __temporal(typeName).Instant.fromEpochNanoseconds(nanoseconds - BigInt(parts.offsetSeconds) * 1_000_000_000n)
+        return temporalFor(typeName).Instant.fromEpochNanoseconds(nanoseconds - BigInt(parts.offsetSeconds) * 1_000_000_000n)
     } catch {
         // Beyond the range of an instant
         return undefined
@@ -144,7 +144,7 @@ export function parseInstantText(text: string, databaseTimeZone: string, typeNam
 
 /** The PlainDateTime whose digits are the UTC getters of a Date, as a driver that gives a Date delivers a value without zone */
 export function plainDateTimeOfUtcDate(value: Date, typeName: string): TemporalPlainDateTime {
-    return __temporal(typeName).Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO('UTC').toPlainDateTime()
+    return temporalFor(typeName).Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO('UTC').toPlainDateTime()
 }
 
 /** The digits of the fraction of a second, without the zeros at its end; empty for a whole second */
@@ -188,7 +188,7 @@ export function zonedDateTimeText(value: TemporalZonedDateTime): string {
  */
 export function parseStoredZonedDateTimeText(text: string, typeName: string): TemporalZonedDateTime | undefined {
     try {
-        return __temporal(typeName).ZonedDateTime.from(text, { offset: 'prefer' })
+        return temporalFor(typeName).ZonedDateTime.from(text, { offset: 'prefer' })
     } catch {
         return parseZonedDateTimeText(text, typeName)
     }

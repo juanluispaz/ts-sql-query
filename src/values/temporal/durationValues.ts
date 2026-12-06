@@ -1,11 +1,11 @@
 // The durations (Temporal.Duration) as the library sends and reads them: the ISO 8601 text each database reads, and
 // the forms the databases deliver.
 
-import { __temporal, __temporalIfAvailable, type TemporalDuration } from './temporal.js'
+import { temporalFor, temporalIfAvailable, type TemporalDuration } from './temporal.js'
 
 /** Whether the value is a Temporal.Duration */
 export function isDurationValue(value: unknown): value is TemporalDuration {
-    const temporal = value !== null && typeof value === 'object' ? __temporalIfAvailable() : undefined
+    const temporal = value !== null && typeof value === 'object' ? temporalIfAvailable() : undefined
     return !!temporal && value instanceof temporal.Duration
 }
 
@@ -29,7 +29,7 @@ function durationOf(fields: Fields, typeName: string): TemporalDuration | undefi
         }
     }
     try {
-        return __temporal(typeName).Duration.from(fields)
+        return temporalFor(typeName).Duration.from(fields)
     } catch {
         return undefined
     }
@@ -214,7 +214,7 @@ export function durationOfArgument(value: unknown, typeName: string): TemporalDu
         return undefined
     }
     try {
-        return __temporal(typeName).Duration.from(value as any)
+        return temporalFor(typeName).Duration.from(value as any)
     } catch (error) {
         if (error instanceof RangeError || error instanceof TypeError) {
             return undefined
@@ -231,7 +231,7 @@ export function isZeroDuration(parts: DurationParts): boolean {
 /** The Temporal.Duration of the parts: its months, days, seconds and the fraction of the second */
 export function durationOfParts(parts: DurationParts, typeName: string): TemporalDuration {
     const nanoseconds = parts.nanoseconds
-    return __temporal(typeName).Duration.from({
+    return temporalFor(typeName).Duration.from({
         months: parts.months, days: parts.days, seconds: parts.seconds,
         milliseconds: Math.trunc(nanoseconds / 1_000_000), microseconds: Math.trunc(nanoseconds / 1000) % 1000, nanoseconds: nanoseconds % 1000,
     })

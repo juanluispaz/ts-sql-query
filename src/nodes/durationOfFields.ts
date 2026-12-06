@@ -3,7 +3,7 @@ import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { __mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
+import { mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, __asNodeValueSource, newValueSource } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
@@ -147,7 +147,7 @@ function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass,
     for (let i = 0, length = names.length; i < length; i++) {
         const field = (fields as Record<string, unknown>)[names[i]!]
         if (isValueSource(field)) {
-            optionalType = __mergeOptional(optionalType, __asNodeValueSource(field)[impl].optionalType)
+            optionalType = mergeOptional(optionalType, __asNodeValueSource(field)[impl].optionalType)
         }
     }
     return newValueSource(typeClass, new DurationOfFieldsNode(optionalType, fields, names))

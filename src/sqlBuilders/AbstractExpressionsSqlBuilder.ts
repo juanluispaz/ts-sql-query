@@ -3,13 +3,13 @@ import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __isIntegerSql, __sqlFamilyOf, __isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
+import { isIntegerSql, sqlFamilyOf, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextAsTextOperand, __hasUuidText, __isUuidOperand, __isUuidText, __uuidTextAsTextValue } from './uuidTextSql.js'
 import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
-import { __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
-import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
+import { isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { arithmeticOperandClassOf, valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.js'
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
@@ -134,7 +134,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         {
             const nodeValueSource = valueSource.column()
             const nodeValue = value.column()
-            if (__isBooleanValueSource(nodeValueSource) && __isBooleanValueSource(nodeValue)) {
+            if (isBooleanValueSource(nodeValueSource) && isBooleanValueSource(nodeValue)) {
                 const valueSourceTypeAdapter = typeAdapterOfValueSource(nodeValueSource)
                 const valueTypeAdapter = typeAdapterOfValueSource(nodeValue)
                 if (valueSourceTypeAdapter instanceof CustomBooleanTypeAdapter && valueTypeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -147,7 +147,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     // SqlComparator1
     _equals(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._equals(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._equals(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._equals(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
@@ -155,11 +155,11 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' = ' + this._appendRawColumnName(value.column(), context)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _notEquals(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._notEquals(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._notEquals(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._notEquals(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
@@ -167,25 +167,25 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' <> ' + this._appendRawColumnName(value.column(), context)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' is not distinct from ' + this._appendRawColumnName(value.column(), context)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is not distinct from ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' is not distinct from ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' is distinct from ' + this._appendRawColumnName(value.column(), context)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is distinct from ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' is distinct from ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _equalsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         const collation = this._connectionConfiguration.insensitiveCollation
@@ -219,43 +219,43 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     }
     _lessThan(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._lessThan(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._lessThan(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, true)) {
             return this._lessThan(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' < ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' < ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _greaterThan(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._greaterThan(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._greaterThan(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, true)) {
             return this._greaterThan(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' > ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' > ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _lessOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._lessOrEqual(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._lessOrEqual(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, true)) {
             return this._lessOrEqual(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' <= ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' <= ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _greaterOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._greaterOrEqual(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._greaterOrEqual(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, true)) {
             return this._greaterOrEqual(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' >= ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' >= ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _in(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._in(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._in(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._in(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
@@ -264,11 +264,11 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (Array.isArray(value) && value.length <= 0) {
             return this._falseValueForCondition()
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' in ' + this._appendSpreadValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' in ' + this._appendSpreadValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _notIn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._notIn(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._notIn(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._notIn(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
@@ -277,7 +277,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (Array.isArray(value) && value.length <= 0) {
             return this._trueValueForCondition()
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' not in ' + this._appendSpreadValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' not in ' + this._appendSpreadValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     // The escape clause of the like predicates: `_escapeLikeWildcard` escapes with `\`, which is already the escape of
     // like on PostgreSQL, MySQL and MariaDB; SQLite and Oracle must declare it. SQL Server overrides the predicates instead
@@ -491,7 +491,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     // SqlComparator2
     _between(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._between(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __zonedTextInstantValue(value2), __registeredDataType('instant'))
+            return this._between(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __zonedTextInstantValue(value2), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, true) || this._uuidTextComparedAsText(valueSource, value2, true)) {
             return this._between(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), __uuidTextAsTextValue(value2), typeClass)
@@ -499,13 +499,13 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         // Both bounds are compared against the SAME receiver, so they are widened together: one
         // fractional bound decides the data type of the pair.
         const bounds = [value, value2]
-        const boundClass = __valueOperandClassOf(typeClass, bounds)
+        const boundClass = valueOperandClassOf(typeClass, bounds)
         const boundNeedsTypeCast = this._operandClassNeedsTypeCast(typeClass, boundClass)
         return this._appendSqlParenthesis(valueSource, context, false) + ' between ' + this._appendValueParenthesis(value, context, boundClass, boundNeedsTypeCast) + ' and ' + this._appendValueParenthesis(value2, context, boundClass, boundNeedsTypeCast)
     }
     _notBetween(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._notBetween(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __zonedTextInstantValue(value2), __registeredDataType('instant'))
+            return this._notBetween(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __zonedTextInstantValue(value2), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, true) || this._uuidTextComparedAsText(valueSource, value2, true)) {
             return this._notBetween(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), __uuidTextAsTextValue(value2), typeClass)
@@ -513,7 +513,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         // Both bounds are compared against the SAME receiver, so they are widened together: one
         // fractional bound decides the data type of the pair.
         const bounds = [value, value2]
-        const boundClass = __valueOperandClassOf(typeClass, bounds)
+        const boundClass = valueOperandClassOf(typeClass, bounds)
         const boundNeedsTypeCast = this._operandClassNeedsTypeCast(typeClass, boundClass)
         return this._appendSqlParenthesis(valueSource, context, false) + ' not between ' + this._appendValueParenthesis(value, context, boundClass, boundNeedsTypeCast) + ' and ' + this._appendValueParenthesis(value2, context, boundClass, boundNeedsTypeCast)
     }
@@ -657,7 +657,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (!(operand instanceof ValueSourceNode)) {
             return 'unknown'
         }
-        switch (__sqlFamilyOf(__classOf(operand.valueSource))) {
+        switch (sqlFamilyOf(__classOf(operand.valueSource))) {
             case 'approximate numeric':
                 return 'approximate'
             case 'exact numeric':
@@ -763,7 +763,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
      * instants, as on the databases with zones and as Temporal's compare (its text compares its wall clock)
      */
     _isZonedTextComparison(typeClass: DataTypeClass): boolean {
-        return this._zonedKeptAsText() && __isZonedDateTimeClass(typeClass)
+        return this._zonedKeptAsText() && isZonedDateTimeClass(typeClass)
     }
     /** The text of a uuid */
     _asString(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -785,10 +785,10 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     }
     // SqlFunction1
     _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'coalesce(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'coalesce(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'nullif(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'nullif(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     _and(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         context.resultingOperation = undefined
@@ -935,11 +935,11 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
             if (value < 0) {
                 // SQLite counts a negative start from the end and clamps an out-of-range one
                 // to the whole string, which is exactly `String.prototype.substr`.
-                return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __registeredDataType('int'), false) + ')'
+                return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, registeredDataType('int'), false) + ')'
             }
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ')'
         } else {
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1)'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1)'
         }
     }
     _substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
@@ -948,9 +948,9 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
             // it never counts from the end — so the clamp is applied before the `+ 1` and
             // the emitted SQL is the same one a 0 would have produced.
             const start = value < 0 ? 0 : value
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, registeredDataType('int'), false) + ')'
         } else {
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1)'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1)'
         }
     }
     /**
@@ -961,11 +961,11 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
      * `forceTypeCast`, so every other dialect writes the same SQL
      */
     _operandNeedsTypeCast(typeClass: DataTypeClass, value: any): boolean {
-        return this._operandClassNeedsTypeCast(typeClass, __valueOperandClassOf(typeClass, value))
+        return this._operandClassNeedsTypeCast(typeClass, valueOperandClassOf(typeClass, value))
     }
     /** Whether a value of the class given, in an operation of the data type of typeClass, needs its type written: see _operandNeedsTypeCast */
     _operandClassNeedsTypeCast(typeClass: DataTypeClass, operandClass: DataTypeClass): boolean {
-        return operandClass !== typeClass && __isIntegerSql(typeClass) && __sqlFamilyOf(operandClass) === 'approximate numeric'
+        return operandClass !== typeClass && isIntegerSql(typeClass) && sqlFamilyOf(operandClass) === 'approximate numeric'
     }
     _moduloRequiresFloatHandling(typeClass: DataTypeClass, value: any): boolean {
         // `_modulo` only receives the receiver's column type, but the
@@ -977,22 +977,22 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         // switch to their numeric form regardless of which side is the double.
         // Pure integer / bigint operands keep the plain `%` form (those engines
         // accept it).
-        if (__sqlFamilyOf(typeClass) === 'approximate numeric') {
+        if (sqlFamilyOf(typeClass) === 'approximate numeric') {
             return true
         }
         if (value instanceof ValueSourceNode) {
-            return __sqlFamilyOf(__classOf(value.valueSource)) === 'approximate numeric'
+            return sqlFamilyOf(__classOf(value.valueSource)) === 'approximate numeric'
         }
         return typeof value === 'number' && !Number.isInteger(value)
     }
     _power(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'power(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'power(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     _logn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // The public API `value.logn(n)` means log base n of value, i.e. `log_n(value)`.
         // PostgreSQL, MariaDB, MySQL, SQLite and Oracle all spell this as `LOG(base, value)`
         // — base first. SQL Server's LOG is `LOG(value, base)` and overrides this method.
-        return 'log(' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', ' + this._appendSql(valueSource, context, false) + ')'
+        return 'log(' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', ' + this._appendSql(valueSource, context, false) + ')'
     }
     _roundn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         return 'round(' + this._appendSql(valueSource, context, false) + ', ' + this._appendRoundnScale(value, context, typeClass) + ')'
@@ -1004,11 +1004,11 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
      * usePlatformDependentRound
      */
     _roundnScale(value: any, typeClass: DataTypeClass): { value: any, typeClass: DataTypeClass } {
-        const argumentClass = __arithmeticOperandClassOf(typeClass, value)
+        const argumentClass = arithmeticOperandClassOf(typeClass, value)
         if (typeof value === 'number' && !this._connectionConfiguration.usePlatformDependentRound) {
             const sent = this._transformParamToDB(value, argumentClass)
             if (typeof sent === 'number' && Number.isFinite(sent) && !Number.isInteger(sent)) {
-                return { value: Math.sign(sent) * Math.round(Math.abs(sent)), typeClass: __registeredDataType('int') }
+                return { value: Math.sign(sent) * Math.round(Math.abs(sent)), typeClass: registeredDataType('int') }
             }
         }
         return { value, typeClass: argumentClass }
@@ -1035,7 +1035,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
             if (nodeValue.isConstValue()) {
                 return Number.isInteger(this._transformParamToDB(nodeValue.getConstValue(), __classOf(nodeValue)))
             }
-            return __isIntegerSql(__classOf(nodeValue))
+            return isIntegerSql(__classOf(nodeValue))
         }
         return false
     }
@@ -1049,10 +1049,10 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return sql
     }
     _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'least(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'least(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     _maximumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'greatest(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'greatest(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     /**
      * Shared min/max builder for the dialects whose native `least`/`greatest` (or
@@ -1087,7 +1087,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
      * expensive value-source receiver.
      */
     _minAndMaxValueBetweenTwoValuesPoisoningNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, userFunction: string | undefined, functionName: string): string {
-        const argumentClass = __arithmeticOperandClassOf(typeClass, value)
+        const argumentClass = arithmeticOperandClassOf(typeClass, value)
         const argumentNeedsTypeCast = this._operandClassNeedsTypeCast(typeClass, argumentClass)
         if (this._connectionConfiguration.ignoreNullInMinAndMaxValue) {
             // Opt-out: keep the engine's native least/greatest, which ignores a NULL operand.
@@ -1130,13 +1130,13 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return functionName + '(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, argumentClass, argumentNeedsTypeCast) + ')'
     }
     _add(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesisExcluding(valueSource, context, '_add', false) + ' + ' + this._appendValueParenthesisExcluding(value, context, __arithmeticOperandClassOf(typeClass, value), '_add', this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesisExcluding(valueSource, context, '_add', false) + ' + ' + this._appendValueParenthesisExcluding(value, context, arithmeticOperandClassOf(typeClass, value), '_add', this._operandNeedsTypeCast(typeClass, value))
     }
     _subtract(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesisExcluding(valueSource, context, '_subtract', false) + ' - ' + this._appendValueParenthesis(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesisExcluding(valueSource, context, '_subtract', false) + ' - ' + this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _multiply(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesisExcluding(valueSource, context, '_multiply', false) + ' * ' + this._appendValueParenthesisExcluding(value, context, __arithmeticOperandClassOf(typeClass, value), '_multiply', this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesisExcluding(valueSource, context, '_multiply', false) + ' * ' + this._appendValueParenthesisExcluding(value, context, arithmeticOperandClassOf(typeClass, value), '_multiply', this._operandNeedsTypeCast(typeClass, value))
     }
     _divide(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // `divide` always yields a double — it mirrors JavaScript's `/`, which has no
@@ -1147,17 +1147,17 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         // point on every dialect, so the cast is emitted only when neither operand is
         // already known to be one.
         const dividend = this._appendSqlParenthesis(valueSource, context, false)
-        const divisor = this._appendValueParenthesis(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        const divisor = this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         if (this._numericKindOf(valueSource) === 'approximate' || this._numericKindOf(value) === 'approximate') {
             return dividend + ' / ' + divisor
         }
         return this._appendCastAsDouble(dividend) + ' / ' + divisor
     }
     _modulo(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesis(valueSource, context, false) + ' % ' + this._appendValueParenthesis(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' % ' + this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     _atan2(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'atan2(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'atan2(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     // SqlFunction2
     /**
@@ -1183,11 +1183,11 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
                 // 2-argument form — which clamps — and the count applied to that tail. This
                 // nests rather than guarding with `max(start, -length(x))` so the receiver is
                 // still referenced ONCE: a guard would emit it (and bind it) twice.
-                return 'substr(substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __registeredDataType('int'), false) + '), 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+                return 'substr(substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, registeredDataType('int'), false) + '), 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
             }
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         } else {
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         }
     }
     _substring(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
@@ -1195,16 +1195,16 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
             // `String.prototype.substring` clamps both indexes to 0 and swaps them when start > end (`'abcdef'.substring(2, 0)`
             // is 'ab'); a negative length is rejected by PostgreSQL ("negative substring length not allowed")
             const [start, end] = this._clampAndOrderSubstringBounds(value, value2)
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(end - start, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, registeredDataType('int'), false) + ', ' + this._appendValue(end - start, context, registeredDataType('int'), false) + ')'
         }
         if (typeof value === 'number') {
             const start = value < 0 ? 0 : value
             if (start === 0) {
-                return 'substr(' + this._appendSql(valueSource, context, false) + ', 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+                return 'substr(' + this._appendSql(valueSource, context, false) + ', 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
             }
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ' - ' + this._appendValue(start, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, registeredDataType('int'), false) + ' - ' + this._appendValue(start, context, registeredDataType('int'), false) + ')'
         } else {
-            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ' - ' + this._appendValue(value, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ' - ' + this._appendValue(value, context, registeredDataType('int'), false) + ')'
         }
     }
     /**
@@ -1441,13 +1441,13 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return 'count(distinct ' + this._appendSql(value, context, false) + ')'
     }
     _max(context: SqlBuildContext, value: any): string {
-        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && __isZonedDateTimeClass(__classOf(value.valueSource))) {
+        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(__classOf(value.valueSource))) {
             return this._zonedTextMinOrMax('max', context, value)
         }
         return 'max(' + this._appendSql(value, context, false) + ')'
     }
     _min(context: SqlBuildContext, value: any): string {
-        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && __isZonedDateTimeClass(__classOf(value.valueSource))) {
+        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(__classOf(value.valueSource))) {
             return this._zonedTextMinOrMax('min', context, value)
         }
         return 'min(' + this._appendSql(value, context, false) + ')'
@@ -1489,7 +1489,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         } else if (separator === '') {
             return 'group_concat(' + this._appendSql(value, context, false) + ", '')"
         } else {
-            return 'group_concat(' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ')'
+            return 'group_concat(' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, registeredDataType('string'), false) + ')'
         }
     }
     _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: any): string {
@@ -1498,7 +1498,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         } else if (separator === '') {
             return 'group_concat(distinct ' + this._appendSql(value, context, false) + ", '')"
         } else {
-            return 'group_concat(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ')'
+            return 'group_concat(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, registeredDataType('string'), false) + ')'
         }
     }
 }

@@ -13,7 +13,7 @@ interface OfFamily {
 }
 
 /** The class of the data type of that type name on that family, made the first time */
-export function __dataTypeOfName(family: OfFamily, typeName: unknown, options: readonly unknown[]): Function {
+export function dataTypeOfName(family: OfFamily, typeName: unknown, options: readonly unknown[]): Function {
     if (Object.hasOwn(family, 'type')) {
         throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'of', value: family.type }, 'of makes a data type of a family; ' + family.type + ' is already a data type')
     }

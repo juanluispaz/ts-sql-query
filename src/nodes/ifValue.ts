@@ -7,7 +7,7 @@ import type { OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, newValueSource } from './ValueSourceNode.js'
 import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { __internalDataType } from '../typeSystem/dataTypeRegistry.js'
+import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
 import type { Discovery } from './queryPart.js'
 import { impl } from './impl.js'
 
@@ -339,5 +339,5 @@ const neutralConditions: { [OPTIONAL_TYPE in OptionalType]?: NodeValueSource } =
  * without anyone noticing.
  */
 export function __createIfValueAlwaysNoop(optionalType: OptionalType): any {
-    return neutralConditions[optionalType] ??= newValueSource(__internalDataType('condition'), new IfValueAlwaysNoopNode(optionalType))
+    return neutralConditions[optionalType] ??= newValueSource(internalDataType('condition'), new IfValueAlwaysNoopNode(optionalType))
 }

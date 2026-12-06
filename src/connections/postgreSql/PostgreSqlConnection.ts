@@ -4,7 +4,7 @@ import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../../sqlBuilders/postgreSql/PostgreSqlSqlBuilder.js'
 import type { IntervalSqlDataTypeFields, SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
-import { __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isInstantClass, isLocalDateTimeClass, isLocalTimeClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from '../AbstractConnection.js'
 import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
@@ -19,7 +19,7 @@ import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSour
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
-import { __sqlDataTypeDescribes } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlDataTypeDescribes } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
@@ -64,7 +64,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         if (connectionImplOf(this).isDatabaseOutsideUtc()) {
-            if (__isLocalDateTimeClass(context.requestedType) || __isLocalTimeClass(context.requestedType) || __isInstantClass(context.requestedType)) {
+            if (isLocalDateTimeClass(context.requestedType) || isLocalTimeClass(context.requestedType) || isInstantClass(context.requestedType)) {
                 context.setMetadata(postgreSqlZonedParam, true)
             }
         }
@@ -80,10 +80,10 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
-        if (declared?.family === 'money' && __sqlDataTypeDescribes(declared, context.requestedType)) {
+        if (declared?.family === 'money' && sqlDataTypeDescribes(declared, context.requestedType)) {
             return '(' + sql + ')::numeric'
         }
-        if (__isZonedDateTimeClass(context.requestedType)) {
+        if (isZonedDateTimeClass(context.requestedType)) {
             // A zoned date and time leaves the database as a text of its instant and its zone, also inside the JSON of an
             // aggregated array, which the SQL builder writes with the zone the query knows (it compares as equal for the
             // same instant and zone)

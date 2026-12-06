@@ -11,12 +11,12 @@ import { oracleSessionTimeZone } from './oracleSessionTimeZone.js'
 import { oracleOutParam, queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlDataTypeDescribes, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isOracleDoubleBeyondNumber, isOracleObjectValueParam, isOracleOutBindParam, isOracleZonedParam, oraclePlainTemporalFormOfParam, oracleTemporalBind } from './oracleParamTypes.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../values/temporal/durationValues.js'
 import { decimalsOfSqlDataType, exactDecimalTextWithDecimals } from '../../values/exactDecimalValues.js'
 import { isPlainTemporalClass } from '../plainTemporalValues.js'
-import { __isInstantClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isInstantClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { oracleDateParam } from './oracleParamMetadata.js'
 import { getQueryContext, type QueryContext, type QueryParamContext } from '../QueryContext.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
@@ -231,9 +231,9 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 // (a VARCHAR2 can't hold it, ORA-22835), and one of a known length in a buffer of that length
                 // A Temporal value without zone and an instant are returned as the text its RETURNING writes (to_char), and a duration
                 // as the text of its interval: both without a type, as a string
-                const sqlDataType = param?.requestedSqlDataType?.family === 'character string' && __sqlDataTypeDescribes(param.requestedSqlDataType, requestedType) ? param.requestedSqlDataType : undefined
+                const sqlDataType = param?.requestedSqlDataType?.family === 'character string' && sqlDataTypeDescribes(param.requestedSqlDataType, requestedType) ? param.requestedSqlDataType : undefined
                 const lob = sqlDataType?.largeObject ? (sqlDataType.national ? oracleDb.DB_TYPE_NCLOB : oracleDb.DB_TYPE_CLOB) : undefined
-                const dbType = declared ?? lob ?? (isPlainTemporalClass(requestedType) || (requestedType !== undefined && (__isInstantClass(requestedType) || __isZonedDateTimeClass(requestedType))) ? undefined : __temporalFieldsOf(requestedType) !== undefined ? oracleDb.DB_TYPE_TIMESTAMP_TZ : this.oracleDbType(requestedType, nativeBoolean))
+                const dbType = declared ?? lob ?? (isPlainTemporalClass(requestedType) || (requestedType !== undefined && (isInstantClass(requestedType) || isZonedDateTimeClass(requestedType))) ? undefined : temporalFieldsOf(requestedType) !== undefined ? oracleDb.DB_TYPE_TIMESTAMP_TZ : this.oracleDbType(requestedType, nativeBoolean))
                 // A text, or a value received as one, is returned in a buffer of maxSize bytes; a character of a text
                 // is up to 4 bytes (AL32UTF8)
                 const lengthBytes = sqlDataType?.length !== undefined && !sqlDataType.largeObject ? (sqlDataType.lengthUnit === 'octets' ? sqlDataType.length : sqlDataType.length * 4) : undefined
@@ -252,7 +252,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 result[i] = { val: value, type: declared }
                 continue
             }
-            if ((procedure || nativeBoolean) && __typeSqlDataTypeOf(requestedType)?.family === 'boolean' && (value === 1 || value === 0 || value === null || value === undefined || typeof value === 'boolean')) {
+            if ((procedure || nativeBoolean) && typeSqlDataTypeOf(requestedType)?.family === 'boolean' && (value === 1 || value === 0 || value === null || value === undefined || typeof value === 'boolean')) {
                 result[i] = { val: value === null || value === undefined ? null : !!value, type: oracleDb.DB_TYPE_BOOLEAN }
                 continue
             }
@@ -309,14 +309,14 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     // for a localDate and a localTime (Oracle has no TIME type). A text has no DbType here: it's how oracledb binds a
     // null.
     private oracleDbType(requestedType: DataTypeClass | undefined, nativeBoolean: boolean): DbType | undefined {
-        switch (__typeSqlDataTypeOf(requestedType)?.family) {
+        switch (typeSqlDataTypeOf(requestedType)?.family) {
             case 'boolean':
                 return nativeBoolean ? oracleDb.DB_TYPE_BOOLEAN : oracleDb.DB_TYPE_NUMBER
             case 'exact numeric':
             case 'approximate numeric':
                 return oracleDb.DB_TYPE_NUMBER
             default:
-                return __temporalFieldsOf(requestedType) !== undefined ? oracleDb.DB_TYPE_TIMESTAMP : undefined
+                return temporalFieldsOf(requestedType) !== undefined ? oracleDb.DB_TYPE_TIMESTAMP : undefined
         }
     }
     /**
@@ -666,7 +666,7 @@ function utcDateOfLocalGetters(value: unknown): unknown {
 /** The SQL data type a column of the result is read with: the one requested for it, or the one of its type */
 function sqlDataTypeOfColumn(column: QueryResultColumn): SqlDataType | undefined {
     const declared = column.requestedSqlDataType
-    return declared !== undefined && __sqlDataTypeDescribes(declared, column.requestedType) ? declared : __typeSqlDataTypeOf(column.requestedType)
+    return declared !== undefined && sqlDataTypeDescribes(declared, column.requestedType) ? declared : typeSqlDataTypeOf(column.requestedType)
 }
 
 /**
@@ -741,5 +741,5 @@ function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse {
 /** Whether the SQL data type requested for the parameter is a JSON document that describes its value */
 function isJsonSqlDataTypeOf(param: QueryParamContext | undefined): boolean {
     const sqlDataType = param?.requestedSqlDataType
-    return sqlDataType !== undefined && sqlDataType.family === 'document' && sqlDataType.format === 'json' && __sqlDataTypeDescribes(sqlDataType, param!.requestedType)
+    return sqlDataType !== undefined && sqlDataType.family === 'document' && sqlDataType.format === 'json' && sqlDataTypeDescribes(sqlDataType, param!.requestedType)
 }

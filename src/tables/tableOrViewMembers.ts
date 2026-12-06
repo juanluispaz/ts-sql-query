@@ -7,7 +7,7 @@ import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
 import { __newDBColumn } from '../nodes/column.js'
 import { __createValueSourceFromBuilder } from '../nodes/fragments.js'
-import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
+import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import type { TableOrViewRoot } from './TableOrViewRoot.js'
 import { tableOrViewImplOf } from './TableOrViewImpl.js'
@@ -42,11 +42,11 @@ export function __leftJoinCopy(tableOrView: object, copy: TableOrViewRoot, as: s
 
 /** A column of the table, view or values, of the data type given by its name or its class, with its type adapter */
 export function __declaredColumn(tableOrView: AnyTableOrView, name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): any {
-    return __newDBColumn(__adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), tableOrView, name)
+    return __newDBColumn(__adaptedTypeClassOf(dataTypeClassFrom(type), adapter), tableOrView, name)
 }
 
 /** `virtualColumnFromFragment` and `optionalVirtualColumnFromFragment` */
 export function __virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, optionalType: OptionalType, adapter: TypeAdapter | undefined): any {
-    const typeClass = __dataTypeClassFrom(type)
+    const typeClass = dataTypeClassFrom(type)
     return __createValueSourceFromBuilder(fn, new FragmentQueryBuilder(typeClass, optionalType, adapter), typeClass, optionalType, adapter)
 }

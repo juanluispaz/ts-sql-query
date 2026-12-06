@@ -4,8 +4,8 @@
 
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from './QueryContextImpl.js'
-import { __isDurationClass, __isInstantClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
-import { __temporalIfAvailable, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
+import { isDurationClass, isInstantClass, isPlainDateClass, isPlainDateTimeClass, isPlainMonthDayClass, isPlainTimeClass, isPlainYearMonthClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import { temporalIfAvailable, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
 import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
 
 /**
@@ -18,7 +18,7 @@ export function plainTemporalText(value: unknown, withEra: boolean = false): str
     if (value === null || typeof value !== 'object') {
         return undefined
     }
-    const temporal = __temporalIfAvailable()
+    const temporal = temporalIfAvailable()
     if (!temporal) {
         return undefined
     }
@@ -42,7 +42,7 @@ export function isPlainTemporalValue(value: unknown): boolean {
     if (value === null || typeof value !== 'object') {
         return false
     }
-    const temporal = __temporalIfAvailable()
+    const temporal = temporalIfAvailable()
     return !!temporal && (value instanceof temporal.PlainDate || value instanceof temporal.PlainTime || value instanceof temporal.PlainDateTime)
 }
 
@@ -51,7 +51,7 @@ export function isPlainTemporalValue(value: unknown): boolean {
  * plainYearMonth, a plainMonthDay, or one of their families
  */
 export function isPlainTemporalClass(typeClass: DataTypeClass | undefined): boolean {
-    return typeClass !== undefined && (isKeptInADateClass(typeClass) || __isPlainTimeClass(typeClass) || __isPlainDateTimeClass(typeClass))
+    return typeClass !== undefined && (isKeptInADateClass(typeClass) || isPlainTimeClass(typeClass) || isPlainDateTimeClass(typeClass))
 }
 
 /**
@@ -59,7 +59,7 @@ export function isPlainTemporalClass(typeClass: DataTypeClass | undefined): bool
  * date of its reference), or one of their families
  */
 export function isKeptInADateClass(typeClass: DataTypeClass | undefined): boolean {
-    return typeClass !== undefined && (__isPlainDateClass(typeClass) || __isPlainYearMonthClass(typeClass) || __isPlainMonthDayClass(typeClass))
+    return typeClass !== undefined && (isPlainDateClass(typeClass) || isPlainYearMonthClass(typeClass) || isPlainMonthDayClass(typeClass))
 }
 
 /**
@@ -67,7 +67,7 @@ export function isKeptInADateClass(typeClass: DataTypeClass | undefined): boolea
  * or an instant
  */
 function isReadAsTextClass(typeClass: DataTypeClass | undefined): boolean {
-    return typeClass !== undefined && (isPlainTemporalClass(typeClass) || __isDurationClass(typeClass) || __isInstantClass(typeClass) || __isZonedDateTimeClass(typeClass))
+    return typeClass !== undefined && (isPlainTemporalClass(typeClass) || isDurationClass(typeClass) || isInstantClass(typeClass) || isZonedDateTimeClass(typeClass))
 }
 
 /**

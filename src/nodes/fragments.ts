@@ -9,8 +9,8 @@ import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, nodesOf } from './ValueSourceNode.js'
 import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
-import { __internalDataType, __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
+import { internalDataType, registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { sqlPartOf, queryPartOf, isAllowedIn, hasAggregationIn, type Discovery } from './queryPart.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `isAggregate` */
@@ -158,7 +158,7 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const part = sqlPartOf(this.output())
         if (!part) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_SQL_FRAGMENT_RETURN_TYPE', typeName: __valueSourceTypeNameOf(this.valueSource) }, 'The result of value from fragment functions is no a valid sql element')
+            throw new TsSqlProcessingError({ reason: 'INVALID_SQL_FRAGMENT_RETURN_TYPE', typeName: valueSourceTypeNameOf(this.valueSource) }, 'The result of value from fragment functions is no a valid sql element')
         }
         return part.toSql(sqlBuilder, context, forceTypeCast)
     }
@@ -191,7 +191,7 @@ export function __newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQ
 
 /** The SQL of a fragment of a boolean, and of a virtual column made with one, is a condition */
 function conditionIfBoolean(typeClass: DataTypeClass): DataTypeClass {
-    return typeClass === __registeredDataType('boolean') ? __internalDataType('condition') : typeClass
+    return typeClass === registeredDataType('boolean') ? internalDataType('condition') : typeClass
 }
 
 /** A fragment of SQL with the class of its data type carrying its type adapter */

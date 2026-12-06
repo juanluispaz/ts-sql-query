@@ -13,10 +13,10 @@ import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../no
 import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import { DurationType, __durationArgument } from './durations.js'
+import { DurationType, durationArgument } from './durations.js'
 import { durationFieldNames, __hasWithFieldOfTheQuery, __newWithFieldsValueSource } from '../nodes/durationOfFields.js'
 import { InstantType } from './instants.js'
-import { ZonedDateTimeType, __zonedOfWallClock, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
+import { ZonedDateTimeType, zonedOfWallClock, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, BooleanType } from './logical.js'
@@ -26,15 +26,15 @@ import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** The value plus or minus a duration, of the same data type */
 function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
-    const rejecting = __isRejectingOverflow(options)
-    return __operation1(valueSource, rejecting ? (operation === '_addDuration' ? '_addDurationRejecting' : '_subtractDurationRejecting') : operation, __durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource))
+    const rejecting = isRejectingOverflow(options)
+    return __operation1(valueSource, rejecting ? (operation === '_addDuration' ? '_addDurationRejecting' : '_subtractDurationRejecting') : operation, durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource))
 }
 
 /**
  * Whether the options of Temporal ask to reject a day the month hasn't or a field out of its range (overflow 'reject');
  * an error for another option
  */
-export function __isRejectingOverflow(options: unknown): boolean {
+export function isRejectingOverflow(options: unknown): boolean {
     const overflow = options == null ? undefined : (options as { overflow?: unknown }).overflow
     if (overflow !== undefined && overflow !== 'constrain' && overflow !== 'reject') {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: overflow, typeName: 'overflow' }, 'Invalid overflow option, it must be constrain or reject: ' + String(overflow))
@@ -45,14 +45,14 @@ export function __isRejectingOverflow(options: unknown): boolean {
 /** The value with the fields given, of the same data type */
 function withFields(valueSource: AnyType, fields: unknown, options: unknown): any {
     const sameClass = __computedTypeClassOf(valueSource)
-    return __operation1(valueSource, __isRejectingOverflow(options) ? '_withFieldsRejecting' : '_withFields', __withFieldsArgument(fields, sameClass), sameClass)
+    return __operation1(valueSource, isRejectingOverflow(options) ? '_withFieldsRejecting' : '_withFields', withFieldsArgument(fields, sameClass), sameClass)
 }
 
 /**
  * The fields given to with: as they are, or, with a field of the query (an int, like a column), the fields as an
  * operand that reaches each of them (see durationOfFields), of the class given
  */
-export function __withFieldsArgument(fields: unknown, typeClass: DataTypeClass): unknown {
+export function withFieldsArgument(fields: unknown, typeClass: DataTypeClass): unknown {
     if (fields === null || typeof fields !== 'object' || isValueSource(fields) || !__hasWithFieldOfTheQuery(fields)) {
         return fields
     }
@@ -68,7 +68,7 @@ function rounded(valueSource: AnyType, options: unknown): any {
  * The duration from the value to the other one (until), or from the other one to the value (since), with the options
  * of Temporal. A value given is a const of the data type of the value
  */
-export function __plainTemporalDifference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
+export function plainTemporalDifference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
     const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, __computedTypeClassOf(valueSource), 'required')
     return __newSqlOperation2ValueSource(operation, valueSource, operand, options, DurationType, getOptionalType2(valueSource, operand))
 }
@@ -225,7 +225,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
-        return __plainTemporalDifference(this, '_until', other, options)
+        return plainTemporalDifference(this, '_until', other, options)
     }
     /**
      * The duration from the other date to this one, as Temporal's `since`: `until` from this one to the other, with
@@ -238,7 +238,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
-        return __plainTemporalDifference(this, '_since', other, options)
+        return plainTemporalDifference(this, '_since', other, options)
     }
 }
 
@@ -346,7 +346,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
-        return __plainTemporalDifference(this, '_until', other, options)
+        return plainTemporalDifference(this, '_until', other, options)
     }
     /**
      * The duration from the other time to this one, as Temporal's `since`: `until` from this one to the other, with
@@ -359,7 +359,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
-        return __plainTemporalDifference(this, '_since', other, options)
+        return plainTemporalDifference(this, '_since', other, options)
     }
 }
 
@@ -489,7 +489,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** This date and time as a wall clock of the zone of the string given, a zonedDateTime: Temporal's `toZonedDateTime` */
     toZonedDateTime<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE, options?: TemporalDisambiguationOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     toZonedDateTime(timeZone: unknown, options?: unknown): any {
-        return __zonedOfWallClock(this, timeZone, options)
+        return zonedOfWallClock(this, timeZone, options)
     }
 
     /**
@@ -559,7 +559,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     until<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): any {
-        return __plainTemporalDifference(this, '_until', other, options)
+        return plainTemporalDifference(this, '_until', other, options)
     }
     /**
      * The duration from the other date and time to this one, as Temporal's `since`: `until` from this one to the other, with
@@ -572,7 +572,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     since<VALUE extends OperandOf<this>>(other: VALUE, options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): any {
-        return __plainTemporalDifference(this, '_since', other, options)
+        return plainTemporalDifference(this, '_since', other, options)
     }
 }
 

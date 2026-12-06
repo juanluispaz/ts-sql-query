@@ -7,7 +7,7 @@ import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, __typeAdapterOf } from 
 import { __asNodeValueSource, type AggregatedArrayShape } from '../nodes/ValueSourceNode.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../errors/TsSqlError.js'
 import type { ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
-import { __isUuidTextClass } from '../typeSystem/familyQuestions.js'
+import { isUuidTextClass } from '../typeSystem/familyQuestions.js'
 import { BooleanConditionType, BooleanType } from '../typeSystem/logical.js'
 import { DoubleType, IntType } from '../typeSystem/number.js'
 import { LocalDateTimeType, LocalDateType, LocalTimeType } from '../typeSystem/localDates.js'
@@ -17,7 +17,7 @@ import { DurationType } from '../typeSystem/durations.js'
 import { InstantType } from '../typeSystem/instants.js'
 import { ZonedDateTimeType } from '../typeSystem/zonedDateTimes.js'
 import { libraryConversionFromDB } from '../vocabulary/symbols.js'
-import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
+import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
 import { LibraryObject } from '../nodes/queryPart.js'
@@ -227,7 +227,7 @@ export function checkRowCount(source: QueryExecutionSource, count: number, min: 
  */
 export function transformValueFromDB(data: QueryData, valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, columnPrefix: string, column: string | undefined, index?: number, count?: boolean) {
     const nodeValueSource = __asNodeValueSource(valueSource)
-    if (__isUuidTextClass(__classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
+    if (isUuidTextClass(__classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
         // The text of a uuid, which the database gives in upper case
         value = value.toLowerCase()
     }
@@ -243,7 +243,7 @@ export function transformValueFromDB(data: QueryData, valueSource: AnyValueSourc
             }
             throw e
         } else {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: column === undefined ? undefined : columnPrefix + column }, e)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: column === undefined ? undefined : columnPrefix + column }, e)
         }
     }
     if (result !== null && result !== undefined) {
@@ -262,7 +262,7 @@ export function transformValueFromDB(data: QueryData, valueSource: AnyValueSourc
             errorMessage += ' of the count number of rows query'
         }
         errorMessage += ', but null or undefined value was found'
-        throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath }, errorMessage)
+        throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath }, errorMessage)
     }
     return result
 }
@@ -333,7 +333,7 @@ function transformAggregatedArray(data: QueryData, projectOptionalValuesAsNullab
                 errorMessage += ' at index `' + index + '`'
             }
             errorMessage += '. ' + e + '. JSON: ' + value
-            throw new TsSqlProcessingError({ reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE', value: value, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: errorPrefix }, errorMessage)
+            throw new TsSqlProcessingError({ reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE', value: value, typeName: valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: errorPrefix }, errorMessage)
         }
     }
 
@@ -350,7 +350,7 @@ function transformAggregatedArray(data: QueryData, projectOptionalValuesAsNullab
             errorMessage += ' at index `' + index + '`'
         }
         errorMessage += '. An array were expected'
-        throw new TsSqlProcessingError({ reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE', value: value, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: errorPrefix }, errorMessage)
+        throw new TsSqlProcessingError({ reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE', value: value, typeName: valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: errorPrefix }, errorMessage)
     }
 
     const columns = nodeValueSource[impl].aggregatedArray!.columns

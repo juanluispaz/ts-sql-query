@@ -1,7 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { BaseType, type ConditionOfType, type ILogicalValue, type IValueWithType, type OptionalityOf, type SourceOf, type ValueSource } from './base.js'
 import { EqualableType } from './equalable.js'
-import { type CombinedOptionality, type OptionalType, __mergeOptional } from './valueSource.js'
+import { type CombinedOptionality, type OptionalType, mergeOptional } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { computedType, operandTypeName, typeName } from '../vocabulary/symbols.js'
 import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
@@ -122,7 +122,7 @@ export abstract class BooleanConditionType extends BooleanType {
             return this.falseWhenNoValue()
         }
 
-        return __newValueWhenNoValueValueSource(value, vs, __keptClassOf(vs, __sameTypeClassOf(vs)), __mergeOptional(vs[impl].optionalType, __asNodeValueSource(value)[impl].optionalType))
+        return __newValueWhenNoValueValueSource(value, vs, __keptClassOf(vs, __sameTypeClassOf(vs)), mergeOptional(vs[impl].optionalType, __asNodeValueSource(value)[impl].optionalType))
     }
 }
 

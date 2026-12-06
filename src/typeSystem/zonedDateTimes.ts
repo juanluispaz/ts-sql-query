@@ -1,7 +1,7 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
-import { __temporal, type TemporalDateUnit, type TemporalDifferenceOptions, type TemporalDisambiguation, type TemporalDuration, type TemporalDurationLike, type TemporalOffsetOption, type TemporalOverflowOptions, type TemporalPlainDateFields, type TemporalPlainTime, type TemporalPlainTimeFields, type TemporalRoundingOptions, type TemporalTimeUnit, type TemporalZonedDateTime, type TemporalDurationLikeOfQuery, type TemporalPlainDateFieldsOfQuery, type TemporalPlainTimeFieldsOfQuery } from '../values/temporal/temporal.js'
+import { temporalFor, type TemporalDateUnit, type TemporalDifferenceOptions, type TemporalDisambiguation, type TemporalDuration, type TemporalDurationLike, type TemporalOffsetOption, type TemporalOverflowOptions, type TemporalPlainDateFields, type TemporalPlainTime, type TemporalPlainTimeFields, type TemporalRoundingOptions, type TemporalTimeUnit, type TemporalZonedDateTime, type TemporalDurationLikeOfQuery, type TemporalPlainDateFieldsOfQuery, type TemporalPlainTimeFieldsOfQuery } from '../values/temporal/temporal.js'
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource, NDBWithType } from '../vocabulary/sourceName.js'
@@ -18,12 +18,12 @@ import { instantDifferenceOptionsOf } from './temporalOptions/instantOptions.js'
 
 import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { DoubleType, IntType } from './number.js'
-import { DurationType, __durationArgument } from './durations.js'
+import { DurationType, durationArgument } from './durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import { BigintType } from './bigint.js'
 import { StringType } from './strings.js'
 import { InstantType } from './instants.js'
-import { PlainDateTimeType, PlainDateType, PlainTimeType, __isRejectingOverflow } from './plainDates.js'
+import { PlainDateTimeType, PlainDateType, PlainTimeType, isRejectingOverflow } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
 
 /*
@@ -66,8 +66,8 @@ function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: unknown
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
 function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): any {
-    const rejecting = __isRejectingOverflow(options) ? (operation === '_zonedAddDuration' ? '_zonedAddDurationRejecting' : '_zonedSubtractDurationRejecting') : operation
-    return __operation1(valueSource, rejecting, __durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource))
+    const rejecting = isRejectingOverflow(options) ? (operation === '_zonedAddDuration' ? '_zonedAddDurationRejecting' : '_zonedSubtractDurationRejecting') : operation
+    return __operation1(valueSource, rejecting, durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource))
 }
 
 /**
@@ -101,7 +101,7 @@ function checkedTimeZone(timeZone: unknown): unknown {
     }
     try {
         // Temporal rejects an unknown zone, or what isn't a string, as it does creating a zoned date and time
-        new (__temporal('zonedDateTime').ZonedDateTime)(0n, timeZone as string)
+        new (temporalFor('zonedDateTime').ZonedDateTime)(0n, timeZone as string)
         return timeZone
     } catch (error) {
         if (error instanceof TsSqlProcessingError) {
@@ -112,12 +112,12 @@ function checkedTimeZone(timeZone: unknown): unknown {
 }
 
 /** The instant of the value source in the zone given, of the class given (see InstantsType.toZonedDateTimeISO) */
-export function __zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: DataTypeClass): any {
+export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: DataTypeClass): any {
     return __operation1(instant, '_instantToZoned', checkedTimeZone(timeZone), typeClass)
 }
 
 /** The wall clock of the value source in the zone given, with its disambiguation (see PlainDateTimesType.toZonedDateTime) */
-export function __zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options: unknown): any {
+export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options: unknown): any {
     const disambiguation = (options as { disambiguation?: unknown } | undefined)?.disambiguation ?? 'compatible'
     if (options !== undefined && (options === null || typeof options !== 'object') || !isZonedDisambiguation(disambiguation)) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options of toZonedDateTime: ' + JSON.stringify(options))
@@ -241,7 +241,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The same instant in the zone of the string given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withTimeZone(timeZone: unknown): any {
-        return __zonedOfInstant(this.toInstant(), timeZone, __computedTypeClassOf(this))
+        return zonedOfInstant(this.toInstant(), timeZone, __computedTypeClassOf(this))
     }
 
     /**

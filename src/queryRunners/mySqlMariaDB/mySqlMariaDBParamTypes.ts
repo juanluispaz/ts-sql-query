@@ -1,6 +1,6 @@
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
-import { __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
@@ -16,7 +16,7 @@ import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
  * hold it. Call it before adding the parameter at that index.
  */
 export function mySqlMariaDBPlaceholder(placeholder: string, params: any[], index: number, value: unknown, requestedType: DataTypeClass | undefined): string {
-    if (__typeSqlDataTypeOf(requestedType)?.family !== 'exact numeric') {
+    if (typeSqlDataTypeOf(requestedType)?.family !== 'exact numeric') {
         return placeholder
     }
     const digits = exactDecimalDigitsOf(value)
@@ -44,7 +44,7 @@ function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | u
     if (!(value instanceof Date) || isNaN(value.getTime())) {
         return value
     }
-    const fields = __temporalFieldsOf(requestedType)
+    const fields = temporalFieldsOf(requestedType)
     if (fields === 'date') {
         return utcDateText(value)
     }

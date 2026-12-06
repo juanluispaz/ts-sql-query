@@ -14,11 +14,11 @@ import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __an
 import type { SameDB } from '../../vocabulary/sources.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { __isBigintClass, __isInstantClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isBigintClass, isInstantClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isKeptInADateClass, isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { parseInstantText, plainDateText } from '../../values/temporal/plainDateTimeText.js'
-import { __temporal, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
-import { __isExactDecimalSql, __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { temporalFor, type TemporalPlainDate, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
+import { isExactDecimalSql, sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import type { TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
@@ -237,7 +237,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
-        const sqlDataType = declared !== undefined && __sqlDataTypeDescribes(declared, context.requestedType) ? declared : __typeSqlDataTypeOf(context.requestedType)
+        const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
         if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
             // The JSON functions write a real with 15 significant digits: it goes as the JSON number of its 17 (printf
             // gives at most 16 without '!'). An integer goes the same way, as the double it is, so that a distinct
@@ -262,17 +262,17 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         if (isPlainTemporalClass(context.requestedType)) {
             // A Temporal value without zone kept as a number (a Julian day, a Unix time) is read as the digits of the
             // UTC instant it gives; a text is read by the connection, with all its digits
-            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : __isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
+            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
             const number = numberReceived(value)
             if (number !== undefined) {
                 return super.transformValueFromDB(new Date(connectionImplOf<SqliteConnectionImpl>(this).millisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))), context)
             }
             return super.transformValueFromDB(value, context)
         }
-        if (__isInstantClass(context.requestedType)) {
+        if (isInstantClass(context.requestedType)) {
             // An instant kept as a number (a Julian day, a Unix time) is that instant; a text, with all its digits, the
             // instant of its offset, or else of the zone its format says (getDateTimeFormat('dateTime'), as a localDateTime)
-            const temporal = __temporal(context.requestedType.type)
+            const temporal = temporalFor(context.requestedType.type)
             if (value instanceof temporal.Instant) {
                 return value
             }
@@ -292,17 +292,17 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, 'Invalid instant value received from the db: ' + String(value))
         }
-        if (__isLocalDateClass(context.requestedType)) {
+        if (isLocalDateClass(context.requestedType)) {
             const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'date', context.requestedType.type, this.getDateTimeFormat('date'))
             setTheHourOfALocalDate(result)
             return result
         }
-        if (__isLocalTimeClass(context.requestedType)) {
+        if (isLocalTimeClass(context.requestedType)) {
             const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'time', context.requestedType.type, this.getDateTimeFormat('time'))
             result.setFullYear(1970, 0, 1)
             return result
         }
-        if (__isLocalDateTimeClass(context.requestedType)) {
+        if (isLocalDateTimeClass(context.requestedType)) {
             return connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'dateTime', context.requestedType.type, this.getDateTimeFormat('dateTime'))
         }
         return super.transformValueFromDB(value, context)
@@ -316,7 +316,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         if (value == null || (value === '' && !this.allowEmptyString)) {
             return super.transformValueToDB(value, context)
         }
-        if (__isBigintClass(context.requestedType) && __isExactDecimalSql(context.requestedType)) {
+        if (isBigintClass(context.requestedType) && isExactDecimalSql(context.requestedType)) {
             // An integer whose SQL data type is wider than the 64 bits of SQLite is an exact number kept as its text, as
             // an exact decimal is: the SQL of the library computes and compares it with the decimal functions
             if (typeof value === 'bigint') {
@@ -324,21 +324,21 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, 'Invalid bigint value to send to the db: ' + String(value))
         }
-        if (__isInstantClass(context.requestedType)) {
+        if (isInstantClass(context.requestedType)) {
             // Checked by the connection: an instant, kept in the format of a localDateTime (getDateTimeFormat('dateTime')):
             // a text of its wall clock in UTC, or in the zone of the process for a localdate format, or its number
             const checked = super.transformValueToDB(value, context) as { toZonedDateTimeISO(zone: string): { toPlainDateTime(): TemporalPlainDateTime } }
             const format = this.getDateTimeFormat('dateTime')
-            const zone = format.startsWith('localdate') ? __temporal(context.requestedType.type).Now.timeZoneId() : 'UTC'
+            const zone = format.startsWith('localdate') ? temporalFor(context.requestedType.type).Now.timeZoneId() : 'UTC'
             return sqlitePlainTemporalValue(checked.toZonedDateTimeISO(zone).toPlainDateTime(), 'dateTime', format, context.requestedType.type)
         }
         if (isPlainTemporalClass(context.requestedType)) {
             // Checked by the connection: a Temporal value of the type, kept in the format of its type (getDateTimeFormat)
             const checked = super.transformValueToDB(value, context)
-            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : __isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
+            const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
             return sqlitePlainTemporalValue(checked as TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime, kind, this.getDateTimeFormat(kind), context.requestedType.type)
         }
-        if (__isLocalDateClass(context.requestedType)) {
+        if (isLocalDateClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('date')
                 switch (dateTimeFormat) {
@@ -354,7 +354,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${value} (type ${typeof value})`)
         }
-        if (__isLocalTimeClass(context.requestedType)) {
+        if (isLocalTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('time')
                 switch (dateTimeFormat) {
@@ -370,7 +370,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${value} (type ${typeof value})`)
         }
-        if (__isLocalDateTimeClass(context.requestedType)) {
+        if (isLocalDateTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('dateTime')
                 switch (dateTimeFormat) {

@@ -13,15 +13,15 @@ import type { AnyTableOrView } from '../../tables/ITableOrView.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
-import { __isExactDecimalSql, __sqlFamilyOf, __valueSourceTypeNameOf, __isLocalDateTimeValueSource, __isLocalDateValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
+import { isExactDecimalSql, sqlFamilyOf, valueSourceTypeNameOf, isLocalDateTimeValueSource, isLocalDateValueSource, isLocalTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isSqliteReservedWord } from './sqliteReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { sqliteOperationsThatNeedParenthesis } from './sqliteOperationsThatNeedParenthesis.js'
-import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
+import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
-import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { TableOrViewRawFragmentNode } from '../../nodes/tableOrViewRawFragment.js'
 import { FragmentNode } from '../../nodes/fragments.js'
 import { InlineSelectNode } from '../../nodes/inlineSelect.js'
@@ -148,11 +148,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     /** An operand of the SQL builder (a part) of an exact decimal */
     _isCustomDecimal(value: unknown): boolean {
-        return value instanceof ValueSourceNode && __isExactDecimalSql(__classOf(value.valueSource))
+        return value instanceof ValueSourceNode && isExactDecimalSql(__classOf(value.valueSource))
     }
     /** A column of a projection, a table or an order by (a value source the user holds) of an exact decimal */
     _isCustomDecimalValueSource(value: unknown): boolean {
-        return isValueSource(value) && __isExactDecimalSql(__classOf(__asNodeValueSource(value)))
+        return isValueSource(value) && isExactDecimalSql(__classOf(__asNodeValueSource(value)))
     }
     _canBeNull(value: unknown): boolean {
         if (value instanceof ValueSourceNode) {
@@ -310,37 +310,37 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return this._decimalComparableText(valueSource, this._appendSql(valueSource, context, false)) + ' ' + operator + ' ' + this._decimalComparableText(value, this._appendValue(value, context, typeClass, false))
     }
     override _equals(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalEquality('=', context, valueSource, value, typeClass)
         }
         return super._equals(context, valueSource, value, typeClass)
     }
     override _notEquals(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalEquality('<>', context, valueSource, value, typeClass)
         }
         return super._notEquals(context, valueSource, value, typeClass)
     }
     override _lessThan(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalOrderComparison('<', context, valueSource, value, typeClass)
         }
         return super._lessThan(context, valueSource, value, typeClass)
     }
     override _greaterThan(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalOrderComparison('>', context, valueSource, value, typeClass)
         }
         return super._greaterThan(context, valueSource, value, typeClass)
     }
     override _lessOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalOrderComparison('<=', context, valueSource, value, typeClass)
         }
         return super._lessOrEqual(context, valueSource, value, typeClass)
     }
     override _greaterOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalOrderComparison('>=', context, valueSource, value, typeClass)
         }
         return super._greaterOrEqual(context, valueSource, value, typeClass)
@@ -401,7 +401,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return undefined
     }
     override _in(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             const result = this._decimalIn(false, context, valueSource, value, typeClass)
             if (result !== undefined) {
                 return result
@@ -410,7 +410,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return super._in(context, valueSource, value, typeClass)
     }
     override _notIn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             const result = this._decimalIn(true, context, valueSource, value, typeClass)
             if (result !== undefined) {
                 return result
@@ -419,48 +419,48 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return super._notIn(context, valueSource, value, typeClass)
     }
     override _between(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass) && this._usesDecimalKeyFunctions()) {
+        if (isExactDecimalSql(typeClass) && this._usesDecimalKeyFunctions()) {
             return this._decimalKeySql(this._appendSql(valueSource, context, false)) + ' between ' + this._decimalKeySql(this._appendValue(value, context, typeClass, false)) + ' and ' + this._decimalKeySql(this._appendValue(value2, context, typeClass, false))
         }
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             const first = this._appendSql(valueSource, context, false)
             return '(' + this._decimalCmpSql(first, this._appendValue(value, context, typeClass, false)) + ' >= 0 and ' + this._decimalCmpSql(first, this._appendValue(value2, context, typeClass, false)) + ' <= 0)'
         }
         return super._between(context, valueSource, value, value2, typeClass)
     }
     override _notBetween(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass) && this._usesDecimalKeyFunctions()) {
+        if (isExactDecimalSql(typeClass) && this._usesDecimalKeyFunctions()) {
             return this._decimalKeySql(this._appendSql(valueSource, context, false)) + ' not between ' + this._decimalKeySql(this._appendValue(value, context, typeClass, false)) + ' and ' + this._decimalKeySql(this._appendValue(value2, context, typeClass, false))
         }
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             const first = this._appendSql(valueSource, context, false)
             return 'not (' + this._decimalCmpSql(first, this._appendValue(value, context, typeClass, false)) + ' >= 0 and ' + this._decimalCmpSql(first, this._appendValue(value2, context, typeClass, false)) + ' <= 0)'
         }
         return super._notBetween(context, valueSource, value, value2, typeClass)
     }
     override _add(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass) && !this._usesDecimalExtensionFunctions()) {
+        if (isExactDecimalSql(typeClass) && !this._usesDecimalExtensionFunctions()) {
             this._rejectDecimalArithmeticAsText('addition')
         }
-        if (__isExactDecimalSql(typeClass) && this._usesDecimalExtensionFunctions()) {
+        if (isExactDecimalSql(typeClass) && this._usesDecimalExtensionFunctions()) {
             return this._decimalFunction('decimal_add', context, valueSource, value, typeClass)
         }
         return super._add(context, valueSource, value, typeClass)
     }
     override _subtract(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass) && !this._usesDecimalExtensionFunctions()) {
+        if (isExactDecimalSql(typeClass) && !this._usesDecimalExtensionFunctions()) {
             this._rejectDecimalArithmeticAsText('subtraction')
         }
-        if (__isExactDecimalSql(typeClass) && this._usesDecimalExtensionFunctions()) {
+        if (isExactDecimalSql(typeClass) && this._usesDecimalExtensionFunctions()) {
             return this._decimalFunction('decimal_sub', context, valueSource, value, typeClass)
         }
         return super._subtract(context, valueSource, value, typeClass)
     }
     override _multiply(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass) && !this._usesDecimalExtensionFunctions()) {
+        if (isExactDecimalSql(typeClass) && !this._usesDecimalExtensionFunctions()) {
             this._rejectDecimalArithmeticAsText('multiplication')
         }
-        if (__isExactDecimalSql(typeClass) && this._usesDecimalExtensionFunctions()) {
+        if (isExactDecimalSql(typeClass) && this._usesDecimalExtensionFunctions()) {
             // decimal_mul returns null for a null operand
             return 'decimal_mul(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ')'
         }
@@ -719,7 +719,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     override _roundn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             if (!this._usesDecimalExtensionFunctions()) {
                 this._decimalOperationNotExact('rounding')
             }
@@ -728,7 +728,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return super._roundn(context, valueSource, value, typeClass)
     }
     override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             if (!this._usesDecimalExtensionFunctions()) {
                 this._decimalOperationNotExact('modulo')
             }
@@ -790,14 +790,14 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     _getValueSourceDateTimeFormat(valueSource: SqlPart): SqliteDateTimeFormat {
         if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
-            if (__isLocalDateValueSource(nodeValueSource)) {
+            if (isLocalDateValueSource(nodeValueSource)) {
                 return this._getDateTimeFormat('date')
-            } else if (__isLocalTimeValueSource(nodeValueSource)) {
+            } else if (isLocalTimeValueSource(nodeValueSource)) {
                 return this._getDateTimeFormat('time')
-            } else if (__isLocalDateTimeValueSource(nodeValueSource)) {
+            } else if (isLocalDateTimeValueSource(nodeValueSource)) {
                 return this._getDateTimeFormat('dateTime')
             } else {
-                throw new TsSqlProcessingError({ reason: 'UNKNOWN_DATA_TYPE', typeName: __valueSourceTypeNameOf(nodeValueSource) }, 'Unknown date type: ' + __valueSourceTypeNameOf(nodeValueSource))
+                throw new TsSqlProcessingError({ reason: 'UNKNOWN_DATA_TYPE', typeName: valueSourceTypeNameOf(nodeValueSource) }, 'Unknown date type: ' + valueSourceTypeNameOf(nodeValueSource))
             }
         }
         throw new TsSqlProcessingError({ reason: 'UNKNOWN_DATA_TYPE' }, 'Unable to determine the value source type')
@@ -818,8 +818,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
      */
     _dateFunctionArgument(context: SqlBuildContext, valueSource: SqlPart, keepFraction: boolean = true): string {
         const format = this._getValueSourceDateTimeFormat(valueSource)
-        const isTime = valueSource instanceof ValueSourceNode && __isLocalTimeValueSource(valueSource.valueSource)
-        const isDate = valueSource instanceof ValueSourceNode && __isLocalDateValueSource(valueSource.valueSource)
+        const isTime = valueSource instanceof ValueSourceNode && isLocalTimeValueSource(valueSource.valueSource)
+        const isDate = valueSource instanceof ValueSourceNode && isLocalDateValueSource(valueSource.valueSource)
         // A Temporal value without zone has no zone to take it to: its digits are the ones it has
         const inApplicationZone = !!this._connectionConfiguration.sqliteRunsInApplicationTimeZone
             && !isDate
@@ -1003,7 +1003,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
 
         const limit = query.limit
         if (limit !== null && limit !== undefined) {
-            result += ' limit ' + this._appendValue(limit, context, __registeredDataType('int'), false)
+            result += ' limit ' + this._appendValue(limit, context, registeredDataType('int'), false)
         }
 
         const offset = query.offset
@@ -1012,7 +1012,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
                 // SQLite needs a limit before an offset
                 result += ' limit 2147483647'
             }
-            result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false)
+            result += ' offset ' + this._appendValue(offset, context, registeredDataType('int'), false)
         }
         return result
     }
@@ -1045,27 +1045,27 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalIs(context, valueSource, value, typeClass)
         }
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' is ' + this._appendRawColumnName(value.column(), context)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' is ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return 'not ' + this._decimalIs(context, valueSource, value, typeClass)
         }
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' is not ' + this._appendRawColumnName(value.column(), context)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is not ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' is not ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     override _currentDate(_context: SqlBuildContext): string {
         const dateTimeFormat = this._getDateTimeFormat('date')
@@ -1166,7 +1166,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _random(_context: SqlBuildContext): string {
         // SQLite's `random()` returns a uniform 64-bit signed integer
@@ -1180,16 +1180,16 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return 'log10(' + this._appendSql(valueSource, context, false) + ')'
     }
     override _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalChoice('<=', context, valueSource, value, typeClass)
         }
-        return 'min(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'min(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _maximumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (__isExactDecimalSql(typeClass)) {
+        if (isExactDecimalSql(typeClass)) {
             return this._decimalChoice('>=', context, valueSource, value, typeClass)
         }
-        return 'max(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'max(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _day(context: SqlBuildContext, valueSource: SqlPart): string {
         return "cast(strftime('%d', " + this._dateFunctionArgument(context, valueSource, false) + ") as integer)"
@@ -1380,7 +1380,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         let days: string | undefined
         let seconds: string | undefined
         if (constant) {
-            const text = __registeredDataType('string')
+            const text = registeredDataType('string')
             months = constant.months === 0 ? undefined : this._appendValue(constant.months + ' months', context, text, false)
             days = constant.days === 0 ? undefined : this._appendValue(constant.days + ' days', context, text, false)
             seconds = constant.seconds === 0 && constant.nanoseconds === 0 ? undefined : this._appendValue(secondsModifier(constant.seconds, constant.nanoseconds), context, text, false)
@@ -1650,11 +1650,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return sql
     }
     override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (__isExactDecimalSql(typeClass) && typeof value === 'string' && this._isCanonicalDecimalText()) {
+        if (isExactDecimalSql(typeClass) && typeof value === 'string' && this._isCanonicalDecimalText()) {
             // In a canonical text variant an exact decimal is sent in its canonical text
             value = canonicalDecimalText(value)
         }
-        if (__sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'uuid-extension') {
+        if (sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'uuid-extension') {
             return 'uuid_blob(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
         return super._appendParam(value, context, typeClass, forceTypeCast)
@@ -1665,7 +1665,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             return this._canonicalDecimalSql(nodeOf(value), this._appendSql(nodeOf(value), context, false))
         }
         if (isOutermostQuery && this._getUuidStrategy() === 'uuid-extension') {
-            if (__isUuidValueSource(__asNodeValueSource(value))) {
+            if (isUuidValueSource(__asNodeValueSource(value))) {
                 return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
@@ -1687,7 +1687,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return 'json_object'
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
-        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
             return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
         }
         if (this._isCustomDecimalValueSource(value) && (distinct || this._isCanonicalDecimalText())) {
@@ -1698,7 +1698,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return this._appendSql(nodeOf(value), context, false)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
             return 'uuid_str(' + sql + ')'
         }
         return sql

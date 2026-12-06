@@ -15,8 +15,8 @@ import { __asNodeValueSource, nodeOf } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import { TsSqlError } from '../errors/TsSqlError.js'
-import { __isJsonDocumentSql, __isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
-import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import { isJsonDocumentSql, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
+import { type AnyValueSource, type AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -346,7 +346,7 @@ export abstract class AbstractSqlBuilderCore {
     _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (__isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
+        if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
             return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
         }
         return this._appendRawColumnName(column, context)
@@ -354,7 +354,7 @@ export abstract class AbstractSqlBuilderCore {
     _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (__isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
+        if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
             return this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context)
         }
         return this._appendRawColumnName(column, context)
@@ -696,7 +696,7 @@ export abstract class AbstractSqlBuilderCore {
     _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         const sql = this._appendSql(nodeOf(value), context, false)
         // See README.md, "Aggregated arrays"
-        if (isOutermostQuery && isValueSource(value) && __isJsonDocumentSql(__classOf(__asNodeValueSource(value)))) {
+        if (isOutermostQuery && isValueSource(value) && isJsonDocumentSql(__classOf(__asNodeValueSource(value)))) {
             return this._finalizeAggregatedArrayResult(sql)
         }
         return sql
@@ -861,7 +861,7 @@ export abstract class AbstractSqlBuilderCore {
      * (`select json_agg(<converted a_N_.result>) from (select distinct <value> as result from ...) a_N_`). Undefined
      * when that isn't the case, and the distinct stays inside the aggregate.
      */
-    _getDistinctAggregatedArrayToWrap(query: SelectData, columns: FlatQueryColumns): { property: string, __aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource } | undefined {
+    _getDistinctAggregatedArrayToWrap(query: SelectData, columns: FlatQueryColumns): { property: string, __aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource } | undefined {
         if (query.type !== 'plain' || query.asInlineAggregatedArrayValue || query.groupBy.length > 0 || query.having || query.orderBy) {
             return undefined
         }
@@ -902,7 +902,7 @@ export abstract class AbstractSqlBuilderCore {
         return undefined
     }
     /** The columns of the select of the distinct values of an aggregated array (`_getDistinctAggregatedArrayToWrap`) */
-    _appendDistinctAggregatedArrayValues(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext): string {
+    _appendDistinctAggregatedArrayValues(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext): string {
         if (isValueSource(aggregatedArrayColumns)) {
             return this._appendColumnValue(aggregatedArrayColumns, context, false) + ' as ' + this._appendColumnAlias('result', context)
         }

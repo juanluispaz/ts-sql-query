@@ -10,7 +10,7 @@ import { __newInlineSelectValueSource } from '../nodes/inlineSelect.js'
 import { __priorOf } from '../nodes/operations.js'
 import { createColumnsFrom, projectedColumnClassOf } from '../tables/columnsFrom.js'
 import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
-import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { columnsType, resultType, type, compoundableColumns, missingGroupBy, recursivePartShape, source, from, using } from '../vocabulary/symbols.js'
@@ -468,7 +468,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         // The data type of its one column (any other select is rejected when it is built)
         const result = selectData.oneColumn ? selectData.columns['result'] : undefined
         const nodeResult = result && isValueSource(result) ? __asNodeValueSource(result) : undefined
-        return __newInlineSelectValueSource(selectData, !!this[impl].requiredResult, nodeResult ? projectedColumnClassOf(nodeResult) : __registeredDataType('boolean'))
+        return __newInlineSelectValueSource(selectData, !!this[impl].requiredResult, nodeResult ? projectedColumnClassOf(nodeResult) : registeredDataType('boolean'))
     }
 
     forUseAsInlineAggregatedArrayValue(): any {

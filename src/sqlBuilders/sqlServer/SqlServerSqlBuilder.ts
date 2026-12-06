@@ -13,8 +13,8 @@ import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
 import { __columnPathsOf } from '../../tables/columnPaths.js'
 import type { ITable } from '../../tables/ITableOrView.js'
 import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
-import { __isJsonDocumentSql, __sqlDataTypeDescribes, __sqlFamilyOf, __temporalFieldsOf, __isBooleanValueSource, __isLocalDateTimeValueSource, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../../typeSystem/valueSource.js'
+import { isJsonDocumentSql, sqlDataTypeDescribes, sqlFamilyOf, temporalFieldsOf, isBooleanValueSource, isLocalDateTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
+import type { AnyValueSource, AggregatedArrayColumnsObject } from '../../typeSystem/valueSource.js'
 import { __isUuidText } from '../uuidTextSql.js'
 import { __isColumn } from '../../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
@@ -22,9 +22,9 @@ import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueS
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
-import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
-import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
-import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
+import { isCondition, isUuidTextClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { impl } from '../../nodes/impl.js'
 import { SqlPart } from '../../nodes/queryPart.js'
@@ -111,7 +111,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
-            if (__isCondition(nodeValueSource)) {
+            if (isCondition(nodeValueSource)) {
                 if (value.optionalType === 'required') {
                     return 'cast(case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end as bit)'
                 } else {
@@ -130,7 +130,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
-            if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
+            if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource)) {
                 // A bit used as a condition gets its `= 1` once here, over its value form (`_appendSql`): the condition
                 // form of a const or a param is already `(@0 = 1)`, and `((@0 = 1) = 1)` is rejected
                 const sql = this._appendSql(value, context, forceTypeCast)
@@ -150,7 +150,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     _isUuid(value: any): boolean {
         if (value instanceof ValueSourceNode) {
             const nodeValue = value.valueSource
-            if (__isUuidValueSource(nodeValue) || __isUuidTextClass(__classOf(nodeValue))) {
+            if (isUuidValueSource(nodeValue) || isUuidTextClass(__classOf(nodeValue))) {
                 return true
             }
         }
@@ -219,7 +219,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendValueParenthesis(value, context, typeClass, false)
     }
     override _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (__sqlFamilyOf(typeClass) === 'boolean') {
+        if (sqlFamilyOf(typeClass) === 'boolean') {
             if (value instanceof ColumnNode) {
                 const typeAdapter = typeAdapterOfValueSource(value.column())
                 if (typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -233,7 +233,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (__isBooleanValueSource(nodeColumn)) {
+        if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 if (nodeColumn[impl].optionalType === 'required') {
                     return 'cast(case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 else 0 end as bit)'
@@ -249,7 +249,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (__isBooleanValueSource(nodeColumn)) {
+        if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
             } else {
@@ -491,7 +491,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return this._appendRawColumnName(valueSource.column(), context) + ' is null'
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
-            if (__isCondition(nodeValueSource)) {
+            if (isCondition(nodeValueSource)) {
                 if (valueSource.optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
@@ -513,7 +513,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return this._appendRawColumnName(valueSource.column(), context) + ' is not null'
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
-            if (__isCondition(nodeValueSource)) {
+            if (isCondition(nodeValueSource)) {
                 if (valueSource.optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
@@ -532,7 +532,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         const valueIsNull = this._isNullValue(value)
         const valueSourceIsNull = this._isNullValue(valueSource)
@@ -557,7 +557,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), __registeredDataType('instant'))
+            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
         }
         const valueIsNull = this._isNullValue(value)
         const valueSourceIsNull = this._isNullValue(valueSource)
@@ -592,9 +592,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         result += ', '
         if (__isUuidText(value)) {
-            result += this._uuidAsText(this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
+            result += this._uuidAsText(this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
         } else {
-            result += this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+            result += this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         }
         result += ')'
         return result
@@ -614,9 +614,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         result += ', '
         if (valueIsUuidText) {
-            result += this._uuidAsText(this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
+            result += this._uuidAsText(this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
         } else {
-            result += this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+            result += this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         }
         result += ')'
         return result
@@ -907,7 +907,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (this._moduloRequiresFloatHandling(typeClass, value)) {
             // T-SQL's `%` rejects float operands, and there is no `mod(...)`: both operands are cast to numeric.
             // Integer operands keep the plain `%` below
-            return 'cast(' + this._appendSql(valueSource, context, false) + ' as numeric(38, 16)) % cast(' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ' as numeric(38, 16))'
+            return 'cast(' + this._appendSql(valueSource, context, false) + ' as numeric(38, 16)) % cast(' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ' as numeric(38, 16))'
         }
         return super._modulo(context, valueSource, value, typeClass)
     }
@@ -985,10 +985,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // T-SQL's POWER has the type of its first argument: `power(2, 0.5)` is 1 and `power(50000, 2)` overflows. An
         // integer base is cast to float, as in _cbrtRadicand; a floating base needs no cast
         let base = this._appendSql(valueSource, context, false)
-        if (__sqlFamilyOf(typeClass) !== 'approximate numeric') {
+        if (sqlFamilyOf(typeClass) !== 'approximate numeric') {
             base = this._appendCastAsDouble(base)
         }
-        return 'power(' + base + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'power(' + base + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _ln(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'log(' + this._appendSql(valueSource, context, false) + ')'
@@ -998,10 +998,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _logn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // SQL Server's LOG is `LOG(value, base)` — value first — unlike every other backend.
-        return 'log(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'log(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _atan2(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'atn2(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'atn2(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // maxValue(x), the smaller of the two: `least` and the `iif` emulation ignore a null operand, against the type
@@ -1153,7 +1153,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         let seconds: string | undefined
         let nanoseconds: string | undefined
         if (constant) {
-            const int = __registeredDataType('int')
+            const int = registeredDataType('int')
             const wholeDays = constant.days + Math.trunc(constant.seconds / 86400)
             const restOfSeconds = constant.seconds % 86400
             months = constant.months === 0 ? undefined : this._appendValue(constant.months, context, int, false)
@@ -1456,7 +1456,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return false
         }
         const nodeValueSource = valueSource.valueSource
-        return __isLocalDateTimeValueSource(nodeValueSource) && !nodeValueSource.isConstValue() && !this._isDateTime2InUtc(valueSource) && !this._isDeclaredWithoutZone(valueSource)
+        return isLocalDateTimeValueSource(nodeValueSource) && !nodeValueSource.isConstValue() && !this._isDateTime2InUtc(valueSource) && !this._isDeclaredWithoutZone(valueSource)
     }
     override _second(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'datepart(second, ' + this._appendSql(valueSource, context, false) + ')'
@@ -1511,21 +1511,21 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             // `substring()` has no negative-start semantics at all on this dialect — it just
             // reads a negative start as 1. `right()` is exactly `String.prototype.substr`'s
             // negative start, out-of-range clamp included, and it needs no version gate.
-            return 'right(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(-value, context, __registeredDataType('int'), false) + ')'
+            return 'right(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(-value, context, registeredDataType('int'), false) + ')'
         }
         if (this._connectionConfiguration.compatibilityVersion >= 17_000_000) {
             if (typeof value === 'number') {
-                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ')'
+                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ')'
             } else {
-                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1)'
+                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1)'
             }
         }
         // Before 2025 `substring()` has no form of 2 arguments: "to the end" is a max-int length. `len(x) - value` would
         // drop the trailing blanks (len ignores them) and go negative past the end, which SQL Server rejects
         if (typeof value === 'number') {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ', 2147483647)'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ', 2147483647)'
         } else {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, 2147483647)'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1, 2147483647)'
         }
     }
     override _substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
@@ -1536,28 +1536,28 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         if (this._connectionConfiguration.compatibilityVersion >= 17_000_000) {
             if (typeof value === 'number') {
-                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ')'
+                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ')'
             } else {
-                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1)'
+                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1)'
             }
         }
         // Before 2025 `substring()` has no form of 2 arguments: "to the end" is a max-int length. `len(x) - value` would
         // drop the trailing blanks (len ignores them) and go negative past the end, which SQL Server rejects
         if (typeof value === 'number') {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ', 2147483647)'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ', 2147483647)'
         } else {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, 2147483647)'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1, 2147483647)'
         }
     }
     override _substr(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
         value2 = this._clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
-            return 'left(right(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(-value, context, __registeredDataType('int'), false) + '), ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'left(right(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(-value, context, registeredDataType('int'), false) + '), ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         }
         if (typeof value === 'number') {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         } else {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         }
     }
     override _substring(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
@@ -1565,16 +1565,16 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             // `String.prototype.substring` clamps both indexes to 0 and SWAPS them when
             // start > end, so `substring(2, 0)` is a legal call meaning `substring(0, 2)`.
             const [start, end] = this._clampAndOrderSubstringBounds(value, value2)
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(start + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(end - start, context, __registeredDataType('int'), false) + ')'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(start + 1, context, registeredDataType('int'), false) + ', ' + this._appendValue(end - start, context, registeredDataType('int'), false) + ')'
         }
         if (typeof value === 'number') {
             const start = value < 0 ? 0 : value
             if (start === 0) {
-                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+                return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
             }
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(start + 1, context, __registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ' - ' + this._appendValue(start, context, __registeredDataType('int'), false) + ')'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(start + 1, context, registeredDataType('int'), false) + ', ' + this._appendValue(value2, context, registeredDataType('int'), false) + ' - ' + this._appendValue(start, context, registeredDataType('int'), false) + ')'
         } else {
-            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, __registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ' - ' + this._appendValue(value, context, __registeredDataType('int'), false) + ')'
+            return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValueParenthesis(value, context, registeredDataType('int'), false) + ' + 1, ' + this._appendValue(value2, context, registeredDataType('int'), false) + ' - ' + this._appendValue(value, context, registeredDataType('int'), false) + ')'
         }
     }
     // SQL Server truncates a fractional scale of round, and its round always takes the scale
@@ -1690,7 +1690,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     _useJsonAggregatesWhenPossible(): boolean {
         return this._connectionConfiguration.compatibilityVersion >= 17_000_000
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
+    override _appendAggregateArrayColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
         if (this._useJsonAggregatesWhenPossible() && !aggregatedArrayDistinct) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(nodeOf(aggregatedArrayColumns), context, false), context) + ' null on null)'
@@ -1751,7 +1751,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             result = 'convert(nvarchar(max), ' + converted + ')'
             result = 'string_escape(' + result + ", 'json')"
             result = `'"' + ` + result + ` + '"'`
-        } else if (declaredSqlDataType?.family === 'money' && (family === 'exact numeric' || family === 'approximate numeric') && __sqlDataTypeDescribes(declaredSqlDataType, typeClass)) {
+        } else if (declaredSqlDataType?.family === 'money' && (family === 'exact numeric' || family === 'approximate numeric') && sqlDataTypeDescribes(declaredSqlDataType, typeClass)) {
             // A money with its 4 decimals (style 2; without a style, SQL Server writes 2): as a text for an exact
             // number, as a JSON number for a double
             result = family === 'exact numeric' ? `'"' + convert(nvarchar(41), ` + sql + `, 2) + '"'` : 'convert(nvarchar(41), ' + sql + ', 2)'
@@ -1772,14 +1772,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             // convert defaults to nvarchar(30) and overflows. nvarchar(36)
             // matches the upper-cased representation native FOR JSON emits.
             result = `'"' + convert(nvarchar(36), ` + sql + `) + '"'`
-        } else if (family === 'character string' || __isJsonDocumentSql(typeClass) || __isZonedDateTimeClass(typeClass)) {
+        } else if (family === 'character string' || isJsonDocumentSql(typeClass) || isZonedDateTimeClass(typeClass)) {
             // A zoned date and time is kept as its RFC 9557 text
             // Strings are unbounded; the length-less convert defaults to
             // nvarchar(30) and truncates. nvarchar(max) preserves the value.
             result = 'convert(nvarchar(max), ' + sql + ')'
             result = 'string_escape(' + result + ", 'json')"
             result = `'"' + ` + result + ` + '"'`
-        } else if (__temporalFieldsOf(typeClass) !== undefined) {
+        } else if (temporalFieldsOf(typeClass) !== undefined) {
             result = 'convert(nvarchar, ' + sql + ', 127)'
             result = `'"' + ` + result + ` + '"'`
         } else {
@@ -1794,7 +1794,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         return result
     }
-    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
+    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         if (this._useJsonAggregatesWhenPossible()) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.' + this._escape('result', true), context) + ' null on null)'

@@ -3,7 +3,7 @@ import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, AggregatedArrayShape, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, newValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { __sameTypeClassOf } from './dataTypeClassOf.js'
@@ -124,12 +124,12 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
 }
 
 /** A select used as an aggregated array, of the class of its data type */
-export function __newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType): any {
+export function __newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayMode: AggregatedArrayMode, optionalType: OptionalType): any {
     return newValueSource(typeClass, new AggregateSelectNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), selectData))
 }
 
 /** What the aggregated columns of an aggregate function reach, each of them */
-function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[], aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
+function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[], aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -141,7 +141,7 @@ function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[]
     }
 }
 
-function aggregatedColumnsRegisterTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
+function aggregatedColumnsRegisterTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -153,7 +153,7 @@ function aggregatedColumnsRegisterTableOrView(discovery: Discovery, requiredTabl
     }
 }
 
-function aggregatedColumnsRegisterRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): void {
+function aggregatedColumnsRegisterRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -165,7 +165,7 @@ function aggregatedColumnsRegisterRequiredColumn(discovery: Discovery, requiredC
     }
 }
 
-function aggregatedColumnsGetOldValues(discovery: Discovery, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): AnyTableOrView | undefined {
+function aggregatedColumnsGetOldValues(discovery: Discovery, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): AnyTableOrView | undefined {
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -181,7 +181,7 @@ function aggregatedColumnsGetOldValues(discovery: Discovery, aggregatedArrayColu
     }
 }
 
-function aggregatedColumnsGetValuesForInsert(discovery: Discovery, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): AnyTableOrView | undefined {
+function aggregatedColumnsGetValuesForInsert(discovery: Discovery, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): AnyTableOrView | undefined {
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -197,7 +197,7 @@ function aggregatedColumnsGetValuesForInsert(discovery: Discovery, aggregatedArr
     }
 }
 
-function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource | null | undefined): boolean {
+function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): boolean {
     if (!aggregatedArrayColumns) {
         return true
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -266,7 +266,7 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
 export type AggregateValueAsArrayValueSource = ValueSourceOf<AggregateValueAsArrayNode>
 
 /** An aggregate function of the database that gives an array, of the class of its data type */
-export function __newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): any {
+export function __newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayMode: AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): any {
     return newValueSource(typeClass, new AggregateValueAsArrayNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), distinct))
 }
 

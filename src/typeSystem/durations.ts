@@ -38,7 +38,7 @@ export const yearMonthDurationFieldNames: readonly DurationFieldName[] = ['years
  * like a column), a duration of those fields (see durationOfFields). Its numbers are checked as Temporal checks them
  * (integers of one sign), and its fields are among the ones given (allowed)
  */
-export function __durationArgument(duration: unknown, allowed: readonly DurationFieldName[]): unknown {
+export function durationArgument(duration: unknown, allowed: readonly DurationFieldName[]): unknown {
     if (duration === null || typeof duration !== 'object' || isValueSource(duration) || !__hasFieldOfTheQuery(duration as DurationFieldsGiven)) {
         return duration
     }
@@ -200,7 +200,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     /** The duration plus the one of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ hours: tShift.extraHours }`). A duration with years, months or weeks fails the query, as Temporal throws */
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(other: unknown): any {
-        return sumOf(this, '_durationAdd', __durationArgument(other, durationFieldNames))
+        return sumOf(this, '_durationAdd', durationArgument(other, durationFieldNames))
     }
     /**
      * The duration minus the one given, as Temporal's `subtract`: the other one negated, added. A duration with years,
@@ -212,7 +212,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     /** The duration minus the one of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column */
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(other: unknown): any {
-        return sumOf(this, '_durationSubtract', __durationArgument(other, durationFieldNames))
+        return sumOf(this, '_durationSubtract', durationArgument(other, durationFieldNames))
     }
 }
 

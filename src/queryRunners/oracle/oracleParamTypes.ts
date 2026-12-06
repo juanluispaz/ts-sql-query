@@ -1,6 +1,6 @@
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
-import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { durationSqlDataTypeOf, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
@@ -8,7 +8,7 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { pad } from '../../values/calendar.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
-import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
+import { temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
 
 /**
  * Checks a parameter on Oracle, for every query runner of it: the number of the database keeps 38 significant
@@ -16,7 +16,7 @@ import { __temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTi
  * can hold, is rejected. Call it before adding the parameter at that index.
  */
 export function checkOracleParam(index: number, value: unknown, requestedType: DataTypeClass | undefined): void {
-    if (__typeSqlDataTypeOf(requestedType)?.family !== 'exact numeric') {
+    if (typeSqlDataTypeOf(requestedType)?.family !== 'exact numeric') {
         return
     }
     const digits = exactDecimalDigitsOf(value)
@@ -42,7 +42,7 @@ export function isOracleDoubleBeyondNumber(value: unknown, requestedType: DataTy
     if (magnitude < 1e126 && (magnitude >= 1e-110 || exponentOfLastDigit(magnitude) > -131)) {
         return false
     }
-    return __typeSqlDataTypeOf(requestedType)?.family === 'approximate numeric'
+    return typeSqlDataTypeOf(requestedType)?.family === 'approximate numeric'
 }
 
 /** The power of 10 of the last significant digit of a positive double below 1e-6, which JavaScript writes with an exponent */
@@ -87,7 +87,7 @@ export function oracleTemporalBind(value: unknown, requestedType: DataTypeClass 
     if (!(value instanceof Date) || isNaN(value.getTime())) {
         return undefined
     }
-    const fields = __temporalFieldsOf(requestedType)
+    const fields = temporalFieldsOf(requestedType)
     if (fields === 'date') {
         const day = Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate())
         return { val: processInUtc ? new Date(day) : new OracleUtcDigitsDate(day), type: 'date' }
@@ -168,7 +168,7 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
     const param = existingParamContextOf(params, index)
     const ofDate = param?.getMetadata(oracleDateParam) === true && value.getUTCMilliseconds() === 0
     const cast = 'cast(' + placeholder + (ofDate ? ' as date)' : ' as timestamp)')
-    if (__temporalFieldsOf(param?.requestedType) === 'time') {
+    if (temporalFieldsOf(param?.requestedType) === 'time') {
         // A localTime is kept on the date of the times, as in UTC: the time of the day of the wall clock, also as the
         // value of a column, so a time after midnight in the zone of the database isn't kept on another day
         const date = dateOfStoredTimesOf(existingQueryContextOf(params)?.connectionConfiguration?.dateOfStoredTimes)
@@ -189,7 +189,7 @@ export function oraclePlaceholder(placeholder: string, params: any[], index: num
  * whole seconds, which the column compares with as it is, so its index can be used. Undefined for any other value.
  */
 export function oraclePlainTemporalForm(value: unknown, ofDate: boolean, timeDate: string = '1972-01-01'): { text: string, conversion: 'to_date' | 'to_timestamp', format: string } | undefined {
-    const temporal = __temporalIfAvailable()
+    const temporal = temporalIfAvailable()
     if (!temporal || value === null || typeof value !== 'object') {
         return undefined
     }
@@ -243,6 +243,6 @@ function oracleDateText(year: number, month: number, day: number): string {
 /** Whether the parameter at that index is a duration of an interval of years to months (its requested SQL data type) */
 function isYearToMonthParam(params: any[], index: number): boolean {
     const param = existingParamContextOf(params, index)
-    const sqlDataType = __durationSqlDataTypeOf(param?.requestedSqlDataType, param?.requestedType)
+    const sqlDataType = durationSqlDataTypeOf(param?.requestedSqlDataType, param?.requestedType)
     return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'
 }

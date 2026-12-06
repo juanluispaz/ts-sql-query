@@ -6,7 +6,7 @@ import { __createIfValueAlwaysNoop } from './ifValue.js'
 import { __asNodeValueSource, copyOfNode, newValueSourceLike } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { type AnyValueSource, type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
 import { Argument } from '../typeSystem/arguments.js'
 import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
@@ -133,7 +133,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                     const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
-                optionalType = __mergeOptional(optionalType, argOptionalType)
+                optionalType = mergeOptional(optionalType, argOptionalType)
             }
             const result = implementation(...newArgs)
             const resultWithOptionalType = withOptionalType(result, optionalType)

@@ -17,7 +17,7 @@ import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/l
 import { __isColumn } from '../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource } from '../nodes/column.js'
 import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
-import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
+import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
@@ -97,7 +97,7 @@ export class InsertData extends MutationData {
                 }
                 throw e
             }
-            const typeName = __valueSourceTypeNameOf(__asDBColumnValueSource(idColumn))
+            const typeName = valueSourceTypeNameOf(__asDBColumnValueSource(idColumn))
             if (rowIndex === undefined) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, e)
             }
@@ -508,7 +508,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                         if (result === undefined) {
                             throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
                         } else if (result === null) {
-                            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeIdColumn) }, 'Expected a value as result of the insert returning last inserted id, but null value was found')
+                            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: valueSourceTypeNameOf(nodeIdColumn) }, 'Expected a value as result of the insert returning last inserted id, but null value was found')
                         }
                     }
                     if (this[impl].isMultiple) {
@@ -527,7 +527,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                     for (let index = 0; index < length; index++) {
                         const result = this[impl].readInsertedId(idColumn, rows[index], index)
                         if (result === null || result === undefined) {
-                            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeIdColumn), rowIndex: index }, 'Expected a value as result of the insert returning last inserted id, but null or undefined value was found')
+                            throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: valueSourceTypeNameOf(nodeIdColumn), rowIndex: index }, 'Expected a value as result of the insert returning last inserted id, but null or undefined value was found')
                         }
                         output[index] = result
                     }

@@ -222,7 +222,7 @@ export interface TemporalPlainMonthDayFieldsOfQuery<INT> {
 }
 
 /** The Temporal object of the runtime, or of a polyfill installed in the global object; an error for a type without it */
-export function __temporal(typeName: string): TemporalObject {
+export function temporalFor(typeName: string): TemporalObject {
     const temporal = (globalThis as { Temporal?: TemporalObject }).Temporal
     if (temporal === undefined) {
         throw new TsSqlProcessingError({ reason: 'TEMPORAL_NOT_AVAILABLE', typeName }, 'The values of the type ' + typeName + ' are Temporal values, and this runtime has no Temporal: use a runtime with it (Node 26, Bun 1.4) or install a polyfill in the global object')
@@ -231,6 +231,6 @@ export function __temporal(typeName: string): TemporalObject {
 }
 
 /** The Temporal object of the runtime or of a polyfill, or undefined without it: for a value that may be a Temporal one */
-export function __temporalIfAvailable(): TemporalObject | undefined {
+export function temporalIfAvailable(): TemporalObject | undefined {
     return (globalThis as { Temporal?: TemporalObject }).Temporal
 }

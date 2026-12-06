@@ -5,7 +5,7 @@ import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 import { QueryParamContextImpl, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
-import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
+import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { __typeAdapterOf, __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
@@ -148,7 +148,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
     }
     setRequestedType(type: DataTypeName | DataTypeClass, typeAdapter?: TypeAdapter): void {
         this.pendingProjection = undefined
-        this.state.requestedType = __unadaptedClassOf(__dataTypeClassFrom(type))
+        this.state.requestedType = __unadaptedClassOf(dataTypeClassFrom(type))
         this.requestedTypeAdapter = typeAdapter
     }
     resetRequestedType(): void {

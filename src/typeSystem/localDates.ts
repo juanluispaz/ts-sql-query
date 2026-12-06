@@ -6,7 +6,7 @@ import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { IntType } from './number.js'
 import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } from './dateTimeSqlDataTypes.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
-import { InstantType, __plainDateTimeOfInstant } from './instants.js'
+import { InstantType, plainDateTimeOfInstant } from './instants.js'
 import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** A part of a date or a time (its day, its hours, ...): an int */
@@ -192,17 +192,17 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toPlainDateTime(): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
     toPlainDateTime(): any {
-        return __plainDateTimeOfInstant(this)
+        return plainDateTimeOfInstant(this)
     }
     /** The date as a plainDate, as `toPlainDateTime().toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(__plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
+        return __operation0(plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
     }
     /** The time of the day as a plainTime, as `toPlainDateTime().toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(__plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
+        return __operation0(plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
     }
 }
 

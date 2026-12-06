@@ -10,7 +10,7 @@ import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __isColumn } from '../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource } from '../nodes/column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __getValueSourceOfObject } from '../typeSystem/valueSource.js'
+import { getValueSourceOfObject } from '../typeSystem/valueSource.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { EqualableType } from '../typeSystem/equalable.js'
@@ -657,7 +657,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 if (!nodeColumn[impl].isPrimaryKey) {
                     continue
                 }
-                const oldColumn = __getValueSourceOfObject(oldValues, property)
+                const oldColumn = getValueSourceOfObject(oldValues, property)
                 if (!oldColumn) {
                     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'The column ' + property + ' is missing from the old values table')
                 }

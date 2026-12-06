@@ -1,8 +1,8 @@
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __isPlainMonthDayClass, __isPlainYearMonthClass, __valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
-import { __temporal } from '../values/temporal/temporal.js'
+import { isPlainMonthDayClass, isPlainYearMonthClass, valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
+import { temporalFor } from '../values/temporal/temporal.js'
 import { zonedDateTimeText } from '../values/temporal/plainDateTimeText.js'
 import { isDnumValue, textOfDnum, textOfScaledDigits } from '../values/exactDecimalValues.js'
 import { dayOfStoredYearMonthsOf, yearOfStoredMonthDaysOf } from '../values/temporal/temporalReference.js'
@@ -12,7 +12,7 @@ import { decimalText } from './valuesFromDB.js'
 // AbstractConnection: see README.md, "The conversion of the values"
 
 export function enumToDB(value: unknown, requestedType: DataTypeClass, type: string): unknown {
-    const values = __valuesOfEnumClass(requestedType)
+    const values = valuesOfEnumClass(requestedType)
     if (values !== null && !values.includes(value)) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value to send to the db, not one of the values of the enumeration: ' + String(value))
     }
@@ -117,7 +117,7 @@ export function localDateTimeToDB(value: unknown, type: string): Date {
 
 export function plainDateToDB(value: unknown, type: string): unknown {
     // A Temporal value is sent as it is: each query runner gives its driver the form it needs
-    if (value instanceof __temporal(type).PlainDate) {
+    if (value instanceof temporalFor(type).PlainDate) {
         return value
     }
     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainDate value to send to the db: ' + String(value))
@@ -126,39 +126,39 @@ export function plainDateToDB(value: unknown, type: string): unknown {
 export function plainYearMonthOrMonthDayToDB(value: unknown, requestedType: DataTypeClass, type: string, dayOfStoredYearMonths: number, yearOfStoredMonthDays: number): unknown {
     // Stored in the date of the day of a month of a year (dayOfStoredYearMonths), or of the year of a day of a
     // month (yearOfStoredMonthDays). A Temporal.PlainDate, which each query runner gives its driver as a date
-    const temporal = __temporal(type)
-    if (__isPlainYearMonthClass(requestedType) && value instanceof temporal.PlainYearMonth) {
+    const temporal = temporalFor(type)
+    if (isPlainYearMonthClass(requestedType) && value instanceof temporal.PlainYearMonth) {
         return value.toPlainDate({ day: dayOfStoredYearMonthsOf(dayOfStoredYearMonths) })
     }
-    if (__isPlainMonthDayClass(requestedType) && value instanceof temporal.PlainMonthDay) {
+    if (isPlainMonthDayClass(requestedType) && value instanceof temporal.PlainMonthDay) {
         return value.toPlainDate({ year: yearOfStoredMonthDaysOf(yearOfStoredMonthDays) })
     }
     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid ' + type + ' value to send to the db: ' + String(value))
 }
 
 export function plainTimeToDB(value: unknown, type: string): unknown {
-    if (value instanceof __temporal(type).PlainTime) {
+    if (value instanceof temporalFor(type).PlainTime) {
         return value
     }
     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainTime value to send to the db: ' + String(value))
 }
 
 export function plainDateTimeToDB(value: unknown, type: string): unknown {
-    if (value instanceof __temporal(type).PlainDateTime) {
+    if (value instanceof temporalFor(type).PlainDateTime) {
         return value
     }
     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid plainDateTime value to send to the db: ' + String(value))
 }
 
 export function instantToDB(value: unknown, type: string): unknown {
-    if (value instanceof __temporal(type).Instant) {
+    if (value instanceof temporalFor(type).Instant) {
         return value
     }
     throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid instant value to send to the db: ' + String(value))
 }
 
 export function zonedDateTimeToDB(value: unknown, type: string, sqlBuilder: SqlBuilder): unknown {
-    if (!(value instanceof __temporal(type).ZonedDateTime)) {
+    if (!(value instanceof temporalFor(type).ZonedDateTime)) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid zonedDateTime value to send to the db: ' + String(value))
     }
     if (sqlBuilder._zonedKeptAsText()) {

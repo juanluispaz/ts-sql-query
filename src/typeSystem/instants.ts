@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
-import { __temporal, type TemporalDifferenceOptions, type TemporalDuration, type TemporalInstant, type TemporalRoundingOptions, type TemporalTimeDurationLike, type TemporalTimeUnit, type TemporalTimeDurationLikeOfQuery } from '../values/temporal/temporal.js'
+import { temporalFor, type TemporalDifferenceOptions, type TemporalDuration, type TemporalInstant, type TemporalRoundingOptions, type TemporalTimeDurationLike, type TemporalTimeUnit, type TemporalTimeDurationLikeOfQuery } from '../values/temporal/temporal.js'
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
@@ -12,17 +12,17 @@ import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { instantDifferenceOptionsOf } from './temporalOptions/instantOptions.js'
-import { DurationType, __durationArgument, timeDurationFieldNames } from './durations.js'
+import { DurationType, durationArgument, timeDurationFieldNames } from './durations.js'
 import { IntType } from './number.js'
 import { BigintType } from './bigint.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { LocalDateTimeType } from './localDates.js'
-import { ZonedDateTimeType, __zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
+import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
 
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
  */
-export function __plainDateTimeOfInstant(valueSource: AnyType): any {
+export function plainDateTimeOfInstant(valueSource: AnyType): any {
     return __operation0(valueSource, '_instantToPlainDateTime', __wallClockClassOf(valueSource, PlainDateTimeType))
 }
 
@@ -41,7 +41,7 @@ function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '
         // As Temporal: an instant has no calendar nor zone to give a day its length
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: duration, typeName: 'duration' }, 'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + String(duration))
     }
-    return __operation1(inUtcOf(valueSource), operation, __durationArgument(duration, timeDurationFieldNames), __computedTypeClassOf(valueSource))
+    return __operation1(inUtcOf(valueSource), operation, durationArgument(duration, timeDurationFieldNames), __computedTypeClassOf(valueSource))
 }
 
 /**
@@ -64,13 +64,13 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
  * (or a bigint), the Temporal.Instant, sent as a value. Temporal rejects a number that isn't an integer or is out of its
  * range
  */
-export function __instantFromEpoch(value: unknown, operation: '_instantFromEpochMilliseconds' | '_instantFromEpochNanoseconds'): any {
+export function instantFromEpoch(value: unknown, operation: '_instantFromEpochMilliseconds' | '_instantFromEpochNanoseconds'): any {
     if (isValueSource(value)) {
         return __operation0(value, operation, InstantType)
     }
     let instant: TemporalInstant
     try {
-        const temporal = __temporal('instant')
+        const temporal = temporalFor('instant')
         instant = operation === '_instantFromEpochMilliseconds' ? temporal.Instant.fromEpochMilliseconds(value as number) : temporal.Instant.fromEpochNanoseconds(value as bigint)
     } catch (error) {
         if (error instanceof TsSqlProcessingError) {
@@ -118,17 +118,17 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
      */
     toPlainDateTime(): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
     toPlainDateTime(): any {
-        return __plainDateTimeOfInstant(this)
+        return plainDateTimeOfInstant(this)
     }
     /** The date of the instant in the zone of the database, a plainDate: `toZonedDateTimeISO(zone).toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(__plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
+        return __operation0(plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
     }
     /** The time of the day of the instant in the zone of the database, a plainTime: `toZonedDateTimeISO(zone).toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(__plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
+        return __operation0(plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
     }
 
     /**
@@ -148,7 +148,7 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
     /** The instant in the zone of the string given, a zonedDateTime: Temporal's `toZonedDateTimeISO` */
     toZonedDateTimeISO<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     toZonedDateTimeISO(timeZone: unknown): any {
-        return __zonedOfInstant(this, timeZone, ZonedDateTimeType)
+        return zonedOfInstant(this, timeZone, ZonedDateTimeType)
     }
     /**
      * The instant plus the duration given, as Temporal's `add`: of hours and smaller units only (a day has no fixed

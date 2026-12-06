@@ -7,7 +7,7 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import { __classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
-import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { type Discovery, QueryPart, operandOf } from './queryPart.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
@@ -252,5 +252,5 @@ export function __newNullValueSource(typeClass: DataTypeClass, optionalType: Opt
 
 /** `true` or `false`, written as a condition where a condition goes */
 export function __createStaticBoolean(operation: '_true' | '_false'): any {
-    return newValueSource(__registeredDataType('boolean'), new SqlOperationStaticBooleanNode(operation))
+    return newValueSource(registeredDataType('boolean'), new SqlOperationStaticBooleanNode(operation))
 }

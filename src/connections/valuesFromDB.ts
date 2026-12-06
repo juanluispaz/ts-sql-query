@@ -2,10 +2,10 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapterValueFromDBContext } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __isDnumDecimalClass, __isPlainYearMonthClass, __scaleOfScaledBigIntClass, __valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
+import { isDnumDecimalClass, isPlainYearMonthClass, scaleOfScaledBigIntClass, valuesOfEnumClass } from '../typeSystem/familyQuestions.js'
 import { parseUtcDateTimeText } from '../values/utcDateTimeText.js'
 import { setTheHourOfALocalDate } from '../values/calendar.js'
-import { __temporal, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
+import { temporalFor, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
 import { parseInstantText, parsePlainDateTimeText, parseStoredZonedDateTimeText, parseZonedDateTimeText, plainDateTimeOfUtcDate } from '../values/temporal/plainDateTimeText.js'
 import { durationOfReceivedValue } from '../values/temporal/durationValues.js'
 import { decimalsOfSqlDataType, dnumOfText, exactDecimalTextWithDecimals, isDnumValue, scaledDigitsOfText, textOfDnum } from '../values/exactDecimalValues.js'
@@ -36,7 +36,7 @@ function withZeroBeforeThePoint(value: string): string {
  * one (a class of yours of the family without its SQL data type) has no values to convert
  */
 export function scaleOfScaledBigInt(typeClass: DataTypeClass): number {
-    const scale = __scaleOfScaledBigIntClass(typeClass)
+    const scale = scaleOfScaledBigIntClass(typeClass)
     if (scale === undefined) {
         throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'sqlDataType', value: typeClass.sqlDataType }, 'The data type ' + typeClass.type + ' of the family of the scaled bigints says no scale of its values in its SQL data type: give its class a static sqlDataType like { family: \'exact numeric\', scale: 2 }')
     }
@@ -49,7 +49,7 @@ export function scaleOfScaledBigInt(typeClass: DataTypeClass): number {
  * value when its class says any value goes (values null)
  */
 export function enumValueReceived(value: unknown, typeClass: DataTypeClass): unknown {
-    const values = __valuesOfEnumClass(typeClass)
+    const values = valuesOfEnumClass(typeClass)
     if (values === null || values.includes(value)) {
         return value
     }
@@ -241,7 +241,7 @@ export function exactDecimalFromDB(value: unknown, requestedType: DataTypeClass,
             text = exactDecimalTextWithDecimals(text, decimals)
         }
     }
-    if (__isDnumDecimalClass(requestedType)) {
+    if (isDnumDecimalClass(requestedType)) {
         return dnumOfText(text)
     }
     return text
@@ -296,7 +296,7 @@ export function localDateTimeFromDB(value: unknown, type: string): Date {
 export function plainDateFromDB(value: unknown, type: string, databaseTimeZone: string): unknown {
     // The day of a PlainDateTime or of a text with a time (Oracle's DATE inside a JSON aggregate is
     // "2024-01-15T00:00:00"), as the day of a localDate
-    const temporal = __temporal(type)
+    const temporal = temporalFor(type)
     if (value instanceof temporal.PlainDate) {
         return value
     }
@@ -310,8 +310,8 @@ export function plainDateFromDB(value: unknown, type: string, databaseTimeZone: 
 export function plainYearMonthOrMonthDayFromDB(value: unknown, requestedType: DataTypeClass, type: string, databaseTimeZone: string): unknown {
     // Kept in a date: the month of its year, or the day of its month, on any day or year, with the reference of
     // Temporal (as Temporal's from takes a date)
-    const temporal = __temporal(type)
-    const yearMonth = __isPlainYearMonthClass(requestedType)
+    const temporal = temporalFor(type)
+    const yearMonth = isPlainYearMonthClass(requestedType)
     if (value instanceof (yearMonth ? temporal.PlainYearMonth : temporal.PlainMonthDay)) {
         return value
     }
@@ -325,7 +325,7 @@ export function plainYearMonthOrMonthDayFromDB(value: unknown, requestedType: Da
 export function plainTimeFromDB(value: unknown, type: string, databaseTimeZone: string): unknown {
     // The time of a PlainDateTime or of a text with a date (Oracle's TIMESTAMP inside a JSON aggregate is
     // "1970-01-01T09:15:00"), as the time of a localTime
-    const temporal = __temporal(type)
+    const temporal = temporalFor(type)
     if (value instanceof temporal.PlainTime) {
         return value
     }
@@ -337,7 +337,7 @@ export function plainTimeFromDB(value: unknown, type: string, databaseTimeZone: 
 }
 
 export function plainDateTimeFromDB(value: unknown, type: string, databaseTimeZone: string): unknown {
-    const temporal = __temporal(type)
+    const temporal = temporalFor(type)
     if (value instanceof temporal.PlainDateTime) {
         return value
     }
@@ -351,7 +351,7 @@ export function plainDateTimeFromDB(value: unknown, type: string, databaseTimeZo
 export function instantFromDB(value: unknown, type: string, databaseTimeZone: string): unknown {
     // Its text with all the digits of its fraction of a second: with an offset it is that instant, without one
     // the wall clock of the zone of the database; or a valid Date, from a driver that gives one, its instant
-    const temporal = __temporal(type)
+    const temporal = temporalFor(type)
     if (value instanceof temporal.Instant) {
         return value
     }
@@ -365,7 +365,7 @@ export function instantFromDB(value: unknown, type: string, databaseTimeZone: st
 export function zonedDateTimeFromDB(value: unknown, type: string, sqlBuilder: SqlBuilder): unknown {
     // Its instant followed by its zone in brackets, the text the database writes of it (see parseZonedDateTimeText),
     // or on a database that keeps it as text, the RFC 9557 text kept (see parseStoredZonedDateTimeText)
-    if (value instanceof __temporal(type).ZonedDateTime) {
+    if (value instanceof temporalFor(type).ZonedDateTime) {
         return value
     }
     const received = typeof value !== 'string' ? undefined : sqlBuilder._zonedKeptAsText() ? parseStoredZonedDateTimeText(value, type) : parseZonedDateTimeText(value, type)

@@ -1,4 +1,4 @@
-import { type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
+import { type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
 import { selectDataOf } from './inlineSelect.js'
 import { type NodeValueSource, __asNodeValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
@@ -10,7 +10,7 @@ import { impl } from './impl.js'
 // null, so only an operand that is a value source can make the result optional.
 
 function mergeRequired(op1: OptionalType, op2: OptionalType): OptionalType {
-    // The dual of `__mergeOptional`: keep the MORE strict option. See `MergeRequired` in
+    // The dual of `mergeOptional`: keep the MORE strict option. See `MergeRequired` in
     // typeSystem/valueSource.ts for why an operation that reads NULL as the empty string merges
     // this way.
     if (op1 === 'required' || op2 === 'required') {
@@ -40,7 +40,7 @@ export function getRequiredType2(a: AnyType | NodeValueSource, b: any): Optional
 /** The optionality of an operation of the receiver with one operand */
 export function getOptionalType2(a: AnyType | NodeValueSource, b: any): OptionalType {
     if (isValueSource(b)) {
-        return __mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(b)[impl].optionalType)
+        return mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(b)[impl].optionalType)
     }
     return (a as NodeValueSource)[impl].optionalType
 }
@@ -57,7 +57,7 @@ export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: any): Optio
         }
         const column = select.columns?.['result']
         if (isValueSource(column)) {
-            return __mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(column)[impl].optionalType)
+            return mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(column)[impl].optionalType)
         }
     }
     return getOptionalType2(a, b)
@@ -71,7 +71,7 @@ export function getOptionalTypeN(a: AnyType | NodeValueSource, values: any[]): O
     for (let i = 0, length = values.length; i < length; i++) {
         const value = values[i]
         if (isValueSource(value)) {
-            result = __mergeOptional(result, __asNodeValueSource(value)[impl].optionalType)
+            result = mergeOptional(result, __asNodeValueSource(value)[impl].optionalType)
         }
     }
     return result
@@ -81,10 +81,10 @@ export function getOptionalTypeN(a: AnyType | NodeValueSource, values: any[]): O
 export function getOptionalType3(a: AnyType | NodeValueSource, b: any, c: any): OptionalType {
     let result = (a as NodeValueSource)[impl].optionalType
     if (isValueSource(b)) {
-        result = __mergeOptional(result, __asNodeValueSource(b)[impl].optionalType)
+        result = mergeOptional(result, __asNodeValueSource(b)[impl].optionalType)
     }
     if (isValueSource(c)) {
-        result = __mergeOptional(result, __asNodeValueSource(c)[impl].optionalType)
+        result = mergeOptional(result, __asNodeValueSource(c)[impl].optionalType)
     }
     return result
 }

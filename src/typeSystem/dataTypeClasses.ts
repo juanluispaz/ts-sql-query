@@ -1,13 +1,13 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/symbols.js'
 import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
+import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
 import { __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /** The class a method that takes a data type gets: the class itself, or the class of a built-in data type by its name */
-export function __dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {
-    return typeof type === 'string' ? __registeredDataType(type) : type
+export function dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {
+    return typeof type === 'string' ? registeredDataType(type) : type
 }
 
 /**
@@ -15,9 +15,9 @@ export function __dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass
  * (a column of a `with` or of a compound select, a select used as a value): its class (the text of a uuid is still the
  * uuid), but the boolean of a condition is projected as a boolean value
  */
-export function __projectedTypeClassOf(valueSource: NodeValueSource): DataTypeClass {
+export function projectedTypeClassOf(valueSource: NodeValueSource): DataTypeClass {
     const typeClass = __sameTypeClassOf(valueSource)
-    return typeClass === __internalDataType('condition') ? __registeredDataType('boolean') : typeClass
+    return typeClass === internalDataType('condition') ? registeredDataType('boolean') : typeClass
 }
 
 /** The data type class with the operand class hooks (statics of the class, see symbols.ts) */
@@ -31,7 +31,7 @@ interface OperandClassHooks {
  * with: the class given, with its type adapter (a value compared with a column takes the SQL data type of the column),
  * unless the data type says another one for that value (a fraction compared with an int is a double)
  */
-export function __valueOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
+export function valueOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
     const hooks = __unadaptedClassOf(typeClass) as OperandClassHooks
     return hooks[valueOperandClass]?.(value) ?? typeClass
 }
@@ -41,7 +41,7 @@ export function __valueOperandClassOf(typeClass: DataTypeClass, value: unknown):
  * sent with: the class given, with its type adapter, unless the data type says another one for that value (a number of
  * JavaScript given to an exact decimal is an int or a double)
  */
-export function __arithmeticOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
+export function arithmeticOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
     const hooks = __unadaptedClassOf(typeClass) as OperandClassHooks
     return hooks[arithmeticOperandClass]?.(value) ?? typeClass
 }

@@ -1,5 +1,5 @@
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
-import { __sqlDataTypeDescribes, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlDataTypeDescribes, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { connectionClassIdOf, keepDerivedOfSqlDataType, keptDerivedOfSqlDataType } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
@@ -48,7 +48,7 @@ const paramTypeOfSqlDataTypeKey: unique symbol = Symbol('postgreSqlParamTypeOfSq
 
 /**
  * The PostgreSQL type of the parameter at that index from the SQL data type requested for it, when it describes the
- * value (`__sqlDataTypeDescribes`), the one of its column or the one requested for it, or otherwise the one of the
+ * value (`sqlDataTypeDescribes`), the one of its column or the one requested for it, or otherwise the one of the
  * type requested: its native name without the arguments
  * (castWithoutArguments), because a cast with them would round or cut a value that doesn't fit, silently; and its oid,
  * when the type has a fixed one. Derived once for each SQL data type and class of connection
@@ -56,7 +56,7 @@ const paramTypeOfSqlDataTypeKey: unique symbol = Symbol('postgreSqlParamTypeOfSq
 export function postgreSqlParamTypeOfSqlDataType(params: any[], index: number): PostgreSqlParamType | undefined {
     const param = existingParamContextOf(params, index)
     const declared = param?.requestedSqlDataType
-    const sqlDataType = declared !== undefined && __sqlDataTypeDescribes(declared, param?.requestedType) ? declared : __typeSqlDataTypeOf(param?.requestedType)
+    const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, param?.requestedType) ? declared : typeSqlDataTypeOf(param?.requestedType)
     if (sqlDataType === undefined) {
         return undefined
     }
@@ -121,7 +121,7 @@ export function isPostgreSqlZonedParam(params: any[], index: number): boolean {
  * text or a null of those types.
  */
 export function postgreSqlParamType(requestedType: DataTypeClass | undefined, valueSentToDB: unknown, zoned: boolean = false): PostgreSqlParamType | undefined {
-    const sqlDataType = __typeSqlDataTypeOf(requestedType)
+    const sqlDataType = typeSqlDataTypeOf(requestedType)
     if (sqlDataType !== undefined) {
         switch (sqlDataType.family) {
             case 'boolean':
@@ -195,7 +195,7 @@ export function postgreSqlPlaceholder(index: number, value: unknown, requestedTy
 
 /** A localTime of a database outside UTC, sent as a timestamptz, is turned into the time of the session: `::time` */
 export function postgreSqlZonedTimeCast(requestedType: DataTypeClass | undefined, zoned: boolean): string {
-    return zoned && __temporalFieldsOf(requestedType) === 'time' ? '::time' : ''
+    return zoned && temporalFieldsOf(requestedType) === 'time' ? '::time' : ''
 }
 
 /**
@@ -214,7 +214,7 @@ function postgreSqlParamValue(value: unknown, requestedType: DataTypeClass | und
     const era = year < 1 ? ' BC' : ''
     // The year 0 is 1 BC
     const eraYear = year < 1 ? 1 - year : year
-    const fields = __temporalFieldsOf(requestedType)
+    const fields = temporalFieldsOf(requestedType)
     if (fields === 'date') {
         return utcDateText(value, eraYear) + era
     }

@@ -1,9 +1,9 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import { __isUuidValueSource } from '../typeSystem/sqlFamilyQuestions.js'
+import { isUuidValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
-import { __isUuidTextClass } from '../typeSystem/familyQuestions.js'
+import { isUuidTextClass } from '../typeSystem/familyQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SelectData, SqlBuilder } from './SqlBuilder.js'
 import { selectDataOf } from '../nodes/inlineSelect.js'
@@ -23,7 +23,7 @@ export class UuidTextAsTextOperand extends SqlPart {
 
 /** The value is the text of a uuid in the database (`asString()`, UuidTextType) */
 export function __isUuidText(value: unknown): boolean {
-    return value instanceof ValueSourceNode && __isUuidTextClass(__classOf(value.valueSource))
+    return value instanceof ValueSourceNode && isUuidTextClass(__classOf(value.valueSource))
 }
 
 // The text of a uuid as the databases accept it as a uuid and give it: other forms (braces, no hyphens) aren't its text
@@ -54,7 +54,7 @@ export function __isUuidOperand(value: unknown): boolean {
         return true
     }
     if (value instanceof ValueSourceNode) {
-        return __isUuidTextClass(__classOf(value.valueSource)) || __isUuidValueSource(value.valueSource)
+        return isUuidTextClass(__classOf(value.valueSource)) || isUuidValueSource(value.valueSource)
     }
     return false
 }
@@ -100,5 +100,5 @@ export function __uuidTextAsTextValue(value: unknown): unknown {
 
 /** `__isUuidText` of a column of a projection or of an order by (a value source the user holds) */
 export function __isUuidTextValueSource(value: unknown): boolean {
-    return isValueSource(value) && __isUuidTextClass(__classOf(__asNodeValueSource(value)))
+    return isValueSource(value) && isUuidTextClass(__classOf(__asNodeValueSource(value)))
 }

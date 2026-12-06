@@ -1,7 +1,7 @@
 import type { DefaultTypeAdapter, TypeAdapter, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
 import { keptByValueWhenNull } from '../../typeAdapters/adapterQuestions.js'
 import { oracleDateParam } from '../../queryRunners/oracle/oracleParamMetadata.js'
-import { __temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
 
 /**
  * Declares a `localDateTime` or a `localTime` column that Oracle stores in a `DATE`, which holds the date and the time
@@ -29,7 +29,7 @@ export class OracleDateAsTimestampTypeAdapter implements TypeAdapter {
      */
     transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
         const result = next.transformValueToDB(value, context)
-        if (__temporalFieldsOf(context.requestedType) === 'timestamp' || __temporalFieldsOf(context.requestedType) === 'time') {
+        if (temporalFieldsOf(context.requestedType) === 'timestamp' || temporalFieldsOf(context.requestedType) === 'time') {
             context.setMetadata(oracleDateParam, true)
         }
         return result

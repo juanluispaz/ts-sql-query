@@ -3,8 +3,8 @@ import type { QueryRunnerName } from './MockQueryRunner.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl } from './QueryContextImpl.js'
-import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
-import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDnumDecimalClass, __isDoubleClass, __isDurationClass, __isEnumClass, __isExactDecimalClass, __isInstantClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainDateTimeClass, __isPlainMonthDayClass, __isPlainTimeClass, __isPlainYearMonthClass, __isScaledBigIntClass, __isStringClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
+import { isAggregatedArrayClass, isBigintClass, isBooleanClass, isDnumDecimalClass, isDoubleClass, isDurationClass, isEnumClass, isExactDecimalClass, isInstantClass, isIntClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainDateClass, isPlainDateTimeClass, isPlainMonthDayClass, isPlainTimeClass, isPlainYearMonthClass, isScaledBigIntClass, isStringClass, isUuidClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { checkOracleParam, oraclePlaceholder } from './oracle/oracleParamTypes.js'
 import { oracleOutBindParam } from './oracle/oracleParamMetadata.js'
@@ -31,7 +31,7 @@ function paramContextWithType(params: any[], index: number, type: DataTypeName |
         return existing
     }
     const result = queryParamContextOf(params, index)
-    result.setOriginalType(__dataTypeClassFrom(type))
+    result.setOriginalType(dataTypeClassFrom(type))
     return result
 }
 
@@ -48,13 +48,13 @@ export function isUnconvertedValueOfUser(params: any[], index: number): boolean 
     if (requestedType === undefined) {
         return false
     }
-    return !(__isEnumClass(requestedType) || __isBooleanClass(requestedType) || __isIntClass(requestedType) || __isBigintClass(requestedType)
-        || __isDoubleClass(requestedType) || __isScaledBigIntClass(requestedType) || __isDnumDecimalClass(requestedType)
-        || __isExactDecimalClass(requestedType) || __isStringClass(requestedType) || __isUuidClass(requestedType)
-        || __isLocalDateClass(requestedType) || __isLocalTimeClass(requestedType) || __isLocalDateTimeClass(requestedType)
-        || __isPlainDateClass(requestedType) || __isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)
-        || __isPlainTimeClass(requestedType) || __isPlainDateTimeClass(requestedType) || __isInstantClass(requestedType)
-        || __isZonedDateTimeClass(requestedType) || __isDurationClass(requestedType) || __isAggregatedArrayClass(requestedType))
+    return !(isEnumClass(requestedType) || isBooleanClass(requestedType) || isIntClass(requestedType) || isBigintClass(requestedType)
+        || isDoubleClass(requestedType) || isScaledBigIntClass(requestedType) || isDnumDecimalClass(requestedType)
+        || isExactDecimalClass(requestedType) || isStringClass(requestedType) || isUuidClass(requestedType)
+        || isLocalDateClass(requestedType) || isLocalTimeClass(requestedType) || isLocalDateTimeClass(requestedType)
+        || isPlainDateClass(requestedType) || isPlainYearMonthClass(requestedType) || isPlainMonthDayClass(requestedType)
+        || isPlainTimeClass(requestedType) || isPlainDateTimeClass(requestedType) || isInstantClass(requestedType)
+        || isZonedDateTimeClass(requestedType) || isDurationClass(requestedType) || isAggregatedArrayClass(requestedType))
 }
 
 function add(params: any[], value: unknown): number {

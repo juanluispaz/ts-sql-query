@@ -5,7 +5,7 @@ import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, Op
 import type { CombinedOptionality, TypedValueSource } from './valueSource.js'
 import type { additiveValueSource } from '../vocabulary/symbols.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import { __registeredDataType } from './dataTypeRegistry.js'
+import { registeredDataType } from './dataTypeRegistry.js'
 import { __typeClassOf, __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __operation0, __operation1 } from '../nodes/operations.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
@@ -40,7 +40,7 @@ export abstract class AdditiveType<VALUE_TYPE, TYPE_NAME extends string> extends
     /** The sign of the number, `sign(x)`: -1, 0 or 1, as an int */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     sign(): any {
-        return __operation0(this, '_sign', __registeredDataType('int'))
+        return __operation0(this, '_sign', registeredDataType('int'))
     }
     /**
      * The number, but at least the one given: the greater of the two, `greatest(x, value)` (a lower bound), of the same

@@ -8,7 +8,7 @@ import { getQueryColumn } from '../../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMySqlReservedWord } from './mySqlReservedWords.js'
-import { __sqlFamilyOf, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlFamilyOf, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
@@ -83,14 +83,14 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return 'select * from (' + select + ') as ' + this._escape(this._updateNewAlias(), true) + ' (' + columns + ')'
     }
     override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (__sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'binary') {
+        if (sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'binary') {
             return 'uuid_to_bin(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
         return super._appendParam(value, context, typeClass, forceTypeCast)
     }
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this._getUuidStrategy() === 'binary') {
-            if (__isUuidValueSource(__asNodeValueSource(value))) {
+            if (isUuidValueSource(__asNodeValueSource(value))) {
                 return 'bin_to_uuid(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
@@ -126,13 +126,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash() + "$')"
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
-        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
+        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
             return 'bin_to_uuid(' + super._appendAggregateArrayValue(value, distinct, context) + ')'
         }
         return super._appendAggregateArrayValue(value, distinct, context)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
+        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
             return 'bin_to_uuid(' + sql + ')'
         }
         return sql

@@ -6,8 +6,8 @@
 import { __asNodeValueSource } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { __classOf } from '../../nodes/adaptedTypeClass.js'
-import { __isPlainDateClass, __isPlainDateTimeClass } from '../familyQuestions.js'
-import { __temporalIfAvailable, type TemporalPlainDate } from '../../values/temporal/temporal.js'
+import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
+import { temporalIfAvailable, type TemporalPlainDate } from '../../values/temporal/temporal.js'
 
 /** A unit of a total, from the largest */
 export type DurationTotalUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
@@ -56,9 +56,9 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
     }
     if (isValueSource(relativeTo)) {
         const typeClass = __classOf(__asNodeValueSource(relativeTo))
-        return (__isPlainDateClass(typeClass) || __isPlainDateTimeClass(typeClass)) ? { unit, relativeTo } : undefined
+        return (isPlainDateClass(typeClass) || isPlainDateTimeClass(typeClass)) ? { unit, relativeTo } : undefined
     }
-    const temporal = relativeTo !== null && typeof relativeTo === 'object' ? __temporalIfAvailable() : undefined
+    const temporal = relativeTo !== null && typeof relativeTo === 'object' ? temporalIfAvailable() : undefined
     if (!temporal || !(relativeTo instanceof temporal.PlainDate || relativeTo instanceof temporal.PlainDateTime)) {
         return undefined
     }

@@ -1,6 +1,6 @@
 import type { AnyTableOrView } from './ITableOrView.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import { __projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
+import { projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
@@ -19,7 +19,7 @@ import { impl } from '../nodes/impl.js'
  * database (the select writes it so), and has no adapter
  */
 export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeClass {
-    const projected = __projectedTypeClassOf(valueSource)
+    const projected = projectedTypeClassOf(valueSource)
     return typeAdapterOfValueSource(valueSource) instanceof CustomBooleanTypeAdapter ? projected : __keptClassOf(valueSource, projected)
 }
 

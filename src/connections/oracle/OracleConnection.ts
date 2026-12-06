@@ -15,8 +15,8 @@ import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { __isBooleanClass, __isDurationClass, __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateTimeClass, __isPlainTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
-import { __durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { isBooleanClass, isDurationClass, isInstantClass, isLocalDateTimeClass, isLocalTimeClass, isPlainDateTimeClass, isPlainTimeClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { oracleZonedParam } from '../../queryRunners/oracle/oracleParamMetadata.js'
@@ -267,11 +267,11 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if ((__isLocalDateTimeClass(context.requestedType) || __isLocalTimeClass(context.requestedType) || __isInstantClass(context.requestedType)) && connectionImplOf(this).isDatabaseOutsideUtc()) {
+        if ((isLocalDateTimeClass(context.requestedType) || isLocalTimeClass(context.requestedType) || isInstantClass(context.requestedType)) && connectionImplOf(this).isDatabaseOutsideUtc()) {
             context.setMetadata(oracleZonedParam, true)
         }
-        const durationSqlDataType = __isDurationClass(context.requestedType) ? __durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType) : undefined
-        if (__isDurationClass(context.requestedType) && isDurationValue(value) && connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataType)) {
+        const durationSqlDataType = isDurationClass(context.requestedType) ? durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType) : undefined
+        if (isDurationClass(context.requestedType) && isDurationValue(value) && connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataType)) {
             // An interval of Oracle holds years and months, or days to seconds, never both: a duration that doesn't fit
             // the one of its column (days to seconds unless it says years to month) would lose a part
             const yearToMonth = durationSqlDataType?.family === 'interval' && durationSqlDataType.fields === 'year to month'
@@ -282,11 +282,11 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, 'Invalid duration value to send to the db: ' + String(value) + ' doesn\'t fit an interval ' + (yearToMonth ? 'year to month' : 'day to second'))
             }
         }
-        if (__isBooleanClass(context.requestedType) && typeof value === 'boolean' && this.booleanStorage !== 'boolean') {
+        if (isBooleanClass(context.requestedType) && typeof value === 'boolean' && this.booleanStorage !== 'boolean') {
             return Number(value);
         }
         const result = super.transformValueToDB(value, context)
-        if (__isLocalTimeClass(context.requestedType) && result instanceof Date && !connectionImplOf(this).isDatabaseOutsideUtc()) {
+        if (isLocalTimeClass(context.requestedType) && result instanceof Date && !connectionImplOf(this).isDatabaseOutsideUtc()) {
             // A time of the day is stored on dateOfStoredTimes (its placeholder takes it there outside UTC)
             const date = dateOfStoredTimesOf(this.dateOfStoredTimes)
             return new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), result.getUTCHours(), result.getUTCMinutes(), result.getUTCSeconds(), result.getUTCMilliseconds()))
@@ -303,7 +303,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * inside the JSON of an aggregated array
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
-        if ((context.output === 'resultColumn' || context.output === 'aggregatedArrayValue') && __isZonedDateTimeClass(context.requestedType)) {
+        if ((context.output === 'resultColumn' || context.output === 'aggregatedArrayValue') && isZonedDateTimeClass(context.requestedType)) {
             // A zoned date and time leaves the database as its wall clock with its offset, which give its instant, with all
             // its digits and the era always written, followed by the region of its zone in brackets (Temporal reads its
             // name whatever its case): the value written once; also inside the JSON of an aggregated array, which would
@@ -314,7 +314,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             }
             return "to_char(" + sql + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9TZH:TZM BC\"[\"TZR\"]\"', 'NLS_DATE_LANGUAGE=AMERICAN')"
         }
-        if (context.output === 'resultColumn' && __isInstantClass(context.requestedType)) {
+        if (context.output === 'resultColumn' && isInstantClass(context.requestedType)) {
             // oracledb delivers a date and a time as a Date, which drops the digits below the millisecond: an instant
             // leaves the database as the text of its wall clock in UTC, with all its digits and the era always written.
             // A value without zone is completed with the zone of the session (the zone of the database). It compares
@@ -345,7 +345,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 }
                 return "to_char(" + sql + ", 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
             }
-            if (__isPlainTimeClass(context.requestedType) || __isPlainDateTimeClass(context.requestedType)) {
+            if (isPlainTimeClass(context.requestedType) || isPlainDateTimeClass(context.requestedType)) {
                 context.comparison = 'equality'
                 if (oracleSqlMacrosInstalled(this.libraryFunctions, this.compatibilityVersion)) {
                     return 'tsq_text_of_timestamp(' + sql + ')'

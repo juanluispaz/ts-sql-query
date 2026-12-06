@@ -9,7 +9,7 @@ import type { TransactionIsolationLevel } from '../Connection.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapterProjectionContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
-import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
 import type { AnyTypeClass, TypeClass, ValueSource } from '../../typeSystem/base.js'
 import type { Sequence } from '../../expressions/sequence.js'
@@ -42,14 +42,14 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         const declared = context.requestedSqlDataType
-        const sqlDataType = declared !== undefined && __sqlDataTypeDescribes(declared, context.requestedType) ? declared : __typeSqlDataTypeOf(context.requestedType)
+        const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
         if (context.output === 'resultColumn' && sqlDataType?.family === 'exact numeric' && !(sqlDataType.scale === 0 && sqlDataType.bytes !== undefined)) {
             // The text of a decimal orders as a text, not as the number; two equal decimals of a column give the same
             // text, but of two columns of different scales (in the arms of a compound query) not, 1.5 and 1.50
             context.comparison = 'columnEquality'
             return 'convert(nvarchar(41), ' + sql + ')'
         }
-        if (context.output === 'resultColumn' && sqlDataType?.family === 'money' && __typeSqlDataTypeOf(context.requestedType)?.family === 'exact numeric') {
+        if (context.output === 'resultColumn' && sqlDataType?.family === 'money' && typeSqlDataTypeOf(context.requestedType)?.family === 'exact numeric') {
             // A money read as an exact number leaves the database as its text with its 4 decimals (style 2); without a
             // style, SQL Server writes it with 2
             context.comparison = 'columnEquality'

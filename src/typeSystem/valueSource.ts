@@ -26,7 +26,7 @@ export type CombinedOptionality<OP1 extends OptionalType, OP2 extends OptionalTy
         OP2 extends 'required' | 'requiredInOptionalObject' ? 'originallyRequired' : OP2
     ) : 'optional'
 
-export function __mergeOptional(op1: OptionalType, op2: OptionalType): OptionalType {
+export function mergeOptional(op1: OptionalType, op2: OptionalType): OptionalType {
     // Always select the less strict option
     if (op1 === 'required') {
         return op2
@@ -151,14 +151,14 @@ export interface TypedValueSource<SOURCE extends NSource, TYPE, OPTIONAL_TYPE ex
  */
 export type IntOfQuery<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = IValueWithType<'type:int:number:'> & { [source]: SOURCE, [optionalType]: OPTIONAL_TYPE }
 
-export type __AggregatedArrayColumns = {
-    [P: string]: AnyValueSource | __AggregatedArrayColumns
+export type AggregatedArrayColumnsObject = {
+    [P: string]: AnyValueSource | AggregatedArrayColumnsObject
 }
 
-export type __AggregatedArrayMode = 'ResultObject' | 'InnerResultObject'
+export type AggregatedArrayMode = 'ResultObject' | 'InnerResultObject'
 
 /** The value source in a property of a table or view, or undefined when the property holds something else */
-export function __getValueSourceOfObject(obj: AnyTableOrView, prop: string): AnyValueSource | undefined {
+export function getValueSourceOfObject(obj: AnyTableOrView, prop: string): AnyValueSource | undefined {
     const result = (obj as unknown as { readonly [P: string]: unknown })[prop]
     if (!result) {
         return undefined

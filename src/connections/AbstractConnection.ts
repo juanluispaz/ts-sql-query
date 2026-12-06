@@ -37,8 +37,8 @@ import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSou
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
-import { __isAggregatedArrayClass, __isBigintClass, __isBooleanClass, __isDoubleClass, __isDnumDecimalClass, __isEnumClass, __isExactDecimalClass, __isScaledBigIntClass, __isIntClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateClass, __isPlainMonthDayClass, __isPlainYearMonthClass, __isPlainDateTimeClass, __isPlainTimeClass, __isStringClass, __isDurationClass, __isInstantClass, __isUuidClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
-import { __durationSqlDataTypeOf } from '../typeSystem/sqlFamilyQuestions.js'
+import { isAggregatedArrayClass, isBigintClass, isBooleanClass, isDoubleClass, isDnumDecimalClass, isEnumClass, isExactDecimalClass, isScaledBigIntClass, isIntClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainDateClass, isPlainMonthDayClass, isPlainYearMonthClass, isPlainDateTimeClass, isPlainTimeClass, isStringClass, isDurationClass, isInstantClass, isUuidClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import { durationSqlDataTypeOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { CombinedOptionalityOfUnion, OptionalType, AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, ValueSourceOf, TypedValueSource, IntOfQuery } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
@@ -53,14 +53,14 @@ import type { FragmentExpression } from '../typeSystem/fragments.js'
 import { LocalDateTimeType, LocalTimeType, LocalDateType } from '../typeSystem/localDates.js'
 import type { TemporalDurationLike, TemporalDurationLikeOfQuery } from '../values/temporal/temporal.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from '../typeSystem/plainDates.js'
-import { InstantType, __instantFromEpoch } from '../typeSystem/instants.js'
+import { InstantType, instantFromEpoch } from '../typeSystem/instants.js'
 import { durationIsoText, durationOfArgument, isDurationValue } from '../values/temporal/durationValues.js'
-import { DurationType, __durationArgument } from '../typeSystem/durations.js'
+import { DurationType, durationArgument } from '../typeSystem/durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
 import type { BigintType } from '../typeSystem/bigint.js'
 import type { StringDecimalType } from '../typeSystem/decimals.js'
 import type { StringType } from '../typeSystem/strings.js'
-import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
+import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
 import { __adaptedTypeClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
@@ -484,7 +484,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     duration<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(fields: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<NNoTableOrViewRequired<DB> | SOURCE2, DurationType, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>
     duration(fields: unknown): any {
-        const argument = __durationArgument(fields, durationFieldNames)
+        const argument = durationArgument(fields, durationFieldNames)
         if (isValueSource(argument)) {
             return argument
         }
@@ -505,7 +505,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     instantFromEpochMilliseconds<VALUE extends IValueWithType<'type:int:number:'> | IValueWithType<'type:bigint:'>>(epochMilliseconds: VALUE): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
     instantFromEpochMilliseconds(epochMilliseconds: unknown): any {
-        return __instantFromEpoch(epochMilliseconds, '_instantFromEpochMilliseconds')
+        return instantFromEpoch(epochMilliseconds, '_instantFromEpochMilliseconds')
     }
     /**
      * The instant of the nanoseconds since 1970-01-01T00:00Z given, as Temporal's `Temporal.Instant.fromEpochNanoseconds`:
@@ -518,7 +518,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     instantFromEpochNanoseconds<VALUE extends IValueWithType<'type:bigint:'> | IValueWithType<'type:int:number:'>>(epochNanoseconds: VALUE): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
     instantFromEpochNanoseconds(epochNanoseconds: unknown): any {
-        return __instantFromEpoch(epochNanoseconds, '_instantFromEpochNanoseconds')
+        return instantFromEpoch(epochNanoseconds, '_instantFromEpochNanoseconds')
     }
 
     /**
@@ -532,7 +532,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>
     const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
+        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'required')
     }
 
     /**
@@ -546,7 +546,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
     optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
+        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'optional')
     }
 
     /** The boolean `true` */
@@ -632,7 +632,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         const source = new QueryExecutionSource('Query executed at')
         let query: string | undefined
         try {
-            const typeClass = __dataTypeClassFrom(returnType)
+            const typeClass = dataTypeClassFrom(returnType)
             const type = typeClass.type
             const functionCall = __newFunctionCallValueSource(functionName, params as readonly AnyValueSource[], __adaptedTypeClassOf(typeClass, adapter), required === 'optional' ? 'optional' : 'required')
             const queryParams: any[] = []
@@ -690,7 +690,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     fragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
     fragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
-        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter)
+        return new FragmentQueryBuilder(dataTypeClassFrom(type), required, adapter)
     }
 
     /**
@@ -714,7 +714,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected arg<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'combined'>
     protected arg(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
-        return new Argument(__dataTypeClassFrom(type), required, 'combined', adapter)
+        return new Argument(dataTypeClassFrom(type), required, 'combined', adapter)
     }
 
     /**
@@ -742,7 +742,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected valueArg<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Argument<TYPE, 'optional', 'value'>
     protected valueArg(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
-        return new Argument(__dataTypeClassFrom(type), required, 'value', adapter)
+        return new Argument(dataTypeClassFrom(type), required, 'value', adapter)
     }
 
     /**
@@ -895,7 +895,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     aggregateFragmentWithType<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): FragmentExpression<NNoTableOrViewRequired<DB>, TYPE, 'optional', NAggregate<DB>>
     aggregateFragmentWithType(type: string | AnyTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): any {
-        return new FragmentQueryBuilder(__dataTypeClassFrom(type), required, adapter, true)
+        return new FragmentQueryBuilder(dataTypeClassFrom(type), required, adapter, true)
     }
 
     /** As `buildFragmentWithArgs`, for a fragment that is an aggregate (see `aggregateFragmentWithType`) */
@@ -1326,67 +1326,67 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         if (value === '' && !this.allowEmptyString) {
             return null
         }
-        if (__isEnumClass(requestedType)) {
+        if (isEnumClass(requestedType)) {
             return enumValueReceived(value, requestedType)
         }
-        if (__isBooleanClass(requestedType)) {
+        if (isBooleanClass(requestedType)) {
             return booleanFromDB(value, type)
         }
-        if (__isIntClass(requestedType)) {
+        if (isIntClass(requestedType)) {
             return intFromDB(value, type)
         }
-        if (__isBigintClass(requestedType)) {
+        if (isBigintClass(requestedType)) {
             return bigintFromDB(value, type)
         }
-        if (__isDoubleClass(requestedType)) {
+        if (isDoubleClass(requestedType)) {
             return doubleFromDB(value, type)
         }
-        if (__isScaledBigIntClass(requestedType)) {
+        if (isScaledBigIntClass(requestedType)) {
             return scaledBigIntFromDB(value, type, scaleOfScaledBigInt(requestedType))
         }
-        if (__isExactDecimalClass(requestedType)) {
+        if (isExactDecimalClass(requestedType)) {
             return exactDecimalFromDB(value, requestedType, type, context, connectionImplOf(this).exactDecimalTextLacksTheDecimalsOfTheDatabase(context.output))
         }
-        if (__isStringClass(requestedType)) {
+        if (isStringClass(requestedType)) {
             return stringFromDB(value, type)
         }
-        if (__isUuidClass(requestedType)) {
+        if (isUuidClass(requestedType)) {
             if (typeof value === 'string') {
                 return connectionImplOf(this).normalizeUuidText(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid uuid value received from the db: ' + String(value))
         }
-        if (__isLocalDateClass(requestedType)) {
+        if (isLocalDateClass(requestedType)) {
             return localDateFromDB(value, type)
         }
-        if (__isLocalTimeClass(requestedType)) {
+        if (isLocalTimeClass(requestedType)) {
             return localTimeFromDB(value, type, connectionImplOf(this).isDatabaseOutsideUtc())
         }
-        if (__isLocalDateTimeClass(requestedType)) {
+        if (isLocalDateTimeClass(requestedType)) {
             return localDateTimeFromDB(value, type)
         }
-        if (__isPlainDateClass(requestedType)) {
+        if (isPlainDateClass(requestedType)) {
             return plainDateFromDB(value, type, this.databaseTimeZone)
         }
-        if (__isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)) {
+        if (isPlainYearMonthClass(requestedType) || isPlainMonthDayClass(requestedType)) {
             return plainYearMonthOrMonthDayFromDB(value, requestedType, type, this.databaseTimeZone)
         }
-        if (__isPlainTimeClass(requestedType)) {
+        if (isPlainTimeClass(requestedType)) {
             return plainTimeFromDB(value, type, this.databaseTimeZone)
         }
-        if (__isPlainDateTimeClass(requestedType)) {
+        if (isPlainDateTimeClass(requestedType)) {
             return plainDateTimeFromDB(value, type, this.databaseTimeZone)
         }
-        if (__isInstantClass(requestedType)) {
+        if (isInstantClass(requestedType)) {
             return instantFromDB(value, type, this.databaseTimeZone)
         }
-        if (__isZonedDateTimeClass(requestedType)) {
+        if (isZonedDateTimeClass(requestedType)) {
             return zonedDateTimeFromDB(value, type, connectionImplOf(this).sqlBuilder)
         }
-        if (__isDurationClass(requestedType)) {
+        if (isDurationClass(requestedType)) {
             return durationFromDB(value, type)
         }
-        if (__isAggregatedArrayClass(requestedType)) {
+        if (isAggregatedArrayClass(requestedType)) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'This should not happen: something went wrong handling aggregate arrays coming from the database')
         }
         return value
@@ -1408,77 +1408,77 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         if (value === '' && !this.allowEmptyString) {
             return null
         }
-        if (__isEnumClass(requestedType)) {
+        if (isEnumClass(requestedType)) {
             return enumToDB(value, requestedType, type)
         }
-        if (__isBooleanClass(requestedType)) {
+        if (isBooleanClass(requestedType)) {
             return booleanToDB(value, type)
         }
-        if (__isIntClass(requestedType)) {
+        if (isIntClass(requestedType)) {
             return intToDB(value, type)
         }
-        if (__isBigintClass(requestedType)) {
+        if (isBigintClass(requestedType)) {
             return bigintToDB(value, type)
         }
-        if (__isDoubleClass(requestedType)) {
+        if (isDoubleClass(requestedType)) {
             return doubleToDB(value, type)
         }
-        if (__isScaledBigIntClass(requestedType)) {
+        if (isScaledBigIntClass(requestedType)) {
             return scaledBigIntToDB(value, type, scaleOfScaledBigInt(requestedType))
         }
-        if (__isDnumDecimalClass(requestedType)) {
+        if (isDnumDecimalClass(requestedType)) {
             return dnumDecimalToDB(value, type)
         }
-        if (__isExactDecimalClass(requestedType)) {
+        if (isExactDecimalClass(requestedType)) {
             return exactDecimalToDB(value, type)
         }
-        if (__isStringClass(requestedType)) {
+        if (isStringClass(requestedType)) {
             return stringToDB(value, type)
         }
-        if (__isUuidClass(requestedType)) {
+        if (isUuidClass(requestedType)) {
             if (typeof value === 'string') {
                 return connectionImplOf(this).normalizeUuidText(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid uuid value to send to the db: ' + String(value))
         }
-        if (__isLocalDateClass(requestedType)) {
+        if (isLocalDateClass(requestedType)) {
             return localDateToDB(value, type)
         }
-        if (__isLocalTimeClass(requestedType)) {
+        if (isLocalTimeClass(requestedType)) {
             return localTimeToDB(value, type, connectionImplOf(this).isDatabaseOutsideUtc())
         }
-        if (__isLocalDateTimeClass(requestedType)) {
+        if (isLocalDateTimeClass(requestedType)) {
             return localDateTimeToDB(value, type)
         }
-        if (__isPlainDateClass(requestedType)) {
+        if (isPlainDateClass(requestedType)) {
             return plainDateToDB(value, type)
         }
-        if (__isPlainYearMonthClass(requestedType) || __isPlainMonthDayClass(requestedType)) {
+        if (isPlainYearMonthClass(requestedType) || isPlainMonthDayClass(requestedType)) {
             return plainYearMonthOrMonthDayToDB(value, requestedType, type, this.dayOfStoredYearMonths, this.yearOfStoredMonthDays)
         }
-        if (__isPlainTimeClass(requestedType)) {
+        if (isPlainTimeClass(requestedType)) {
             return plainTimeToDB(value, type)
         }
-        if (__isPlainDateTimeClass(requestedType)) {
+        if (isPlainDateTimeClass(requestedType)) {
             return plainDateTimeToDB(value, type)
         }
-        if (__isInstantClass(requestedType)) {
+        if (isInstantClass(requestedType)) {
             return instantToDB(value, type)
         }
-        if (__isZonedDateTimeClass(requestedType)) {
+        if (isZonedDateTimeClass(requestedType)) {
             return zonedDateTimeToDB(value, type, connectionImplOf(this).sqlBuilder)
         }
-        if (__isDurationClass(requestedType)) {
+        if (isDurationClass(requestedType)) {
             if (!isDurationValue(value)) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid duration value to send to the db: ' + String(value))
             }
-            if (!connectionImplOf(this).isDurationKeptAsInterval(__durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {
+            if (!connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {
                 return durationIsoText(value, checkedDurationFractionDigits(this.getDurationFractionDigits()))
             }
             // An interval of the database: each query runner gives its driver the form it needs
             return value
         }
-        if (__isAggregatedArrayClass(requestedType)) {
+        if (isAggregatedArrayClass(requestedType)) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'This should not happen: something went wrong handling aggregate arrays, aggregated arrays cannot be sent to the database')
         }
         return value

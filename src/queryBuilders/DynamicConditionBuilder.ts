@@ -6,7 +6,7 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from '../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __isBooleanValueSource, __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
+import { isBooleanValueSource, valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
@@ -226,10 +226,10 @@ function extensionConditionOf(extensionResult: unknown, value: unknown, path: st
         error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' + value)
     } else {
         const nodeValueSource = __asNodeValueSource(extensionResult)
-        if (__isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(extensionResult)) {
+        if (isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(extensionResult)) {
             return extensionResult as ValueSource<any, BooleanType, any>
         }
-        const returnedTypeName = __valueSourceTypeNameOf(nodeValueSource)
+        const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
         error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, returnedTypeName, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found a value source with type ' + returnedTypeName + '. Processed value: ' + value)
     }
     const details: ExtensionErrorDetails = isRule
@@ -256,10 +256,10 @@ function filterMethodOf(valueClass: FilterOperationsClass, name: string): string
 function conditionOf(result: unknown, value: unknown, column: string, key: string): ValueSource<any, BooleanType, any> {
     if (isValueSource(result)) {
         const nodeValueSource = __asNodeValueSource(result)
-        if (__isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(result)) {
+        if (isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(result)) {
             return result as ValueSource<any, BooleanType, any>
         }
-        const returnedTypeName = __valueSourceTypeNameOf(nodeValueSource)
+        const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
         throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE', processedValue: value, returnedTypeName, path: column, name: key }, 'Invalid return type for the operation ' + key + ' at ' + column + '. Expected a boolean value source, but found a value source with type ' + returnedTypeName + '. Processed value: ' + value)
     }
     throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_OPERATION_RETURN_TYPE', processedValue: value, path: column, name: key }, 'Invalid return type for the operation ' + key + ' at ' + column + '. Expected a boolean value source, but found ' + result + '. Processed value: ' + value)

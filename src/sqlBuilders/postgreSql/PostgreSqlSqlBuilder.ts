@@ -11,24 +11,24 @@ import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporal
 import { instantRoundingOf } from '../../typeSystem/temporalOptions/instantOptions.js'
 import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
 import { __columnPathsOf } from '../../tables/columnPaths.js'
-import { __sqlFamilyOf, __temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlFamilyOf, temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { __asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
-import { __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode } from '../../nodes/operations.js'
 import { __typedConstOf, ConstNode } from '../../nodes/constants.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
-import { __temporal } from '../../values/temporal/temporal.js'
+import { temporalFor } from '../../values/temporal/temporal.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { durationOfParts, isZeroDuration } from '../../values/temporal/durationValues.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { __classOf } from '../../nodes/adaptedTypeClass.js'
-import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
-import { __arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
+import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
@@ -171,7 +171,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         if (operation !== undefined) {
             // An aggregated array (`json_agg($1)`, `json_build_object('a', $1)`) has no operation and always needs it
-            if (__sqlFamilyOf(__classOf(nodeOperand)) === 'character string' || !this._operationNeedsTypedConst(operation, operand, __classOf(nodeOperand), otherOperand)) {
+            if (sqlFamilyOf(__classOf(nodeOperand)) === 'character string' || !this._operationNeedsTypedConst(operation, operand, __classOf(nodeOperand), otherOperand)) {
                 return operand
             }
         }
@@ -238,7 +238,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             case '_in':
             case '_notIn':
                 // Compared as text, a uuid ignores the case and a date the time of day it was sent with
-                return __sqlFamilyOf(typeClass) === 'uuid' || __temporalFieldsOf(typeClass) !== undefined
+                return sqlFamilyOf(typeClass) === 'uuid' || temporalFieldsOf(typeClass) !== undefined
         }
         return false
     }
@@ -308,12 +308,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
 
         const limit = query.limit
         if (limit !== null && limit !== undefined) {
-            result += ' limit ' + this._appendValue(limit, context, __registeredDataType('int'), false)
+            result += ' limit ' + this._appendValue(limit, context, registeredDataType('int'), false)
         }
 
         const offset = query.offset
         if (offset !== null && offset !== undefined) {
-            result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false)
+            result += ' offset ' + this._appendValue(offset, context, registeredDataType('int'), false)
         }
         return result
     }
@@ -400,14 +400,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (this._moduloRequiresFloatHandling(typeClass, value)) {
             // PostgreSQL has neither `%` nor mod() for double precision (`operator does not exist`): both operands are
             // cast to numeric. Integer operands keep the plain `%` below
-            return 'mod((' + this._appendSql(valueSource, context, false) + ')::numeric, (' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')::numeric)'
+            return 'mod((' + this._appendSql(valueSource, context, false) + ')::numeric, (' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')::numeric)'
         }
         return super._modulo(context, valueSource, value, typeClass)
     }
     override _logn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // PostgreSQL has log(b, x) only for numeric, and a parameter (unknown) doesn't reach it through an implicit cast
         // (`function log(unknown, double precision) does not exist`): both operands are cast to numeric
-        return 'log((' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')::numeric, (' + this._appendSql(valueSource, context, false) + ')::numeric)'
+        return 'log((' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')::numeric, (' + this._appendSql(valueSource, context, false) + ')::numeric)'
     }
     override _roundn(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // PostgreSQL has round(numeric, integer) only (`function round(double precision, integer) does not exist`, the
@@ -448,7 +448,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         } else if (separator === '') {
             return 'string_agg(' + this._appendSql(value, context, false) + ", '')"
         } else {
-            return 'string_agg(' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ')'
+            return 'string_agg(' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, registeredDataType('string'), false) + ')'
         }
     }
     override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: any): string {
@@ -457,7 +457,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         } else if (separator === '') {
             return 'string_agg(distinct ' + this._appendSql(value, context, false) + ", '')"
         } else {
-            return 'string_agg(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ')'
+            return 'string_agg(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, registeredDataType('string'), false) + ')'
         }
     }
     // `substr()` with a negative start does not count from the end on this dialect, and where
@@ -466,14 +466,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     // arms are overridden; the rest of the family is the base's.
     override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (typeof value === 'number' && value < 0) {
-            return 'right(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(-value, context, __registeredDataType('int'), false) + ')'
+            return 'right(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(-value, context, registeredDataType('int'), false) + ')'
         }
         return super._substrToEnd(context, valueSource, value, typeClass)
     }
     override _substr(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         value2 = this._clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
-            return 'left(right(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(-value, context, __registeredDataType('int'), false) + '), ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'left(right(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(-value, context, registeredDataType('int'), false) + '), ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         }
         return super._substr(context, valueSource, value, value2, typeClass)
     }
@@ -490,7 +490,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * the instant of the text, a timestamptz, and its zone the one in brackets (see _pgZoneOf)
      */
     override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
-        if (__isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
+        if (isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
             return "split_part(" + super._appendColumnName(column, context) + ", '[', 1)::timestamptz"
         }
         return super._appendColumnName(column, context)
@@ -500,11 +500,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * value computed in the query, its instant in UTC with a Z, followed by its zone in brackets
      */
     override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (!__isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
+        if (!isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
         if (isZonedDateTimeValue(value)) {
-            return this._appendValue(zonedDateTimeText(value), context, __registeredDataType('string'), forceTypeCast)
+            return this._appendValue(zonedDateTimeText(value), context, registeredDataType('string'), forceTypeCast)
         }
         if (!(value instanceof ValueSourceNode)) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
@@ -567,7 +567,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _zonedTimeZoneSql(context: SqlBuildContext, value: unknown): string {
         const zone: unknown = value instanceof ConstNode ? value.value : value
         if (typeof zone === 'string') {
-            const id = new (__temporal('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
+            const id = new (temporalFor('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
             return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replaceAll("'", "''") + "'"
         }
         return this._appendSqlParenthesis(value as SqlPart, context, false)
@@ -877,16 +877,16 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * keeps its months, its days and its time apart, so 28 hours are a time, as in Temporal
      */
     override _zonedDurationParts(context: SqlBuildContext, value: unknown, sign: 1 | -1): ZonedDurationPartsSql | undefined {
-        const int = __registeredDataType('int')
+        const int = registeredDataType('int')
         if (!(value instanceof ValueSourceNode)) {
-            const parts = this._constantDurationParts(value, __registeredDataType('zonedDateTime'), 'timestamp', sign)!
+            const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)!
             if (isZeroDuration(parts)) {
                 return undefined
             }
             return {
                 months: parts.months === 0 ? undefined : this._appendValue(parts.months, context, int, false),
                 days: parts.days === 0 ? undefined : this._appendValue(parts.days, context, int, false),
-                seconds: parts.seconds === 0 && parts.nanoseconds === 0 ? undefined : this._appendValue(durationOfParts({ months: 0, days: 0, seconds: parts.seconds, nanoseconds: parts.nanoseconds }, 'duration'), context, __registeredDataType('duration'), true),
+                seconds: parts.seconds === 0 && parts.nanoseconds === 0 ? undefined : this._appendValue(durationOfParts({ months: 0, days: 0, seconds: parts.seconds, nanoseconds: parts.nanoseconds }, 'duration'), context, registeredDataType('duration'), true),
                 hasDate: undefined,
             }
         }
@@ -1034,7 +1034,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * its era, and its zone in brackets (null for a null instant: PostgreSQL concatenates a null as a null)
      */
     override _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        if (__isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
+        if (isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
             if (sql === '') {
                 // Only whether the column is converted is asked
                 return 'zonedDateTime'
@@ -1079,7 +1079,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * a_N_, where the text of the column isn't)
      */
     override _appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
-        if (!isValueSource(value) || !__isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
+        if (!isValueSource(value) || !isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
             return super._appendAggregatedArrayValueProjection(value, sql, context)
         }
         if (sql === '' || !context) {
@@ -1127,11 +1127,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
  * Undefined for any other type.
  */
 export function postgreSqlZonedValueSql(sql: string, typeClass: DataTypeClass, dateToConvertTimesBetweenZones: string | undefined): string | undefined {
-    if (isPlainTemporalClass(typeClass) || __isZonedDateTimeClass(typeClass)) {
+    if (isPlainTemporalClass(typeClass) || isZonedDateTimeClass(typeClass)) {
         // A Temporal value without zone is a wall clock: nothing completes it; a zoned date and time is a timestamptz
         return undefined
     }
-    const fields = __temporalFieldsOf(typeClass)
+    const fields = temporalFieldsOf(typeClass)
     if (fields === 'timestamp') {
         // A parameter of a database outside UTC is already a timestamptz
         if (/^\$\d+::timestamptz$/.test(sql)) {

@@ -16,13 +16,13 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { SqlOperation0Node } from '../nodes/operations.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
-import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
-import { __isBooleanValueSource, __isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
+import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
+import { isBooleanValueSource, isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __isUuidTextValueSource } from './uuidTextSql.js'
 import { __classOf, __adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
-import { __isDurationClass, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
-import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { isDurationClass, isUuidTextClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
+import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
@@ -59,7 +59,7 @@ function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, 
 }
 
 function isTextOfTheSameUuid(a: AnyValueSource, b: AnyValueSource): boolean {
-    if (!__isUuidTextClass(__classOf(a)) || !__isUuidTextClass(__classOf(b))) {
+    if (!isUuidTextClass(__classOf(a)) || !isUuidTextClass(__classOf(b))) {
         return false
     }
     const nodeA = nodeOf(a)
@@ -1203,13 +1203,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     /** The ordering of a column of the select wraps it in an expression: the text of a uuid, insensitive, nulls emulated */
     _isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
-        if (this._uuidTextKeepsTheUuidType() && __isUuidTextClass(__classOf(column)) && !context.uuidTextsAsText?.has(column)) {
+        if (this._uuidTextKeepsTheUuidType() && isUuidTextClass(__classOf(column)) && !context.uuidTextsAsText?.has(column)) {
             return true
         }
         if (!order) {
             return false
         }
-        if (order.endsWith('insensitive') && this._connectionConfiguration.insensitiveCollation !== '' && __isStringValueSource(__asNodeValueSource(column))) {
+        if (order.endsWith('insensitive') && this._connectionConfiguration.insensitiveCollation !== '' && isStringValueSource(__asNodeValueSource(column))) {
             return true
         }
         if (this._supportOrderByNullsFirstLast()) {
@@ -1258,9 +1258,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             if (!column) {
                 throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
             }
-            return __isStringValueSource(__asNodeValueSource(column))
+            return isStringValueSource(__asNodeValueSource(column))
         } else if (isValueSource(expression)) {
-            return __isStringValueSource(__asNodeValueSource(expression))
+            return isStringValueSource(__asNodeValueSource(expression))
         } else {
             return false
         }
@@ -1389,21 +1389,21 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         const expression = entry.expression
         const column = typeof expression === 'string' ? getQueryColumn(query.columns, expression) : expression
-        return isValueSource(column) && __isZonedDateTimeClass(__classOf(__asNodeValueSource(column as AnyValueSource)))
+        return isValueSource(column) && isZonedDateTimeClass(__classOf(__asNodeValueSource(column as AnyValueSource)))
     }
     _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
         const offset = query.offset
         if (offset !== null && offset !== undefined) {
-            result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false) + ' rows'
+            result += ' offset ' + this._appendValue(offset, context, registeredDataType('int'), false) + ' rows'
         }
         const limit = query.limit
         if (limit !== null && limit !== undefined) {
             if (!result && !this._supportFetchWithoutOffset()) {
                 result += ' offset 0 rows'
             }
-            result += ' fetch next ' + this._appendValue(limit, context, __registeredDataType('int'), false) + ' rows only'
+            result += ' fetch next ' + this._appendValue(limit, context, registeredDataType('int'), false) + ' rows only'
         }
 
         if (!result && this._needsOffsetToOrderSubquery() && this._hasOrderBy(query) && !this._isCurrentRootQuery(query, context)) {
@@ -1425,7 +1425,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const nodeColumn = __asDBColumnValueSource(column)
         const columnTypeAdapter = typeAdapterOfValueSource(nodeColumn)
 
-        if (!__isBooleanValueSource(nodeColumn)) {
+        if (!isBooleanValueSource(nodeColumn)) {
             return null // non-boolean
         }
 
@@ -1506,7 +1506,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return sql
         }
         const nodeColumn = __asDBColumnValueSource(column)
-        if (value instanceof ValueSourceNode && __isDurationClass(__classOf(nodeColumn)) && __isDurationClass(__classOf(value.valueSource))) {
+        if (value instanceof ValueSourceNode && isDurationClass(__classOf(nodeColumn)) && isDurationClass(__classOf(value.valueSource))) {
             // A duration of the query kept another way than the column keeps it: in the way of the column
             const columnText = this._isDurationKeptAsText(nodeOf(nodeColumn))
             const duration: SqlPart = value
@@ -1639,7 +1639,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         result += 'a_' + aggregateId + '_'
         return result
     }
-    _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
+    _appendAggregateArrayColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         let result = this._aggregateArrayFunction(query, context) + '(' + distinct
         if (isValueSource(aggregatedArrayColumns)) {
@@ -1662,7 +1662,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return result + this._appendAggregateArrayClauses(query, context) + ')'
     }
-    _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
+    _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         if (isValueSource(aggregatedArrayColumns)) {
             return this._jsonArrayAggregateFunction() + '(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._aggregateArrayWrappedValue(aggregatedArrayColumns, 'a_' + aggregateId + '_.result'), context) + ')'
         } else {

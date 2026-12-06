@@ -10,8 +10,8 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { isPlainTemporalValue, plainTemporalResultColumns } from '../plainTemporalValues.js'
 import { isInstantValue } from '../../values/temporal/instantValues.js'
 import { sqlServerTemporalDate, sqlServerTemporalText } from './sqlServerParamTypes.js'
-import { __temporalIfAvailable } from '../../values/temporal/temporal.js'
-import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { temporalIfAvailable } from '../../values/temporal/temporal.js'
+import { sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -305,7 +305,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
 
     /**
      * The type of the parameter from the SQL data type requested for it, when it describes the value
-     * (`__sqlDataTypeDescribes`), where it gives a better query than the type of its data type; undefined otherwise:
+     * (`sqlDataTypeDescribes`), where it gives a better query than the type of its data type; undefined otherwise:
      * - A text of a column that isn't national (a varchar or a char) goes as a varchar: compared as a nvarchar, SQL
      *   Server converts the column, and with a SQL collation it reads its whole index. Only for an ASCII text, the same in
      *   every code page: tedious writes a varchar in the code page of the database, and a character it lacks becomes
@@ -318,7 +318,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     private getTypeOfSqlDataType(params: any[], index: number): ISqlType | undefined {
         const param = existingParamContextOf(params, index)
         const sqlDataType = param?.requestedSqlDataType
-        if (sqlDataType === undefined || !__sqlDataTypeDescribes(sqlDataType, param!.requestedType)) {
+        if (sqlDataType === undefined || !sqlDataTypeDescribes(sqlDataType, param!.requestedType)) {
             return undefined
         }
         const value: unknown = params[index]
@@ -352,7 +352,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         if (!requestedType?.type) {
             return this.inferType(params[index])
         }
-        const sqlDataType = __typeSqlDataTypeOf(requestedType)
+        const sqlDataType = typeSqlDataTypeOf(requestedType)
         switch (sqlDataType?.family) {
             case 'boolean':
                 return TYPES.Bit
@@ -424,7 +424,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             return TYPES.DateTime2
         } else if (isPlainTemporalValue(value)) {
             // A Temporal value without zone: a PlainDate, a PlainTime or a PlainDateTime
-            const temporal = __temporalIfAvailable()!
+            const temporal = temporalIfAvailable()!
             return value instanceof temporal.PlainDate ? TYPES.Date : value instanceof temporal.PlainTime ? TYPES.Time : TYPES.DateTime2
         } else if (isInstantValue(value)) {
             // An instant, as the wall clock of its instant in UTC (see sqlServerTemporalDate)

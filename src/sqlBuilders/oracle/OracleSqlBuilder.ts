@@ -19,7 +19,7 @@ import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { __durationSqlDataTypeOf, __sqlFamilyOf, __temporalFieldsOf, __isBooleanValueSource, __isLocalDateTimeValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
+import { durationSqlDataTypeOf, sqlFamilyOf, temporalFieldsOf, isBooleanValueSource, isLocalDateTimeValueSource, isLocalTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isOracleReservedWord } from './oracleReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
@@ -27,11 +27,11 @@ import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { oracleUtcOfInstantOfUtc } from './oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
-import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
-import { __isCondition, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
+import { isCondition, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
-import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
@@ -405,7 +405,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this._nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
-            if (__isCondition(nodeValueSource)) {
+            if (isCondition(nodeValueSource)) {
                 if (value.optionalType === 'required') {
                     return 'case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end'
                 } else {
@@ -434,7 +434,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this._nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
-            if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
+            if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource)) {
                 // A boolean used as a condition is a 1 / 0 number: it gets its `= 1` once here, over its value form
                 // (`_appendSql`): the condition form of a const or a param is already `(:0 = 1)`
                 const sql = this._appendSql(value, context, forceTypeCast)
@@ -455,7 +455,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._nativeBoolean()) {
             return super._appendConditionParam(value, context, typeClass, forceTypeCast)
         }
-        if (__sqlFamilyOf(typeClass) === 'boolean') {
+        if (sqlFamilyOf(typeClass) === 'boolean') {
             if (value instanceof ColumnNode) {
                 const typeAdapter = typeAdapterOfValueSource(value.column())
                 if (typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -472,7 +472,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      */
     _isOracleZonedTextColumn(column: DBColumn): boolean {
         const typeClass = __classOf(__asDBColumnValueSource(column))
-        return __isZonedDateTimeClass(typeClass) && __sqlDataTypeOf(typeClass)?.family === 'character string'
+        return isZonedDateTimeClass(typeClass) && __sqlDataTypeOf(typeClass)?.family === 'character string'
     }
     /**
      * The value of a column of a zoned date and time kept as its text: of a value, the text of Temporal's toString; of a
@@ -483,7 +483,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
         if (isZonedDateTimeValue(value)) {
-            return this._appendValue(zonedDateTimeText(value), context, __registeredDataType('string'), forceTypeCast)
+            return this._appendValue(zonedDateTimeText(value), context, registeredDataType('string'), forceTypeCast)
         }
         if (!(value instanceof ValueSourceNode)) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
@@ -509,7 +509,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         const nodeColumn = __asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (__isBooleanValueSource(nodeColumn)) {
+        if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 if (nodeColumn[impl].optionalType === 'required') {
                     return 'case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 else 0 end'
@@ -528,7 +528,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         const nodeColumn = __asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (__isBooleanValueSource(nodeColumn)) {
+        if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
             } else {
@@ -546,7 +546,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             const columns = query.columns
             for (const prop in columns) {
                 const column = columns[prop]
-                if (isValueSource(column) && __isBooleanValueSource(__asNodeValueSource(column))) {
+                if (isValueSource(column) && isBooleanValueSource(__asNodeValueSource(column))) {
                     return '((' + this._buildInlineSelect(query, context) + ') = 1)'
                 } else {
                     return this._buildInlineSelect(query, context)
@@ -628,14 +628,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (__sqlFamilyOf(typeClass) === 'uuid' && this._uuidUsesRawFunctions()) {
+        if (sqlFamilyOf(typeClass) === 'uuid' && this._uuidUsesRawFunctions()) {
             return this._uuidToRawFunction() + '(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
         return super._appendParam(value, context, typeClass, forceTypeCast)
     }
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this._uuidUsesRawFunctions()) {
-            if (__isUuidValueSource(__asNodeValueSource(value))) {
+            if (isUuidValueSource(__asNodeValueSource(value))) {
                 return this._rawToUuidFunction() + '(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
@@ -835,7 +835,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return this._appendRawColumnName(valueSource.column(), context) + ' is null'
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
-            if (__isCondition(nodeValueSource) && !this._nativeBoolean()) {
+            if (isCondition(nodeValueSource) && !this._nativeBoolean()) {
                 if (valueSource.optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
@@ -851,7 +851,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return this._appendRawColumnName(valueSource.column(), context) + ' is not null'
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
-            if (__isCondition(nodeValueSource) && !this._nativeBoolean()) {
+            if (isCondition(nodeValueSource) && !this._nativeBoolean()) {
                 if (valueSource.optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
@@ -875,19 +875,19 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         const nodeValueSource = value.valueSource
         return typeAdapterOfValueSource(nodeValueSource) instanceof OracleDateAsTimestampTypeAdapter
-            && (__isLocalDateTimeValueSource(nodeValueSource) || __isLocalTimeValueSource(nodeValueSource))
+            && (isLocalDateTimeValueSource(nodeValueSource) || isLocalTimeValueSource(nodeValueSource))
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return 'decode(' + this._appendRawColumnName(valueSource.column(), context) + ', ' + this._appendRawColumnName(value.column(), context) + ', 1, 0 ) = 1'
         }
-        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', 1, 0 ) = 1'
+        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', 1, 0 ) = 1'
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return 'decode(' + this._appendRawColumnName(valueSource.column(), context) + ', ' + this._appendRawColumnName(value.column(), context) + ', 1, 0 ) = 0'
         }
-        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', 1, 0 ) = 0'
+        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', 1, 0 ) = 0'
     }
     override _random(_context: SqlBuildContext): string {
         return '(select dbms_random.value from dual)'
@@ -926,18 +926,18 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             // nvl has the type of its first operand: a DATE read as a timestamp with something else makes it a
             // TIMESTAMP, so the result needs nothing more (it doesn't keep the adapter). A first operand of another
             // type already decides it, and two of them stay a DATE that keeps the adapter
-            return 'nvl(cast(' + this._appendSql(valueSource, context, false) + ' as timestamp), ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+            return 'nvl(cast(' + this._appendSql(valueSource, context, false) + ' as timestamp), ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
         }
-        return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _divide(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // Oracle divides in NUMBER, exact to 38 significant digits, more than a double: a cast to float would lose them
-        return this._appendSqlParenthesis(valueSource, context, false) + ' / ' + this._appendValueParenthesis(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' / ' + this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
     override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // Oracle does not accept `a % b`; the `%` token is a syntax error.
         // Use the built-in MOD(a, b) function instead.
-        return 'mod(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'mod(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
     override _appendCastAsDouble(sql: string): string {
         return 'cast(' + sql + ' as float)'
@@ -981,9 +981,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // character (the empty string IS NULL here), so `greatest(-1, -length(x))` is always -1.
     private _substrNegativeStart(context: SqlBuildContext, valueSource: SqlPart, value: number): string {
         if (value === -1) {
-            return this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, __registeredDataType('int'), false)
+            return this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, registeredDataType('int'), false)
         }
-        return this._appendSql(valueSource, context, false) + ', greatest(' + this._appendValue(value, context, __registeredDataType('int'), false) + ', -length(' + this._appendSql(valueSource, context, false) + '))'
+        return this._appendSql(valueSource, context, false) + ', greatest(' + this._appendValue(value, context, registeredDataType('int'), false) + ', -length(' + this._appendSql(valueSource, context, false) + '))'
     }
     override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (typeof value === 'number' && value < 0) {
@@ -994,7 +994,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _substr(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         value2 = this._clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
-            return 'substr(' + this._substrNegativeStart(context, valueSource, value) + ', ' + this._appendValue(value2, context, __registeredDataType('int'), false) + ')'
+            return 'substr(' + this._substrNegativeStart(context, valueSource, value) + ', ' + this._appendValue(value2, context, registeredDataType('int'), false) + ')'
         }
         return super._substr(context, valueSource, value, value2, typeClass)
     }
@@ -1146,14 +1146,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      */
     override _zonedDurationParts(context: SqlBuildContext, value: unknown, sign: 1 | -1): ZonedDurationPartsSql | undefined {
         if (!(value instanceof ValueSourceNode)) {
-            const parts = this._constantDurationParts(value, __registeredDataType('zonedDateTime'), 'timestamp', sign)!
+            const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)!
             if (isZeroDuration(parts)) {
                 return undefined
             }
-            const int = __registeredDataType('int')
+            const int = registeredDataType('int')
             let seconds: string | undefined
             if (parts.seconds !== 0 || parts.nanoseconds !== 0) {
-                seconds = this._appendValue(BigInt(parts.seconds), context, __registeredDataType('bigint'), false)
+                seconds = this._appendValue(BigInt(parts.seconds), context, registeredDataType('bigint'), false)
                 if (parts.nanoseconds !== 0) {
                     seconds += ' + ' + this._appendValue(parts.nanoseconds, context, int, false) + ' / 1000000000'
                 }
@@ -1341,7 +1341,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (typeof zone === 'string') {
             return "'" + zone.replaceAll("'", "''") + "'"
         }
-        return this._appendValue(value, context, __registeredDataType('string'), false)
+        return this._appendValue(value, context, registeredDataType('string'), false)
     }
     override _instantToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isDeclaredWithoutZone(valueSource)) {
@@ -1373,7 +1373,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (valueSource instanceof ValueSourceNode && isPlainTemporalClass(__classOf(valueSource.valueSource))) {
             return this._appendSql(valueSource, context, false)
         }
-        return this._appendZonedUtcTimestamp(context, valueSource) ?? (valueSource instanceof ValueSourceNode && __isLocalDateTimeValueSource(valueSource.valueSource) && !this._isDateReadAsTimestamp(valueSource)
+        return this._appendZonedUtcTimestamp(context, valueSource) ?? (valueSource instanceof ValueSourceNode && isLocalDateTimeValueSource(valueSource.valueSource) && !this._isDateReadAsTimestamp(valueSource)
             ? this._appendUtcTimestamp(context, valueSource)
             : this._appendSql(valueSource, context, false))
     }
@@ -1442,11 +1442,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         let seconds: string | undefined
         const negative = sign < 0 ? '-' : ''
         if (constant) {
-            const int = __registeredDataType('int')
+            const int = registeredDataType('int')
             months = constant.months === 0 ? undefined : this._appendValue(constant.months, context, int, false)
             days = constant.days === 0 ? undefined : this._appendValue(constant.days, context, int, false)
             if (constant.seconds !== 0 || constant.nanoseconds !== 0) {
-                seconds = this._appendValue(BigInt(constant.seconds), context, __registeredDataType('bigint'), false)
+                seconds = this._appendValue(BigInt(constant.seconds), context, registeredDataType('bigint'), false)
                 if (constant.nanoseconds !== 0) {
                     seconds += ' + ' + this._appendValue(constant.nanoseconds, context, int, false) + ' / 1000000000'
                 }
@@ -1782,7 +1782,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (from) {
             return this._isYearToMonthDuration(from)
         }
-        const sqlDataType = __durationSqlDataTypeOf(__sqlDataTypeOf(__classOf((valueSource as ValueSourceNode).valueSource)), __classOf((valueSource as ValueSourceNode).valueSource))
+        const sqlDataType = durationSqlDataTypeOf(__sqlDataTypeOf(__classOf((valueSource as ValueSourceNode).valueSource)), __classOf((valueSource as ValueSourceNode).valueSource))
         return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
@@ -1855,7 +1855,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } else if (separator === '') {
             return 'listagg(' + this._appendSql(value, context, false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
         } else {
-            return 'listagg(' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
+            return 'listagg(' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, registeredDataType('string'), false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
         }
     }
     override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: any): string {
@@ -1864,7 +1864,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } else if (separator === '') {
             return 'listagg(distinct ' + this._appendSql(value, context, false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
         } else {
-            return 'listagg(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, __registeredDataType('string'), false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
+            return 'listagg(distinct ' + this._appendSql(value, context, false) + ', ' + this._appendValue(separator, context, registeredDataType('string'), false) + ') within group (order by ' +  this._appendSql(value, context, false) + ')'
         }
     }
     override _jsonArrayAggregateFunction(): string {
@@ -1880,13 +1880,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return ' value '
     }
     override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
-        if (__isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
+        if (isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
             return this._rawToUuidFunction() + '(' + this._appendSql(nodeOf(value), context, false) + ')'
         }
         return this._appendSql(nodeOf(value), context, false)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (__isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
+        if (isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
             return this._rawToUuidFunction() + '(' + sql + ')'
         }
         return sql
@@ -1905,7 +1905,7 @@ export function oracleZonedValueSql(sql: string, typeClass: DataTypeClass, dateT
         // A Temporal value without zone is a wall clock: nothing completes it
         return undefined
     }
-    const fields = __temporalFieldsOf(typeClass)
+    const fields = temporalFieldsOf(typeClass)
     if (fields === 'timestamp') {
         return 'cast(' + sql + ' as timestamp with time zone)'
     }

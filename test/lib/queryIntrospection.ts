@@ -142,9 +142,10 @@ export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
 /**
  * INTERIOR: the `valuesForInsert()` pseudo-table an INSERT discovered inside
  * its own on-conflict `doUpdateSet(...).where(...)`, or `undefined`. Reads the
- * `InsertQueryBuilder.valuesForInsert` field. Unlike the UPDATE old-values
- * twin, this field feeds NO SQL (nothing downstream reads it), so this seam is
- * the ONLY observable for the values-for-insert discovery — nesting a
+ * `valuesForInsert` field of the data of the insert. On MySQL it decides how the
+ * upsert is written (the alias of the new row, by version); elsewhere it writes
+ * no SQL of its own, so this seam is what observes the values-for-insert
+ * discovery on every database — nesting a
  * `valuesForInsert()` column in different operand positions of the on-conflict
  * predicate (between / `in` / a fragment) and asserting this value is what
  * makes the exterior walker's recursion arms falsifiable.

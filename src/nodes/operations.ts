@@ -11,7 +11,7 @@ import { __addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, QueryPart, operandOf, operandsOf } from './queryPart.js'
+import { type Discovery, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf, QueryPart, operandOf, operandsOf } from './queryPart.js'
 
 /**
  * The class the values given to an operation are converted with: the one of its result when it is of the data type of
@@ -179,14 +179,14 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                __addWiths(values[i], discovery, withs)
+                addWithsOf(values[i], discovery, withs)
             }
         } else {
             const selectData = selectDataOf(values)
             if (selectData) {
                 __addInlineQueryWiths(discovery, withs, selectData)
             } else {
-                __addWiths(values, discovery, withs)
+                addWithsOf(values, discovery, withs)
             }
         }
     }
@@ -195,10 +195,10 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                __registerTableOrView(values[i], discovery, requiredTablesOrViews)
+                registerTableOrViewOf(values[i], discovery, requiredTablesOrViews)
             }
         } else {
-            __registerTableOrView(values, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(values, discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
@@ -206,10 +206,10 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                __registerRequiredColumn(values[i], discovery, requiredColumns, onlyForTablesOrViews)
+                registerRequiredColumnOf(values[i], discovery, requiredColumns, onlyForTablesOrViews)
             }
         } else {
-            __registerRequiredColumn(values, discovery, requiredColumns, onlyForTablesOrViews)
+            registerRequiredColumnOf(values, discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
@@ -220,13 +220,13 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                result = __getOldValues(values[i], discovery)
+                result = oldValuesOf(values[i], discovery)
                 if (result) {
                     return result
                 }
             }
         } else {
-            return __getOldValues(values, discovery)
+            return oldValuesOf(values, discovery)
         }
         return undefined
     }
@@ -238,13 +238,13 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                result = __getValuesForInsert(values[i], discovery)
+                result = valuesForInsertOf(values[i], discovery)
                 if (result) {
                     return result
                 }
             }
         } else {
-            return __getValuesForInsert(values, discovery)
+            return valuesForInsertOf(values, discovery)
         }
         return undefined
     }
@@ -256,13 +256,13 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                result = __isAllowed(values[i], discovery)
+                result = isAllowedIn(values[i], discovery)
                 if (!result) {
                     return false
                 }
             }
         } else {
-            return __isAllowed(values, discovery)
+            return isAllowedIn(values, discovery)
         }
         return true
     }
@@ -273,13 +273,13 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
-                if (__hasAggregation(values[i], discovery)) {
+                if (hasAggregationIn(values[i], discovery)) {
                     return true
                 }
             }
             return false
         }
-        return __hasAggregation(values, discovery)
+        return hasAggregationIn(values, discovery)
     }
 }
 

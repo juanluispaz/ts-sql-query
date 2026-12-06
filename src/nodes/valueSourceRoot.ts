@@ -1,4 +1,3 @@
-import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import type { isValueSourceObject } from '../vocabulary/symbols.js'
 import type { AnyType } from '../typeSystem/base.js'
@@ -11,7 +10,7 @@ import { __newNullValueSource } from './constants.js'
 import { __sameTypeClassOf, __typeClassOf } from './dataTypeClassOf.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { __newNoopValueSource } from './operations.js'
-import { typeAdapterOfClass, __keptClassOf } from './adaptedTypeClass.js'
+import { __keptClassOf } from './adaptedTypeClass.js'
 import { LibraryObject } from './queryPart.js'
 import { __newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
 
@@ -25,10 +24,6 @@ export class ValueSourceRoot extends LibraryObject implements NodeValueSource {
         super()
         this[impl] = node
         node.valueSource = this
-    }
-    /** The type adapter of this value source: the one of its class (see adaptedTypeClass.ts) */
-    get __typeAdapter(): TypeAdapter | undefined {
-        return (this.constructor as { [typeAdapterOfClass]?: TypeAdapter | undefined })[typeAdapterOfClass]
     }
     isConstValue(): boolean {
         return this[impl].isConstValue()

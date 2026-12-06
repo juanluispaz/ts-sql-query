@@ -5,7 +5,7 @@ import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { __newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
-import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { __keptClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { tableOrViewImplOf } from './TableOrViewImpl.js'
@@ -20,7 +20,7 @@ import { impl } from '../nodes/impl.js'
  */
 export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeClass {
     const projected = __projectedTypeClassOf(valueSource)
-    return valueSource.__typeAdapter instanceof CustomBooleanTypeAdapter ? projected : __keptClassOf(valueSource, projected)
+    return typeAdapterOfValueSource(valueSource) instanceof CustomBooleanTypeAdapter ? projected : __keptClassOf(valueSource, projected)
 }
 
 // See src/complexProjections/README.md, "The run-time twins"

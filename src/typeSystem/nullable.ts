@@ -18,7 +18,7 @@ import { __sameTypeClassOf, __typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __newSqlOperationIsNullValueSource } from '../nodes/operations.js'
 import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf, isValueSource } from '../nodes/valueSourceRoot.js'
-import { __adaptedTypeClassOf, __keptClassOf, __sqlDataTypeOf, __classOf, __computedClassOf } from '../nodes/adaptedTypeClass.js'
+import { __adaptedTypeClassOf, __keptClassOf, __sqlDataTypeOf, __classOf, __computedClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 
 /**
@@ -178,7 +178,8 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
             // but not its SQL data type
             resultClass = __computedClassOf(vs, resultClass)
         }
-        if (vs.__typeAdapter !== undefined && !adapterKeptByValueWhenNull(vs.__typeAdapter, isValueSource(value) ? __asNodeValueSource(value).__typeAdapter : undefined)) {
+        const typeAdapter = typeAdapterOfValueSource(vs)
+        if (typeAdapter !== undefined && !adapterKeptByValueWhenNull(typeAdapter, isValueSource(value) ? typeAdapterOfValueSource(value) : undefined)) {
             resultClass = typeClass
         }
         return __newSqlOperation1ValueSource('_valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))

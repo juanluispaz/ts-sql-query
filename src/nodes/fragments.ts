@@ -11,7 +11,7 @@ import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSour
 import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { __internalDataType, __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
-import { sqlPartOf, queryPartOf, __isAllowed, __hasAggregation, type Discovery } from './queryPart.js'
+import { sqlPartOf, queryPartOf, isAllowedIn, hasAggregationIn, type Discovery } from './queryPart.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `isAggregate` */
 export class FragmentNode extends ValueSourceNode {
@@ -177,10 +177,10 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
         return queryPartOf(this.output())?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return __isAllowed(this.output(), discovery)
+        return isAllowedIn(this.output(), discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return __hasAggregation(this.output(), discovery)
+        return hasAggregationIn(this.output(), discovery)
     }
 }
 

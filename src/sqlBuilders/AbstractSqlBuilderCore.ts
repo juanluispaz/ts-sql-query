@@ -18,7 +18,7 @@ import { TsSqlError } from '../errors/TsSqlError.js'
 import { __isJsonDocumentSql, __isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
@@ -345,7 +345,7 @@ export abstract class AbstractSqlBuilderCore {
     }
     _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const typeAdapter = nodeColumn.__typeAdapter
+        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (__isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
             return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
         }
@@ -353,7 +353,7 @@ export abstract class AbstractSqlBuilderCore {
     }
     _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const typeAdapter = nodeColumn.__typeAdapter
+        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (__isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
             return this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context)
         }

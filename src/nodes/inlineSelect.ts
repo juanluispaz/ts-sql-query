@@ -8,9 +8,8 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, __keepAggregatedArrayShape, newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, type QueryPart, LibraryObject } from './queryPart.js'
+import { type Discovery, type QueryPart, operandOf } from './queryPart.js'
 import { SelectQueryData } from './QueryData.js'
-import { impl } from './impl.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
 export type InlineSelectData = SelectData & QueryPart
@@ -97,7 +96,7 @@ export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any
  * be one. The only spelling of the question "is it a select?" (see src/CONVENTIONS.md, section 5)
  */
 export function selectDataOf(value: unknown): InlineSelectData | undefined {
-    const part = value instanceof LibraryObject ? (value as { readonly [impl]?: unknown })[impl] : value
+    const part = operandOf(value)
     if (part instanceof SelectQueryData) {
         return part as unknown as InlineSelectData
     }

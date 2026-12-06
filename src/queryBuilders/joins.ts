@@ -6,7 +6,7 @@ import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { impl } from '../nodes/impl.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { type Discovery, __addWiths } from '../nodes/queryPart.js'
+import { type Discovery, addWithsOf } from '../nodes/queryPart.js'
 
 // See README.md, "The joins (`joins.ts`)"
 interface QueryWithJoins {
@@ -86,7 +86,7 @@ export function __addWithsOfJoins(joins: Array<JoinData> | undefined, discovery:
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        __addWiths(join.tableOrView, discovery, withs)
-        __addWiths(join.on, discovery, withs)
+        addWithsOf(join.tableOrView, discovery, withs)
+        addWithsOf(join.on, discovery, withs)
     }
 }

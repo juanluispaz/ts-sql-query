@@ -6,7 +6,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __isIntegerSql, __sqlFamilyOf, __isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextAsTextOperand, __hasUuidText, __isUuidOperand, __isUuidText, __uuidTextAsTextValue } from './uuidTextSql.js'
-import { __classOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
@@ -135,8 +135,8 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
             const nodeValueSource = valueSource.column()
             const nodeValue = value.column()
             if (__isBooleanValueSource(nodeValueSource) && __isBooleanValueSource(nodeValue)) {
-                const valueSourceTypeAdapter = nodeValueSource.__typeAdapter
-                const valueTypeAdapter = nodeValue.__typeAdapter
+                const valueSourceTypeAdapter = typeAdapterOfValueSource(nodeValueSource)
+                const valueTypeAdapter = typeAdapterOfValueSource(nodeValue)
                 if (valueSourceTypeAdapter instanceof CustomBooleanTypeAdapter && valueTypeAdapter instanceof CustomBooleanTypeAdapter) {
                     return valueSourceTypeAdapter.trueValue === valueTypeAdapter.trueValue && valueSourceTypeAdapter.falseValue === valueTypeAdapter.falseValue
                 }

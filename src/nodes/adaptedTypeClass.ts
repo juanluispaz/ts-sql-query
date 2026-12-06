@@ -88,6 +88,11 @@ export function __typeAdapterOf(typeClass: DataTypeClass): TypeAdapter | undefin
     return (typeClass as AdaptableClass)[typeAdapterOfClass]
 }
 
+/** The type adapter of a value source: the one of its class */
+export function typeAdapterOfValueSource(valueSource: object): TypeAdapter | undefined {
+    return (valueSource.constructor as AdaptableClass)[typeAdapterOfClass]
+}
+
 /** The SQL data type a class of a data type says: the one of its type adapter, unless it is a computed value */
 export function __sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefined {
     const adaptable = typeClass as AdaptableClass

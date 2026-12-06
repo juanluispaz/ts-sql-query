@@ -20,7 +20,7 @@ import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/val
 import { __isBooleanValueSource, __isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __isUuidTextValueSource } from './uuidTextSql.js'
-import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { __isDurationClass, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -1423,7 +1423,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string | null {
         const nodeColumn = __asDBColumnValueSource(column)
-        const columnTypeAdapter = nodeColumn.__typeAdapter
+        const columnTypeAdapter = typeAdapterOfValueSource(nodeColumn)
 
         if (!__isBooleanValueSource(nodeColumn)) {
             return null // non-boolean
@@ -1436,7 +1436,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (columnTypeAdapter instanceof CustomBooleanTypeAdapter) {
             if (value instanceof ColumnNode) {
                 const nodeValue = value.column()
-                const valueTypeAdapter = nodeValue.__typeAdapter
+                const valueTypeAdapter = typeAdapterOfValueSource(nodeValue)
 
                 if (valueTypeAdapter instanceof CustomBooleanTypeAdapter) {
                     if (columnTypeAdapter.trueValue === valueTypeAdapter.trueValue && columnTypeAdapter.falseValue === valueTypeAdapter.falseValue) {

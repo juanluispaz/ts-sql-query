@@ -117,32 +117,32 @@ export function operandsOf(values: readonly unknown[]): unknown[] {
 // through a name on the object: a table can have a column with that name), a part answers itself (the data of a
 // query a compound select or a `with` keeps), a value reaches nothing
 
-export function __addWiths(value: unknown, discovery: Discovery, withs: Array<IWithView<any>>): void {
+export function addWithsOf(value: unknown, discovery: Discovery, withs: Array<IWithView<any>>): void {
     queryPartOf(value)?.addWiths(discovery, withs)
 }
 
-export function __registerTableOrView(value: unknown, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+export function registerTableOrViewOf(value: unknown, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
     queryPartOf(value)?.registerTableOrView(discovery, requiredTablesOrViews)
 }
 
-export function __registerRequiredColumn(value: unknown, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+export function registerRequiredColumnOf(value: unknown, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
     queryPartOf(value)?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
 }
 
-export function __getOldValues(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
+export function oldValuesOf(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
     return queryPartOf(value)?.getOldValues(discovery)
 }
 
-export function __getValuesForInsert(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
+export function valuesForInsertOf(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
     return queryPartOf(value)?.getValuesForInsert(discovery)
 }
 
-export function __isAllowed(value: unknown, discovery: Discovery): boolean {
+export function isAllowedIn(value: unknown, discovery: Discovery): boolean {
     const part = queryPartOf(value)
     return part === undefined || part.isAllowed(discovery)
 }
 
-export function __hasAggregation(value: unknown, discovery: Discovery): boolean {
+export function hasAggregationIn(value: unknown, discovery: Discovery): boolean {
     const part = queryPartOf(value)
     return part !== undefined && part.hasAggregation(discovery)
 }

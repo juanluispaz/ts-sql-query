@@ -5,19 +5,19 @@ import { __newSequenceValueSource } from '../nodes/constants.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export class SequenceQueryBuilder implements Sequence<any> {
-    __sequenceName: string
-    private __typeClass: DataTypeClass
-    __typeAdapter: TypeAdapter | undefined
+    private readonly sequenceName: string
+    private readonly typeClass: DataTypeClass
+    private readonly typeAdapter: TypeAdapter | undefined
 
     constructor(sequenceName: string, typeClass: DataTypeClass, typeAdapter: TypeAdapter | undefined) {
-        this.__sequenceName = sequenceName
-        this.__typeClass = typeClass
-        this.__typeAdapter = typeAdapter
+        this.sequenceName = sequenceName
+        this.typeClass = typeClass
+        this.typeAdapter = typeAdapter
     }
     nextValue(): any {
-        return __newSequenceValueSource('_nextSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
+        return __newSequenceValueSource('_nextSequenceValue', this.sequenceName, __adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
     }
     currentValue(): any {
-        return __newSequenceValueSource('_currentSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
+        return __newSequenceValueSource('_currentSequenceValue', this.sequenceName, __adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
     }
 }

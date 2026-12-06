@@ -20,7 +20,7 @@ import { __isColumn } from '../../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/NodeStrategy.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
-import { __classOf, __sqlDataTypeOf } from '../../nodes/adaptedTypeClass.js'
+import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
@@ -221,7 +221,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (__sqlFamilyOf(typeClass) === 'boolean') {
             if (value instanceof ColumnNode) {
-                const typeAdapter = value.column().__typeAdapter
+                const typeAdapter = typeAdapterOfValueSource(value.column())
                 if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                     return '(' + this._appendRawColumnName(value.column(), context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
                 }
@@ -232,7 +232,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const typeAdapter = nodeColumn.__typeAdapter
+        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (__isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 if (nodeColumn[impl].optionalType === 'required') {
@@ -248,7 +248,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const typeAdapter = nodeColumn.__typeAdapter
+        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (__isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'

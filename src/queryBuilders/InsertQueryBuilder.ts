@@ -19,7 +19,7 @@ import { __asDBColumnValueSource } from '../nodes/column.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
+import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
 
 /** The data of an insert */
@@ -277,42 +277,42 @@ export class InsertData extends MutationData {
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
         const withs = this.withs
-        __addWiths(this.table, sqlBuilder.discovery, withs)
-        __addWiths(this.from, sqlBuilder.discovery, withs)
+        addWithsOf(this.table, sqlBuilder.discovery, withs)
+        addWithsOf(this.from, sqlBuilder.discovery, withs)
         const sets = this.sets
         for (let prop in sets) {
-            __addWiths(sets[prop], sqlBuilder.discovery, withs)
+            addWithsOf(sets[prop], sqlBuilder.discovery, withs)
         }
         const multiple = this.multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const row = multiple[i]!
                 for (let prop in row) {
-                    __addWiths(row[prop], sqlBuilder.discovery, withs)
+                    addWithsOf(row[prop], sqlBuilder.discovery, withs)
                 }
             }
         }
         registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
-        __addWiths(this.onConflictOnConstraint, sqlBuilder.discovery, withs)
+        addWithsOf(this.onConflictOnConstraint, sqlBuilder.discovery, withs)
         const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                __addWiths(onConflictOnColumns[i], sqlBuilder.discovery, withs)
+                addWithsOf(onConflictOnColumns[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWiths(this.onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
+        addWithsOf(this.onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
         const onConflictUpdateSets = this.onConflictUpdateSets
         if (onConflictUpdateSets) {
             for (let prop in onConflictUpdateSets) {
-                __addWiths(onConflictUpdateSets[prop], sqlBuilder.discovery, withs)
+                addWithsOf(onConflictUpdateSets[prop], sqlBuilder.discovery, withs)
             }
         }
-        __addWiths(this.onConflictUpdateWhere, sqlBuilder.discovery, withs)
+        addWithsOf(this.onConflictUpdateWhere, sqlBuilder.discovery, withs)
         const customization = this.customization
         if (customization) {
-            __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
-            __addWiths(customization.afterInsertKeyword, sqlBuilder.discovery, withs)
-            __addWiths(customization.afterQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.afterInsertKeyword, sqlBuilder.discovery, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder.discovery, withs)
         }
     }
     override isAllowed(discovery: Discovery): boolean {
@@ -320,14 +320,14 @@ export class InsertData extends MutationData {
         if (!result) {
             return false
         }
-        result = __isAllowed(this.from, discovery)
+        result = isAllowedIn(this.from, discovery)
         if (!result) {
             return false
         }
         const sets = this.sets
         for (let prop in sets) {
             const set = sets[prop]!
-            const result = __isAllowed(set, discovery)
+            const result = isAllowedIn(set, discovery)
             if (!result) {
                 return false
             }
@@ -338,7 +338,7 @@ export class InsertData extends MutationData {
                 const sets = multiple[i]!
                 for (let prop in sets) {
                     const set = sets[prop]!
-                    const result = __isAllowed(set, discovery)
+                    const result = isAllowedIn(set, discovery)
                     if (!result) {
                         return false
                     }
@@ -351,22 +351,22 @@ export class InsertData extends MutationData {
                 return false
             }
         }
-        result = __isAllowed(this.onConflictOnConstraint, discovery)
+        result = isAllowedIn(this.onConflictOnConstraint, discovery)
         if (!result) {
             return false
         }
         const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
-            // A list, not a single value source: `__isAllowed` duck-types one object, so
-            // handing it the array would always fall through to `true`. Mirrors `__addWiths`.
+            // A list, not a single value source: `isAllowedIn` asks the part of one object, and an
+            // array has none, so it would always answer `true`. Mirrors `addWithsOf`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                result = __isAllowed(onConflictOnColumns[i], discovery)
+                result = isAllowedIn(onConflictOnColumns[i], discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        result = __isAllowed(this.onConflictOnColumnsWhere, discovery)
+        result = isAllowedIn(this.onConflictOnColumnsWhere, discovery)
         if (!result) {
             return false
         }
@@ -374,26 +374,26 @@ export class InsertData extends MutationData {
         if (updateSets) {
             for (let prop in updateSets) {
                 const set = updateSets[prop]!
-                const result = __isAllowed(set, discovery)
+                const result = isAllowedIn(set, discovery)
                 if (!result) {
                     return false
                 }
             }
         }
-        result = __isAllowed(this.onConflictUpdateWhere, discovery)
+        result = isAllowedIn(this.onConflictUpdateWhere, discovery)
         if (!result) {
             return false
         }
         if (this.customization) {
-            result = __isAllowed(this.customization.beforeQuery, discovery)
+            result = isAllowedIn(this.customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.customization.afterInsertKeyword, discovery)
+            result = isAllowedIn(this.customization.afterInsertKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.customization.afterQuery, discovery)
+            result = isAllowedIn(this.customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -402,12 +402,12 @@ export class InsertData extends MutationData {
         return true
     }
     override hasAggregation(discovery: Discovery): boolean {
-        if (__hasAggregation(this.from, discovery)) {
+        if (hasAggregationIn(this.from, discovery)) {
             return true
         }
         const sets = this.sets
         for (let prop in sets) {
-            if (__hasAggregation(sets[prop]!, discovery)) {
+            if (hasAggregationIn(sets[prop]!, discovery)) {
                 return true
             }
         }
@@ -416,7 +416,7 @@ export class InsertData extends MutationData {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const multipleSets = multiple[i]!
                 for (let prop in multipleSets) {
-                    if (__hasAggregation(multipleSets[prop]!, discovery)) {
+                    if (hasAggregationIn(multipleSets[prop]!, discovery)) {
                         return true
                     }
                 }
@@ -425,40 +425,40 @@ export class InsertData extends MutationData {
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
             return true
         }
-        if (__hasAggregation(this.onConflictOnConstraint, discovery)) {
+        if (hasAggregationIn(this.onConflictOnConstraint, discovery)) {
             return true
         }
         const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
-            // A list, not a single value source; see the same walk in `__isAllowed`.
+            // A list, not a single value source; see the same walk in `isAllowed`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                if (__hasAggregation(onConflictOnColumns[i], discovery)) {
+                if (hasAggregationIn(onConflictOnColumns[i], discovery)) {
                     return true
                 }
             }
         }
-        if (__hasAggregation(this.onConflictOnColumnsWhere, discovery)) {
+        if (hasAggregationIn(this.onConflictOnColumnsWhere, discovery)) {
             return true
         }
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (let prop in updateSets) {
-                if (__hasAggregation(updateSets[prop]!, discovery)) {
+                if (hasAggregationIn(updateSets[prop]!, discovery)) {
                     return true
                 }
             }
         }
-        if (__hasAggregation(this.onConflictUpdateWhere, discovery)) {
+        if (hasAggregationIn(this.onConflictUpdateWhere, discovery)) {
             return true
         }
         if (this.customization) {
-            if (__hasAggregation(this.customization.beforeQuery, discovery)) {
+            if (hasAggregationIn(this.customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.customization.afterInsertKeyword, discovery)) {
+            if (hasAggregationIn(this.customization.afterInsertKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.customization.afterQuery, discovery)) {
+            if (hasAggregationIn(this.customization.afterQuery, discovery)) {
                 return true
             }
         }

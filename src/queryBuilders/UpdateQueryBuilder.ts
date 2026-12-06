@@ -17,7 +17,7 @@ import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/l
 import { __isColumn } from '../nodes/nodeQuestions.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
+import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 /** The data of an update */
@@ -134,25 +134,25 @@ export class UpdateData extends MutationData {
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
         const withs = this.withs
-        __addWiths(this.table, sqlBuilder.discovery, withs)
+        addWithsOf(this.table, sqlBuilder.discovery, withs)
         const sets = this.sets
         for (let prop in sets) {
-            __addWiths(sets[prop], sqlBuilder.discovery, withs)
+            addWithsOf(sets[prop], sqlBuilder.discovery, withs)
         }
         const froms = this.froms
         if (froms) {
             for (let i = 0, length = froms.length; i < length; i++) {
-                __addWiths(froms[i], sqlBuilder.discovery, withs)
+                addWithsOf(froms[i], sqlBuilder.discovery, withs)
             }
         }
         __addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
-        __addWiths(this.where, sqlBuilder.discovery, withs)
+        addWithsOf(this.where, sqlBuilder.discovery, withs)
         registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
         const customization = this.customization
         if (customization) {
-            __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
-            __addWiths(customization.afterUpdateKeyword, sqlBuilder.discovery, withs)
-            __addWiths(customization.afterQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.afterUpdateKeyword, sqlBuilder.discovery, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder.discovery, withs)
         }
     }
     override isAllowed(discovery: Discovery): boolean {
@@ -163,7 +163,7 @@ export class UpdateData extends MutationData {
         const sets = this.sets
         for (let prop in sets) {
             const set = sets[prop]!
-            const result = __isAllowed(set, discovery)
+            const result = isAllowedIn(set, discovery)
             if (!result) {
                 return false
             }
@@ -193,15 +193,15 @@ export class UpdateData extends MutationData {
             }
         }
         if (this.customization) {
-            result = __isAllowed(this.customization.beforeQuery, discovery)
+            result = isAllowedIn(this.customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.customization.afterUpdateKeyword, discovery)
+            result = isAllowedIn(this.customization.afterUpdateKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.customization.afterQuery, discovery)
+            result = isAllowedIn(this.customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -212,7 +212,7 @@ export class UpdateData extends MutationData {
     override hasAggregation(discovery: Discovery): boolean {
         const sets = this.sets
         for (let prop in sets) {
-            if (__hasAggregation(sets[prop]!, discovery)) {
+            if (hasAggregationIn(sets[prop]!, discovery)) {
                 return true
             }
         }
@@ -226,13 +226,13 @@ export class UpdateData extends MutationData {
             return true
         }
         if (this.customization) {
-            if (__hasAggregation(this.customization.beforeQuery, discovery)) {
+            if (hasAggregationIn(this.customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.customization.afterUpdateKeyword, discovery)) {
+            if (hasAggregationIn(this.customization.afterUpdateKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.customization.afterQuery, discovery)) {
+            if (hasAggregationIn(this.customization.afterQuery, discovery)) {
                 return true
             }
         }

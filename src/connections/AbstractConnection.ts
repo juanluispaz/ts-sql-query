@@ -868,7 +868,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     // --- Aggregate fragment variants ---
     // Same shape as the non-aggregate fragment builders, but the produced
     // value source carries the aggregate marker (NAggregate<DB> in its source
-    // + __isAggregate at runtime), so a custom aggregate written as a fragment
+    // + isAggregate of its node at runtime), so a custom aggregate written as a fragment
     // is rejected outside aggregate-legal clauses, just like a built-in aggregate.
     /**
      * As `fragmentWithType`, for a fragment that is an aggregate: as `count` or `sum`, it doesn't compile in a `where`,

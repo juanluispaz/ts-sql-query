@@ -137,7 +137,7 @@ creates another node, which `NodeStrategy.ts` can't import); the method asks the
   `__keepAggregatedArrayShape`: `allowWhen`, the column of a `with`, ...) and `isAggregate` (only what the user
   declared an aggregate, an aggregate fragment; the aggregates of the library say it in their node, `hasAggregation`)
   are fields of every node;
-- its type adapter, `__typeAdapter`, read from its class: a value source with a type adapter is an instance of a
+- its type adapter, `typeAdapterOfValueSource(valueSource)`, read from its class: a value source with a type adapter is an instance of a
   subclass of the class of its data type that carries the adapter, created once for each class and adapter
   ([`adaptedTypeClass.ts`](./adaptedTypeClass.ts)). A creation receives only that class, already carrying its
   adapter: its caller builds it with `__adaptedTypeClassOf(<class of the data type>, <adapter>)`; `__typeClassOf` and
@@ -188,15 +188,15 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
 - **The questions that decide** look at the class, never at a property of the value: `queryPartOf(value)` and
   `sqlPartOf(value)` give the part of an object of the library (or of a part), `isSelectQuery(value)`
   ([`inlineSelect.ts`](./inlineSelect.ts)) recognises a select by the class of its data, `SelectQueryData` (`selectDataOf`: the data, or the `[impl]` of the query the user holds), and the walks of the
-  discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask only its part; any other value
+  discovery over anything a query keeps (`addWithsOf(value, discovery, withs)`, ...) ask only its part; any other value
   reaches nothing. A value of the user is never taken for an object of the library, whatever methods or keys it has: a
   `toSql` of its own, a JSON with `operation`, a `Proxy` that throws on an unknown key or a spread of a value source all
   go to the database as a value.
 - **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `_isValue` of the SQL
   builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes three once:
-  `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `__hasAggregation` looks only at the aggregates of the
+  `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `hasAggregationIn` looks only at the aggregates of the
   query, not of a subquery inside it, which aggregates its own rows); and `discoveryOutsideAggregates`
-  (`outsideAggregates`: `__registerRequiredColumn` registers only the columns outside the aggregates, those a group by
+  (`outsideAggregates`: `registerRequiredColumnOf` registers only the columns outside the aggregates, those a group by
   must have). `groupByNonAggregatedColumns` of the select uses the last two: a column that mixes an aggregate with
   columns outside it groups those columns.
 
@@ -295,7 +295,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | File | What it has |
 |---|---|
 | [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
-| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`addWithsOf`, `isAllowedIn`, ...) |
 | [`NodeStrategy.ts`](./NodeStrategy.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `__asNodeValueSource`, `__keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |

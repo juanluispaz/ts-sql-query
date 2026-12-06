@@ -22,7 +22,7 @@ import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { __durationSqlDataTypeOf, __sqlFamilyOf, __temporalFieldsOf, __isBooleanValueSource, __isLocalDateTimeValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isOracleReservedWord } from './oracleReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import { __classOf, __sqlDataTypeOf } from '../../nodes/adaptedTypeClass.js'
+import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { oracleUtcOfInstantOfUtc } from './oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
@@ -417,7 +417,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
         if (this._nativeBoolean()) {
-            if (__isColumn(column) && !(__asDBColumnValueSource(column).__typeAdapter instanceof CustomBooleanTypeAdapter)) {
+            if (__isColumn(column) && !(typeAdapterOfValueSource(__asDBColumnValueSource(column)) instanceof CustomBooleanTypeAdapter)) {
                 // A BOOLEAN column of the table is a condition by itself
                 return super._appendSelectColumnReferenceForCondition(column, context)
             }
@@ -457,7 +457,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         if (__sqlFamilyOf(typeClass) === 'boolean') {
             if (value instanceof ColumnNode) {
-                const typeAdapter = value.column().__typeAdapter
+                const typeAdapter = typeAdapterOfValueSource(value.column())
                 if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                     return '(' + this._appendRawColumnName(value.column(), context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
                 }
@@ -508,7 +508,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return super._appendColumnName(column, context)
         }
         const nodeColumn = __asDBColumnValueSource(column)
-        const typeAdapter = nodeColumn.__typeAdapter
+        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (__isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 if (nodeColumn[impl].optionalType === 'required') {
@@ -527,7 +527,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return super._appendColumnNameForCondition(column, context)
         }
         const nodeColumn = __asDBColumnValueSource(column)
-        const typeAdapter = nodeColumn.__typeAdapter
+        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (__isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
                 return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
@@ -874,7 +874,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return false
         }
         const nodeValueSource = value.valueSource
-        return nodeValueSource.__typeAdapter instanceof OracleDateAsTimestampTypeAdapter
+        return typeAdapterOfValueSource(nodeValueSource) instanceof OracleDateAsTimestampTypeAdapter
             && (__isLocalDateTimeValueSource(nodeValueSource) || __isLocalTimeValueSource(nodeValueSource))
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {

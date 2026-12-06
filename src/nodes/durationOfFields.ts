@@ -7,7 +7,7 @@ import { __mergeOptional, type OptionalType } from '../typeSystem/valueSource.js
 import { ValueSourceNode, type NodeValueSource, __asNodeValueSource, newValueSource } from './NodeStrategy.js'
 import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
-import { type Discovery, operandOf, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from './queryPart.js'
+import { type Discovery, operandOf, addWithsOf, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf } from './queryPart.js'
 
 /** The names of the fields of a duration, from the largest */
 export const durationFieldNames = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
@@ -47,28 +47,28 @@ class DurationOfFieldsNode extends ValueSourceNode {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            __addWiths(fields[names[i]!], discovery, withs)
+            addWithsOf(fields[names[i]!], discovery, withs)
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            __registerTableOrView(fields[names[i]!], discovery, requiredTablesOrViews)
+            registerTableOrViewOf(fields[names[i]!], discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            __registerRequiredColumn(fields[names[i]!], discovery, requiredColumns, onlyForTablesOrViews)
+            registerRequiredColumnOf(fields[names[i]!], discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            const result = __getOldValues(fields[names[i]!], discovery)
+            const result = oldValuesOf(fields[names[i]!], discovery)
             if (result) {
                 return result
             }
@@ -79,7 +79,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            const result = __getValuesForInsert(fields[names[i]!], discovery)
+            const result = valuesForInsertOf(fields[names[i]!], discovery)
             if (result) {
                 return result
             }
@@ -90,7 +90,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            if (!__isAllowed(fields[names[i]!], discovery)) {
+            if (!isAllowedIn(fields[names[i]!], discovery)) {
                 return false
             }
         }
@@ -100,7 +100,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
-            if (__hasAggregation(fields[names[i]!], discovery)) {
+            if (hasAggregationIn(fields[names[i]!], discovery)) {
                 return true
             }
         }

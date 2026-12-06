@@ -12,20 +12,20 @@ import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 
 export class FragmentQueryBuilder {
-    private __typeClass: DataTypeClass
-    private __adapter: TypeAdapter | undefined
-    __optionalType: OptionalType
-    __isAggregate: boolean
+    private readonly typeClass: DataTypeClass
+    private readonly adapter: TypeAdapter | undefined
+    private readonly optionalType: OptionalType
+    private readonly isAggregate: boolean
 
     constructor(typeClass: DataTypeClass, optionalType: OptionalType, adapter: TypeAdapter | undefined, isAggregate: boolean = false) {
-        this.__typeClass = typeClass
-        this.__adapter = adapter
-        this.__optionalType = optionalType
-        this.__isAggregate = isAggregate
+        this.typeClass = typeClass
+        this.adapter = adapter
+        this.optionalType = optionalType
+        this.isAggregate = isAggregate
     }
 
     sql(sql: TemplateStringsArray, ...params: AnyValueSource[]): AnyValueSource {
-        return __createFragment(sql, params, this.__typeClass, this.__optionalType, this.__adapter, this.__isAggregate)
+        return __createFragment(sql, params, this.typeClass, this.optionalType, this.adapter, this.isAggregate)
     }
 }
 

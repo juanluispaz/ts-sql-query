@@ -20,7 +20,7 @@ import { libraryConversionFromDB } from '../vocabulary/symbols.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
-import { type Discovery, LibraryObject } from '../nodes/queryPart.js'
+import { LibraryObject } from '../nodes/queryPart.js'
 import type { QueryData } from '../nodes/QueryData.js'
 import { impl } from '../nodes/impl.js'
 
@@ -44,14 +44,6 @@ export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> e
         const result = this[impl].derive()
         result.projectOptionalValuesAsNullable = true
         return this.facadeOf(result)
-    }
-
-    // Read by test/lib/queryIntrospection.ts until it asks the data of the query (`[impl]`): see the plan of [impl]
-    __isAllowed(discovery: Discovery): boolean {
-        return this[impl].isAllowed(discovery)
-    }
-    __hasAggregation(discovery: Discovery): boolean {
-        return this[impl].hasAggregation(discovery)
     }
 }
 

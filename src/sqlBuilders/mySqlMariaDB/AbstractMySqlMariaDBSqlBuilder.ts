@@ -23,7 +23,7 @@ import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import { type SqlPart, LibraryObject, __registerRequiredColumn } from '../../nodes/queryPart.js'
+import { type SqlPart, LibraryObject, registerRequiredColumnOf } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
 import { SqlOperation1Node } from '../../nodes/operations.js'
@@ -440,7 +440,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             } else {
                 read.clear()
             }
-            __registerRequiredColumn(value, this.discovery, read, onlyTable)
+            registerRequiredColumnOf(value, this.discovery, read, onlyTable)
             for (let writer = 0; writer < reader; writer++) {
                 if (read.has(assignments[writer]!.column)) {
                     conflict = true
@@ -456,7 +456,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             const value = assignments[i]!.value
             if (readsColumns(value)) {
                 const columns = new Set<DBColumn>()
-                __registerRequiredColumn(value, this.discovery, columns, onlyTable)
+                registerRequiredColumnOf(value, this.discovery, columns, onlyTable)
                 reads[i] = columns
             }
         }

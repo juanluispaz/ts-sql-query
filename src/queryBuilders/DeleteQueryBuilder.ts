@@ -12,7 +12,7 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, __addWiths, __hasAggregation, __isAllowed } from '../nodes/queryPart.js'
+import { type Discovery, addWithsOf, hasAggregationIn, isAllowedIn } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 /** The data of a delete */
@@ -80,21 +80,21 @@ export class DeleteData extends MutationData {
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
         const withs = this.withs
-        __addWiths(this.table, sqlBuilder.discovery, withs)
+        addWithsOf(this.table, sqlBuilder.discovery, withs)
         const using = this.using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                __addWiths(using[i], sqlBuilder.discovery, withs)
+                addWithsOf(using[i], sqlBuilder.discovery, withs)
             }
         }
         __addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
-        __addWiths(this.where, sqlBuilder.discovery, withs)
+        addWithsOf(this.where, sqlBuilder.discovery, withs)
         registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
         const customization = this.customization
         if (customization) {
-            __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
-            __addWiths(customization.afterDeleteKeyword, sqlBuilder.discovery, withs)
-            __addWiths(customization.afterQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.afterDeleteKeyword, sqlBuilder.discovery, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder.discovery, withs)
         }
     }
     override isAllowed(discovery: Discovery): boolean {
@@ -127,15 +127,15 @@ export class DeleteData extends MutationData {
             }
         }
         if (this.customization) {
-            result = __isAllowed(this.customization.beforeQuery, discovery)
+            result = isAllowedIn(this.customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.customization.afterDeleteKeyword, discovery)
+            result = isAllowedIn(this.customization.afterDeleteKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.customization.afterQuery, discovery)
+            result = isAllowedIn(this.customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -154,13 +154,13 @@ export class DeleteData extends MutationData {
             return true
         }
         if (this.customization) {
-            if (__hasAggregation(this.customization.beforeQuery, discovery)) {
+            if (hasAggregationIn(this.customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.customization.afterDeleteKeyword, discovery)) {
+            if (hasAggregationIn(this.customization.afterDeleteKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.customization.afterQuery, discovery)) {
+            if (hasAggregationIn(this.customization.afterQuery, discovery)) {
                 return true
             }
         }

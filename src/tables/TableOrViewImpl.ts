@@ -5,7 +5,7 @@ import type { ColumnsInfo } from './columnPaths.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { SelectData, SqlBuilder, WithSelectData, WithValuesData } from '../sqlBuilders/SqlBuilder.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
-import { type Discovery, QueryPart, __addWiths, __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
+import { type Discovery, QueryPart, addWithsOf, registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
 
 /**
  * The state of a table, a view, values or a `with`, under the `[impl]` of the object the user holds: see README.md,
@@ -55,14 +55,14 @@ export class TableOrViewImpl extends QueryPart {
     }
 
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        __addWiths(this.template, discovery, withs)
+        addWithsOf(this.template, discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         requiredTablesOrViews.add(this.tableOrView)
-        __registerTableOrView(this.template, discovery, requiredTablesOrViews)
+        registerTableOrViewOf(this.template, discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(this.template, discovery, requiredColumns, onlyForTablesOrViews)
+        registerRequiredColumnOf(this.template, discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
         return this.oldValues ? this.tableOrView : undefined

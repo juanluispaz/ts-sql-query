@@ -2,7 +2,6 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
@@ -12,7 +11,6 @@ import { type Discovery, SqlPart } from './queryPart.js'
 /** A value source at run time: see README.md, "A value source for TypeScript and at run time" */
 export interface NodeValueSource extends AnyValueSource {
     readonly [impl]: ValueSourceNode
-    readonly __typeAdapter: TypeAdapter | undefined
     isConstValue(): boolean
     getConstValue(): any
 }

@@ -14,10 +14,10 @@ import { __getValueSourceOfObject } from '../typeSystem/valueSource.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { EqualableType } from '../typeSystem/equalable.js'
-import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
+import { __classOf, __adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
-import { __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
+import { registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import { nodeOf } from '../nodes/NodeStrategy.js'
 
@@ -364,7 +364,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
                 addedColumns.push(columnName)
                 columnsForInsert[columnName] = column
-                const sequenceValue = __newSequenceValueSource('_nextSequenceValue', nodeColumn[impl].sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), nodeColumn.__typeAdapter), 'required')
+                const sequenceValue = __newSequenceValueSource('_nextSequenceValue', nodeColumn[impl].sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), typeAdapterOfValueSource(nodeColumn)), 'required')
                 selectColumns[columnName] = sequenceValue
                 flatSelectColumns[columnName] = sequenceValue
             }
@@ -730,7 +730,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const sets = query.sets
         for (let property in sets) {
-            __registerTableOrView(sets[property], this.discovery, result)
+            registerTableOrViewOf(sets[property], this.discovery, result)
         }
 
         const columns = query.columns
@@ -739,7 +739,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
             for (let property in flatColumns) {
-                __registerTableOrView(flatColumns[property], this.discovery, result)
+                registerTableOrViewOf(flatColumns[property], this.discovery, result)
             }
         }
 
@@ -759,7 +759,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const sets = query.sets
         for (let property in sets) {
-            __registerRequiredColumn(sets[property], this.discovery, result, requiredTables)
+            registerRequiredColumnOf(sets[property], this.discovery, result, requiredTables)
         }
 
         const columns = query.columns
@@ -768,7 +768,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
             for (let property in flatColumns) {
-                __registerRequiredColumn(flatColumns[property], this.discovery, result, requiredTables)
+                registerRequiredColumnOf(flatColumns[property], this.discovery, result, requiredTables)
             }
         }
 

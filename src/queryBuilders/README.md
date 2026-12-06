@@ -537,4 +537,4 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - The copy constructors are typed `QueryCopyConstructor<T>` through `as unknown as`, because they are `function`s with a `prototype`.
 - A left join receives the public `ForUseInLeftJoin<...>`, which TypeScript doesn't take for the `AnyTableOrView` the builder keeps.
-- `groupByNonAggregatedColumns` adds `DBColumn`s (what `__registerRequiredColumn` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the data of the select as its `SelectData`; the holder of `projectedObjectInfoKey` is a hidden property under a symbol.
+- `groupByNonAggregatedColumns` adds `DBColumn`s (what `registerRequiredColumnOf` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the data of the select as its `SelectData`; the holder of `projectedObjectInfoKey` is a hidden property under a symbol.

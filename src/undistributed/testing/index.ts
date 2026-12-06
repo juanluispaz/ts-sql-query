@@ -30,24 +30,19 @@ export {
 export {
     durationTotalOf,
 } from '../../typeSystem/temporalOptions/durationTotal.js'
-
 export {
     instantDifferenceOptionsOf,
     instantRoundingOf,
 } from '../../typeSystem/temporalOptions/instantOptions.js'
-
 export {
     plainTemporalDifferenceOf,
 } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
-
 export {
     plainTemporalFieldsOf,
 } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
-
 export {
     plainTemporalRoundingOf,
 } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
-
 export {
     offsetNanosecondsOf,
 } from '../../typeSystem/temporalOptions/zonedOptions.js'
@@ -57,15 +52,12 @@ export {
 export {
     postgreSqlDriverParams,
 } from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
-
 export {
     mySqlMariaDBDriverParams,
 } from '../../queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.js'
-
 export {
     sqlServerTemporalDate,
 } from '../../queryRunners/sqlServer/sqlServerParamTypes.js'
-
 export {
     oraclePlainTemporalForm,
 } from '../../queryRunners/oracle/oracleParamTypes.js'

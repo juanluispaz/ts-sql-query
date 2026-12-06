@@ -18,6 +18,8 @@ for (const nested of [false, true]) {
         nestedTransactions: nested,
         clientTimeout: true,
         errorFields: ['code', 'severity', 'schema', 'table', 'column', 'dataType', 'constraint'],
+        // How the mapper tells a DatabaseError of pg without a SQLSTATE (pg-protocol sets them, pg doesn't document them)
+        errorFieldValues: { name: 'error', length: 'typeof number' },
         async create(failure) {
             const db = await acquireRunnerTestDatabase(failure)
             const client = new pg.Client({ connectionString: db.uri, ...(failure === 'client timeout' ? { query_timeout: 300 } : {}) })

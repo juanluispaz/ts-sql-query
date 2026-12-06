@@ -56,6 +56,13 @@ export interface RunnerContractOptions {
      * that the shape they copy is still the driver's.
      */
     readonly errorFields?: readonly string[]
+    /**
+     * Properties of a real error of this driver that the mapper reads by their
+     * value, undocumented by the driver, with the value it expects (`'typeof
+     * number'` asks only for its type): the guard that a new version of the
+     * driver still sets them.
+     */
+    readonly errorFieldValues?: Readonly<Record<string, string>>
     /** create('client timeout') gives the driver a short timeout of its own (see CLIENT_TIMEOUTS). */
     readonly clientTimeout?: boolean
     /** A database server: a second create() reaches the same database (not an in-process one); default true but on SQLite. */
@@ -990,6 +997,10 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             const error = await rejectionOf(r().executeQuery('selectManyRows', 'select rt_err_missing from rt_probe', []))
             for (const field of opts.errorFields!) {
                 expect({ field, present: !!error && typeof error === 'object' && field in error }).toEqual({ field, present: true })
+            }
+            for (const [field, expected] of Object.entries(opts.errorFieldValues ?? {})) {
+                const value: unknown = !!error && typeof error === 'object' ? Reflect.get(error, field) : undefined
+                expect({ field, value: expected.startsWith('typeof ') ? `typeof ${typeof value}` : value }).toEqual({ field, value: expected })
             }
         }, timeout)
 

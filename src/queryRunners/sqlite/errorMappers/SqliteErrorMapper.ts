@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import {
     SQLITE_ERROR_CODE_NAMES,
     SQLITE_ERROR_CODE_NUMBERS,

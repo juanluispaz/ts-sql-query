@@ -3,7 +3,8 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'bun:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
+import { TsSqlError } from "../../errors/TsSqlError.js"
+import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'

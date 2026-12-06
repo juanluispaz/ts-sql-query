@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
+import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import type { DatabaseType } from '../../QueryRunner.js'
 import { getMySqlMariaDBEngineErrorReason, getMySqlMariaDBErrorCodeName, getMySqlMariaDBErrorNumberFromCode, isMySqlMariaDBEngineErrorCode } from './MySqlMariaDBErrorMapper.js'
 import { withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'

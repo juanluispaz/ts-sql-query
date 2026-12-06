@@ -1,7 +1,8 @@
 import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
 import type { Database } from 'better-sqlite3'
 import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
+import { TsSqlError } from "../../errors/TsSqlError.js"
+import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from './errorMappers/BetterSqlite3ErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'

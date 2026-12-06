@@ -12,7 +12,8 @@ layer throws its errors. Read the [README of `src/`](../README.md) for the place
 
 | File | What it has |
 |---|---|
-| [`TsSqlError.ts`](./TsSqlError.ts) | The union of the reasons (`TsSqlErrorReason`, one member per reason with its own fields), the reasons only the library uses inside (`TsSqlInternalErrorReason`), `TsSqlDatabaseErrorCode`, `TsSqlDatabaseErrorNumber`, and the classes `TsSqlError`, `TsSqlQueryExecutionError`, `TsSqlProcessingError`, `QueryExecutionSource` |
+| [`TsSqlErrorReason.ts`](./TsSqlErrorReason.ts) | The union of the reasons (`TsSqlErrorReason`, one member per reason with its own fields), the reasons of a broken invariant of the library (`TsSqlInternalErrorReason`), `TsSqlDatabaseErrorCode`, `TsSqlDatabaseErrorNumber`: only types |
+| [`TsSqlError.ts`](./TsSqlError.ts) | The classes `TsSqlError`, `TsSqlQueryExecutionError`, `TsSqlProcessingError`, `QueryExecutionSource` |
 
 All of them are public, exported by the root path `ts-sql-query`. The user documentation of the reasons is
 [`docs/api/error-management/`](../../docs/api/error-management/overview.md), whose hidden maintenance note says how it
@@ -22,7 +23,7 @@ runners ([queryRunners, "The errors"](../queryRunners/README.md#the-errors)).
 ## Invariants and traps
 
 - **A reason is a member of the union, with the fields it fills.** A new reason or a new field changes the public
-  types: its member here, with `| undefined` spelled out on an optional field (`exactOptionalPropertyTypes`), its row
+  types: its member in `TsSqlErrorReason.ts`, with `| undefined` spelled out on an optional field (`exactOptionalPropertyTypes`), its row
   in the documentation of the errors, and a changelog entry.
 
 ## How it is tested

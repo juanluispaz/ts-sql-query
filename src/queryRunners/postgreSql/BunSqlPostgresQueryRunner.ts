@@ -1,6 +1,7 @@
 /// <reference types="bun-types" />
 
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from '../../errors/TsSqlError.js'
+import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { type TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
 import type { SQL } from 'bun'
 import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'

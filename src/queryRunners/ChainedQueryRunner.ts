@@ -1,4 +1,4 @@
-import type { TsSqlErrorReason } from '../errors/TsSqlError.js'
+import type { TsSqlErrorReason } from '../errors/TsSqlErrorReason.js'
 import type { QueryRunner, DatabaseType, BeginTransactionOpts, CommitOpts, RollbackOpts, ExecutableQueryType } from './QueryRunner.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'

@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 
 /** An error raised by Oracle, as the mapper of a driver hands it to `getOracleEngineErrorReason`. */
 export interface OracleEngineError {

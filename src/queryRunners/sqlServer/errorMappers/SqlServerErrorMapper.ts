@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
+import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import * as ErrorCodes from './SqlServerErrorCodes.js'
 
 /** An error raised by SQL Server, as the mapper of a driver hands it to `getSqlServerEngineErrorReason`. */

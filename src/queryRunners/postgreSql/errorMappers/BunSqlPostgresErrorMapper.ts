@@ -1,7 +1,7 @@
 /// <reference types="bun-types" />
 
 import { SQL } from 'bun'
-import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlError.js'
+import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getPostgresEngineErrorReason, isPostgresSqlState } from './PostgresErrorMapper.js'
 import { getStringOrNumberProperty, getStringProperty, numberValue, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
 

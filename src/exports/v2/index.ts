@@ -201,11 +201,14 @@ export {
     TsSqlQueryExecutionError,
     TsSqlProcessingError,
     QueryExecutionSource,
+} from '../../errors/TsSqlError.js'
+
+export {
     type TsSqlDatabaseErrorCode,
     type TsSqlDatabaseErrorNumber,
     type TsSqlInternalErrorReason,
     type TsSqlErrorReason,
-} from '../../errors/TsSqlError.js'
+} from '../../errors/TsSqlErrorReason.js'
 
 export {
     dynamicPick,

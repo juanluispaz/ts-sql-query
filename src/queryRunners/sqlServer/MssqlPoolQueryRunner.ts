@@ -1,7 +1,8 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
 import { ManagedTransactionQueryRunner } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError, type TsSqlErrorReason } from "../../errors/TsSqlError.js"
+import { TsSqlError, TsSqlProcessingError } from "../../errors/TsSqlError.js"
+import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
 import { isProcessInUtc } from '../processTimeZone.js'

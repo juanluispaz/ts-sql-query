@@ -1,4 +1,4 @@
-import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../errors/TsSqlError.js'
+import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 
 /** Gives the reason with the number of the error of the database, or the reason as it is when there is no number. */
 export function withDatabaseErrorNumber(reason: TsSqlErrorReason, databaseErrorNumber: TsSqlDatabaseErrorNumber | undefined): TsSqlErrorReason {

@@ -159,7 +159,7 @@ export function isBooleanClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, BOOLEAN)
 }
 /** The boolean of a condition (BooleanConditionType), only for the run time: its SQL is a condition */
-export function isBooleanConditionClass(typeClass: DataTypeClass): boolean {
+function isBooleanConditionClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, BOOLEAN_CONDITIONS)
 }
 /**

@@ -105,7 +105,7 @@ export class FragmentNode extends ValueSourceNode {
 
 export type FragmentValueSource = ValueSourceOf<FragmentNode>
 
-export function newFragmentValueSource(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, isAggregate?: boolean): FragmentValueSource {
+function newFragmentValueSource(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, isAggregate?: boolean): FragmentValueSource {
     const node = new FragmentNode(optionalType, sql, sqlParams)
     if (isAggregate) {
         node.isAggregate = true
@@ -185,7 +185,7 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     }
 }
 
-export function newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+function newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new ValueSourceFromBuilderNode(optionalType, builder, fragmentBuilder))
 }
 

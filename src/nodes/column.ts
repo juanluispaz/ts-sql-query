@@ -89,11 +89,6 @@ export function asDBColumnValueSource(column: DBColumn): DBColumnValueSource {
     return column as unknown as DBColumnValueSource
 }
 
-/** The node of a column of a table, a view or values */
-export function columnNodeOf(column: DBColumn): ColumnNode {
-    return (column as unknown as DBColumnValueSource)[impl]
-}
-
 export function newDBColumn(typeClass: DataTypeClass, table: AnyTableOrView, name: string): DBColumnValueSource {
     return newValueSource(typeClass, new ColumnNode(table, name)) as DBColumnValueSource
 }

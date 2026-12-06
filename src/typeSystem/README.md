@@ -180,7 +180,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   (`trueWhenNoValue`, ...), so no boolean value has them. A projected column (of a `with`, of a compound select, a
   select used as a value) has the data type the select projects: the text of a uuid is still the uuid, the boolean
   of a condition is a value (`projectedTypeClassOf`). The SQL builders ask for them with the questions
-  `isUuidTextClass`, `isBooleanConditionClass` and `isCondition` of [`familyQuestions.ts`](./familyQuestions.ts), never with
+  `isUuidTextClass` and `isCondition` of [`familyQuestions.ts`](./familyQuestions.ts), never with
   `instanceof`.
 - A value source has two axes apart: its data type (its class) and its **node**: how it is written and what it
   reaches in the tree (a constant, a function of a value source, a fragment, a column, an aggregate, ...). The nodes are

@@ -140,7 +140,7 @@ function replacementAtEveryPosition(source: string, replacement: string): string
 
 const pure = true
 
-export const sqliteScalarFunctions: readonly SqliteScalarFunction[] = [
+const sqliteScalarFunctions: readonly SqliteScalarFunction[] = [
     { name: 'decimal_add', arity: 2, deterministic: pure, fn: decimalAdd as SqliteScalarFunction['fn'] },
     { name: 'decimal_sub', arity: 2, deterministic: pure, fn: decimalSub as SqliteScalarFunction['fn'] },
     { name: 'decimal_mul', arity: 2, deterministic: pure, fn: decimalMul as SqliteScalarFunction['fn'] },

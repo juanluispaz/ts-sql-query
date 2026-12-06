@@ -4,7 +4,7 @@ import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { unadaptedClass } from '../vocabulary/symbols.js'
 
 /** The type adapter of an adapted class */
-export const typeAdapterOfClass: unique symbol = Symbol('typeAdapterOfClass')
+const typeAdapterOfClass: unique symbol = Symbol('typeAdapterOfClass')
 /** Whether an adapted class says the SQL data type of its adapter (a computed value has only its conversions) */
 const keepsSqlDataType: unique symbol = Symbol('keepsSqlDataType')
 /** The number given to a class of a data type, to index the subclasses kept in an adapter */

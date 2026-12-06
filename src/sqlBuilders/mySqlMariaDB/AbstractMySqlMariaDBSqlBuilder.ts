@@ -636,7 +636,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._is(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' <=>', '')
+        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' <=> ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }

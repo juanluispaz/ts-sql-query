@@ -311,14 +311,14 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
             // checker CANNOT resolve to a method. Capture '_op' (the exact SqlBuilder
             // method) at the creation site, where the name is statically known, so the
             // call chain can cross the keyof. The creation sites are the
-            // `__newSqlOperation*ValueSource('_op', …)` / `__new*ValueSource('_op', …)`
-            // creations and `__createStaticBoolean('_op')` (operation first), and the methods
+            // `newSqlOperation*ValueSource('_op', …)` / `new*ValueSource('_op', …)`
+            // creations and `createStaticBoolean('_op')` (operation first), and the methods
             // of the data types' shortcuts
-            // `__operation0(this, '_op', …)` / `__operation1(this, '_op', …)` (operation
+            // `operation0(this, '_op', …)` / `operation1(this, '_op', …)` (operation
             // second). This edge stays name-only (resolved_* = NULL) by design.
             const opArg = !callee ? undefined
-                : /^__operation[01]$/.test(callee.name) ? node.arguments[1]
-                : /^__(new\w*ValueSource|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
+                : /^operation[01]$/.test(callee.name) ? node.arguments[1]
+                : /^(new\w*ValueSource|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
                 : undefined
             if (opArg && ts.isStringLiteralLike(opArg) && opArg.text.startsWith('_')) {
                 push(opArg.text, 'operation', node, null)

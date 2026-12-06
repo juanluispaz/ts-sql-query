@@ -5,7 +5,7 @@
 // its name.
 
 import type { QueryRunner, DataTypeClass } from '#ts-sql-query'
-import { queryParamContextOf, __registeredDataType } from '#testing/infra'
+import { queryParamContextOf, registeredDataType } from '#testing/infra'
 
 // The class of the type, as the library gives it
 function classOf(type: string | DataTypeClass): DataTypeClass {
@@ -13,7 +13,7 @@ function classOf(type: string | DataTypeClass): DataTypeClass {
         return type
     }
     try {
-        return __registeredDataType(type)
+        return registeredDataType(type)
     } catch {
         return { type }
     }

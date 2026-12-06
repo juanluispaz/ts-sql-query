@@ -13,7 +13,7 @@
 //     present but rejected by `_isValue`. The neutral keeps the
 //     optional type of the boolean the fragment builds.
 //   - `FragmentFunctionBuilderMaybeOptional.as` — coerces args while
-//     tracking the merged `optionalType` (via `__mergeOptional`
+//     tracking the merged `optionalType` (via `mergeOptional`
 //     and stamps the merged value on the result.
 //
 // The factories are `protected` on the connection so the canonical
@@ -143,7 +143,7 @@ describe(ctx.label, () => {
     test('build-fragment-with-maybe-optional-args-tracks-optional-on-undefined', async () => {
         // Passing `undefined` to an optional arg makes
         // `_isValue(undefined)` false → that arg's argOptionalType is
-        // marked `optional`. The result inherits `__mergeOptional`'s
+        // marked `optional`. The result inherits `mergeOptional`'s
         // computation over both args.
         ctx.mockNext([{ r: null }])
         const rows = await ctx.conn.selectFromNoTable()

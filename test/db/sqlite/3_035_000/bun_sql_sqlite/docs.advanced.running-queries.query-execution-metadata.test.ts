@@ -78,7 +78,7 @@ describe(ctx.label, () => {
         const stack: string | undefined = getQueryContext(ctx.lastSql, ctx.lastParams).executionStack
         // doc-end
         expect(typeof stack).toBe('string')
-        // The leading line is hard-coded by __setQueryMetadata.
+        // The leading line is hard-coded by executionParamsOf.
         expect(stack).toMatch(/Query executed at/)
     })
 

@@ -9,7 +9,7 @@
 //     keeps emitting the original name once.
 // `.forUseInLeftJoin` / `.forUseInLeftJoinAs(alias)`:
 //     marks the cloned values view as left-joinable; columns become
-//     `originallyRequired` via `__setColumnsForLeftJoin`. Using the
+//     `originallyRequired` via `setColumnsForLeftJoin`. Using the
 //     alias in a `selectFrom(other).leftJoin(vJoined).on(...)`
 //     produces `WITH name(...) AS (...) … LEFT JOIN name alias ON …`.
 // `.optionalColumn(...)`: the optional sibling of

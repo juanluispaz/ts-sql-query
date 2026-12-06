@@ -1661,7 +1661,7 @@ describe(ctx.label, () => {
     test('merge-optional-required-in-optional-object-fragment-gates-rule-1-drop', async () => {
         // A custom maybe-optional fragment (`coalesce3`) whose three args are all
         // `.asRequiredInOptionalObject()` folds — through the RUNTIME optional-type
-        // combiner `__mergeOptional` (arm: op1 is requiredInOptionalObject; op2 not
+        // combiner `mergeOptional` (arm: op1 is requiredInOptionalObject; op2 not
         // 'required' → return op2, which stays requiredInOptionalObject) — to a
         // `requiredInOptionalObject` result. That makes the fragment the rule-1 gate of
         // the optional `grp`: when the fragment resolves NULL — a LEFT-JOIN MISS makes

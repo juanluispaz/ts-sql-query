@@ -165,7 +165,7 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   for context), `callee_name`, `kind`, `line`/`col`, plus the type-resolved
   **`resolved_symbol_id`** / **`resolved_member_id`** of the callee (an exact call edge,
   not just a name). **`kind='operation'`** bridges the `keyof` dispatch: a value source
-  created with `__newSqlOperation*ValueSource('_op', …)` (or `__operation0(this, '_op', …)`,
+  created with `newSqlOperation*ValueSource('_op', …)` (or `operation0(this, '_op', …)`,
   `__createStatic*('_op', …)`, …) is later written by its node strategy as
   `sqlBuilder['_op'](…)` via element access (invisible to the checker — dynamic), so the
   operation string `'_op'` — the exact `SqlBuilder` method — is recorded at the creation
@@ -308,9 +308,9 @@ operation as `__operation: keyof Sql…`, and the node strategies of
 to a name-based call graph.
 
 The bridge: the operation name is a string LITERAL at the **creation** site — a node
-creation such as `__newSqlOperation1ValueSource('_concat', …)`, the shortcuts the classes
-of the data types in `src/typeSystem/` call (`__operation0(this, '_asInt', IntType)`,
-`__operation1(this, '_op', …)`), or `__createStaticBoolean('_op')` — where it's
+creation such as `newSqlOperation1ValueSource('_concat', …)`, the shortcuts the classes
+of the data types in `src/typeSystem/` call (`operation0(this, '_asInt', IntType)`,
+`operation1(this, '_op', …)`), or `createStaticBoolean('_op')` — where it's
 statically known. The indexer
 records it as an `invocation.kind='operation'` edge to `_concat` (the exact `SqlBuilder`
 method). So a call chain crosses the keyof — `_concat` shows as invoked by
@@ -550,7 +550,7 @@ wire it into the `openIndexDb` dispatcher. Everything above `db.ts` is backend-a
   Prefer the FK (exact, collision-free); the name is the fallback for refs that bind
   outside the indexed surface. The **two** things the checker can't do — the `keyof`
   **operation bridge** (a dynamic element access; recorded name-only from the node
-  creation sites, `__newSqlOperation*ValueSource('_op', …)` and the like) and the
+  creation sites, `newSqlOperation*ValueSource('_op', …)` and the like) and the
   **commented `heritage`** capture
   (text the AST drops) — are still handled by string parsing.
 - **`*_ref` tables are one row per occurrence** (with `line`/`col`); a count is

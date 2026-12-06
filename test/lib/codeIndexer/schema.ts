@@ -242,7 +242,7 @@ CREATE TABLE invocation (
     resolved_member_id INTEGER REFERENCES member(id)   -- …and the member, when the callee resolves to one (a type-exact call edge, unlike the name-based callee_name)
 );
 -- 'operation' edges bridge the keyof dispatch: a node creation such as
--- __newSqlOperation1ValueSource('_op', …)  or  __operation0(this, '_op', …)  stores '_op' as
+-- newSqlOperation1ValueSource('_op', …)  or  operation0(this, '_op', …)  stores '_op' as
 -- __operation: keyof Sql…  and its node strategy later runs  sqlBuilder['_op'](…)  via
 -- element access (invisible to a name-based graph). The edge records '_op' (the exact
 -- SqlBuilder method) at the creation site, so a call chain can cross the keyof.

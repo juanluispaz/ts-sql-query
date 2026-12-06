@@ -11,7 +11,7 @@
 //     itself.
 // `forUseInLeftJoin` / `forUseInLeftJoinAs(alias)`
 // same WithViewImpl constructor path, but with
-//     `__forUseInLeftJoin = true` and `__setColumnsForLeftJoin`
+//     `__forUseInLeftJoin = true` and `setColumnsForLeftJoin`
 //     marking every CTE column optional. The outer SELECT then emits
 //     `left join cte on …` (or `left join cte alias on …`).
 // `__addWiths` dedup branch — a CTE joined against its own
@@ -73,7 +73,7 @@ describe(ctx.label, () => {
 
     test('cte-forUseInLeftJoin-emits-left-join-and-marks-columns-optional', async () => {
         // `openIssues.forUseInLeftJoin()` flips `__forUseInLeftJoin =
-        // true` and `__setColumnsForLeftJoin` widens every
+        // true` and `setColumnsForLeftJoin` widens every
         // CTE column to `optional`. The outer SELECT must emit
         // `left join open_issues on …` and the projected `openId`
         // surfaces as `number | undefined` in the typed result.

@@ -306,7 +306,7 @@ Worked distinctions:
   scope by the same standard under which the column/fragment/executeFunction
   adapter layers are tested). *Not* degenerate.
 - `column('x','uuid')` vs `column('x','int')` created by one generic column
-  node (`__newDBColumn`, `src/nodes/column.ts`), leaf type already proven for several data types, only
+  node (`newDBColumn`, `src/nodes/column.ts`), leaf type already proven for several data types, only
   the data-type string differs → **degenerate** (list in §C / §B-if-needs-fixture),
   but still worth a fixture under "every variant" — lowest priority.
 
@@ -850,7 +850,7 @@ these first; they are where output-coincidence most often masks a real defect:
      trailing-`TypeAdapter` overload on factories where only the no-adapter form is
      fixtured, and the **View per-column adapter read-path** (a separate code path from
      Table — a View column is the bare column node, without the marks a Table column
-     gets from `__asColumn` & co. in `src/nodes/column.ts`). Same fingerprint as themes 1/2/3.
+     gets from `asColumn` & co. in `src/nodes/column.ts`). Same fingerprint as themes 1/2/3.
 10. **Structural twin-interface parity** — the technique that has proved a shaped
     bug *bigger* than its first report. For every family of "twin" interfaces —
     shaped vs non-shaped, optional vs required, executable vs not-executable,

@@ -1,6 +1,5 @@
 // The modules of src/ import only what they use. `noUnusedLocals` doesn't report an unused name that starts with an
-// underscore, and every internal function of the library does (`__classOf`), so this test reads the syntax of each
-// module and fails on a name it imports and never uses.
+// underscore, so this test reads the syntax of each module and fails on a name it imports and never uses.
 
 import { readFileSync } from 'node:fs'
 import { join, normalize, relative } from 'node:path'

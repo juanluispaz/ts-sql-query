@@ -10,6 +10,7 @@ import { asDBColumnValueSource } from '../../nodes/column.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
+import type { database } from '../../vocabulary/marks.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of
@@ -17,7 +18,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     protected override _supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 10_005_000
     }
-    declare mariaDB: true
+    declare [database]: 'mariaDB'
     // MariaDB 10.4.0 added DOUBLE as a cast target.
     protected override _supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 10_004_000

@@ -254,9 +254,9 @@ A builder keeps no constant of its class in the instance:
   the connection could not override it (TypeScript doesn't let a method or an accessor override a property).
 - A constant read from the class itself is `static readonly` (as the data types of [`src/typeSystem/`](../typeSystem/)
   do).
-- A field that exists only for TypeScript is `declare`: the marks `mySql`, `mariaDB`, `postgreSql`, `sqlite`,
-  `sqlServer`, `oracle` and `noopDB` make each builder a distinct type, so a connection doesn't accept the builder of
-  another database, and nothing reads them at run time.
+- A field that exists only for TypeScript is `declare`: the mark `[database]` (`'mySql'`, `'mariaDB'`,
+  `'postgreSql'`, `'sqlite'`, `'sqlServer'`, `'oracle'` or `'noopDB'`, the names of `NDBType`) makes each builder a
+  distinct type, so a connection doesn't accept the builder of another database, and nothing reads it at run time.
 - State is a field created in the constructor, always in the same order: with its initial value, or with `!` when
   another object assigns it right after (the connection wires `queryRunner`, `connectionConfiguration` and the
   type adapters once).

@@ -1,3 +1,4 @@
+export declare const database: unique symbol
 export declare const connection: unique symbol
 export declare const source: unique symbol
 export declare const from: unique symbol

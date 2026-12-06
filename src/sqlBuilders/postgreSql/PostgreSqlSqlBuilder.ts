@@ -33,6 +33,7 @@ import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
+import type { database } from '../../vocabulary/marks.js'
 
 /** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
 function utf8LengthAtMost(text: string, maxBytes: number): boolean {
@@ -72,7 +73,7 @@ const unquotedNameRun = /(?:(?![Uu]&)[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+
 const unicodeEscapeClause = /[ \t\n\r\f]+uescape[ \t\n\r\f]+'[^0-9a-f+'"\\ \t\n\r\f]'/iuy
 
 export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
-    declare postgreSql: true
+    declare [database]: 'postgreSql'
     protected override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
         // The same SQL as the select list: a numbered placeholder ($1) can be repeated, and it is the same expression
         return selectColumn.sql

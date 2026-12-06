@@ -14,9 +14,10 @@ import { asDBColumnValueSource } from '../../nodes/column.js'
 import { asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
+import type { database } from '../../vocabulary/marks.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
-    declare mySql: true
+    declare [database]: 'mySql'
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override _supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 8_000_017

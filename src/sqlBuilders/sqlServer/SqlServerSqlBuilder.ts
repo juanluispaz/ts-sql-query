@@ -28,6 +28,7 @@ import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { impl } from '../../nodes/impl.js'
 import { SqlPart } from '../../nodes/queryPart.js'
+import type { database } from '../../vocabulary/marks.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a
 // temporary table (`#tmp`, `##global`) and the `@` of a variable (`@table`)
@@ -35,7 +36,7 @@ const unquotedNameRun = /[\p{L}\p{M}\p{N}_$#@.]+/uy
 const collationName = /^[\p{L}\p{N}_$#]+$/u
 
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
-    declare sqlServer: true
+    declare [database]: 'sqlServer'
     protected override _operationsThatNeedParenthesis() {
         return sqlServerOperationsThatNeedParenthesis
     }

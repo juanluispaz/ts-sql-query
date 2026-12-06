@@ -38,6 +38,7 @@ import { impl } from '../../nodes/impl.js'
 import { SqlOperation1Node, SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
 import { SqlOperation1IfValueNode } from '../../nodes/ifValue.js'
+import type { database } from '../../vocabulary/marks.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -51,7 +52,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     protected override _roundnTruncatesTheScale(): boolean {
         return true
     }
-    declare oracle: true
+    declare [database]: 'oracle'
     protected override _operationsThatNeedParenthesis() {
         return oracleOperationsThatNeedParenthesis
     }

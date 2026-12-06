@@ -28,6 +28,7 @@ import { InlineSelectNode } from '../../nodes/inlineSelect.js'
 import { ConstNode } from '../../nodes/constants.js'
 import { ColumnNode } from '../../nodes/column.js'
 import { SqlPart } from '../../nodes/queryPart.js'
+import type { database } from '../../vocabulary/marks.js'
 
 /**
  * The canonical text of a decimal: no zeros before the integer part ('0' when it is zero), none at the end of the
@@ -53,7 +54,7 @@ const unquotedNameRun = /(?:[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+/uy
 const collationName = /^[\p{L}\p{N}_][\p{L}\p{N}_$]*$/u
 
 export class SqliteSqlBuilder extends AbstractSqlBuilder {
-    declare sqlite: true
+    declare [database]: 'sqlite'
     protected override _operationsThatNeedParenthesis() {
         return sqliteOperationsThatNeedParenthesis
     }

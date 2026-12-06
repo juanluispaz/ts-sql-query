@@ -6,7 +6,7 @@ import { AbstractPoolQueryRunner, keepQueryRunnerOn, queryRunnerKeptOn } from '.
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of PgPoolQueryRunner */

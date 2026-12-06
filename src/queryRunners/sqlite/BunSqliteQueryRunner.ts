@@ -10,7 +10,7 @@ import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSql
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from './functions/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/sqlite/SqliteConfiguration.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BunSqliteQueryRunner */

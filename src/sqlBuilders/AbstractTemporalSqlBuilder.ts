@@ -1,6 +1,6 @@
 import { instantRoundingOf } from '../typeSystem/temporalOptions/instantOptions.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { __isColumn } from '../nodes/nodeQuestions.js'
 import { __asNodeValueSource, type NodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'

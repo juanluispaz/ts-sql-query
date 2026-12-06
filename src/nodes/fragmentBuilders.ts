@@ -1,4 +1,5 @@
-import type { TypeAdapter, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { __newSqlOperationConstValueSource } from './constants.js'
 import { __createFragment } from './fragments.js'
 import { __createIfValueAlwaysNoop } from './ifValue.js'

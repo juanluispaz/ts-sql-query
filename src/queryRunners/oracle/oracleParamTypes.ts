@@ -1,4 +1,4 @@
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { exactDecimalDigitsOf, rejectExactDecimalParam } from '../../values/exactDecimalParams.js'
 import { __durationSqlDataTypeOf, __temporalFieldsOf, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { oracleDateParam, oracleOutBindParam, oracleZonedParam } from './oracleParamMetadata.js'

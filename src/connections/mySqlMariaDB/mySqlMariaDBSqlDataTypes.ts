@@ -1,4 +1,4 @@
-import type { SqlDataType, SqlDataTypeNative } from '../../typeAdapters/TypeAdapter.js'
+import type { SqlDataType, SqlDataTypeNative } from '../../sqlDataTypes/SqlDataType.js'
 import { argumentNumber, nativeNameFor, nativeTypeParts, unquotedArgument } from '../../sqlDataTypes/sqlDataTypeNames.js'
 
 type MySqlMariaDB = 'mySql' | 'mariaDB'

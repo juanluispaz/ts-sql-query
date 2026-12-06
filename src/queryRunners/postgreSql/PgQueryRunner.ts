@@ -12,7 +12,7 @@ import { pgSessionTimeZone, requirePgTextMode } from './pgConfiguration.js'
 import { rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../processTimeZone.js'
 import { postgreSqlDriverParams } from './postgreSqlParamTypes.js'
 import { plainTemporalResultColumns } from '../plainTemporalValues.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of PgQueryRunner */

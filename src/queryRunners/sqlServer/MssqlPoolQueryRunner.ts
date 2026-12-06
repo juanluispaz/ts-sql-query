@@ -13,7 +13,7 @@ import { sqlServerTemporalDate, sqlServerTemporalText } from './sqlServerParamTy
 import { __temporalIfAvailable } from '../../values/temporal/temporal.js'
 import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { existingParamContextOf, existingQueryContextOf } from '../QueryContextImpl.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
 

@@ -1,6 +1,7 @@
 import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf, BaseType } from './base.js'
 import type { nullableType } from '../vocabulary/symbols.js'
-import type { SqlDataType, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { adapterKeptByValueWhenNull } from '../typeAdapters/adapterQuestions.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'

@@ -1,4 +1,5 @@
-import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from './dataTypeClass.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import { __temporal, type TemporalDateUnit, type TemporalDifferenceOptions, type TemporalDisambiguation, type TemporalDuration, type TemporalDurationLike, type TemporalOffsetOption, type TemporalOverflowOptions, type TemporalPlainDateFields, type TemporalPlainTime, type TemporalPlainTimeFields, type TemporalRoundingOptions, type TemporalTimeUnit, type TemporalZonedDateTime, type IntOfQuery, type TemporalDurationLikeOfQuery, type TemporalPlainDateFieldsOfQuery, type TemporalPlainTimeFieldsOfQuery } from '../values/temporal/temporal.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'

@@ -1,4 +1,6 @@
-import type { DataTypeClass, SqlDataType, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from './dataTypeClass.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../tables/ITableOrView.js'
 import { operandTypeName, optionalType, source, typeName, unadaptedClass, valueSourceType, valueType } from '../vocabulary/symbols.js'

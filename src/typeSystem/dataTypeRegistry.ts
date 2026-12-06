@@ -1,4 +1,4 @@
-import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from './dataTypeClass.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyNullableType } from './nullable.js'
 import type { TypeClass } from './base.js'

@@ -1,4 +1,5 @@
-import type { SqlDataType, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { DataTypeClass } from './dataTypeClass.js'
 import { ComparableType } from './comparable.js'
 import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } from './dateTimeSqlDataTypes.js'
 import { LocalDateTimeType, LocalDateType, LocalTimeType } from './localDates.js'

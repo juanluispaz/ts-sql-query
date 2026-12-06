@@ -6,7 +6,8 @@
  */
 
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
-import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
 import { emptyQueryContext, existingQueryContextOf } from './QueryContextImpl.js'
 

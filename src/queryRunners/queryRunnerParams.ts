@@ -1,6 +1,6 @@
 import type { DatabaseType } from './QueryRunner.js'
 import type { QueryRunnerName } from './MockQueryRunner.js'
-import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { existingParamContextOf, queryParamContextOf, type QueryParamContextImpl } from './QueryContextImpl.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'

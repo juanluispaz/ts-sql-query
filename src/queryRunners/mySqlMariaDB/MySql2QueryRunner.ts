@@ -8,7 +8,7 @@ import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorM
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from '../QueryContextImpl.js'
 import { __isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'

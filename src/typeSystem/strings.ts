@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import type { IValueWithType, OptionalityOf, SourceOf, DataTypeOf, ValueSource, INumberValue } from './base.js'
 import { BooleanConditionType, type BooleanType, type IfValueSource } from './logical.js'

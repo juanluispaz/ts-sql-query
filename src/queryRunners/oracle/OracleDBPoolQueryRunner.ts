@@ -5,7 +5,7 @@ import { AbstractOracleDBPoolQueryRunner } from './AbstractOracleDBPoolQueryRunn
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of OracleDBPoolQueryRunner, the ones of OracleDBQueryRunner that apply to a pool */

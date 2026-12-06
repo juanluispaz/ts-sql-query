@@ -1,4 +1,4 @@
-import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from './dataTypeClass.js'
 import { __fitsInANumberSql } from './sqlFamilyQuestions.js'
 import { BooleanConditionType, BooleanType } from './logical.js'
 import { DoubleType, IntType } from './number.js'

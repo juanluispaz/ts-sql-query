@@ -1,4 +1,5 @@
-import type { DataTypeClass, TypeAdapterValueFromDBContext } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import type { TypeAdapterValueFromDBContext } from '../typeAdapters/TypeAdapter.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __isDnumDecimalClass, __isPlainYearMonthClass, __scaleOfScaledBigIntClass, __valuesOfEnumClass } from '../typeSystem/familyQuestions.js'

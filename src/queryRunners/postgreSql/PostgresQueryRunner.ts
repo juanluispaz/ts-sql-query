@@ -12,7 +12,7 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../processTimeZone.js'
 import { postgreSqlOptionsTimeZone } from './postgreSqlSessionTimeZone.js'
 import { existingParamContextOf } from '../QueryContextImpl.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import type { QueryParamContext } from '../QueryContext.js'
 

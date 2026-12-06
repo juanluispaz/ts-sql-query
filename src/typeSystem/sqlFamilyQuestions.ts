@@ -1,4 +1,5 @@
-import type { DataTypeClass, SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from './dataTypeClass.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 
 /** The type name of the data type of a value source, for the messages of the errors */

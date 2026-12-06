@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { EqualableType } from './equalable.js'
 import type { IntOfQuery, TemporalDurationLikeOfQuery, TemporalDayOrTimeUnit, TemporalDuration, TemporalDurationLike, TemporalPlainDate, TemporalPlainDateTime, TemporalRelativeTotalOptions, TemporalTotalOptions } from '../values/temporal/temporal.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'

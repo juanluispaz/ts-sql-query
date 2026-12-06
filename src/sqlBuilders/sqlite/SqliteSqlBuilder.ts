@@ -3,7 +3,7 @@ import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plain
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from '../SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../../tables/queryColumns.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
 import { __endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'

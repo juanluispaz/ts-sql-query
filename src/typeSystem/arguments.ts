@@ -1,6 +1,7 @@
 import type { AnyType, IValueSource, ValueSource, ValueTypeOf } from './base.js'
 import type { OptionalValueType } from './valueSource.js'
-import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from './dataTypeClass.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { valueSourceType } from '../vocabulary/symbols.js'
 

@@ -8,7 +8,7 @@ import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'
 import { getBunSqlPostgresErrorReason, isBunSqlPostgresError } from './errorMappers/BunSqlPostgresErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { postgreSqlDriverParams } from './postgreSqlParamTypes.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /**

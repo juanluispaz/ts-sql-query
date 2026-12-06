@@ -1,4 +1,4 @@
-import type { SqlDataType } from '../typeAdapters/TypeAdapter.js'
+import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { IntegersType } from './numeric.js'
 import { bigintSqlDataType } from './numericSqlDataTypes.js'
 

@@ -7,7 +7,7 @@ import { countOf } from '../AbstractReservingSqlQueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './errorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
-import type { DataTypeClass } from '../../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /**

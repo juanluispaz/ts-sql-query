@@ -1,9 +1,8 @@
 # The SQL data types
 
-This folder has what the library knows of the SQL data types besides their model: the native name of each one on each
-database, read and written, and the caches kept on a SQL data type. The model itself (`SqlDataType` and its forms, what
-a type adapter declares with `withSqlDataType`) is public, in [`typeAdapters/TypeAdapter.ts`](../typeAdapters/README.md);
-what a SQL data type is for (the type a parameter is sent with, the size of an out bind) is in
+This folder has the SQL data types: their public model (`SqlDataType` and its forms, what a type adapter declares with
+`withSqlDataType` and a class of a data type with its static `sqlDataType`), the native name of each one on each
+database, read and written, and the caches kept on a SQL data type. What a SQL data type is for (the type a parameter is sent with, the size of an out bind) is in
 [CONTRACT.md §2.6](../queryRunners/CONTRACT.md#26-the-sql-data-type-of-a-parameter). Read the
 [README of `src/`](../README.md) for the place of each layer.
 
@@ -11,6 +10,7 @@ what a SQL data type is for (the type a parameter is sent with, the size of an o
 
 | File | What it has | Who reads it |
 |---|---|---|
+| [`SqlDataType.ts`](./SqlDataType.ts) | The public model: `SqlDataType`, the union of its 24 families (`ExactNumericSqlDataType`, `CharacterStringSqlDataType`, `DatetimeSqlDataType`, ...), `SqlDataTypeCommon`, `SqlDataTypeNative`, `IntervalSqlDataTypeFields`; only types, exported by `ts-sql-query` | every layer that sends or reads a value with its type |
 | [`sqlDataTypeNames.ts`](./sqlDataTypeNames.ts) | Reading the name of a type of a database (`nativeTypeParts`, `argumentNumber`, `unquotedArgument`, `withNativeName`), the small id of a class of connection (`connectionClassIdOf`), and the caches kept in a SQL data type for each class of connection | the connections, the PostgreSQL parameter types, the MySQL/MariaDB SQL data types, the SQL builders (the escaped names) |
 
 The SQL data types of PostgreSQL, SQL Server, Oracle and SQLite are read and written in their connections

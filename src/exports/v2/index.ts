@@ -17,7 +17,6 @@ export {
 export {
     CustomBooleanTypeAdapter,
     ForceTypeCast,
-    type DataTypeClass,
     type DefaultTypeAdapter,
     type ProjectionComparison,
     type ProjectionOutput,
@@ -27,6 +26,14 @@ export {
     type TypeAdapterProjectionContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
+    withSqlDataType,
+} from '../../typeAdapters/TypeAdapter.js'
+
+export {
+    type DataTypeClass,
+} from '../../typeSystem/dataTypeClass.js'
+
+export {
     type ApproximateNumericSqlDataType,
     type BinaryStringSqlDataType,
     type BitStringSqlDataType,
@@ -55,8 +62,7 @@ export {
     type UuidSqlDataType,
     type VariantSqlDataType,
     type VectorSqlDataType,
-    withSqlDataType,
-} from '../../typeAdapters/TypeAdapter.js'
+} from '../../sqlDataTypes/SqlDataType.js'
 
 export {
     registerDataType,

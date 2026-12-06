@@ -1,5 +1,5 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../../vocabulary/sourceName.js'
-import type { SqlDataType } from '../../typeAdapters/TypeAdapter.js'
+import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import { mySqlMariaDBSqlDataTypeFrom, mySqlMariaDBNativeSqlDataTypeOf } from './mySqlMariaDBSqlDataTypes.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { MySqlSqlBuilder } from '../../sqlBuilders/mySqlMariaDB/MySqlSqlBuilder.js'

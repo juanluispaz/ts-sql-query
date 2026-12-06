@@ -443,6 +443,7 @@ extend them.
 | [`valueSource.ts`](./valueSource.ts) | what every value source has whatever its data type: the optionality (`OptionalType`, `CombinedOptionality`, `__mergeOptional`, ...), `AnyValueSource`, `TypedValueSource`, the types of the value of a result (`ValueSourceValueType*`), the executable queries, and the questions the SQL builders ask about the value of a value source by its SQL data type (`__isBooleanValueSource`, ...) |
 | [`sqlFamilyQuestions.ts`](./sqlFamilyQuestions.ts) | the questions about the SQL data type of a class (`__sqlFamilyOf`, `__isExactDecimalSql`, ...), by which the run time decides what a value is |
 | [`familyQuestions.ts`](./familyQuestions.ts) | the questions about the family of a class (`__isIntClass`, ...): the conversions of the connections, and what the SQL data type doesn't tell apart (an instant and a zonedDateTime, ...) |
+| [`dataTypeClass.ts`](./dataTypeClass.ts) | `DataTypeClass`, the public type of what a type adapter reads of the class of a data type: its type name and its SQL data type, the statics of `BaseType` |
 | [`dataTypeClasses.ts`](./dataTypeClasses.ts) | the class of a data type given by its name (`__dataTypeClassFrom`), the class of a projected column (`__projectedTypeClassOf`), and the class a value given to an operation is sent with |
 | [`dataTypeNames.ts`](./dataTypeNames.ts) | `DataTypes`, `DataTypeName` and the maps of each type name (see above) |
 | [`dataTypeOfName.ts`](./dataTypeOfName.ts) | `of` of the families: the data type of a type name made on a family, once for each type name |

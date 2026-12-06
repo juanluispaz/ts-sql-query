@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { receiverValueSourceNode, type NodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
 import type { Discovery, NodeStrategy } from './queryPart.js'
 

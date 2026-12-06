@@ -1,4 +1,6 @@
-import type { CharacterStringSqlDataType, DataTypeClass, SqlDataType, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { CharacterStringSqlDataType, SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { unadaptedClass } from '../vocabulary/symbols.js'
 
 /** The type adapter of an adapted class */

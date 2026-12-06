@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import { __isUuidValueSource } from '../typeSystem/valueSource.js'
+import { __isUuidValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'

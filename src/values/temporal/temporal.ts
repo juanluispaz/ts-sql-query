@@ -1,8 +1,4 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import type { IValueWithType } from '../../typeSystem/base.js'
-import type { OptionalType } from '../../typeSystem/valueSource.js'
-import type { NSource } from '../../vocabulary/sourceName.js'
-import type { optionalType, source } from '../../vocabulary/symbols.js'
 
 /*
  * Temporal, the dates and times of JavaScript, as the library reaches it: its types, and the object at run time.
@@ -164,12 +160,6 @@ export interface TemporalTimeDurationLike {
     readonly microseconds?: number | undefined
     readonly nanoseconds?: number | undefined
 }
-
-/**
- * An int of the query given as a field of a duration, of the source and the optionality that the operation that takes
- * it infers from every field: its result has the sources of all of them, and is optional when one of them is
- */
-export type IntOfQuery<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = IValueWithType<'type:int:number:'> & { [source]: SOURCE, [optionalType]: OPTIONAL_TYPE }
 
 /**
  * The fields of a duration as `Temporal.Duration.from` takes them, like `{ days: tInvoice.graceDays }`, where a field is

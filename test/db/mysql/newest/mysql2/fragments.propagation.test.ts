@@ -1,25 +1,14 @@
-// `FragmentValueSource` (returned by
-// `connection.fragmentWithType(type, optional).sql\`…\``) wraps a
-// typed template-string fragment as a first-class value source. Its
-// `__addWiths` / `__registerTableOrView` / `__registerRequiredColumn`
-// / `__getOldValues` / `__getValuesForInsert` overrides
-// loop over every interpolated `__sqlParams` entry so that whatever
-// the fragment references bubbles up to the enclosing query — CTEs
-// land in the outer WITH clause, joined-in tables get registered as
-// required, and `oldValues()` / `valuesForInsert()` columns trigger
-// the dialect-specific OLD/EXCLUDED subquery emission.
+// A typed fragment (`connection.fragmentWithType(type, optional).sql\`…\``)
+// is a value source, and what its interpolated values reference reaches
+// the query that uses it: a CTE lands in the outer WITH clause, a joined
+// table is required, and an `oldValues()` / `valuesForInsert()` column
+// makes the dialect write its OLD / EXCLUDED row.
 //
-// The existing [`fragments.test.ts`](./fragments.test.ts) +
-// [`fragments.with-args.test.ts`](./fragments.with-args.test.ts) pin
-// the basic emission shape but never exercise propagation of
-// `__getOldValues` / `__getValuesForInsert` / `__registerRequiredColumn`
-// through a fragment param — this file fills those three branches.
-//
-// The fourth interesting branch — `FragmentValueSource.__isAllowed`
-// is currently broken (it calls `__getValuesForInsert`
-// on each param instead of `__isAllowed`, see `test/BUGS.md`). The
-// bug is masked by the dead `__isAllowed` web noted in the same file,
-// so a positive test for it cannot ship green today and is omitted.
+// [`fragments.test.ts`](./fragments.test.ts) and
+// [`fragments.with-args.test.ts`](./fragments.with-args.test.ts) check
+// the SQL of a fragment; this file checks what reaches the query through
+// an interpolated value: the old values of an update, the values of an
+// insert, the required columns of a returning, and an `allowWhen` gate.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
@@ -36,14 +25,10 @@ describe(ctx.label, () => {
     /*
 test('fragment-with-old-values-column-bubbles-up-in-update-returning', async () => {
         // A typed fragment that interpolates `oldProject.name` is the
-        // sole `result` column of an UPDATE…returningOneColumn. The
-        // build path
-        // calls `__getOldValues` on the projection's value source
-        // privately; FragmentValueSource's override
-        // walks `__sqlParams`, finds `oldProject.name`'s reverse
-        // pointer to the synthetic _old_ table and returns it. The
-        // resulting SQL must include the OLD/`_old_` subquery — on PG
-        // 18+ that's the native `old.name` qualifier in RETURNING.
+        // sole `result` column of an UPDATE…returningOneColumn. The old
+        // value it interpolates reaches the update, so the SQL must read
+        // the old row — on PG 18+ that's the native `old.name` qualifier
+        // in RETURNING.
         ctx.mockNext('[Marketing site]')
 
         await ctx.withRollback(async () => {
@@ -189,15 +174,11 @@ test('fragment-from-joined-table-registers-required-column-in-update-from-old-va
     */
 
     test('fragment-with-disallowed-interpolated-column-throws-on-build', async () => {
-        // The throw comes from the leaf `AllowWhenValueSource.__toSql`
-        // at,
-        // reached via `FragmentValueSource.__toSql` → `sqlBuilder._fragment` →
-        // `_appendValue` on the interpolated param. Pins that the
-        // disallow gate propagates through the fragment template
-        // boundary (build throws on `executeSelectMany`, not silently).
-        // The introspection walker also reports disallowed because
-        // `FragmentValueSource.__isAllowed` walks `__sqlParams` and
-        // recurses into the gated leaf.
+        // A closed `allowWhen` gate on a value interpolated in the
+        // fragment: writing the SQL throws its error (on
+        // `executeSelectMany`, not silently), and the introspection
+        // reports the query as disallowed, because the gate is reached
+        // through the fragment.
         const query = ctx.conn.selectFrom(tProject)
             .select({
                 label: ctx.conn.fragmentWithType('string', 'required')

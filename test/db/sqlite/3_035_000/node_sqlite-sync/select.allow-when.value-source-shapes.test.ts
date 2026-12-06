@@ -1,18 +1,18 @@
-// `allowWhen` / `disallowWhen` propagation through additional value-source
-// shapes that the more focused `select.value-source.allow-when.test.ts`,
+// `allowWhen` / `disallowWhen` through value-source shapes that
+// `select.value-source.allow-when.test.ts`,
 // `select.aggregate-as-array.allow-when.test.ts`,
 // `select.allow-when.composition.test.ts`,
 // `mutation.allow-when.test.ts` and `fragments.propagation.test.ts` don't
-// exercise. Each test wraps the gate INSIDE the operation being tested so
-// the introspection walker visits the corresponding `__isAllowed` method
-// in,
-// `WithViewImpl`, `CompoundSelectQueryBuilder`, `RawFragmentImpl`, etc.
+// exercise: a compound select, operations and aggregates over a gated
+// column, the `*IfValue` operations, `valueWhenNoValue`,
+// `onlyWhenOrNull`, a raw fragment in the order by. Each test puts the
+// gate INSIDE the operation being tested and checks what the
+// introspection reports and, where it runs the query, that a closed gate
+// throws when the SQL is written.
 //
-// Background on the introspection walker, the public-API gap that makes
-// the [`isQueryAllowed(...)`](../../../../lib/queryIntrospection.ts) helper
-// necessary, and the design contract that `__isAllowed` mirrors `__toSql`,
-// see the comment on `AllowWhenValueSource.__toSql`
-// the entry in [test/LIMITATIONS.md](../../../../LIMITATIONS.md) and
+// Why the [`isQueryAllowed(...)`](../../../../lib/queryIntrospection.ts)
+// helper is needed: the entry in
+// [test/LIMITATIONS.md](../../../../LIMITATIONS.md) and
 // [test/lib/queryIntrospection.ts](../../../../lib/queryIntrospection.ts).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -28,10 +28,8 @@ describe(ctx.label, () => {
     beforeEach(() => { ctx.reset() })
 
     test('union-all-with-gated-column-in-second-arm-throws', async () => {
-        // `selectA.unionAll(selectB)` builds a `CompoundSelectQueryBuilder`.
-        // Its `__isAllowed` walks `__firstQuery` and `__secondQuery` (both
-        // PlainSelectData). Closed gate inside the second arm propagates
-        // up through that walk.
+        // `selectA.unionAll(selectB)`: a closed gate inside the second
+        // arm makes the whole compound disallowed.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
             .select({ id: tIssue.id })
@@ -75,11 +73,8 @@ describe(ctx.label, () => {
     })
 
     test('is-null-on-gated-column-fires-on-build-and-introspects-disallowed', async () => {
-        // `tCol.allowWhen(false, ...).isNull()` wraps an
-        // `AllowWhenValueSource` inside a `SqlOperationIsNullValueSource`.
-        // The outer walker hits `SqlOperationIsNullValueSource.__isAllowed`,
-        // which delegates to its wrapped value source's `__isAllowed`
-        // (the AllowWhen, which returns false).
+        // `tCol.allowWhen(false, ...).isNull()`: the closed gate of the
+        // column is reached through the `isNull` around it.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
             .where(tIssue.body.allowWhen(false, 'is-null gate blocks').isNull())
@@ -209,8 +204,7 @@ describe(ctx.label, () => {
     test('equals-if-value-with-defined-value-on-gated-column-fires-and-introspects-disallowed', async () => {
         // `equalsIfValue(definedValue)` renders the `=` comparison (the
         // `IfValue` is not dropped because the value is defined). With
-        // a closed gate on the LHS, `SqlOperation1ValueSourceIfValueOrNoop`'s
-        // `__isAllowed` walks the wrapped LHS and reports disallowed.
+        // a closed gate on the LHS, the comparison reports disallowed.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
             .where(tIssue.status.allowWhen(false, 'equals-if-value gate blocks').equalsIfValue('open'))
@@ -322,12 +316,9 @@ describe(ctx.label, () => {
     })
 
     test('optional-const-null-allow-when-true-passes', async () => {
-        // `connection.optionalConst(null, 'string').allowWhen(true, ...)`
-        // wraps a `NullValueSource` (the SqlBuilder picks `_asNullValue`
-        // when the optional const is fed `null`) inside an
-        // `AllowWhenValueSource`. The walker hits AllowWhen → delegates
-        // to NullValueSource.__isAllowed (which now correctly returns
-        // `true`).
+        // `connection.optionalConst(null, 'string').allowWhen(true, ...)`:
+        // an open gate around a constant null, which has nothing gated,
+        // reports allowed.
         ctx.mockNext([{ tag: null }])
         const connection = ctx.conn
 
@@ -349,8 +340,7 @@ describe(ctx.label, () => {
     })
 
     test('optional-const-null-allow-when-false-throws-and-introspects-disallowed', async () => {
-        // Same with closed gate. AllowWhen.__isAllowed sees `!__allowed`
-        // and returns false without delegating.
+        // Same with a closed gate: disallowed, whatever it wraps.
         const connection = ctx.conn
         const query = connection.selectFromNoTable()
             .select({
@@ -552,12 +542,10 @@ describe(ctx.label, () => {
     })
 
     test('only-when-or-null-false-yields-null-value-source-and-walker-allows-it', async () => {
-        // `.onlyWhenOrNull(false)` discards the prior chain and returns
-        // a fresh `NullValueSource`. There is no `allowWhen` to wrap
-        // here because the chain is replaced; the test just confirms
-        // the walker visits `NullValueSource.__isAllowed` (which now
-        // correctly returns `true` — the literal NULL has nothing
-        // gated to render).
+        // `.onlyWhenOrNull(false)` replaces the prior chain with a
+        // null. There is no `allowWhen` to wrap here because the chain
+        // is replaced; the test confirms the null reports allowed (the
+        // literal NULL has nothing gated to render).
         const expected = [{ tag: null }, { tag: null }, { tag: null }, { tag: null }]
         ctx.mockNext(expected)
         const connection = ctx.conn
@@ -599,10 +587,10 @@ describe(ctx.label, () => {
     })
 
     test('equals-if-value-defined-then-true-when-no-value-allow-when-false-introspects-disallowed', async () => {
-        // Same chain, closed gate on the LHS column. Walker visits the
-        // outer `BooleanValueWhenNoValueValueSource.__isAllowed` →
-        // delegates into IfValue (preserved because value is defined) →
-        // AllowWhen (returns false). Build also throws when executed.
+        // Same chain, closed gate on the LHS column: the gate is reached
+        // through `valueWhenNoValue` and the `IfValue` comparison (kept
+        // because the value is defined), so the query reports disallowed.
+        // Build also throws when executed.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
             .where(tIssue.status.allowWhen(false, 'true-when-no-value gate blocks').equalsIfValue('open').trueWhenNoValue())
@@ -646,9 +634,8 @@ describe(ctx.label, () => {
     test('value-when-no-value-with-gated-fallback-introspects-disallowed', async () => {
         // Twin of the previous test, but the gate is on the FALLBACK
         // side: `valueWhenNoValue(connection.true().allowWhen(false, ...))`.
-        // ValueWhenNoValueValueSource.__isAllowed checks both sides,
-        // so a closed gate on the fallback alone is enough to report
-        // disallowed.
+        // Both sides are checked, so a closed gate on the fallback alone
+        // is enough to report disallowed.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
             .where(tIssue.status
@@ -660,14 +647,10 @@ describe(ctx.label, () => {
     })
 
     test('raw-fragment-in-order-by-with-gated-column-fires-and-introspects-disallowed', async () => {
-        // `connection.rawFragment\`${gatedCol}\`` returns a
-        // `RawFragment` whose `__isAllowed` walks its own template
-        // params. `orderBy(rawFragment)` is one of the typed entry
-        // points that accepts `IRawFragment`. The
-        // `SelectQueryBuilder.__isAllowed` walker iterates the
-        // `__orderBy` entries and calls `__isAllowed` on each
-        // expression — the helper duck-types both ValueSource and
-        // RawFragment.
+        // `connection.rawFragment\`${gatedCol}\`` in the `orderBy` (one
+        // of the typed entry points that accepts a raw fragment): the
+        // closed gate of the column interpolated in the fragment is
+        // reached through the order by.
         const connection = ctx.conn
         const expr = connection.rawFragment`${tIssue.title.allowWhen(false, 'raw-fragment gate blocks')}`
         const query = connection.selectFrom(tIssue)
@@ -688,8 +671,8 @@ describe(ctx.label, () => {
 
     test('raw-fragment-in-order-by-with-allowed-column-passes', async () => {
         // Favorable twin — open gate on the column nested in the
-        // rawFragment. Walker visits RawFragmentImpl.__isAllowed and
-        // reports allowed; query runs. Ordered by title ascending:
+        // rawFragment: reported allowed; query runs. Ordered by title
+        // ascending:
         // 'Document /v2/users'(4), 'Migrate to ESM'(3), 'Redesign navbar'(2),
         // 'Update hero copy'(1).
         const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]

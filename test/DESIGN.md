@@ -733,10 +733,10 @@ internal type. Side-effect imports and dynamic `import()` follow the same rule.
 checks every `.ts` of `test/` that may import `src/`, and the reason of each
 name of the testing modules.
 
-Query introspection via `__isAllowed` and `__hasAggregation` has no public API
+Query introspection via `isAllowed` and `hasAggregation` has no public API
 yet: the cells reach both through [`test/lib/queryIntrospection.ts`](./lib/queryIntrospection.ts),
 which takes what it needs from `infra.ts`. See
-[`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspection-__isallowed-__hasaggregation-has-no-public-api-yet--tests-reach-internals-via-a-single-helper)
+[`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspection-isallowed-hasaggregation-has-no-public-api-yet--tests-reach-internals-via-a-single-helper)
 for the full justification and the contract for when the public API lands.
 
 ## Companion documents

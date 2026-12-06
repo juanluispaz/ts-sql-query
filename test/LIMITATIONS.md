@@ -280,48 +280,48 @@ not a permanent dialect frontier. Ordering a result set by a bare
 constant is a no-op sort, so the payoff for closing it is low.
 
 
-## Query introspection (`__isAllowed`, `__hasAggregation`) has no public API yet — tests reach internals via a single helper
+## Query introspection (`isAllowed`, `hasAggregation`) has no public API yet — tests reach internals via a single helper
 
 ts-sql-query carries two parallel introspection webs threaded through
 every query builder, value source, table/view, CTE, fragment and
-column. Both are non-destructive walkers that mirror `__toSql` and
+column. Both are non-destructive walkers that mirror `toSql` and
 answer a question about the built query without rendering SQL:
 
-- `__isAllowed` — "is every `allowWhen` / `disallowWhen` gate in this
+- `isAllowed` — "is every `allowWhen` / `disallowWhen` gate in this
   query open?"
-- `__hasAggregation` — "does this query contain an aggregation?"
+- `hasAggregation` — "does this query contain an aggregation?"
 
 They are the scaffolding for an unfinished **query introspection
 API** — the planned public surface (something like
 `query.isAllowed()` alongside a future `query.resultSchema()` for
 OpenAPI emission) is not yet exposed. No `execute*` / `query()` /
-`_build*` call invokes `__isAllowed`. `__hasAggregation` has one caller
+`_build*` call invokes `isAllowed`. `hasAggregation` has one caller
 outside its own web: `groupByNonAggregatedColumns()` in
 [`SelectQueryBuilder.ts`](../src/queryBuilders/SelectQueryBuilder.ts) asks it
 which selected columns to leave out of the `GROUP BY`. It has no other entry
 point: `hasAggregationQueryColumns()` in `src/tables/queryColumns.ts` is
-called only from `__hasAggregation` bodies.
+called only from `hasAggregation` bodies.
 
 Because the public surface does not yet exist, the only way to
 exercise the walkers from tests — and verify that the scaffolding
-stays correct (in sync with `__toSql` as new value-source /
-table-or-view / query-builder shapes are added) — is to read the
-underscore-prefixed methods directly. That **breaks
+stays correct (in sync with `toSql` as new value-source /
+table-or-view / query-builder shapes are added) — is to call the
+internal methods of the data of the query (`[impl]`) directly. That **breaks
 [`test/DESIGN.md` § Public surface only](./DESIGN.md#public-surface-only)**.
 
 **What this means for tests** — the exception is centralised in a
 single seam, [`test/lib/queryIntrospection.ts`](./lib/queryIntrospection.ts), which is
-the one and only place in the suite allowed to read `__isAllowed` /
-`__hasAggregation` (and the query builder's `__sqlBuilder`). All
+the one and only place in the suite allowed to call `isAllowed` /
+`hasAggregation` of the data of a query (and its `sqlBuilder`). All
 `allowWhen` / `disallowWhen` tests must invoke `isQueryAllowed(query)`
 and all aggregation-introspection tests `queryHasAggregation(query)`
 from that helper; **no test body may reach into those methods
 directly** and no test may copy the casts the helper performs.
 
 Crucially, the existence of this helper does NOT widen the licence:
-it does not justify reaching into any other underscore-prefixed
-internal from a test (`__sets`, `__columns`, `__where`,
-`__sqlBuilder` outside the helper, etc.). When the public
+it does not justify reaching into any other internal from a test
+(the `sets`, `columns` or `where` of the data of a query, its
+`sqlBuilder` outside the helper, etc.). When the public
 introspection surface lands, these helpers either become thin
 wrappers around it or are removed — test bodies that use them should
 not need to change. If a future test needs a new introspection

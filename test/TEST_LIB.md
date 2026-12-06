@@ -367,8 +367,8 @@ oldValuesTableDiscoveredBy(mutation)       // -> the oldValues() pseudo-table an
 valuesForInsertTableDiscoveredBy(mutation) // -> the valuesForInsert() pseudo-table an INSERT discovered, or undefined
 ```
 
-Hooks into the lib's unfinished `__isAllowed` / `__hasAggregation` walkers —
-see [`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspection-__isallowed-__hasaggregation-has-no-public-api-yet--tests-reach-internals-via-a-single-helper)
+Hooks into the lib's unfinished `isAllowed` / `hasAggregation` walkers —
+see [`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspection-isallowed-hasaggregation-has-no-public-api-yet--tests-reach-internals-via-a-single-helper)
 for the full rationale and the contract for when the public API lands.
 
 **The existence of these helpers does NOT widen the licence.** Test bodies must

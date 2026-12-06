@@ -10,7 +10,7 @@ import { AbstractMutationQueryBuilder } from './AbstractMutationQueryBuilder.js'
 import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __asNodeValueSource } from '../nodes/valueSourceFactory.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type Discovery, __addWiths, __hasAggregation, __isAllowed } from '../nodes/queryPart.js'
 

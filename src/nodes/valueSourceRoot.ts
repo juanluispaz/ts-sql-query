@@ -10,10 +10,11 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from './NodeStrategy.js'
 import { __newAllowWhenValueSource } from './allowWhen.js'
 import { __newNullValueSource } from './constants.js'
-import { __sameTypeClassOf, __typeClassOf } from './dataTypeClassOf.js'
+import { __sameTypeClassOf, __typeClassOf, type ValueSourceConstructor } from './dataTypeClassOf.js'
 import { __newNoopValueSource } from './operations.js'
 import { typeAdapterOfClass, __keptClassOf } from './adaptedTypeClass.js'
 import { type Discovery, type NodeStrategy, SqlPart } from './queryPart.js'
+import { __newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
 
 /** What every value source has at run time: see README.md, "The root: `ValueSourceRoot`" */
 export class ValueSourceRoot extends SqlPart implements NodeValueSource {
@@ -117,4 +118,9 @@ export function __ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): any {
     } else {
         return vs
     }
+}
+
+/** The name or the alias of a table or a view in a raw fragment: a value source without a data type, an instance of ValueSourceRoot itself */
+export function __createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): any {
+    return __newTableOrViewRawFragment(ValueSourceRoot as unknown as ValueSourceConstructor, tableOrView, operation)
 }

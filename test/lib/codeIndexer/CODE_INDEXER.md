@@ -308,8 +308,7 @@ to a name-based call graph.
 The bridge: the operation name is a string LITERAL at the **creation** site — a node
 creation such as `__newSqlOperation1ValueSource('_concat', …)`, the shortcuts the classes
 of the data types in `src/typeSystem/` call (`__operation0(this, '_asInt', IntType)`,
-`__operation1(this, '_op', …)`), or the factory's `__createStatic*('_op', …)` /
-`__createAggregateFunction*('_op', …)` / `__createSequence('_op', …)` — where it's
+`__operation1(this, '_op', …)`), or `__createStaticBoolean('_op')` — where it's
 statically known. The indexer
 records it as an `invocation.kind='operation'` edge to `_concat` (the exact `SqlBuilder`
 method). So a call chain crosses the keyof — `_concat` shows as invoked by

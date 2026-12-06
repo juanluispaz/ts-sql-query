@@ -22,7 +22,7 @@ const aggregateFunctions0ValueSourceNode: NodeStrategy<AggregateFunctions0ValueS
     },
 }
 
-export function __newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): AggregateFunctions0ValueSource {
+export function __newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<AggregateFunctions0ValueSource>(typeClass, optionalType, aggregateFunctions0ValueSourceNode)
 
     vs.__operation = operation
@@ -66,7 +66,7 @@ const aggregateFunctions1ValueSourceNode: NodeStrategy<AggregateFunctions1ValueS
     },
 }
 
-export function __newAggregateFunctions1ValueSource(operation: keyof AggregateFunctions1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): AggregateFunctions1ValueSource {
+export function __newAggregateFunctions1ValueSource(operation: keyof AggregateFunctions1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<AggregateFunctions1ValueSource>(typeClass, optionalType, aggregateFunctions1ValueSourceNode)
 
     vs.__operation = operation
@@ -112,7 +112,7 @@ const aggregateFunctions1or2ValueSourceNode: NodeStrategy<AggregateFunctions1or2
     },
 }
 
-export function __newAggregateFunctions1or2ValueSource(operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any, typeClass: DataTypeClass, optionalType: OptionalType): AggregateFunctions1or2ValueSource {
+export function __newAggregateFunctions1or2ValueSource(operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<AggregateFunctions1or2ValueSource>(typeClass, optionalType, aggregateFunctions1or2ValueSourceNode)
 
     vs.__operation = operation

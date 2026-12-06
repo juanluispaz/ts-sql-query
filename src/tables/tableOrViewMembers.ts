@@ -5,7 +5,8 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { type InCreation, __inCreation } from '../nodes/inCreation.js'
 import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
-import { __createDBColumn, __createValueSourceFromBuilder } from '../nodes/valueSourceFactory.js'
+import { __newDBColumn } from '../nodes/column.js'
+import { __createValueSourceFromBuilder } from '../nodes/fragments.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'
@@ -39,7 +40,7 @@ export function __leftJoinCopy(tableOrView: object, copy: InCreation<TableOrView
 
 /** A column of the table, view or values, of the data type given by its name or its class, with its type adapter */
 export function __declaredColumn(tableOrView: AnyTableOrView, name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): any {
-    return __createDBColumn(tableOrView, name, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter))
+    return __newDBColumn(__adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), tableOrView, name)
 }
 
 /** `virtualColumnFromFragment` and `optionalVirtualColumnFromFragment` */

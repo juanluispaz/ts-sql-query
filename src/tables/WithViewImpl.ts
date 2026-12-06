@@ -1,7 +1,7 @@
 import type { IWithView } from './ITableOrView.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { SelectData, SqlBuilder, WithSelectData } from '../sqlBuilders/SqlBuilder.js'
-import { createColumnsFrom } from '../nodes/valueSourceFactory.js'
+import { createColumnsFrom } from './columnsFrom.js'
 import type { source, type } from '../vocabulary/symbols.js'
 import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'

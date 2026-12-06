@@ -52,7 +52,7 @@ copy of a table or a view is a new instance of the user's class (`__newInstanceO
 arguments), so its constructor declares the columns again, now of the copy. `as` and `forUseInLeftJoinAs` give it
 the alias, the mark of a left join (every column optional, `__setColumnsForLeftJoin`) and the customization of the
 original; `oldValues` and `valuesForInsert` of a table, their alias (`_old_`, `_values_for_insert_`) and their mark. Values make their copies with `__copy` of `ValuesRoot` (the same rows, written as the one `with` of
-the original). A declared column is created by the factory with the class of its data type carrying its type adapter
+the original). A declared column is created by its node (`__newDBColumn`) with the class of its data type carrying its type adapter
 (`__declaredColumn`); a virtual column made with a fragment runs its builder the first time it is written
 (`__virtualColumnFromFragment`; see the exception in [nodes, "Rules"](../nodes/README.md#rules)).
 

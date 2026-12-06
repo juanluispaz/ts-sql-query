@@ -7,6 +7,7 @@ import type { OptionalType } from '../typeSystem/valueSource.js'
 import { valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource } from './NodeStrategy.js'
 import { sqlOperation1ValueSourceNode, sqlOperation2ValueSourceNode, sqlOperationInValueSourceNode } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
+import { __internalDataType } from '../typeSystem/dataTypeRegistry.js'
 import type { ToSql, HasOperation, Discovery, NodeStrategy } from './queryPart.js'
 
 /** The value source of an operation that disappears without a value (`*IfValue`): the fields of its operation */
@@ -291,4 +292,9 @@ export function __newSqlOperation2ValueSourceIfValueOrIgnore(operation: keyof Sq
     vs.__value = value
     vs.__value2 = value2
     return vs
+}
+
+/** The neutral condition (no condition): the start of a dynamic condition */
+export function __createIfValueAlwaysNoop(optionalType: OptionalType): any {
+    return __newSqlOperationValueSourceIfValueAlwaysNoop(__internalDataType('condition'), optionalType)
 }

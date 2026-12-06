@@ -1,12 +1,15 @@
-import { __asNodeValueSource, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __typeClassOf } from '../nodes/valueSourceFactory.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __newAggregateFunctions1ValueSource, __newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
+import { __newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
+import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
+import type { AnyType, ILogicalValue, AnyTypeClass } from '../typeSystem/base.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import type { AnyTypeClass } from '../typeSystem/base.js'
 import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'
+import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
 
 // The bodies of the members only some connections have: see README.md, "The members only some databases offer"
 
@@ -15,23 +18,23 @@ import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'
  * adapter, as `stringConcat`
  */
 export function __stringConcatDistinct(value: AnyValueSource | ILogicalValue | AnyType, separator: string | undefined): any {
-    return __createAggregateFunction1or2('_stringConcatDistinct', separator, value, __typeClassOf(__asNodeValueSource(value)), 'optional')
+    return __newAggregateFunctions1or2ValueSource('_stringConcatDistinct', separator, value, __typeClassOf(__asNodeValueSource(value)), 'optional')
 }
 
 /** The body of `aggregateAsArrayDistinct`: `aggregateAsArray` with each different object once */
 export function __aggregateAsArrayDistinct(columns: object): any {
-    return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', true)
+    return __newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', true)
 }
 
 /** The body of `aggregateAsArrayOfOneColumnDistinct`: `aggregateAsArrayOfOneColumn` with each different value once */
 export function __aggregateAsArrayOfOneColumnDistinct(value: AnyValueSource): any {
-    return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', true)
+    return __newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', true)
 }
 
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */
 export function __anyValue(value: AnyValueSource | ILogicalValue | AnyType): any {
     const nodeValue = __asNodeValueSource(value)
-    return __createAggregateFunction1('_anyValue', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')
+    return __newAggregateFunctions1ValueSource('_anyValue', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')
 }
 
 /**

@@ -4,9 +4,11 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { FragmentQueryBuilder } from './fragmentBuilders.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
+import type { DataTypeClass, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
+import { __internalDataType, __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { hasToSql, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
@@ -124,7 +126,7 @@ const functionCallValueSourceNode: NodeStrategy<FunctionCallValueSource> = {
     },
 }
 
-export function __newFunctionCallValueSource(functionName: string, functionParams: readonly AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType): FunctionCallValueSource {
+export function __newFunctionCallValueSource(functionName: string, functionParams: readonly AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<FunctionCallValueSource>(typeClass, optionalType, functionCallValueSourceNode)
 
     vs.__functionName = functionName
@@ -189,4 +191,19 @@ export function __newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQ
     vs.__builder = builder
     vs.__fragmentBuilder = fragmentBuilder
     return vs
+}
+
+/** The SQL of a fragment of a boolean, and of a virtual column made with one, is a condition */
+function conditionIfBoolean(typeClass: DataTypeClass): DataTypeClass {
+    return typeClass === __registeredDataType('boolean') ? __internalDataType('condition') : typeClass
+}
+
+/** A fragment of SQL with the class of its data type carrying its type adapter */
+export function __createFragment(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined, isAggregate: boolean | undefined): any {
+    return __newFragmentValueSource(sql, sqlParams, __adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType, isAggregate)
+}
+
+/** A virtual column made with a fragment: its builder runs the first time the column is written, so it can use the columns declared after it */
+export function __createValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined): any {
+    return __newValueSourceFromBuilder(builder, fragmentBuilder, __adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType)
 }

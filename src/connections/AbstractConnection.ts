@@ -13,7 +13,15 @@ import type { FragmentBuilder0, FragmentBuilder1, FragmentBuilder2, FragmentBuil
 import { InsertQueryBuilder } from '../queryBuilders/InsertQueryBuilder.js'
 import { UpdateQueryBuilder } from '../queryBuilders/UpdateQueryBuilder.js'
 import { DeleteQueryBuilder } from '../queryBuilders/DeleteQueryBuilder.js'
-import { __createAggregateFunction0, __createAggregateFunction1, __createAggregateFunction1or2, __createAggregateValueAsArray, __createConst, __createFunctionCall, __createIfValueAlwaysNoop, __createRawFragment, __createStatic0, __createStatic1, __createStaticBoolean, __createTableOrViewRawFragment, __asNodeValueSource, __typeClassOf } from '../nodes/valueSourceFactory.js'
+import { __newAggregateFunctions0ValueSource, __newAggregateFunctions1ValueSource, __newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
+import { __newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
+import { __newSqlOperationConstValueSource, __newSqlOperationStatic0ValueSource, __newSqlOperationStatic1ValueSource, __createStaticBoolean } from '../nodes/constants.js'
+import { __newFunctionCallValueSource } from '../nodes/fragments.js'
+import { __createIfValueAlwaysNoop } from '../nodes/ifValue.js'
+import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
+import { __createTableOrViewRawFragment, isValueSource } from '../nodes/valueSourceRoot.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __typeClassOf, __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { SelectQueryBuilder } from '../queryBuilders/SelectQueryBuilder.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 import { FragmentQueryBuilder, FragmentFunctionBuilder, FragmentFunctionBuilderIfValue, FragmentFunctionBuilderMaybeOptional } from '../nodes/fragmentBuilders.js'
@@ -35,7 +43,7 @@ import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSo
 import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
 import type { IAnyAdditiveValueSource } from '../typeSystem/numeric.js'
 import type { IAnyComparableValueSource } from '../typeSystem/comparable.js'
-import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
+import { AggregatedArrayProjectableAsNullableType, type AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import { Argument } from '../typeSystem/arguments.js'
 import type { AnyTypeClass, IValueSource, IValueWithType, OptionalityOf, RemapValueSourceTypeWithOptionalType, SourceOf, TypeClass, ValueSource, ValueTypeOf } from '../typeSystem/base.js'
 import type { AnyNullableType } from '../typeSystem/nullable.js'
@@ -48,7 +56,6 @@ import { InstantType, __instantFromEpoch } from '../typeSystem/instants.js'
 import { durationIsoText, durationOfArgument, isDurationValue } from '../values/temporal/durationValues.js'
 import { DurationType, __durationArgument } from '../typeSystem/durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
-import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { BigintType } from '../typeSystem/bigint.js'
 import type { StringDecimalType } from '../typeSystem/decimals.js'
 import type { StringType } from '../typeSystem/strings.js'
@@ -56,7 +63,6 @@ import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
 import { __adaptedTypeClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { NextTypeAdapter } from '../sqlBuilders/TypeAdapterContextImpl.js'
 import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { __inCreation } from '../nodes/inCreation.js'
@@ -429,12 +435,12 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     /** The number π, a double */
     pi(): ValueSource<NNoTableOrViewRequired<DB>, DoubleType, 'required'>
     pi(): any {
-        return __createStatic0('_pi', DoubleType, 'required')
+        return __newSqlOperationStatic0ValueSource('_pi', DoubleType, 'required')
     }
     /** A random double from 0 to 1, 1 excluded */
     random(): ValueSource<NNoTableOrViewRequired<DB>, DoubleType, 'required'>
     random(): any {
-        return __createStatic0('_random', DoubleType, 'required')
+        return __newSqlOperationStatic0ValueSource('_random', DoubleType, 'required')
     }
     /**
      * The date of today in the database, a localDate. On SQLite, with a strategy of dates that isn't `localdate`, the
@@ -442,32 +448,32 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     currentDate(): ValueSource<NNoTableOrViewRequired<DB>, LocalDateType, 'required'>
     currentDate(): any {
-        return __createStatic0('_currentDate', LocalDateType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentDate', LocalDateType, 'required')
     }
     /** The time of the day now in the database, a localTime */
     currentTime(): ValueSource<NNoTableOrViewRequired<DB>, LocalTimeType, 'required'>
     currentTime(): any {
-        return __createStatic0('_currentTime', LocalTimeType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentTime', LocalTimeType, 'required')
     }
     /** The date and time of now in the database, a localDateTime: the same as `currentTimestamp()` */
     currentDateTime(): ValueSource<NNoTableOrViewRequired<DB>, LocalDateTimeType, 'required'>
     currentDateTime(): any {
-        return __createStatic0('_currentTimestamp', LocalDateTimeType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentTimestamp', LocalDateTimeType, 'required')
     }
     /** The date and time of now in the database, a localDateTime: the same as `currentDateTime()` */
     currentTimestamp(): ValueSource<NNoTableOrViewRequired<DB>, LocalDateTimeType, 'required'>
     currentTimestamp(): any {
-        return __createStatic0('_currentTimestamp', LocalDateTimeType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentTimestamp', LocalDateTimeType, 'required')
     }
     /** The date of today in the database, as a Temporal.PlainDate: what `currentDate()` gives, as a plainDate */
     currentPlainDate(): ValueSource<NNoTableOrViewRequired<DB>, PlainDateType, 'required'>
     currentPlainDate(): any {
-        return __createStatic0('_currentDate', PlainDateType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentDate', PlainDateType, 'required')
     }
     /** The time of now in the database, as a Temporal.PlainTime: what `currentTime()` gives, as a plainTime */
     currentPlainTime(): ValueSource<NNoTableOrViewRequired<DB>, PlainTimeType, 'required'>
     currentPlainTime(): any {
-        return __createStatic0('_currentTime', PlainTimeType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentTime', PlainTimeType, 'required')
     }
     /**
      * The date and time of now in the database, as a Temporal.PlainDateTime: what `currentDateTime()` gives, as a
@@ -475,7 +481,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     currentPlainDateTime(): ValueSource<NNoTableOrViewRequired<DB>, PlainDateTimeType, 'required'>
     currentPlainDateTime(): any {
-        return __createStatic0('_currentPlainDateTime', PlainDateTimeType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentPlainDateTime', PlainDateTimeType, 'required')
     }
     /**
      * The instant of now in the database, as a Temporal.Instant: Temporal's `Temporal.Now.instant()`, with the digits of
@@ -483,7 +489,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     currentInstant(): ValueSource<NNoTableOrViewRequired<DB>, InstantType, 'required'>
     currentInstant(): any {
-        return __createStatic0('_currentInstant', InstantType, 'required')
+        return __newSqlOperationStatic0ValueSource('_currentInstant', InstantType, 'required')
     }
     /** The duration of the fields given, as Temporal's `Temporal.Duration.from`: integers with one sign, sent as a value */
     duration(fields: TemporalDurationLike): ValueSource<NNoTableOrViewRequired<DB>, DurationType, 'required'>
@@ -543,7 +549,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'required'>
     const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
+        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
     }
 
     /**
@@ -557,7 +563,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<NNoTableOrViewRequired<DB>, TYPE, 'optional'>
     optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
+        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
     }
 
     /** The boolean `true` */
@@ -579,14 +585,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         // (e.g. `(exists(...) = 1)`, which SQL Server rejects as a syntax
         // error). Marking the result as a condition-only boolean keeps the
         // wrap from kicking in inside `where`/`and`/`or`.
-        return __createStatic1('_exists', select, BooleanConditionType, 'required')
+        return __newSqlOperationStatic1ValueSource('_exists', select, BooleanConditionType, 'required')
     }
     /**
      * Whether the select returns no row (`not exists`): its columns don't matter. Usually a select started with
      * `subSelectUsing`, which refers to the row of the outer query
      */
     notExists<SELECT extends IExecutableSelectQuery<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
-        return __createStatic1('_notExists', select, BooleanConditionType, 'required')
+        return __newSqlOperationStatic1ValueSource('_notExists', select, BooleanConditionType, 'required')
     }
 
     /**
@@ -643,7 +649,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         try {
             const typeClass = __dataTypeClassFrom(returnType)
             const type = typeClass.type
-            const functionCall = __createFunctionCall(functionName, params as readonly AnyValueSource[], __adaptedTypeClassOf(typeClass, adapter), required === 'optional' ? 'optional' : 'required')
+            const functionCall = __newFunctionCallValueSource(functionName, params as readonly AnyValueSource[], __adaptedTypeClassOf(typeClass, adapter), required === 'optional' ? 'optional' : 'required')
             const queryParams: any[] = []
             query = this.__sqlBuilder._buildCallFunction(new SqlBuildContext(queryParams), functionCall)
             const executionParams = __setQueryMetadata(source, queryParams, this.__sqlBuilder, __unnamedResultColumn(functionCall, this.__sqlBuilder))
@@ -1031,7 +1037,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     rawFragment<T extends NSource>(sql: TemplateStringsArray, ...p: Array<RawFragmentArg<T, DB>>): RawFragment<T>
     rawFragment(sql: TemplateStringsArray, ...params: any): RawFragment<any> {
-        return __createRawFragment(sql, params)
+        return new RawFragmentImpl(sql, params)
     }
 
     /**
@@ -1175,15 +1181,15 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
 
     /** `count(*)`: the number of rows, the ones with nulls too. An int, 0 without rows */
     countAll(): ValueSource<NNoTableOrViewRequired<DB> | NAggregate<DB>, IntType, 'required'> {
-        return __createAggregateFunction0('_countAll', IntType, 'required')
+        return __newAggregateFunctions0ValueSource('_countAll', IntType, 'required')
     }
     /** `count(value)`: the number of rows where the value isn't null. An int, 0 without rows */
     count<SOURCE extends NSource>(value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return __createAggregateFunction1('_count', value, IntType, 'required')
+        return __newAggregateFunctions1ValueSource('_count', value, IntType, 'required')
     }
     /** `count(distinct value)`: the number of different values, null not counted. An int, 0 without rows */
     countDistinct<SOURCE extends NSource>(value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return __createAggregateFunction1('_countDistinct', value, IntType, 'required')
+        return __newAggregateFunctions1ValueSource('_countDistinct', value, IntType, 'required')
     }
     /**
      * `max(value)`: the highest value, of the data type of the value. Optional: no value without rows or with only
@@ -1191,14 +1197,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     max<TYPE extends IAnyComparableValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_max', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional'))
+        return (__newAggregateFunctions1ValueSource('_max', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `min(value)`: the lowest value, of the data type of the value. Optional: no value without rows or with only nulls
      */
     min<TYPE extends IAnyComparableValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = __asNodeValueSource(value)
-        return (__createAggregateFunction1('_min', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional'))
+        return (__newAggregateFunctions1ValueSource('_min', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
@@ -1222,7 +1228,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     sum<TYPE extends IAnyAdditiveValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sum(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1('_sum', value, __computedTypeClassOf(nodeValue), 'optional')
+        return __newAggregateFunctions1ValueSource('_sum', value, __computedTypeClassOf(nodeValue), 'optional')
     }
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
@@ -1250,7 +1256,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     sumDistinct<TYPE extends IAnyAdditiveValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sumDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1('_sumDistinct', value, __computedTypeClassOf(nodeValue), 'optional')
+        return __newAggregateFunctions1ValueSource('_sumDistinct', value, __computedTypeClassOf(nodeValue), 'optional')
     }
     /**
      * `avg(value)`: the average of the values, the nulls not counted. A double, also for an integer or an exact
@@ -1258,7 +1264,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     average<SOURCE extends NSource>(value: (IValueSource<SOURCE, NumberType, any> | IValueSource<SOURCE, BigintType, any> | IValueSource<SOURCE, StringDecimalType, any> | IAnyAdditiveValueSource<SOURCE>) & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     average(value: ValueSourceOf<any>): ValueSourceOf<any> {
-        return __createAggregateFunction1('_average', value, DoubleType, 'optional')
+        return __newAggregateFunctions1ValueSource('_average', value, DoubleType, 'optional')
     }
     /**
      * `avg(distinct value)`: the average of the different values. A double, also for an integer or an exact decimal,
@@ -1266,7 +1272,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     averageDistinct<SOURCE extends NSource>(value: (IValueSource<SOURCE, NumberType, any> | IValueSource<SOURCE, BigintType, any> | IValueSource<SOURCE, StringDecimalType, any> | IAnyAdditiveValueSource<SOURCE>) & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     averageDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
-        return __createAggregateFunction1('_averageDistinct', value, DoubleType, 'optional')
+        return __newAggregateFunctions1ValueSource('_averageDistinct', value, DoubleType, 'optional')
     }
     /**
      * The texts of the group joined in one, with the separator given (`','` by default; `''` joins them with nothing
@@ -1282,7 +1288,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     stringConcat<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>, separator: string): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
     stringConcat(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = __asNodeValueSource(value)
-        return __createAggregateFunction1or2('_stringConcat', separator, value, __typeClassOf(nodeValue), 'optional')
+        return __newAggregateFunctions1or2ValueSource('_stringConcat', separator, value, __typeClassOf(nodeValue), 'optional')
     }
     // `stringConcatDistinct`: see README.md, "The members only some databases offer"
 
@@ -1292,7 +1298,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `asRequiredInOptionalObject()` says otherwise. It can't go inside another aggregate
      */
     aggregateAsArray<COLUMNS extends AggregatedArrayColumns<DB>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, DB>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<DB>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
-        return __createAggregateValueAsArray(columns as QueryColumns, 'InnerResultObject', 'required', false)
+        return __newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', false)
     }
     /**
      * An array of the values of each group, one for each row: the database builds it as JSON and each value is read as
@@ -1300,7 +1306,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `asRequiredInOptionalObject()` says otherwise. It can't go inside another aggregate
      */
     aggregateAsArrayOfOneColumn<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], DB>): ValueSource<VALUE[typeof source] | NAggregate<DB>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return __createAggregateValueAsArray(value, 'InnerResultObject', 'required', false)
+        return __newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', false)
     }
 
     /**

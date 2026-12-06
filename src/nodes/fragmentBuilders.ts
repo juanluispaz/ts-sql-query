@@ -1,5 +1,9 @@
 import type { TypeAdapter, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
-import { __createConst, __createFragment, __createIfValueAlwaysNoop, __asNodeValueSource, __copyOfValueSource, isValueSource } from './valueSourceFactory.js'
+import { __newSqlOperationConstValueSource } from './constants.js'
+import { __createFragment } from './fragments.js'
+import { __createIfValueAlwaysNoop } from './ifValue.js'
+import { __asNodeValueSource, __copyOfValueSource } from './NodeStrategy.js'
+import { isValueSource } from './valueSourceRoot.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
 import { Argument } from '../typeSystem/arguments.js'
@@ -41,7 +45,7 @@ export class FragmentFunctionBuilder {
                     newArgs.push(arg)
                 } else {
                     const definition = this.definitions[i]!
-                    const newArg = __createConst(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
+                    const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
             }
@@ -83,7 +87,7 @@ export class FragmentFunctionBuilderIfValue {
                             noValue = true
                         }
                     }
-                    const newArg = __createConst(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
+                    const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
             }
@@ -128,7 +132,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                         argOptionalType = 'optional'
                     }
                     const definition = this.definitions[i]!
-                    const newArg = __createConst(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
+                    const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
                 optionalType = __mergeOptional(optionalType, argOptionalType)

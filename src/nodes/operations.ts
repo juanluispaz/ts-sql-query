@@ -36,7 +36,7 @@ function argumentClassOf(vs: NodeValueSource & { __valueSource: NodeValueSource,
 const scalarOperations = new Set(['_multiply', '_divide', '_roundn', '_power', '_logn', '_atan2'])
 
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
-export function __priorOf(valueSource: AnyType | NodeValueSource): any {
+export function __priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): any {
     const vs = __asNodeValueSource(valueSource)
     return __newSqlOperation0ValueSource('_prior', vs, __keptClassOf(vs, __typeClassOf(vs)), vs.__optionalType)
 }

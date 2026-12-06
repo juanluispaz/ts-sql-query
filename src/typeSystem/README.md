@@ -188,10 +188,10 @@ result, the base declares it through a type that asks the data type, like `Coale
   a node, passing `this` and the class of the result, which says its type adapter (`__operation1(this, '_add', value,
   __computedTypeClassOf(this))`, `__operation0(this, '_length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
-- Outside the classes, the value sources are created by [`valueSourceFactory.ts`](../nodes/valueSourceFactory.ts), which
-  creates them (`__create*`) and recognises them (`__is*`); the other doors to the nodes are listed in the README of
-  the nodes. Its `__create*` functions return `any`, because the runtime is not typed by the data type: the code that
-  calls them declares what it creates. They receive the class of
+- Outside the classes, the value sources are created with the creation of their node, imported from its file of
+  `src/nodes/`, and recognised with [`nodeQuestions.ts`](../nodes/nodeQuestions.ts) (`__is*`); the doors to the nodes
+  are listed in the README of the nodes. The creations called from outside the nodes return `any`, because the
+  runtime is not typed by the data type: the code that calls them declares what it creates. They receive the class of
   the data type: a method that takes a data type turns a name of a built-in one into its class once, with
   `__dataTypeClassFrom` of [`dataTypeClasses.ts`](./dataTypeClasses.ts), and a value source of the data type of another
   one takes its class (`__typeClassOf`). `dataTypeClasses.ts` also gives the class a value given to an operation is sent
@@ -405,7 +405,7 @@ a class. An `import type` is erased from the JavaScript, so the types name the d
 `NullableType` and `EqualableType` give a `BooleanType` (an `EqualableType`) with `import type { BooleanType } from
 './logical.js'`, `AdditiveType.sign()` gives an `IntType`, and `CoalesceTypeOf` asks whether the data type is a
 `NumberType`. At run time a base, and a module the classes import, never imports a data type that extends one of them:
-it asks the registry for the classes it needs (above; the factory asks it for the boolean and the condition). That is
+it asks the registry for the classes it needs (above; the nodes ask it for the boolean and the condition). That is
 why the numbers are in several files: the bases ([`numeric.ts`](./numeric.ts)), the numbers of JavaScript
 ([`number.ts`](./number.ts): int and double, the group number; [`bigint.ts`](./bigint.ts), which `asBigint` of a number
 gives), the exact decimals ([`decimals.ts`](./decimals.ts)), and the SQL data types of the numbers

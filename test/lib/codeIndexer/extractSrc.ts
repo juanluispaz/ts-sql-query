@@ -312,14 +312,13 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
             // method) at the creation site, where the name is statically known, so the
             // call chain can cross the keyof. The creation sites are the
             // `__newSqlOperation*ValueSource('_op', …)` / `__new*ValueSource('_op', …)`
-            // creations and the factory's `__createStatic*('_op', …)` /
-            // `__createAggregateFunction*('_op', …)` / `__createSequence('_op', …)`
-            // (operation first), and the methods of the data types' shortcuts
+            // creations and `__createStaticBoolean('_op')` (operation first), and the methods
+            // of the data types' shortcuts
             // `__operation0(this, '_op', …)` / `__operation1(this, '_op', …)` (operation
             // second). This edge stays name-only (resolved_* = NULL) by design.
             const opArg = !callee ? undefined
                 : /^__operation[01]$/.test(callee.name) ? node.arguments[1]
-                : /^__(new\w*ValueSource|createStatic\w*|createAggregateFunction\w*|createSequence)$/.test(callee.name) ? node.arguments[0]
+                : /^__(new\w*ValueSource|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
                 : undefined
             if (opArg && ts.isStringLiteralLike(opArg) && opArg.text.startsWith('_')) {
                 push(opArg.text, 'operation', node, null)

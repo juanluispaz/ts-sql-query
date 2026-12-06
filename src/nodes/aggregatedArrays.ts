@@ -170,7 +170,7 @@ const nullAggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
 const nullAllowWhenAggregateSelectNode = allowWhenAggregateNode(nullAggregateSelectNode)
 
 /** A select used as an aggregated array, of the class of its data type */
-export function __newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType): AggregateSelectValueSource {
+export function __newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType): any {
     return newAggregateSelect(aggregateSelectNode, typeClass, selectData, aggregatedArrayColumns, aggregatedArrayMode, optionalType, undefined)
 }
 
@@ -349,7 +349,7 @@ const nullAggregateValueAsArrayNode: NodeStrategy<AggregateValueAsArrayValueSour
 const nullAllowWhenAggregateValueAsArrayNode = allowWhenAggregateNode(nullAggregateValueAsArrayNode)
 
 /** An aggregate function of the database that gives an array, of the class of its data type */
-export function __newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): AggregateValueAsArrayValueSource {
+export function __newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): any {
     return newAggregateValueAsArray(aggregateValueAsArrayNode, typeClass, aggregatedArrayColumns, aggregatedArrayMode, optionalType, distinct, undefined)
 }
 

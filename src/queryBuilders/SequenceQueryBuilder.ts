@@ -1,6 +1,6 @@
 import type { Sequence } from '../expressions/sequence.js'
 import type { TypeAdapter, DataTypeClass } from '../typeAdapters/TypeAdapter.js'
-import { __createSequence } from '../nodes/valueSourceFactory.js'
+import { __newSequenceValueSource } from '../nodes/constants.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export class SequenceQueryBuilder implements Sequence<any> {
@@ -14,9 +14,9 @@ export class SequenceQueryBuilder implements Sequence<any> {
         this.__typeAdapter = typeAdapter
     }
     nextValue(): any {
-        return __createSequence('_nextSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
+        return __newSequenceValueSource('_nextSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
     }
     currentValue(): any {
-        return __createSequence('_currentSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
+        return __newSequenceValueSource('_currentSequenceValue', this.__sequenceName, __adaptedTypeClassOf(this.__typeClass, this.__typeAdapter), 'required')
     }
 }

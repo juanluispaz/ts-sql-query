@@ -14,12 +14,15 @@ The two axes don't depend on each other: `price.add(1)` and `quantity.add(1)` ha
 types, and `price` and `price.abs()` the same data type with different nodes. Read the README of the type system
 first; this one says how the nodes are made and why.
 
-Outside this folder, the value sources are created through the factory of this folder,
-[`valueSourceFactory.ts`](./valueSourceFactory.ts), by the classes of the data types and by
-[`src/tables/columnsFrom.ts`](../tables/columnsFrom.ts) (the columns of a `with` or of a compound select). The
-factory also recognises their nodes for the rest of the library (the SQL builders, the query builders, the connections)
-and re-exports what any of them asks of a value source (`isValueSource`, `__asNodeValueSource`, ...). Some modules
-import a file of this folder directly:
+The value sources are created by the classes of the data types, by
+[`src/tables/columnsFrom.ts`](../tables/columnsFrom.ts) (the columns of a `with` or of a compound select), and by the
+rest of the library (the connections, the query builders, the SQL builders, the tables) with the creation of the node
+it wants, imported from the file of that node: `__newSqlOperationConstValueSource` and `__createStaticBoolean`
+([`constants.ts`](./constants.ts)), `__createFragment` ([`fragments.ts`](./fragments.ts)), `__newAggregateFunctions1ValueSource`
+([`aggregateFunctions.ts`](./aggregateFunctions.ts)), ... The creations called from outside the nodes return `any`:
+the run time is not typed by the data type, and the code that calls them declares what it creates. Which node a value
+source has is asked to [`nodeQuestions.ts`](./nodeQuestions.ts) (`__isColumn`, `__isFragment`, ...). Some modules
+import a file of this folder for something else:
 
 - [`adaptedTypeClass.ts`](./adaptedTypeClass.ts), the class of a value source with its type adapter: the connections
   (`AbstractConnection`, `connectionMembers.ts`), the query builders, the SQL builders (and their
@@ -193,7 +196,7 @@ TypeScript and the run time see a value source apart, and neither carries the ot
   type, `AnyType`).
 - **Whether a value is a value source** is a question to its class: `isValueSource(value)` is
   `value instanceof ValueSourceRoot` (a `Proxy` of a value source is one too: `instanceof` goes through the prototype
-  of its target). Which node it has, the factory answers (`__isColumn`, `__isFragment`, ...).
+  of its target). Which node it has, [`nodeQuestions.ts`](./nodeQuestions.ts) answers (`__isColumn`, `__isFragment`, ...).
 
 `NodeValueSource` and `ValueSourceRoot` declare the mark `[isValueSourceObject]` for TypeScript (the class with
 `declare`, which creates nothing): the value source of the run time goes back to the positions of the public types (the
@@ -243,7 +246,7 @@ its operand is converted by the rule above, with the type adapter of the result 
 
 - **The creations** (`__newSqlOperation1ValueSource`, `__newSqlOperation1ValueSourceIfValueOrNoop`, `__newSqlOperationInValueSource`,
   `__newNoopValueSource`, ...) take the value source they apply to as `AnyType | NodeValueSource`: a class
-  passes `this`, a node or the factory another value source.
+  passes `this`, a node or the code outside the nodes another value source.
 - **The operands** ([`operands.ts`](./operands.ts): `getOptionalType2`, `getOptionalType3`, `getRequiredType2`,
   `getOptionalTypeOfIn`, `getOptionalTypeN`) take the receiver the same way. `__intOperandIsDouble` there answers
   whether an int with an operand gives a double, for the operations of the numbers and `valueWhenNull`.
@@ -282,7 +285,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`__asPrimaryKey`, ...) |
 | [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |
 | [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
-| [`valueSourceFactory.ts`](./valueSourceFactory.ts) | the creation (`__create*`) and recognition (`__is*`) of the value sources for the rest of the library, the main door to the nodes |
+| [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value is a value source of one node (`__isColumn`, `__isConst`, `__isFragment`, `__isInlineSelect`, `__isOperation1`, ...), for the rest of the library |
 | [`fragmentBuilders.ts`](./fragmentBuilders.ts) | the builders of the fragments of the connection (`FragmentQueryBuilder`, `FragmentFunctionBuilder` and their forms with `IfValue` and optional arguments): they create value sources from SQL |
 | [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update, and `DefaultImpl`, which writes it |
 | [`inCreation.ts`](./inCreation.ts) | `InCreation<T>` and `__inCreation`: the writable view of an object whose fields are `readonly`, for its creation (see [Rules](#rules)); the tables, the connections and the select use it too |
@@ -296,7 +299,7 @@ operation it is and passes its parts, and never writes the SQL of a database.
 ## Raw fragments
 
 `RawFragmentImpl` is `connection.rawFragment\`...\``: SQL without a data type, with value sources and queries inside,
-created by `__createRawFragment` of the factory. It is not a value source (it has no node): it can't be projected nor
+created by `rawFragment` of the connection. It is not a value source (it has no node): it can't be projected nor
 compared, and goes in an order by, the hooks of `customizeQuery`, a table customization and `onConflictOnConstraint`.
 It is written by `_rawFragment` of the SQL builder, and reaches what its parameters reach. The SQL builder recognises
 it with `instanceof` where it must (on a database that doesn't take an expression in the order by of a compound
@@ -335,8 +338,8 @@ builder changes on the result goes on a copy (`__copyOfValueSource`).
 - **A node never imports a class of a data type, nor `ValueSourceRoot`.** It types a value source as a
   `NodeValueSource` and creates it with the class it receives. `ValueSourceRoot` and the classes of the data types
   import the nodes, never the other way round, and the files of this folder don't import each other in a cycle.
-- **A value source is created only through the factory, `src/tables/columnsFrom.ts` or the methods of the
-  classes**, which give the class of its data type; the SQL builder makes from a constant the one it writes once and
+- **A value source is created only through the creation of its node**, called by the methods of the classes,
+  `src/tables/columnsFrom.ts` or the code that gives the class of its data type; the SQL builder makes from a constant the one it writes once and
   repeats (`__reusedConstOf`).
 - **The code of a node runs on each query**: no closure, copy or temporary object per call, no cache of what is cheap
   (the rule of the hot path of `CLAUDE.md`). A strategy is made once; `ifValueNode` and `allowWhenAggregateNode`, which
@@ -350,8 +353,8 @@ builder changes on the result goes on a copy (`__copyOfValueSource`).
    `...receiverValueSourceNode` when it wraps a receiver, its `__toSql` and what it changes) and its creation
    (`__newValueSource`, then its fields), in the file of its group, or in a new file when it is a group of its own. A creation that a method of a class calls takes the value
    source it applies to as `AnyType | NodeValueSource`, so the method passes `this`.
-2. Its creation in `valueSourceFactory.ts` if something outside the classes creates it, and a question there
-   (`__isX(value)`, comparing `value.__node`) if something else must recognise it.
+2. If something outside the classes creates it, its creation returns `any`; if something else must recognise it, a
+   question in `nodeQuestions.ts` (`__isX(value)`, comparing `value.__node`).
 3. Its method in the SQL builder (`SqlBuilder.ts` and the file of its topic in the chain of `AbstractSqlBuilder`) if it writes an operation of its own.
 4. Its tests in the matrix: the SQL it writes, and what it reaches (an optional join used only by it, a `with` inside
    it, an aggregate inside it).

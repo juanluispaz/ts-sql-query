@@ -4,7 +4,15 @@ import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isAllo
 import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
 import type { AnyTableOrView, ForUseInLeftJoin, IWithView } from '../tables/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __createAggregateFunction0, __createAggregateSelect, __createInlineSelect, __priorOf, createColumnsFrom, __asNodeValueSource, isValueSource } from '../nodes/valueSourceFactory.js'
+import { __newAggregateFunctions0ValueSource } from '../nodes/aggregateFunctions.js'
+import { __newAggregateSelectValueSource } from '../nodes/aggregatedArrays.js'
+import { __newInlineSelectValueSource } from '../nodes/inlineSelect.js'
+import { __priorOf } from '../nodes/operations.js'
+import { createColumnsFrom, projectedColumnClassOf } from '../tables/columnsFrom.js'
+import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
+import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { columnsType, resultType, type, compoundableColumns, missingGroupBy, recursivePartShape, isSelectQueryObject, source, from, using } from '../vocabulary/symbols.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
 import { View } from '../tables/View.js'
@@ -127,7 +135,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
     private __executeSelectCount(source: QueryExecutionSource): Promise<any> {
         let query = ''
         try {
-            const countAll = __createAggregateFunction0('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required')
+            const countAll = __newAggregateFunctions0ValueSource('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required')
             const params: any[] = []
             query = this.__buildSelectCount(countAll, new SqlBuildContext(params))
             const executionParams = __setQueryMetadata(source, params, this.__sqlBuilder, __resultColumnsOf({ '': countAll }, this.__sqlBuilder), this.__customization, true)
@@ -453,7 +461,11 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
     }
 
     forUseAsInlineQueryValue(): any {
-        return __createInlineSelect(this.__asSelectData(), !!this.__requiredResult)
+        const selectData = this.__asSelectData()
+        // The data type of its one column (any other select is rejected when it is built)
+        const result = selectData.__oneColumn ? selectData.__columns['result'] : undefined
+        const nodeResult = result && isValueSource(result) ? __asNodeValueSource(result) : undefined
+        return __newInlineSelectValueSource(selectData, !!this.__requiredResult, nodeResult ? projectedColumnClassOf(nodeResult) : __registeredDataType('boolean'))
     }
 
     forUseAsInlineAggregatedArrayValue(): any {
@@ -465,7 +477,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
         } else {
             aggregatedArrayColumns = this.__columns
         }
-        const result = __createAggregateSelect((selectData as AbstractSelect).__asSelectData(), aggregatedArrayColumns, 'ResultObject', 'required')
+        const result = __newAggregateSelectValueSource(AggregatedArrayProjectableAsNullableType, (selectData as AbstractSelect).__asSelectData(), aggregatedArrayColumns, 'ResultObject', 'required')
         if (this.__projectOptionalValuesAsNullable) {
             return result.projectingOptionalValuesAsNullable()
         } else {
@@ -646,7 +658,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         const result = this.__derive()
         result.__requiredResult = true
         result.__oneColumn = true
-        result.__columns = { 'result': __createAggregateFunction0('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required') }
+        result.__columns = { 'result': __newAggregateFunctions0ValueSource('_countAll', __adaptedTypeClassOf(IntType, undefined), 'required') }
         return result
     }
     from(table: AnyTableOrView): any {

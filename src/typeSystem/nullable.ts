@@ -5,7 +5,7 @@ import { adapterKeptByValueWhenNull } from '../typeAdapters/adapterQuestions.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'
 import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
-import { __createConst } from '../nodes/valueSourceFactory.js'
+import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { __dataTypeClassFrom } from './dataTypeClasses.js'
 import { ValueSourceBaseType } from './valueSourceBase.js'
 import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
@@ -16,10 +16,9 @@ import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { __sameTypeClassOf, __typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __newSqlOperationIsNullValueSource } from '../nodes/operations.js'
-import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf } from '../nodes/valueSourceRoot.js'
+import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf, isValueSource } from '../nodes/valueSourceRoot.js'
 import { __adaptedTypeClassOf, __keptClassOf, __sqlDataTypeOf, __classOf, __computedClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { isValueSource } from '../nodes/valueSourceRoot.js'
 
 /**
  * The data type of the value of a null replaced by a fallback: the data type of the value source, but a number widens
@@ -121,14 +120,14 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
     protected const<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE>, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'required'>
     protected const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'required'>
     protected const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
+        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'required')
     }
 
     /** A value of a data type that can be null, for a method of a class of a data type of the user, as `optionalConst` of the connection */
     protected optionalConst<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE> | null | undefined, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'optional'>
     protected optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'optional'>
     protected optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        return __createConst(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
+        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(__dataTypeClassFrom(type), adapter), 'optional')
     }
 
     /** Whether this value is null, SQL `is null`. The result is never null */

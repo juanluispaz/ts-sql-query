@@ -14,7 +14,8 @@ import { __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPa
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __isColumn, __asNodeValueSource } from '../nodes/valueSourceFactory.js'
+import { __isColumn } from '../nodes/nodeQuestions.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
 import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 

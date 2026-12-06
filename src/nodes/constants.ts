@@ -6,6 +6,7 @@ import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { valueSourceNode, type NodeValueSource, type InCreation, __newValueSource } from './NodeStrategy.js'
 import { __classOf } from './adaptedTypeClass.js'
+import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { type HasOperation, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
@@ -20,7 +21,7 @@ const sqlOperationStatic0ValueSourceNode: NodeStrategy<SqlOperationStatic0ValueS
     },
 }
 
-export function __newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationStatic0ValueSource {
+export function __newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<SqlOperationStatic0ValueSource>(typeClass, optionalType, sqlOperationStatic0ValueSourceNode)
 
     vs.__operation = operation
@@ -87,7 +88,7 @@ const sqlOperationStatic1ValueSourceNode: NodeStrategy<SqlOperationStatic1ValueS
     },
 }
 
-export function __newSqlOperationStatic1ValueSource(operation: keyof SqlOperationStatic1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationStatic1ValueSource {
+export function __newSqlOperationStatic1ValueSource(operation: keyof SqlOperationStatic1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<SqlOperationStatic1ValueSource>(typeClass, optionalType, sqlOperationStatic1ValueSourceNode)
 
     vs.__operation = operation
@@ -197,7 +198,7 @@ const sequenceValueSourceNode: NodeStrategy<SequenceValueSource> = {
     },
 }
 
-export function __newSequenceValueSource(operation: keyof SqlSequenceOperation, sequenceName: string, typeClass: DataTypeClass, optionalType: OptionalType): SequenceValueSource {
+export function __newSequenceValueSource(operation: keyof SqlSequenceOperation, sequenceName: string, typeClass: DataTypeClass, optionalType: OptionalType): any {
     const vs = __newValueSource<SequenceValueSource>(typeClass, optionalType, sequenceValueSourceNode)
 
     vs.__operation = operation
@@ -224,4 +225,9 @@ export function __newNullValueSource(typeClass: DataTypeClass, optionalType: Opt
     const vs = __newValueSource<NullValueSource>(typeClass, optionalType, nullValueSourceNode)
     vs.__operation = '_asNullValue'
     return vs
+}
+
+/** `true` or `false`, written as a condition where a condition goes */
+export function __createStaticBoolean(operation: '_true' | '_false'): any {
+    return __newSqlOperationStaticBooleanValueSource(operation, __registeredDataType('boolean'))
 }

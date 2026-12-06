@@ -1,6 +1,7 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { __isUuidValueSource } from '../typeSystem/valueSource.js'
-import { __asNodeValueSource, isValueSource } from '../nodes/valueSourceFactory.js'
+import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __isUuidTextClass } from '../typeSystem/familyQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'

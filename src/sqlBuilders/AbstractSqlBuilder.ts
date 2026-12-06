@@ -5,7 +5,10 @@ import type { AnyTableOrView, ITable } from '../tables/ITableOrView.js'
 import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
 import { __columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeAdapters/TypeAdapter.js'
-import { __createSequence, __typeClassOf, __isColumn, __asDBColumnValueSource } from '../nodes/valueSourceFactory.js'
+import { __newSequenceValueSource } from '../nodes/constants.js'
+import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { __isColumn } from '../nodes/nodeQuestions.js'
+import { __asDBColumnValueSource } from '../nodes/column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { __getValueSourceOfObject } from '../typeSystem/valueSource.js'
 import type { ValueSource } from '../typeSystem/base.js'
@@ -359,7 +362,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
                 addedColumns.push(columnName)
                 columnsForInsert[columnName] = column
-                const sequenceValue = __createSequence('_nextSequenceValue', nodeColumn.__sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), nodeColumn.__typeAdapter), 'required')
+                const sequenceValue = __newSequenceValueSource('_nextSequenceValue', nodeColumn.__sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), nodeColumn.__typeAdapter), 'required')
                 selectColumns[columnName] = sequenceValue
                 flatSelectColumns[columnName] = sequenceValue
             }

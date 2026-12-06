@@ -1,11 +1,14 @@
 // `allowWhen` / `disallowWhen` introspection coverage for the SELECT
 // builder paths that `select.allow-when.composition.test.ts` does not
-// reach: the `__isAllowed` walker's handling of a gated value source in
+// reach: the walk of the gates over a gated value source in
 //
 //   - `.limit(...)` and `.offset(...)` (they also accept an integer of the query),
 //   - a `customizeQuery({...})` raw-fragment hook, and
-//   - a COMPOUND query (`union`/`unionAll`/...) — both a gated column in
-//     the second member and a gated `.limit(...)` on the compound itself.
+//   - a COMPOUND query (`union`/`unionAll`/...) — a gated column in either
+//     member, members built with `subSelectUsing(...)` over an open or a
+//     gated CTE, a gated value source in the compound's `.orderBy(...)`, a
+//     gated `.limit(...)` on the compound itself, and open gates in the
+//     compound's `customizeQuery(...)` fragments.
 //
 // These pin the introspection walker (the planned `query.isAllowed()`
 // API, exercised here through the `isQueryAllowed` test seam — see
@@ -83,6 +86,29 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe('')
     })
 
+    test('allow-when/offset-gated-open-reports-allowed', async () => {
+        const expected = [{ id: 3 }, { id: 4 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .orderBy('id')
+            .limit(10)
+            .offset(connection.const(2, 'int').allowWhen(true, 'offset gate'))
+        expect(isQueryAllowed(query)).toBe(true)
+
+        const rows = await query.executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from project order by "id" offset :0 rows fetch next :1 rows only"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+            10,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('allow-when/customize-query-gated-closed-reports-disallowed', () => {
         // A gated value source embedded in a customizeQuery raw fragment:
         // the walker descends into the customization fragments.
@@ -150,6 +176,32 @@ describe(ctx.label, () => {
         expect(thrown).toBeInstanceOf(Error)
         expect((thrown as Error).message).toContain('compound limit gate blocks')
         expect(ctx.lastSql).toBe('')
+    })
+
+    test('allow-when/compound-limit-gated-open-reports-allowed', async () => {
+        // An open gate in the `.limit(...)` of the COMPOUND result.
+        const expected = [{ id: 1 }, { id: 2 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .union(
+                connection.selectFrom(tIssue)
+                    .select({ id: tIssue.id }),
+            )
+            .orderBy('id')
+            .limit(connection.const(2, 'int').allowWhen(true, 'compound limit gate'))
+        expect(isQueryAllowed(query)).toBe(true)
+
+        const rows = await query.executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from project union select id as "id" from issue order by 1 fetch next :0 rows only"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
     })
 
     test('allow-when/compound-first-member-gated-closed-reports-disallowed', () => {

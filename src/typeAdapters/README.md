@@ -10,10 +10,13 @@ each layer.
 
 | File | What it has |
 |---|---|
-| [`TypeAdapter.ts`](./TypeAdapter.ts) | The interface `TypeAdapter` and the contexts it receives (`TypeAdapterContext`, `TypeAdapterValueToDBContext`, `TypeAdapterPlaceholderContext`, `TypeAdapterProjectionContext`, `TypeAdapterValueFromDBContext`), `DefaultTypeAdapter` (the `next` of the chain), `ProjectionOutput` and `ProjectionComparison`; the model of the SQL data types (`SqlDataType` and its 26 forms); `DataTypeClass`, what a type adapter reads of the class of a data type; and the adapters the library offers: `CustomBooleanTypeAdapter`, `ForceTypeCast`, `withSqlDataType` and `OracleDateAsTimestampTypeAdapter` |
+| [`TypeAdapter.ts`](./TypeAdapter.ts) | The interface `TypeAdapter` and the contexts it receives (`TypeAdapterContext`, `TypeAdapterValueToDBContext`, `TypeAdapterPlaceholderContext`, `TypeAdapterProjectionContext`, `TypeAdapterValueFromDBContext`), `DefaultTypeAdapter` (the `next` of the chain), `ProjectionOutput` and `ProjectionComparison`; the model of the SQL data types (`SqlDataType` and its 26 forms); `DataTypeClass`, what a type adapter reads of the class of a data type; and the adapters the library offers for every database: `CustomBooleanTypeAdapter`, `ForceTypeCast`, `withSqlDataType` |
+| [`adapterQuestions.ts`](./adapterQuestions.ts) | The questions a type adapter of the library answers for the type system, each keyed by a symbol, and the function that asks it (`adapterKeptByValueWhenNull`: whether the result of `valueWhenNull` keeps the adapter of its receiver). An adapter that doesn't answer gets the answer of every adapter |
 
-Every name of `TypeAdapter.ts` is public (exported by `ts-sql-query`, and `OracleDateAsTimestampTypeAdapter` by
-`ts-sql-query/oracle`). Their implementation is elsewhere, because the SQL builder points the contexts at what it
+Every name of `TypeAdapter.ts` is public, exported by `ts-sql-query`. An adapter of one database lives with the SQL
+builder of that database, which recognises it: `OracleDateAsTimestampTypeAdapter` is in
+[`sqlBuilders/oracle/`](../sqlBuilders/README.md#the-files), exported by `ts-sql-query/oracle`; what the type system
+must ask of it, it answers through `adapterQuestions.ts`, so no layer below the SQL builders imports it. Their implementation is elsewhere, because the SQL builder points the contexts at what it
 converts: `TypeAdapterContextImpl` and `NextTypeAdapter`, the chain of a conversion, are in
 [sqlBuilders, "The contexts of a query"](../sqlBuilders/README.md#the-contexts-of-a-query). How each step of a
 conversion is used is in [connections, "The conversion of the values"](../connections/README.md#the-conversion-of-the-values),

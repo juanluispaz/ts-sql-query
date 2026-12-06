@@ -1,6 +1,7 @@
 import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf, BaseType } from './base.js'
 import type { nullableType } from '../vocabulary/symbols.js'
-import { type SqlDataType, type TypeAdapter, OracleDateAsTimestampTypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { SqlDataType, TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import { adapterKeptByValueWhenNull } from '../typeAdapters/adapterQuestions.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'
 import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
@@ -177,9 +178,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
             // but not its SQL data type
             resultClass = __computedClassOf(vs, resultClass)
         }
-        if (vs.__typeAdapter instanceof OracleDateAsTimestampTypeAdapter && !(isValueSource(value) && __asNodeValueSource(value).__typeAdapter instanceof OracleDateAsTimestampTypeAdapter)) {
-            // Oracle's nvl has the type of its first operand: a DATE read as a timestamp with something else is
-            // turned into a TIMESTAMP there. Two of them stay a DATE, and the result keeps the adapter
+        if (vs.__typeAdapter !== undefined && !adapterKeptByValueWhenNull(vs.__typeAdapter, isValueSource(value) ? __asNodeValueSource(value).__typeAdapter : undefined)) {
             resultClass = typeClass
         }
         return __newSqlOperation1ValueSource('_valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))

@@ -671,8 +671,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return super._appendOrderByColumnAlias(entry, query, context)
     }
     protected override _needsOffsetToOrderSubquery(): boolean {
-        // Without a row-limiting clause the order by of a subquery is ignored in a CTE body or a derived table, and a
-        // scalar subquery in the select list with a bare order by is an ORA-00907
+        // A bare order by in a subquery of an expression (a scalar subquery, the list of an in) is an ORA-00907 (measured
+        // on 23.26; a derived table or a with accepts it, and the offset is written there too)
         return true
     }
     override _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {

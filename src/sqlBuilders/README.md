@@ -386,10 +386,12 @@ and MySQL write `limit … offset …` (SQLite, MariaDB and MySQL need a limit b
 Two hooks of the base handle the rest:
 
 - `_supportFetchWithoutOffset()`: SQL Server requires an `offset` before `fetch next`, so `offset 0 rows` is written.
-- `_needsOffsetToOrderSubquery()`: an order by in a query that isn't the root is honoured only with a row-limiting
-  clause, so a no-op `offset 0 rows` is written. Oracle ignores the order by of a CTE or a derived table without one,
-  and gives ORA-00907 for a bare order by in a scalar subquery of the select list; SQL Server rejects an order by in a
-  derived table, a subquery or a CTE without top, offset or for xml (error 1033). Both answer `true`.
+- `_needsOffsetToOrderSubquery()`: an order by in a query that isn't the root needs a row-limiting clause, so a no-op
+  `offset 0 rows` is written. Oracle gives ORA-00907 for a bare order by in a subquery of an expression (a scalar
+  subquery, the list of an `in`); it accepts one in a derived table or a `with`, where the offset is written all the
+  same. SQL Server rejects an order by in a derived table, a subquery or a CTE without top, offset or for xml
+  (error 1033). Both answer `true`; the measures are in
+  [`test/ENGINE_SUPPORT.md`](../../test/ENGINE_SUPPORT.md#oracle-and-sql-server-reject-an-order-by-in-a-subquery-without-a-row-limiting-clause).
 
 MariaDB and MySQL ignore the order by of a derived table without a limit too: inside the wrapper of an aggregated
 array they write `limit 2147483647`. SQL Server also adds `order by <position of the primary key, or 1>` to a select

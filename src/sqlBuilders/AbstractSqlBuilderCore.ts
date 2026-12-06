@@ -35,7 +35,7 @@ const unquotedNameRun = /[\p{L}\p{M}\p{N}_$.]+/uy
  * Where the part of a name quoted with `open` and `close` that starts at `i` ends (the index after its closing quote,
  * doubled inside), or -1 when no such part, with something inside, starts there
  */
-export function __endOfQuotedNamePart(identifier: string, i: number, open: string, close: string): number {
+export function endOfQuotedNamePart(identifier: string, i: number, open: string, close: string): number {
     if (identifier[i] !== open) {
         return -1
     }
@@ -241,7 +241,7 @@ export abstract class AbstractSqlBuilderCore {
      * text inside can be read otherwise (see README.md, "No text ends early")
      */
     _endOfQuotedNamePart(identifier: string, i: number, _alternativeQuotes: boolean): number {
-        return __endOfQuotedNamePart(identifier, i, this._identifierOpenQuote(), this._identifierCloseQuote())
+        return endOfQuotedNamePart(identifier, i, this._identifierOpenQuote(), this._identifierCloseQuote())
     }
     /**
      * The name of an identifier without the quotes of the database, to compose another identifier with it (the alias

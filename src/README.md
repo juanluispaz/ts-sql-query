@@ -77,7 +77,7 @@ only through the `__UNSUPPORTED__/*` path.
    placeholder through `transformPlaceholder`:
    [CONTRACT §1 "Sending"](./queryRunners/CONTRACT.md#sending),
    [queryRunners, "A parameter, from `addParam` to the driver"](./queryRunners/README.md#a-parameter-from-addparam-to-the-driver).
-6. **The context of the execution.** `__setQueryMetadata` copies the params with a context of this execution (where it
+6. **The context of the execution.** `executionParamsOf` copies the params with a context of this execution (where it
    was executed, the result columns, the configuration of the connection); the runner reads it with `getQueryContext`:
    [CONTRACT §4](./queryRunners/CONTRACT.md#4-the-context-of-the-query).
 7. **The runner executes.** `executeQuery(queryType, sql, params)` passes through the wrappers and the pool, picks the

@@ -10,7 +10,7 @@ import { ConnectionImpl } from '../ConnectionImpl.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../../vocabulary/symbols.js'
-import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
+import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, beginTransactionOptsOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
@@ -143,18 +143,18 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      */
     protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
-        return __sequence(name, type, adapter)
+        return sequenceOf(name, type, adapter)
     }
 
     /**
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'mariaDB', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'mariaDB', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
-        return __aggregateAsArrayDistinct(columns)
+        return aggregateAsArrayDistinctOf(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'mariaDB', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'mariaDB', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return __aggregateAsArrayOfOneColumnDistinct(value)
+        return aggregateAsArrayOfOneColumnDistinctOf(value)
     }
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
@@ -167,7 +167,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mariaDB', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mariaDB', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mariaDB', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
-        return __stringConcatDistinct(value, separator)
+        return stringConcatDistinctOf(value, separator)
     }
 
     /**
@@ -193,7 +193,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
-        return __isolationLevel(level, accessMode)
+        return beginTransactionOptsOf(level, accessMode)
     }
 }
 

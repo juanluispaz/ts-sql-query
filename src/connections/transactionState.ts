@@ -3,7 +3,7 @@ import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { TransactionIsolationLevel } from './Connection.js'
 import { TsSqlProcessingError, TsSqlQueryExecutionError, type QueryExecutionSource } from '../errors/TsSqlError.js'
 import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise } from './transactionDeferredFunctions.js'
-import { __setQueryMetadata } from '../queryBuilders/AbstractQueryBuilder.js'
+import { executionParamsOf } from '../queryBuilders/AbstractQueryBuilder.js'
 
 /** What the transactions call of their connection: public methods, which a connection of the user may override */
 export interface ConnectionOfTheTransactions {
@@ -131,7 +131,7 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
         }
         const opts: any = isolationLevel || []
-        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
+        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         try {
             return this.queryRunner.executeInTransaction<T>(() => {
                 this.pushTransactionStack()
@@ -183,7 +183,7 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
         }
         const opts: any = isolationLevel || []
-        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
+        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         try {
             return this.queryRunner.executeBeginTransaction(executionParams).then((result) => {
                 this.pushTransactionStack()
@@ -201,7 +201,7 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
         }
         const opts: any = []
-        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
+        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         // See README.md, "`beginTransaction`, `commit`, `rollback`"
         let committed = false
         const popWhenCommitted = (e: unknown) => {
@@ -302,7 +302,7 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
         }
         const opts: any = []
-        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
+        const executionParams = executionParamsOf(source, opts, this.sqlBuilder, [])
         try {
             return this.queryRunner.executeRollback(executionParams).then(() => {
                 const onRollback = this.onRollback

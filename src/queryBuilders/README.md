@@ -36,7 +36,7 @@ its own (`union`, the recursive select).
 
 | File | What it has |
 |---|---|
-| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`__setQueryMetadata`, `__resultColumnsOf`) |
+| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`executionParamsOf`, `resultColumnsOf`) |
 | [`AbstractMutationQueryBuilder.ts`](./AbstractMutationQueryBuilder.ts) | What the insert, the update and the delete share (`returning`, `customizeQuery`, `params`), and `AbstractSetsQueryBuilder`, the `*When` forms of the methods about the values to set |
 | [`SelectQueryBuilder.ts`](./SelectQueryBuilder.ts) | `SelectQueryBuilder` (a plain select, also recursive) and `CompoundSelectQueryBuilder` (`union`, `intersect`, ...), with what they share in `AbstractSelect` |
 | [`InsertQueryBuilder.ts`](./InsertQueryBuilder.ts) | The insert: of one row, of several, from a select, of the default values, with on conflict, returning |
@@ -140,7 +140,7 @@ it with a new one on the copy, never changes it in place**:
 - a list: `concat` or `slice` before adding (`from`, `join`, `orderBy`, `groupBy`, the `from` of the update, the
   `using` of the delete); the `Set`s of the select (`groupByColumnNames`, `havingColumnNames`) are copied before
   adding to them;
-- the values to set: copied with `__copySets` before applying the method (see [The values to set](#the-values-to-set-setsts)).
+- the values to set: copied with `copySets` before applying the method (see [The values to set](#the-values-to-set-setsts)).
 
 A few helpers write on `this`, and they are called only on a copy just made, never on the query a method is called
 on: `addOrderBy` pushes to the copy's own `orderBy` (`orderBy` and `orderByFromString` give it one with
@@ -213,7 +213,7 @@ of `QueryPart` there).
 The checks that don't build the SQL walk the same fields: `isAllowed` (whether every `allowWhen` is open) and
 `hasAggregation`. Each class walks its fields in `isAllowed` and mirrors that walk in `hasAggregation`, skipping
 the tables (a table never carries an aggregate). The joins of the update and the delete have the three walks in
-[`joins.ts`](./joins.ts) (`__addWithsOfJoins`, `__joinsAreAllowed`, `__joinsHaveAggregation`). A field added to a class goes in `generateWiths`, `isAllowed` and
+[`joins.ts`](./joins.ts) (`addWithsOfJoins`, `joinsAreAllowed`, `joinsHaveAggregation`). A field added to a class goes in `generateWiths`, `isAllowed` and
 `hasAggregation` when it can carry a value source.
 
 ## Executing a query and reading its rows
@@ -226,11 +226,11 @@ Each `execute*` method follows the same steps:
    the way of a query that succeeds. Its first line is the standard one of an `Error`:
    `QueryExecutionSource: Query executed at`.
 2. `this.query()`.
-3. `__setQueryMetadata(source, this.params, sqlBuilder, resultColumns, this.customization)`: the params of this
+3. `executionParamsOf(source, this.params, sqlBuilder, resultColumns, this.customization)`: the params of this
    execution, a copy of `params` with a context of its own (where it was executed, the columns of the result, the
    configuration of the connection, the name and the metadata of the customization), which the query runner reads with
    `getQueryContext`. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
-   the result come from `__resultColumnsOf(columns, sqlBuilder)`: the projection flattened in the order the SQL builder
+   the result come from `resultColumnsOf(columns, sqlBuilder)`: the projection flattened in the order the SQL builder
    writes it, each column under the key it is read from (`_resultColumnKey`), with its original type and the one its
    `transformProjection` requests.
 4. The query runner's `executeQuery(<type of query>, this.query, executionParams)`, through `executeOneRow`,
@@ -385,11 +385,11 @@ The insert has one class for every form; which SQL it writes depends on its fiel
 `DEFAULT_VALUES` keeps its identity because nothing can change the sets after `defaultValues()`: it is offered only
 before any value is given, and its state (`CustomizableExecutableInsertDefaultValues` of
 [`expressions/insert.ts`](../expressions/insert.ts)) has only the returning, `customizeQuery` and the executions, no
-method about the values to set, so `__copySets` never copies it.
+method about the values to set, so `copySets` never copies it.
 
 - **The shape.** `shapedAs(shape)` maps the properties of the object given to `set` to the columns; `extendShape` adds
   to it without overriding a property already mapped (`INVALID_SHAPE_OVERRIDE`). Nested objects and their paths are
-  flattened by [`columnPaths.ts`](../tables/columnPaths.ts) (`__flattenSets`, `__flattenShape`, `__expandColumnNames`).
+  flattened by [`columnPaths.ts`](../tables/columnPaths.ts) (`flattenSets`, `flattenShape`, `expandColumnNames`).
 - **On conflict.** `onConflictOn(...columns)` or `onConflictOnConstraint(...)` sets the target, with its `where`
   (`onConflictOnColumnsWhere`); `doNothing` / `onConflictDoNothing` sets `onConflictDoNothing`; `doUpdateSet*` /
   `onConflictDoUpdate*` creates `onConflictUpdateSets` (with the shape of the insert copied to
@@ -418,15 +418,15 @@ one, only a property that is a column of the table (the object given to `set` ca
 
 ### The joins (`joins.ts`)
 
-`__addJoin` returns a copy with the join at the end of a new list `joins`, without its `on`. `__addOnToLastJoin`
+`addJoin` returns a copy with the join at the end of a new list `joins`, without its `on`. `addOnToLastJoin`
 returns a copy whose list has a new last join with the condition (joined with `and` to an `on` already there). So the
 join is in `joins` as soon as it is written, and the checks that don't build the query (`isAllowed`,
 `hasAggregation`) see it and its `on`; and an `on` added to a query already built adds to its last join and leaves
 the query it comes from as it was
 ([`UpdateDeleteJoins.test.ts`](../../test/runners/general/UpdateDeleteJoins.test.ts)).
 
-The select adds its joins with `__addJoin` too; an `optional*Join` asks it to mark the join `__optional`, and marks the
-select `hasOptionalJoin` itself (`join`). Its `on` is `__addOnToLastJoin` too, which keeps the mark.
+The select adds its joins with `addJoin` too; an `optional*Join` asks it to mark the join `__optional`, and marks the
+select `hasOptionalJoin` itself (`join`). Its `on` is `addOnToLastJoin` too, which keeps the mark.
 
 ## The values to set (`sets.ts`)
 
@@ -441,11 +441,11 @@ flag about the new value and at most one about the value already set for the col
 | `IF_HAS_VALUE` | the column is set with a value |
 | `IF_HAS_NO_VALUE` | the column isn't set, or set with no value |
 
-`setIfNotSetIfValue` is `IF_NOT_SET | IF_VALUE`, `ignoreIfHasValue` is `__ignoreSets` with `IF_HAS_VALUE`,
-`ignoreAnySetWithNoValue` is `__keepOnlySets` keeping none with `IF_HAS_NO_VALUE`, and so on. The functions of the
-file apply a mode to an object of values to set: `__applySets` (`set*`), `__applySetsForAll` (`setForAll*`, each row
-compared with its own values), `__ignoreSets`, `__keepOnlySets`, `__disallowSets` and `__disallowOtherSets`. They
-change the object they are given, in place: **the caller gives them a copy** (`__copySets`, or the rows copied by
+`setIfNotSetIfValue` is `IF_NOT_SET | IF_VALUE`, `ignoreIfHasValue` is `ignoreSets` with `IF_HAS_VALUE`,
+`ignoreAnySetWithNoValue` is `keepOnlySets` keeping none with `IF_HAS_NO_VALUE`, and so on. The functions of the
+file apply a mode to an object of values to set: `applySets` (`set*`), `applySetsForAll` (`setForAll*`, each row
+compared with its own values), `ignoreSets`, `keepOnlySets`, `disallowSets` and `disallowOtherSets`. They
+change the object they are given, in place: **the caller gives them a copy** (`copySets`, or the rows copied by
 `getSetsForMultipleInsert`), because the object of the values to set is shared with every query derived from the
 same one ([`InsertImmutability.test.ts`](../../test/runners/general/InsertImmutability.test.ts)).
 
@@ -525,7 +525,7 @@ None of them is a statement: they have no `derive` and nothing to execute.
 - **A new mode of the values to set.** A flag in `sets.ts` and its case in `currentValueMatches`; then the methods of
   the insert and the update, and their `*When` forms in `AbstractSetsQueryBuilder`.
 - **A new `execute*` method.** Follow the steps of [Executing a query](#executing-a-query-and-reading-its-rows): build
-  in the `try`, `__setQueryMetadata` with the columns of the result, a type of query the runners know, the reading
+  in the `try`, `executionParamsOf` with the columns of the result, a type of query the runners know, the reading
   through `executeOneRow` / `executeManyRows`, every failure through the runner's promise.
 - **A new statement.** A class that extends `AbstractQueryBuilder` (or `AbstractMutationQueryBuilder`), its copy
   constructor and `derive`, its data interface and `_build*` method in the SQL builder, its interfaces in

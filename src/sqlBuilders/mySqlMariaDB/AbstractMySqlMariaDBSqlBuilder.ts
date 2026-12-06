@@ -5,11 +5,11 @@ import type { SqlOperation, SelectData, InsertData, UpdateData, DeleteData, Orde
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
-import { __endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
-import { __uuidTextAsTextValue } from '../uuidTextSql.js'
-import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
-import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
-import { __columnPathsOf } from '../../tables/columnPaths.js'
+import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
+import { uuidTextAsTextValue } from '../uuidTextSql.js'
+import { ZonedTextInstantOperand, withChangesOnlyWholeTime, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
+import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
+import { columnPathsOf } from '../../tables/columnPaths.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
 import { isColumn } from '../../nodes/nodeQuestions.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
@@ -145,7 +145,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (end >= 0 || !alternativeQuotes) {
             return end
         }
-        const ansiEnd = __endOfQuotedNamePart(identifier, i, '"', '"')
+        const ansiEnd = endOfQuotedNamePart(identifier, i, '"', '"')
         if (ansiEnd < 0) {
             return -1
         }
@@ -498,7 +498,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 continue
             }
             const target = shape ? shape[property] : property
-            const column = typeof target === 'string' ? __getColumnOfObject(table, target) : target
+            const column = typeof target === 'string' ? getColumnOfObject(table, target) : target
             if (!isColumn(column)) {
                 continue
             }
@@ -568,10 +568,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const name = this._escapedColumnName(nodeColumn)
         let keys = ''
         let where = ''
-        const properties = __columnPathsOf(tableOrView)
+        const properties = columnPathsOf(tableOrView)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
-            const key = __getColumnOfObject(tableOrView, property)
+            const key = getColumnOfObject(tableOrView, property)
             if (!key || !asDBColumnValueSource(key)[impl].isPrimaryKey) {
                 continue
             }
@@ -605,10 +605,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return super._appendRawColumnName(column, context)
     }
     _hasPrimaryKey(table: AnyTableOrView): boolean {
-        const properties = __columnPathsOf(table)
+        const properties = columnPathsOf(table)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
-            const column = __getColumnOfObject(table, property)
+            const column = getColumnOfObject(table, property)
             if (column && asDBColumnValueSource(column)[impl].isPrimaryKey) {
                 return true
             }
@@ -635,10 +635,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
+            return this._is(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._is(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+            return this._is(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return this._appendRawColumnName(valueSource.column(), context) + ' <=>' + this._appendRawColumnName(value.column(), context)
@@ -647,10 +647,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
+            return this._isNot(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._isNot(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
+            return this._isNot(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return 'not (' + this._appendRawColumnName(valueSource.column(), context) + ' <=> ' + this._appendRawColumnName(value.column(), context) + ')'
@@ -1075,7 +1075,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             // the library, which takes a null field as one not given
             return this._withFieldsOfTheQueryChecked(context, this._mySqlWithFields(context, valueSource, given, fields, reject), given, reject, fields)
         }
-        if (fields !== 'date' && __withChangesOnlyWholeTime(given)) {
+        if (fields !== 'date' && withChangesOnlyWholeTime(given)) {
             return this._withWholeTime(context, valueSource, given, fields)
         }
         if (fields === 'date' && this._libraryFunctionsInstalled()) {

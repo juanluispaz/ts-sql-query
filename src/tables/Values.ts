@@ -1,10 +1,10 @@
 import type { IValues, NoTableOrViewRequiredOfSameDB, IConnection } from './ITableOrView.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
-import { __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'
+import { aliasedCopy, leftJoinCopy, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { Column } from './Column.js'
-import { __flattenSets } from './columnPaths.js'
+import { flattenSets } from './columnPaths.js'
 import { asColumn, asOptionalColumn, asDBColumnValueSource } from '../nodes/column.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -82,7 +82,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return __aliasedCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
+        return aliasedCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
     }
     /**
      * A copy of the table or view for a left join, where every column is optional: a row without a matching row gets
@@ -96,7 +96,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        return __leftJoinCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
+        return leftJoinCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
     }
 
     /**
@@ -114,7 +114,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
         // provided rows, so it must carry the writable-column marker (like a
         // table column, not a read-only view column). `asColumn()` sets it,
         // matching `optionalColumn` below. See `Column.ts` for the model.
-        return asColumn(__declaredColumn(this, '', type, adapter))
+        return asColumn(declaredColumn(this, '', type, adapter))
     }
 
     /**
@@ -128,7 +128,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected optionalColumn<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
     protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return asOptionalColumn(__declaredColumn(this, '', type, adapter))
+        return asOptionalColumn(declaredColumn(this, '', type, adapter))
     }
 
     /**
@@ -144,7 +144,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
     protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __virtualColumnFromFragment(type, fn, 'required', adapter)
+        return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
 
     /**
@@ -160,7 +160,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __virtualColumnFromFragment(type, fn, 'optional', adapter)
+        return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
 }
 
@@ -188,7 +188,7 @@ export class Values<CONNECTION extends IConnection<NDBWithType<'postgreSql' | 's
         // The rows, with the columns named by their path
         const rows: any[] = []
         for (let i = 0, length = values.length; i < length; i++) {
-            rows.push(__flattenSets(result, undefined, values[i]))
+            rows.push(flattenSets(result, undefined, values[i]))
         }
         (result as unknown as ValuesRoot)[impl].values = rows
         return result

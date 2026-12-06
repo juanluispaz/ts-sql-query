@@ -6,8 +6,8 @@ import { getWithData, withDataOf, isWithValuesData } from './queryData.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isUsableValue } from '../tables/queryColumns.js'
 import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import { DefaultPart } from '../nodes/Default.js'
-import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
-import { __columnPathsOf } from '../tables/columnPaths.js'
+import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
+import { columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { asDBColumnValueSource, ColumnNode } from '../nodes/column.js'
@@ -19,7 +19,7 @@ import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
 import { isBooleanValueSource, isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import { __isUuidTextValueSource } from './uuidTextSql.js'
+import { isUuidTextValueSource } from './uuidTextSql.js'
 import { classOf, adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { isDurationClass, isUuidTextClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -72,7 +72,7 @@ function isUuidTextInEveryArm(select: SelectData, name: string): boolean {
     if (select.type === 'compound') {
         return isUuidTextInEveryArm(select.firstQuery, name) && isUuidTextInEveryArm(select.secondQuery, name)
     }
-    return __isUuidTextValueSource(getQueryColumn(select.columns, name))
+    return isUuidTextValueSource(getQueryColumn(select.columns, name))
 }
 
 /** The flattened columns of each arm of a compound query, in order */
@@ -165,10 +165,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.name, false)
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.tableOrView)
+        const columnNames = columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(withValues.tableOrView, columnName)
+            const column = getColumnOfObject(withValues.tableOrView, columnName)
             if (!column) {
                 continue
             }
@@ -189,10 +189,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.tableOrView)
+            const columnNames = columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(withValues.tableOrView, columnName)
+                const column = getColumnOfObject(withValues.tableOrView, columnName)
                 if (!column) {
                     continue
                 }
@@ -451,7 +451,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             for (let i = 0, length = arms.length; i < length; i++) {
                 const value = arms[i]![name]
                 if (value) {
-                    if (__isUuidTextValueSource(value)) {
+                    if (isUuidTextValueSource(value)) {
                         uuidText = true
                     } else {
                         otherText = true
@@ -461,7 +461,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             if (uuidText && otherText) {
                 for (let i = 0, length = arms.length; i < length; i++) {
                     const value = arms[i]![name]
-                    if (value && __isUuidTextValueSource(value)) {
+                    if (value && isUuidTextValueSource(value)) {
                         if (!result) {
                             result = new Set()
                         }
@@ -1361,13 +1361,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const expression = entry.expression
         if (typeof expression !== 'string') {
             // In a distinct select that can't be ordered over a wrapper, only the expression as it is is in the select
-            return __isUuidTextValueSource(expression) && !(query.type === 'plain' && query.distinct && this._distinctOrdersOnlyBySelectedExpressions())
+            return isUuidTextValueSource(expression) && !(query.type === 'plain' && query.distinct && this._distinctOrdersOnlyBySelectedExpressions())
         }
         if (query.type === 'compound') {
             return isUuidTextInEveryArm(query, expression)
         }
         const column = getQueryColumn(query.columns, expression)
-        return column !== undefined && __isUuidTextValueSource(column) && !uuidTextsAsText?.has(column)
+        return column !== undefined && isUuidTextValueSource(column) && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
     _needsCompoundZonedOrderByWrap(query: SelectData): boolean {

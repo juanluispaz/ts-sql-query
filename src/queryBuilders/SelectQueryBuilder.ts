@@ -16,7 +16,7 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { columnsType, resultType, type, compoundableColumns, missingGroupBy, recursivePartShape, source, from, using } from '../vocabulary/symbols.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
 import { View } from '../tables/View.js'
-import { AbstractQueryBuilder, type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf, facadeConstructorOf, executeManyRows, executeOneRow, rejectExecution, transformValueFromDB } from './AbstractQueryBuilder.js'
+import { AbstractQueryBuilder, type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeConstructorOf, executeManyRows, executeOneRow, rejectExecution, transformValueFromDB } from './AbstractQueryBuilder.js'
 import { SelectQueryData } from '../nodes/QueryData.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
@@ -26,7 +26,7 @@ import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
-import { __addJoin, __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
+import { addJoin, addOnToLastJoin, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
 import { type Discovery, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
 
@@ -62,7 +62,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
         try {
             this.buildQuery()
-            const executionParams = __setQueryMetadata(source, this.params!, this.sqlBuilder, __resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
+            const executionParams = executionParamsOf(source, this.params!, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
             return executeOneRow(this, source, executionParams, this.oneColumn, 'selectOneColumnOneRow', 'selectOneRow', required)
         } catch (e) {
             return rejectExecution(this, source, e)
@@ -71,7 +71,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectMany(source: QueryExecutionSource): Promise<any> {
         try {
             this.buildQuery()
-            const executionParams = __setQueryMetadata(source, this.params!, this.sqlBuilder, __resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
+            const executionParams = executionParamsOf(source, this.params!, this.sqlBuilder, resultColumnsOf(this.columns, this.sqlBuilder), this.customization)
             return executeManyRows(this, source, executionParams, this.oneColumn, 'selectOneColumnManyRows', 'selectManyRows')
         } catch (e) {
             return rejectExecution(this, source, e)
@@ -109,7 +109,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
             const countAll = newAggregateFunctions0ValueSource('_countAll', adaptedTypeClassOf(IntType, undefined), 'required')
             const params: any[] = []
             query = this.buildSelectCount(countAll, new SqlBuildContext(params))
-            const executionParams = __setQueryMetadata(source, params, this.sqlBuilder, __resultColumnsOf({ '': countAll }, this.sqlBuilder), this.customization, true)
+            const executionParams = executionParamsOf(source, params, this.sqlBuilder, resultColumnsOf({ '': countAll }, this.sqlBuilder), this.customization, true)
             return this.sqlBuilder._queryRunner.executeQuery('selectOneColumnOneRow', query, executionParams).then((value) => {
                 return transformValueFromDB(this, countAll, value, 'resultColumn', '', undefined, undefined, true)
             }).catch((e) => {
@@ -644,7 +644,7 @@ export class PlainSelectData extends AbstractSelectData {
         return this.sqlBuilder._buildSelect(selectCountData, context)
     }
     join(joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional: boolean): any {
-        const result = __addJoin(this, joinType, tableOrView, optional)
+        const result = addJoin(this, joinType, tableOrView, optional)
         if (optional) {
             result.hasOptionalJoin = true
         }
@@ -948,7 +948,7 @@ export class PlainSelectData extends AbstractSelectData {
                 }
             }
         }
-        if (!__joinsAreAllowed(this.joins, discovery)) {
+        if (!joinsAreAllowed(this.joins, discovery)) {
             return false
         }
         if (this.where) {
@@ -1047,7 +1047,7 @@ export class PlainSelectData extends AbstractSelectData {
         if (discovery.thisQueryOnly) {
             return false // a select used inside another one aggregates its own rows
         }
-        if (__joinsHaveAggregation(this.joins, discovery)) {
+        if (joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
         if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
@@ -1151,7 +1151,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implemen
         return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', source as any, true))
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        return new SelectQueryBuilderOf(__addOnToLastJoin(this[impl], condition))
+        return new SelectQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
     where(condition: ILogicalValueSource<any, any>): any {
         const result = this[impl].derive()

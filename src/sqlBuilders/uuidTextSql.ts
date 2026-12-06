@@ -22,7 +22,7 @@ export class UuidTextAsTextOperand extends SqlPart {
 }
 
 /** The value is the text of a uuid in the database (`asString()`, UuidTextType) */
-export function __isUuidText(value: unknown): boolean {
+export function isUuidText(value: unknown): boolean {
     return value instanceof ValueSourceNode && isUuidTextClass(classOf(value.valueSource))
 }
 
@@ -34,7 +34,7 @@ const uuidText = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
  * the text of a uuid written in the query, a uuid, the text of a uuid in the database, a list of them, or a select of
  * one of them
  */
-export function __isUuidOperand(value: unknown): boolean {
+export function isUuidOperand(value: unknown): boolean {
     if (value === null || value === undefined) {
         return true
     }
@@ -47,7 +47,7 @@ export function __isUuidOperand(value: unknown): boolean {
     }
     if (Array.isArray(value)) {
         for (let i = 0, length = value.length; i < length; i++) {
-            if (!__isUuidOperand(value[i])) {
+            if (!isUuidOperand(value[i])) {
                 return false
             }
         }
@@ -65,17 +65,17 @@ function isSelectOfUuid(select: SelectData): boolean {
         return isSelectOfUuid(select.firstQuery) && isSelectOfUuid(select.secondQuery)
     }
     const column = select.columns['result']
-    return select.oneColumn && isValueSource(column) && __isUuidOperand(nodeOf(column))
+    return select.oneColumn && isValueSource(column) && isUuidOperand(nodeOf(column))
 }
 
 /** The operand is the text of a uuid in the database, or a list with one */
-export function __hasUuidText(value: unknown): boolean {
-    if (__isUuidText(value)) {
+export function hasUuidText(value: unknown): boolean {
+    if (isUuidText(value)) {
         return true
     }
     if (Array.isArray(value)) {
         for (let i = 0, length = value.length; i < length; i++) {
-            if (__isUuidText(value[i])) {
+            if (isUuidText(value[i])) {
                 return true
             }
         }
@@ -84,21 +84,21 @@ export function __hasUuidText(value: unknown): boolean {
 }
 
 /** The operand of a comparison with the text of a uuid in the database written as a text; each one of a list */
-export function __uuidTextAsTextValue(value: unknown): unknown {
-    if (__isUuidText(value)) {
+export function uuidTextAsTextValue(value: unknown): unknown {
+    if (isUuidText(value)) {
         return new UuidTextAsTextOperand(value as unknown as SqlPart)
     }
-    if (Array.isArray(value) && __hasUuidText(value)) {
+    if (Array.isArray(value) && hasUuidText(value)) {
         const result: unknown[] = []
         for (let i = 0, length = value.length; i < length; i++) {
-            result.push(__uuidTextAsTextValue(value[i]))
+            result.push(uuidTextAsTextValue(value[i]))
         }
         return result
     }
     return value
 }
 
-/** `__isUuidText` of a column of a projection or of an order by (a value source the user holds) */
-export function __isUuidTextValueSource(value: unknown): boolean {
+/** `isUuidText` of a column of a projection or of an order by (a value source the user holds) */
+export function isUuidTextValueSource(value: unknown): boolean {
     return isValueSource(value) && isUuidTextClass(classOf(asNodeValueSource(value)))
 }

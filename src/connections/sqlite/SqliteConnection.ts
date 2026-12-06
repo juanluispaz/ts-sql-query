@@ -10,7 +10,7 @@ import type { ResultObjectValuesForAggregatedArray } from '../../complexProjecti
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import { libraryConversionFromDB, source, valueType } from '../../vocabulary/symbols.js'
 import { pad, setTheHourOfALocalDate, yearText } from '../../values/calendar.js'
-import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __stringConcatDistinct } from '../connectionMembers.js'
+import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, anyValueOf, stringConcatDistinctOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
@@ -155,11 +155,11 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * As `aggregateAsArray`, with each different object once: two objects are the same when all their properties are
      */
     aggregateAsArrayDistinct<COLUMNS extends AggregatedArrayColumns<NConnection<'sqlite', NAME>>>(columns: COLUMNS & NNotNestedAggregate<SourceOfAggregatedArray<COLUMNS>, NConnection<'sqlite', NAME>>): ValueSource<SourceOfAggregatedArray<COLUMNS> | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayProjectableAsNullableType<Array<{ [P in keyof ResultObjectValuesForAggregatedArray<COLUMNS>]: ResultObjectValuesForAggregatedArray<COLUMNS>[P] }>, Array<{ [P in keyof ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P] }>>, 'required'> {
-        return __aggregateAsArrayDistinct(columns)
+        return aggregateAsArrayDistinctOf(columns)
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return __aggregateAsArrayOfOneColumnDistinct(value)
+        return aggregateAsArrayOfOneColumnDistinctOf(value)
     }
     /**
      * As `stringConcat`, with each different text once, joined with the default separator `','`, in any order: SQLite
@@ -168,7 +168,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: IValueSource<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
-        return __stringConcatDistinct(value, undefined)
+        return stringConcatDistinctOf(value, undefined)
     }
 
     /**
@@ -177,7 +177,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * rows of the group have null, the result can be null even if others have a value
      */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'sqlite', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, TYPE, 'optional'> {
-        return __anyValue(value)
+        return anyValueOf(value)
     }
 
     /**

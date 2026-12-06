@@ -4,13 +4,13 @@ import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { SelectData, WithValuesData } from '../SqlBuilder.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
-import { __endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
+import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../../typeSystem/temporalOptions/zonedOptions.js'
 import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
 import { instantRoundingOf } from '../../typeSystem/temporalOptions/instantOptions.js'
-import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
-import { __columnPathsOf } from '../../tables/columnPaths.js'
+import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
+import { columnPathsOf } from '../../tables/columnPaths.js'
 import { sqlFamilyOf, temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
@@ -89,7 +89,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (end >= 0 || !alternativeQuotes || (identifier[i] !== 'U' && identifier[i] !== 'u') || identifier[i + 1] !== '&') {
             return end
         }
-        const quotedEnd = __endOfQuotedNamePart(identifier, i + 2, '"', '"')
+        const quotedEnd = endOfQuotedNamePart(identifier, i + 2, '"', '"')
         if (quotedEnd < 0) {
             return -1
         }
@@ -261,10 +261,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.name, false)
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.tableOrView)
+        const columnNames = columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(withValues.tableOrView, columnName)
+            const column = getColumnOfObject(withValues.tableOrView, columnName)
             if (!column) {
                 continue
             }
@@ -285,10 +285,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.tableOrView)
+            const columnNames = columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(withValues.tableOrView, columnName)
+                const column = getColumnOfObject(withValues.tableOrView, columnName)
                 if (!column) {
                     continue
                 }

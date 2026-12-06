@@ -5,8 +5,8 @@ import type { SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns
 import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
-import { __endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
-import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
+import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
+import { ZonedTextInstantOperand, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
 import type { DBColumn } from '../../tables/Column.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from '../../connections/sqlite/SqliteConfiguration.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
@@ -951,7 +951,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             const close = identifier.indexOf(']', i + 1)
             return close > i + 1 ? close + 1 : -1
         }
-        return __endOfQuotedNamePart(identifier, i, '`', '`')
+        return endOfQuotedNamePart(identifier, i, '`', '`')
     }
     override _compoundIntersectHasPrecedence(): boolean {
         // Reads a chain of compound operators from left to right
@@ -1045,7 +1045,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
+            return this._is(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (isExactDecimalSql(typeClass)) {
             return this._decimalIs(context, valueSource, value, typeClass)
@@ -1057,7 +1057,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
+            return this._isNot(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (isExactDecimalSql(typeClass)) {
             return 'not ' + this._decimalIs(context, valueSource, value, typeClass)

@@ -26,7 +26,7 @@ export class ZonedTextInstantOperand extends SqlPart {
  * The other operand of a comparison of a zoned date and time kept as text, as an instant: a Temporal value, its instant
  * (sent as an instant); a value source, its instant; each one of a list; anything else (a null) as it is
  */
-export function __zonedTextInstantValue(value: unknown): unknown {
+export function zonedTextInstantValue(value: unknown): unknown {
     if (isZonedDateTimeValue(value)) {
         return value.toInstant()
     }
@@ -34,7 +34,7 @@ export function __zonedTextInstantValue(value: unknown): unknown {
         return new ZonedTextInstantOperand(value)
     }
     if (Array.isArray(value)) {
-        return value.map(__zonedTextInstantValue)
+        return value.map(zonedTextInstantValue)
     }
     return value
 }
@@ -139,7 +139,7 @@ export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' |
 }
 
 /** Whether a value source is a duration plus or minus another one */
-export function __isDurationSum(valueSource: SqlPart): boolean {
+export function isDurationSum(valueSource: SqlPart): boolean {
     if (!(valueSource instanceof ValueSourceNode)) {
         return false
     }
@@ -183,7 +183,7 @@ export function largestFieldOf(duration: TemporalDuration): number {
 }
 
 /** Whether the fields of a with are only an hour, a minute or a second, at least one (see _withWholeTime) */
-export function __withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
+export function withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
     return given.year === undefined && given.month === undefined && given.day === undefined && given.millisecond === undefined && given.microsecond === undefined && given.nanosecond === undefined
         && (given.hour !== undefined || given.minute !== undefined || given.second !== undefined)
 }
@@ -197,7 +197,7 @@ export function negatedSql(sql: string): string {
  * The duration a duration is computed from, keeping its storage (an interval, of days to seconds or of years to months,
  * or its text): the one negated or without its sign; undefined for any other value
  */
-export function __durationComputedFrom(valueSource: SqlPart): SqlPart | undefined {
+export function durationComputedFrom(valueSource: SqlPart): SqlPart | undefined {
     if (!(valueSource instanceof ValueSourceNode)) {
         return undefined
     }

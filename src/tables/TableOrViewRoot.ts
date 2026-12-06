@@ -21,7 +21,7 @@ export abstract class TableOrViewRoot extends LibraryObject {
     }
 }
 
-export function __isTableOrView(value: unknown): value is TableOrViewRoot {
+export function isTableOrView(value: unknown): value is TableOrViewRoot {
     return value instanceof TableOrViewRoot
 }
 

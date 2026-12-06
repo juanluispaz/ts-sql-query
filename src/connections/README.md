@@ -25,7 +25,7 @@ this file links to it and doesn't repeat it.
 | [`ConnectionImpl.ts`](./ConnectionImpl.ts) | `ConnectionImpl`, the state of a connection under its `[impl]`: its SQL builder, its `TransactionState`, and the hooks a connection of a database overrides in its own subclass (see [The state of a connection](#the-state-of-a-connection)); `connectionImplOf` |
 | [`transactionState.ts`](./transactionState.ts) | `TransactionState`: the lists of the functions deferred to the end of a transaction and the bodies of `transaction`, `beginTransaction`, `commit`, `rollback` and the `execute…Next…` registrations, which the connection calls (see [Transactions](#transactions)) |
 | [`valuesFromDB.ts`](./valuesFromDB.ts), [`valuesToDB.ts`](./valuesToDB.ts) | The conversion of each family of data types received from and sent to the database, which `transformValueFromDB` and `transformValueToDB` call (see [The base](#the-base)) |
-| [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__sequence`, `__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
+| [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`sequenceOf`, `stringConcatDistinctOf`, `aggregateAsArrayDistinctOf`, `aggregateAsArrayOfOneColumnDistinctOf`, `anyValueOf`, `beginTransactionOptsOf`) |
 | [`Connection.ts`](./Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
 | [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors; `isPromise` (see [`isPromise` and synchronous promises](#ispromise-and-synchronous-promises)) |
 | [`postgreSql/PostgreSqlConnection.ts`](./postgreSql/PostgreSqlConnection.ts), [`mySqlMariaDB/MariaDBConnection.ts`](./mySqlMariaDB/MariaDBConnection.ts), [`mySqlMariaDB/MySqlConnection.ts`](./mySqlMariaDB/MySqlConnection.ts), [`oracle/OracleConnection.ts`](./oracle/OracleConnection.ts), [`sqlServer/SqlServerConnection.ts`](./sqlServer/SqlServerConnection.ts), [`sqlite/SqliteConnection.ts`](./sqlite/SqliteConnection.ts) | The connection of each database, in the folder of its database: its options, the members only it offers, its overrides of the conversions, the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class), and the subclass of `ConnectionImpl` of the database, not exported |
@@ -131,12 +131,12 @@ database. The body is the same on every database: one call to a function of
 
 | Member | Declared on | Body |
 |---|---|---|
-| `sequence` (protected) | PostgreSQL, MariaDB, Oracle, SQL Server, NoopDB | `__sequence` (`new SequenceQueryBuilder(...)`) |
-| `aggregateAsArrayDistinct`, `aggregateAsArrayOfOneColumnDistinct` | PostgreSQL, MariaDB, SQLite, NoopDB | `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct` |
-| `stringConcatDistinct` | PostgreSQL, MariaDB, MySQL, Oracle, SQLite (without a separator), NoopDB | `__stringConcatDistinct` |
-| `anyValue` | PostgreSQL, MySQL, Oracle, SQLite, NoopDB | `__anyValue` |
+| `sequence` (protected) | PostgreSQL, MariaDB, Oracle, SQL Server, NoopDB | `sequenceOf` (`new SequenceQueryBuilder(...)`) |
+| `aggregateAsArrayDistinct`, `aggregateAsArrayOfOneColumnDistinct` | PostgreSQL, MariaDB, SQLite, NoopDB | `aggregateAsArrayDistinctOf`, `aggregateAsArrayOfOneColumnDistinctOf` |
+| `stringConcatDistinct` | PostgreSQL, MariaDB, MySQL, Oracle, SQLite (without a separator), NoopDB | `stringConcatDistinctOf` |
+| `anyValue` | PostgreSQL, MySQL, Oracle, SQLite, NoopDB | `anyValueOf` |
 | `default` | every connection but SQLite | its own (`new DefaultImpl()`) |
-| `isolationLevel` | every connection but SQLite, each with the levels its database offers | `__isolationLevel` |
+| `isolationLevel` | every connection but SQLite, each with the levels its database offers | `beginTransactionOptsOf` |
 
 SQL Server has no `stringConcatDistinct` because its `string_agg` rejects `distinct`, and SQLite no `default` because
 its grammar accepts `default` only in the definition of a column, not as a value of an insert or an update (a column
@@ -153,7 +153,7 @@ The connection keeps the state of the functions deferred to the end of the trans
 its own ([`transactionState.ts`](./transactionState.ts)), the `transaction` of its impl; whether a transaction is
 open is the query runner's (`isTransactionActive()` asks it), and so is how it is begun, committed and rolled back
 (`executeInTransaction`, `executeBeginTransaction`, `executeCommit`, `executeRollback`). Each operation gives its
-options a context of the query (`__setQueryMetadata`), so a query runner reads it as it does for a query, and an error
+options a context of the query (`executionParamsOf`), so a query runner reads it as it does for a query, and an error
 that goes out is a `TsSqlQueryExecutionError` with the source of the call (`executionErrorOf`; an error that isn't of
 the database, like one thrown by the code of the application, goes out as it is).
 
@@ -238,7 +238,7 @@ wouldn't wait for it and its rejection would be lost.
 
 `isolationLevel(level, accessMode?)` of each connection offers, in its overloads, only the levels its database
 delivers, named with the words of the SQL standard plus `snapshot`. It returns the tuple of `BeginTransactionOpts`
-(`[level]`, `[level, accessMode]` or `[undefined, accessMode]`, built by `__isolationLevel`), typed as
+(`[level]`, `[level, accessMode]` or `[undefined, accessMode]`, built by `beginTransactionOptsOf`), typed as
 `TransactionIsolationLevel<DB>`, a type marked with the name of the connection so that only that connection accepts
 it. The query runner translates the level into the words of its database with `databaseIsolationLevel` of
 [`transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts) (`snapshot` is `repeatable read` on PostgreSQL,

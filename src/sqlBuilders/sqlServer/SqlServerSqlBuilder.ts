@@ -7,15 +7,15 @@ import { flattenQueryColumns, getQueryColumn } from '../../tables/queryColumns.j
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
-import { __endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
-import { ZonedTextInstantOperand, __zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
-import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
-import { __columnPathsOf } from '../../tables/columnPaths.js'
+import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
+import { ZonedTextInstantOperand, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
+import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
+import { columnPathsOf } from '../../tables/columnPaths.js'
 import type { ITable } from '../../tables/ITableOrView.js'
 import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
 import { isJsonDocumentSql, sqlDataTypeDescribes, sqlFamilyOf, temporalFieldsOf, isBooleanValueSource, isLocalDateTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../../typeSystem/valueSource.js'
-import { __isUuidText } from '../uuidTextSql.js'
+import { isUuidText } from '../uuidTextSql.js'
 import { isColumn } from '../../nodes/nodeQuestions.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
@@ -63,7 +63,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (end >= 0 || !alternativeQuotes) {
             return end
         }
-        return __endOfQuotedNamePart(identifier, i, '"', '"')
+        return endOfQuotedNamePart(identifier, i, '"', '"')
     }
     override _isReservedKeyword(word: string): boolean {
         return isSqlServerReservedWord(word)
@@ -277,10 +277,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.tableOrView)
+            const columnNames = columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(withValues.tableOrView, columnName)
+                const column = getColumnOfObject(withValues.tableOrView, columnName)
                 if (!column) {
                     continue
                 }
@@ -296,10 +296,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         result += this._escape(withValues.name, false)
 
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.tableOrView)
+        const columnNames = columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(withValues.tableOrView, columnName)
+            const column = getColumnOfObject(withValues.tableOrView, columnName)
             if (!column) {
                 continue
             }
@@ -532,7 +532,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._is(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
+            return this._is(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         const valueIsNull = this._isNullValue(value)
         const valueSourceIsNull = this._isNullValue(valueSource)
@@ -557,7 +557,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
-            return this._isNot(context, new ZonedTextInstantOperand(valueSource), __zonedTextInstantValue(value), registeredDataType('instant'))
+            return this._isNot(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         const valueIsNull = this._isNullValue(value)
         const valueSourceIsNull = this._isNullValue(valueSource)
@@ -585,13 +585,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // (`isnull(varchar(3) null, 'abcdef')` is 'abc'); `coalesce` has the type of the widest operand, as on the other
         // databases. It evaluates its first argument twice, the receiver, almost always a column
         let result = 'coalesce('
-        if (__isUuidText(valueSource)) {
+        if (isUuidText(valueSource)) {
             result += this._uuidAsText(this._appendSql(valueSource, context, false))
         } else {
             result += this._appendSql(valueSource, context, false)
         }
         result += ', '
-        if (__isUuidText(value)) {
+        if (isUuidText(value)) {
             result += this._uuidAsText(this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
         } else {
             result += this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
@@ -601,8 +601,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     // A uniqueidentifier compared with a text converts the text to a uniqueidentifier, which fails for one that isn't a uuid
     override _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const receiverIsUuidText = __isUuidText(valueSource)
-        const valueIsUuidText = __isUuidText(value)
+        const receiverIsUuidText = isUuidText(valueSource)
+        const valueIsUuidText = isUuidText(value)
         if (!receiverIsUuidText && !valueIsUuidText) {
             return super._nullIfValue(context, valueSource, value, typeClass)
         }
@@ -1475,14 +1475,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     // The text of a uuid is compared as a text, as on the other databases, not in the order of a uniqueidentifier
     override _max(context: SqlBuildContext, value: any): string {
         const valueSource: SqlPart = value
-        if (__isUuidText(valueSource)) {
+        if (isUuidText(valueSource)) {
             return 'max(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
         }
         return super._max(context, value)
     }
     override _min(context: SqlBuildContext, value: any): string {
         const valueSource: SqlPart = value
-        if (__isUuidText(valueSource)) {
+        if (isUuidText(valueSource)) {
             return 'min(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
         }
         return super._min(context, value)
@@ -1832,14 +1832,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendJsonValue(valueSource, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
     }
     override _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
-        if (__isUuidText(value)) {
+        if (isUuidText(value)) {
             // The SQL around it is the user's: the text of the uuid is written as it leaves the database
             return this._uuidAsText(this._appendConditionSql(value, context, false))
         }
         return this._appendConditionSql(value, context, false)
     }
     override _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
-        if (__isUuidText(value)) {
+        if (isUuidText(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }
         return this._appendSql(value, context, false)

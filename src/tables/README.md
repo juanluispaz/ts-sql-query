@@ -12,17 +12,17 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | File | What it has |
 |---|---|
 | [`Table.ts`](./Table.ts), [`View.ts`](./View.ts), [`Values.ts`](./Values.ts) | The public classes `Table`, `View` and `Values` (with `OpaqueValues` and `ValuesRoot`), with the methods that declare the columns and make the copies of a source |
-| [`TableOrViewRoot.ts`](./TableOrViewRoot.ts) | `TableOrViewRoot`, the class every table, view, values and `with` is an instance of at run time, with its state under `[impl]`; `__isTableOrView` and `TableOrViewRuntime` |
+| [`TableOrViewRoot.ts`](./TableOrViewRoot.ts) | `TableOrViewRoot`, the class every table, view, values and `with` is an instance of at run time, with its state under `[impl]`; `isTableOrView` and `TableOrViewRuntime` |
 | [`TableOrViewImpl.ts`](./TableOrViewImpl.ts) | The state of a source under its `[impl]`: `TableOrViewImpl` (name, alias, marks, customization, the walks of the discovery and the caches), `WithSelectImpl` (a `with` of a select) and `ValuesImpl` (values), and `tableOrViewImplOf` |
 | [`tableOrViewMembers.ts`](./tableOrViewMembers.ts) | The bodies of the methods that `Table`, `View` and `Values` share: the copies (`as`, `forUseInLeftJoinAs`, the old values and the values for insert of a table), a declared column, a virtual column made with a fragment |
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
 | [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`) and their optionality; `allValuesFromSameLeftJoin`, which the reading of a result shares |
 | [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed (see [The columns of a query](#the-columns-of-a-query)) |
 | [`ITableOrView.ts`](./ITableOrView.ts) | `ITableOrView` and its kinds by `[type]` (`ITable`, `IView`, `IValues`, `IWithView`, `ITableOrViewAlias`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`), and `IConnection<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
-| [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `__getColumnOfObject`, a column of a table by its name or its path |
+| [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `getColumnOfObject`, a column of a table by its name or its path |
 | [`tableOrViewTypes.ts`](./tableOrViewTypes.ts) | The types that derive a table or a view: aliased (`AliasedTableOrView`), for a left join (`AsForUseInLeftJoin`), the old values (`AsOldValues`), customized (`CustomizedTableOrView`), a `with` (`WithView`), from a reference (`FromRefBySource`), and the required and optional columns of a set, with or without a shape |
-| [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `__columnPathsOf`, `__tableWithColumnPaths`, `__flattenSets`, `__expandColumnNames`, `__flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
-| [`leftJoinColumns.ts`](./leftJoinColumns.ts) | `__setColumnsForLeftJoin`: the required columns of a copy made for a left join become `'originallyRequired'` |
+| [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `columnPathsOf`, `tableWithColumnPaths`, `flattenSets`, `expandColumnNames`, `flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
+| [`leftJoinColumns.ts`](./leftJoinColumns.ts) | `setColumnsForLeftJoin`: the required columns of a copy made for a left join become `'originallyRequired'` |
 
 `Table`, `View`, `Values` and `OpaqueValues` are public, exported by `ts-sql-query`; the rest is reachable only through
 `__UNSUPPORTED__/*`.
@@ -50,18 +50,18 @@ public types.
 - Every field of the impl is written by its constructor, always in the same order, so every impl of a class has one
   shape; a copy (`as`, `forUseInLeftJoinAs`, `oldValues`, ...) writes its alias and its marks in the impl of the new
   object right after creating it.
-- `__isTableOrView` (`instanceof`) tells a table from a group of columns, which is any other object: the paths of the
+- `isTableOrView` (`instanceof`) tells a table from a group of columns, which is any other object: the paths of the
   columns (`columnPaths.ts`) and `isUsableValue` (`queryColumns.ts`) ask it.
 
 **The methods of `Table`, `View` and `Values`** ([`tableOrViewMembers.ts`](./tableOrViewMembers.ts)): each class
 declares its methods, because their overloads and their types are its own, and calls these functions for the body. A
-copy of a table or a view is a new instance of the user's class (`__newInstanceOf`, its constructor called without
+copy of a table or a view is a new instance of the user's class (`newInstanceOf`, its constructor called without
 arguments), so its constructor declares the columns again, now of the copy. `as` and `forUseInLeftJoinAs` give it
-the alias, the mark of a left join (every column optional, `__setColumnsForLeftJoin`) and the customization of the
+the alias, the mark of a left join (every column optional, `setColumnsForLeftJoin`) and the customization of the
 original; `oldValues` and `valuesForInsert` of a table, their alias (`_old_`, `_values_for_insert_`) and their mark. Values make their copies with `copyOfValues` (the same rows, written as the one `with` of
 the original, which the `source` of the impl of the copy keeps). A declared column is created by its node (`newDBColumn`) with the class of its data type carrying its type adapter
-(`__declaredColumn`); a virtual column made with a fragment runs its builder the first time it is written
-(`__virtualColumnFromFragment`; see the exception in [nodes, "Rules"](../nodes/README.md#rules)).
+(`declaredColumn`); a virtual column made with a fragment runs its builder the first time it is written
+(`virtualColumnOfFragment`; see the exception in [nodes, "Rules"](../nodes/README.md#rules)).
 
 **A `with` of a select** (`WithViewImpl`) keeps the SQL builder and the data of its select in its impl
 (`WithSelectImpl`); its columns are created by its constructor (`createColumnsFrom`, see below). A copy (`as`,
@@ -122,7 +122,7 @@ inside it.
 - **The caches of a source are fields of its `[impl]`**: the paths of its columns (`columnPaths.ts`) and the escaped
   name and alias the SQL builder keeps (never a `WeakMap`). A shape, an object of the user, keeps its paths under a
   module symbol, not enumerable, read only as an own property; a shape that can't be extended keeps nothing and is
-  computed again. `__tableWithColumnPaths` gives a new object without prototype with a key for each column and group,
+  computed again. `tableWithColumnPaths` gives a new object without prototype with a key for each column and group,
   never an `Object.create` of the table, which would inherit its `[impl]`.
 - **Nothing of the library is a property of a table.** A walk over the properties of a table, a group or a projection
   (`for…in`) sees only what the user declared, so it needs no filter by name.
@@ -153,7 +153,7 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - `Values.ts` declares its class over a runtime base TypeScript doesn't see (`ValuesRuntime`, like `TableOrViewRuntime`), so it reaches the members of `ValuesRoot`, and gives its columns and rows to them, through casts.
 - `forUseInLeftJoin()` of `Table`, `View` and `Values` returns `forUseInLeftJoinAs('')`, whose public type (`AsAliasedForUseInLeftJoin<this, ''>`) TypeScript doesn't take for `AsForUseInLeftJoin<this>`.
-- `WithViewImpl` is its own columns object for `createColumnsFrom` and `__setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `hasAggregation` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `IWithView`.
+- `WithViewImpl` is its own columns object for `createColumnsFrom` and `setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `hasAggregation` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `IWithView`.
 - `tableOrViewImplOf` reads the `[impl]` of a table of the public types, which don't declare it.
-- `TableOrViewRuntime` is the runtime base of `Table` and `View`; `__leftJoinCopy` passes the copy as its columns object.
-- `__getColumnOfObject` walks a path of groups of columns by name (`Column.ts`).
+- `TableOrViewRuntime` is the runtime base of `Table` and `View`; `leftJoinCopy` passes the copy as its columns object.
+- `getColumnOfObject` walks a path of groups of columns by name (`Column.ts`).

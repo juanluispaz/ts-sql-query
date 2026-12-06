@@ -9,11 +9,11 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { OracleDateAsTimestampTypeAdapter } from './OracleDateAsTimestampTypeAdapter.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
-import { __durationComputedFrom, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
+import { durationComputedFrom, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../../typeSystem/temporalOptions/zonedOptions.js'
 import type { PlainTemporalRoundingMode } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
-import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
-import { __columnPathsOf } from '../../tables/columnPaths.js'
+import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
+import { columnPathsOf } from '../../tables/columnPaths.js'
 import { isColumn } from '../../nodes/nodeQuestions.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
@@ -563,10 +563,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         // emulate as `select … from dual union all select … from dual`.
         const tableOrView = withValues.tableOrView
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.tableOrView)
+        const columnNames = columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(tableOrView, columnName)
+            const column = getColumnOfObject(tableOrView, columnName)
             if (!column) {
                 continue
             }
@@ -585,10 +585,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.tableOrView)
+            const columnNames = columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(tableOrView, columnName)
+                const column = getColumnOfObject(tableOrView, columnName)
                 if (!column) {
                     continue
                 }
@@ -730,10 +730,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         let insertQuery = this._buildInsertStart(query, context)
 
         let columns = ''
-        const columnNames = __columnPathsOf(table)
+        const columnNames = columnPathsOf(table)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(table, columnName)
+            const column = getColumnOfObject(table, columnName)
             if (!column) {
                 continue
             }
@@ -751,7 +751,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         let values = ''
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(table, columnName)
+            const column = getColumnOfObject(table, columnName)
             if (!column) {
                 continue
             }
@@ -1778,7 +1778,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     /** Whether a duration value source is an interval of years to months (its SQL data type says it) */
     _isYearToMonthDuration(valueSource: SqlPart): boolean {
-        const from = __durationComputedFrom(valueSource)
+        const from = durationComputedFrom(valueSource)
         if (from) {
             return this._isYearToMonthDuration(from)
         }

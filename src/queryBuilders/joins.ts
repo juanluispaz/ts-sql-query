@@ -14,7 +14,7 @@ interface QueryWithJoins {
     derive(): this
 }
 
-export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional?: boolean): T {
+export function addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional?: boolean): T {
     const result = query.derive()
     const join: JoinData = {
         joinType: joinType,
@@ -28,7 +28,7 @@ export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData
     return result
 }
 
-export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: ILogicalValueSource<any, any>): T {
+export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: ILogicalValueSource<any, any>): T {
     const joins = query.joins
     const last = joins ? joins.length - 1 : -1
     const join = joins ? joins[last] : undefined
@@ -51,7 +51,7 @@ export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition:
     return result
 }
 
-export function __joinsAreAllowed(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
+export function joinsAreAllowed(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
     if (!joins) {
         return true
     }
@@ -67,7 +67,7 @@ export function __joinsAreAllowed(joins: Array<JoinData> | undefined, discovery:
     return true
 }
 
-export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
+export function joinsHaveAggregation(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
     if (!joins) {
         return false
     }
@@ -80,7 +80,7 @@ export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, disco
     return false
 }
 
-export function __addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<IWithView<any>>): void {
+export function addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<IWithView<any>>): void {
     if (!joins) {
         return
     }

@@ -225,7 +225,7 @@ the run time: in `select({ id: tDeep.id, a: { b: tDeep } })`, where every column
 four groups deep (`g1.g2.g3.g4.x`), the type says `a` is required, because the group `g4` is an inner object beyond
 the levels `ContainsRequired5` reads, while at run time `a` is missing when every column is null. A group whose only columns are
 deeper than four levels of groups has no writable column the types can see, so `ColumnsGroupKeyOf` doesn't take it as
-a group; the run time (`__columnPathsOf` of [`tables/columnPaths.ts`](../tables/columnPaths.ts)) has no limit.
+a group; the run time (`columnPathsOf` of [`tables/columnPaths.ts`](../tables/columnPaths.ts)) has no limit.
 
 All the levels of one walk change together: a fix at one level is a fix at every level, in both projectors. What the
 levels and the cap cost the compiler is in [`COMPILER.md`](../COMPILER.md#numbered-levels-not-recursion).
@@ -243,8 +243,8 @@ missing (a crash in the user's code), or a property the type says is required ar
 | Rule 2 (`AllFromSameLeftJoinWithOriginallyRequired`) | `allValuesFromSameLeftJoin` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts), shared by the reading and the compound select | every value from the same left join |
 | The rules, for the columns of a compound select | `getInnerObjectRuleToApply` and the switch over its rule in `createColumnsOfObject`, reached through `createColumnsFrom` of a compound select, in [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of the compound select |
 | `OptionalTypeForWith` of [`asWithView.ts`](./asWithView.ts) | `withColumnOptionalType` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of a with view |
-| `OptionalTypeForLeftJoin` of [`asLeftJoin.ts`](./asLeftJoin.ts) | `__setColumnsForLeftJoin` of [`tables/leftJoinColumns.ts`](../tables/leftJoinColumns.ts) | `required` becomes `originallyRequired` |
-| `IsColumnsGroupCandidate` and `ColumnsGroupKeyOf` of [`columnGroups.ts`](./columnGroups.ts) | `isColumnsGroupCandidate` and `__isColumnsGroup` of [`tables/columnPaths.ts`](../tables/columnPaths.ts), asked through `isUsableValue` of [`tables/queryColumns.ts`](../tables/queryColumns.ts) | which property of a table is a group |
+| `OptionalTypeForLeftJoin` of [`asLeftJoin.ts`](./asLeftJoin.ts) | `setColumnsForLeftJoin` of [`tables/leftJoinColumns.ts`](../tables/leftJoinColumns.ts) | `required` becomes `originallyRequired` |
+| `IsColumnsGroupCandidate` and `ColumnsGroupKeyOf` of [`columnGroups.ts`](./columnGroups.ts) | `isColumnsGroupCandidate` and `isColumnsGroup` of [`tables/columnPaths.ts`](../tables/columnPaths.ts), asked through `isUsableValue` of [`tables/queryColumns.ts`](../tables/queryColumns.ts) | which property of a table is a group |
 
 For the last pair both sides take as a candidate any object that isn't a value source, a table or view, an array, a
 function or a `Date`: an object literal, an instance of a class and an object without prototype alike. A candidate is a
@@ -338,7 +338,7 @@ A change to these types is checked as any change of the type surface
   select, a compound select, a with view and an aggregated array, under both projectors.
 - **A new optionality** is a new case in each `Is…` check, in the table of the leaves above, in `CombinedOptionality`
   and `mergeOptional`, in `OptionalTypeForWith` / `withColumnOptionalType`, `OptionalTypeForLeftJoin` /
-  `__setColumnsForLeftJoin`, `CompoundColumnOptionalType`, and in the read.
+  `setColumnsForLeftJoin`, `CompoundColumnOptionalType`, and in the read.
 - **A new walk over a projection** (a remapping like `ColumnsForAlias`) is written with the same five numbered levels,
   the last one stopping. Over the groups of a table it follows the depths of `columnGroups.ts`.
 - **A deeper projection** is a new level in every walk of the table in

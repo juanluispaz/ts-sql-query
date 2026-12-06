@@ -643,7 +643,7 @@ native UUID too; SQL Server's override converts both, as it is, the case doesn't
 `cast(u as char(36))`), through the operand `UuidTextAsTextOperand` (a `SqlPart`):
 
 - An order (`<`, `between`, ...) always: the order of the texts is the one of every database.
-- An equality only when the other operand may not be a uuid (`__isUuidOperand`): a text written in the query in the
+- An equality only when the other operand may not be a uuid (`isUuidOperand`): a text written in the query in the
   form of a uuid (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, in any case; another form the database accepts as a uuid,
   with braces or without hyphens, isn't the text of the uuid), a null, a uuid or the text of another uuid, a list
   of them, or a select of one column that is one of them in every arm, compares the uuids: the same rows (the equality of two uuids ignores the case, as the collation of the

@@ -1,5 +1,5 @@
-import { __isTableOrView } from './TableOrViewRoot.js'
-import { __isColumnsGroup } from './columnPaths.js'
+import { isTableOrView } from './TableOrViewRoot.js'
+import { isColumnsGroup } from './columnPaths.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
@@ -127,13 +127,13 @@ export function isUsableValue(value: any, columns: QueryColumns) {
     if (isValueSource(value)) {
         return true
     }
-    if (__isTableOrView(value)) {
+    if (isTableOrView(value)) {
         return true
     }
-    if (value.constructor === Object && !__isTableOrView(columns)) {
+    if (value.constructor === Object && !isTableOrView(columns)) {
         return true // An object of a projection, which can hold a table
     }
-    return __isColumnsGroup(value)
+    return isColumnsGroup(value)
 }
 
 // The walks of the discovery over the columns of a query: its projection or its returning

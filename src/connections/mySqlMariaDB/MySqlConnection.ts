@@ -7,7 +7,7 @@ import type { TransactionIsolationLevel } from '../Connection.js'
 import { AbstractConnection } from '../AbstractConnection.js'
 import { ConnectionImpl } from '../ConnectionImpl.js'
 import type { source } from '../../vocabulary/symbols.js'
-import { __anyValue, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
+import { anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
@@ -108,7 +108,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
-        return __stringConcatDistinct(value, separator)
+        return stringConcatDistinctOf(value, separator)
     }
 
     /**
@@ -116,7 +116,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      * value. Optional: when some rows of the group have null, the result can be null even if others have a value
      */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<TYPE[typeof source], NConnection<'mySql', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'mySql', NAME>>, TYPE, 'optional'> {
-        return __anyValue(value)
+        return anyValueOf(value)
     }
 
     /**
@@ -142,7 +142,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>> {
-        return __isolationLevel(level, accessMode)
+        return beginTransactionOptsOf(level, accessMode)
     }
 }
 

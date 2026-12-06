@@ -5,9 +5,9 @@ import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../tab
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../vocabulary/symbols.js'
-import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
+import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractMutationQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
-import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
+import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
@@ -87,7 +87,7 @@ export class DeleteData extends MutationData {
                 addWithsOf(using[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
+        addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
         addWithsOf(this.where, sqlBuilder.discovery, withs)
         registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
         const customization = this.customization
@@ -111,7 +111,7 @@ export class DeleteData extends MutationData {
                 }
             }
         }
-        if (!__joinsAreAllowed(this.joins, discovery)) {
+        if (!joinsAreAllowed(this.joins, discovery)) {
             return false
         }
         if (this.where) {
@@ -144,7 +144,7 @@ export class DeleteData extends MutationData {
         return true
     }
     override hasAggregation(discovery: Discovery): boolean {
-        if (__joinsHaveAggregation(this.joins, discovery)) {
+        if (joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
         if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
@@ -183,7 +183,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].customization)
             let result = this[impl].sqlBuilder._queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e) => {
                 throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
             })
@@ -202,7 +202,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', false)
         } catch (e) {
             return rejectExecution(this[impl], source, e)
@@ -212,7 +212,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'deleteReturningOneColumnOneRow', 'deleteReturningOneRow', true)
         } catch (e) {
             return rejectExecution(this[impl], source, e)
@@ -222,7 +222,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             let result = executeManyRows(this[impl], source, executionParams, this[impl].oneColumn, 'deleteReturningOneColumnManyRows', 'deleteReturningManyRows')
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
@@ -251,19 +251,19 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         return new DeleteQueryBuilderOf(result)
     }
     join(table: AnyTableOrView): any {
-        return new DeleteQueryBuilderOf(__addJoin(this[impl], 'join', table))
+        return new DeleteQueryBuilderOf(addJoin(this[impl], 'join', table))
     }
     innerJoin(table: AnyTableOrView): any {
-        return new DeleteQueryBuilderOf(__addJoin(this[impl], 'innerJoin', table))
+        return new DeleteQueryBuilderOf(addJoin(this[impl], 'innerJoin', table))
     }
     leftJoin(source: ForUseInLeftJoin<any>): any {
-        return new DeleteQueryBuilderOf(__addJoin(this[impl], 'leftJoin', source as any))
+        return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftJoin', source as any))
     }
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
-        return new DeleteQueryBuilderOf(__addJoin(this[impl], 'leftOuterJoin', source as any))
+        return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', source as any))
     }
     on(condition: ILogicalValueSource<any, any>): any {
-        return new DeleteQueryBuilderOf(__addOnToLastJoin(this[impl], condition))
+        return new DeleteQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 }
 

@@ -4,7 +4,7 @@ import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { impl } from '../nodes/impl.js'
 
-export function __setColumnsForLeftJoin(columns: QueryColumns): void {
+export function setColumnsForLeftJoin(columns: QueryColumns): void {
   for (const prop in columns) {
       const column = columns[prop]!
       if (!isUsableValue(column, columns)) {
@@ -17,7 +17,7 @@ export function __setColumnsForLeftJoin(columns: QueryColumns): void {
               nodeColumn[impl].optionalType = 'originallyRequired'
           }
       } else {
-          __setColumnsForLeftJoin(column)
+          setColumnsForLeftJoin(column)
       }
   }
 }

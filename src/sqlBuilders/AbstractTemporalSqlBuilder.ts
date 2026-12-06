@@ -19,7 +19,7 @@ import { classOf, sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { isIntClass, isPlainYearMonthClass } from '../typeSystem/familyQuestions.js'
 import { durationFieldsOf, withFieldsOf, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { __durationComputedFrom, __isDurationSum, __withChangesOnlyWholeTime, durationFieldNamesInOrder, durationOfFieldsHasPart, groupedSql, isFieldGivenBefore, largestFieldOf, nanosecondsOfNumberFields, nanosecondsOfUnit, negatedSql, secondsOfNanosecondsText, secondsOfNumberFields, secondsWithFraction, timeOfDurationFieldsIsOfTheQuery, unitIndex, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
+import { durationComputedFrom, isDurationSum, withChangesOnlyWholeTime, durationFieldNamesInOrder, durationOfFieldsHasPart, groupedSql, isFieldGivenBefore, largestFieldOf, nanosecondsOfNumberFields, nanosecondsOfUnit, negatedSql, secondsOfNanosecondsText, secondsOfNumberFields, secondsWithFraction, timeOfDurationFieldsIsOfTheQuery, unitIndex, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import { AbstractExpressionsSqlBuilder } from './AbstractExpressionsSqlBuilder.js'
 import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
@@ -1104,7 +1104,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
             // the library, which takes a null field as one not given
             return this._withFieldsOfTheQueryChecked(context, this._appendWithFieldsInline(context, valueSource, given, fields, reject), given, reject, fields)
         }
-        if (fields !== 'date' && __withChangesOnlyWholeTime(given)) {
+        if (fields !== 'date' && withChangesOnlyWholeTime(given)) {
             return this._withWholeTime(context, valueSource, given, fields)
         }
         if (fields === 'date' && this._libraryFunctionsInstalled()) {
@@ -1834,11 +1834,11 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         if (!this._supportNativeDurations()) {
             return true
         }
-        if (__isDurationSum(valueSource)) {
+        if (isDurationSum(valueSource)) {
             return this._isDurationSumKeptAsText()
         }
         // A duration computed from another one (negated, abs) is kept as that one
-        const from = __durationComputedFrom(valueSource)
+        const from = durationComputedFrom(valueSource)
         if (from) {
             return this._isDurationKeptAsText(from)
         }

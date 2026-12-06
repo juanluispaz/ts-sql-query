@@ -10,7 +10,7 @@ import { AbstractConnection } from '../AbstractConnection.js'
 import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import type { source } from '../../vocabulary/symbols.js'
-import { __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
+import { anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
@@ -207,7 +207,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      */
     protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'oracle', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
-        return __sequence(name, type, adapter)
+        return sequenceOf(name, type, adapter)
     }
 
     /**
@@ -223,7 +223,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      */
     stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'oracle', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'oracle', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
-        return __stringConcatDistinct(value, separator)
+        return stringConcatDistinctOf(value, separator)
     }
 
     /**
@@ -231,7 +231,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * value. Optional: when some rows of the group have null, the result can be null even if others have a value
      */
     anyValue<TYPE extends TypedValueSource<any, any, any>>(value: TYPE & SameDB<NConnection<'oracle', NAME>>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<NConnection<'oracle', NAME>>, TYPE, 'optional'> {
-        return __anyValue(value)
+        return anyValueOf(value)
     }
 
     /**
@@ -255,7 +255,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      */
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'oracle', NAME>>
     isolationLevel(level: 'read committed' | 'snapshot' | 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'oracle', NAME>> {
-        return __isolationLevel(level, undefined)
+        return beginTransactionOptsOf(level, undefined)
     }
 
     /**

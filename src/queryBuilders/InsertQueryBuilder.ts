@@ -3,13 +3,13 @@ import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getValuesForInsertOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ITable, IWithView } from '../tables/ITableOrView.js'
 import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
-import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
-import { __columnPathsOf, __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPaths } from '../tables/columnPaths.js'
+import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
+import { columnPathsOf, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../vocabulary/symbols.js'
-import { type QueryCopyConstructor, __setQueryMetadata, __resultColumnsOf, __unnamedResultColumn, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
+import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, unnamedResultColumn, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
-import { __applySets, __applySetsForAll, __copySets, __disallowOtherSets, __disallowSets, __ignoreSets, __keepOnlySets, __listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
+import { applySets, applySetsForAll, copySets, disallowOtherSets, disallowSets, ignoreSets, keepOnlySets, listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
@@ -136,22 +136,22 @@ export class InsertData extends MutationData {
         }
     }
     flattenColumns(columns: any): any {
-        return __flattenSets(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
+        return flattenSets(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
     }
     expandColumns(columns: any[]): any[] {
-        return __expandColumnNames(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
+        return expandColumnNames(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
     }
     getSetsForMultipleInsert(): { [property: string]: any }[] {
         const multiple = this.multiple
         if (!multiple) {
-            const newSets = __copySets(this.sets)
+            const newSets = copySets(this.sets)
             this.sets = newSets
             return [newSets]
         }
 
         const result : { [property: string]: any }[] = []
         for (let i = 0, length = multiple.length; i < length; i++) {
-            result.push(__copySets(multiple[i]!))
+            result.push(copySets(multiple[i]!))
         }
         this.multiple = result
         return result
@@ -165,12 +165,12 @@ export class InsertData extends MutationData {
 
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            const sets = result.onConflictUpdateSets = __copySets(onConflictUpdateSets)
+            const sets = result.onConflictUpdateSets = copySets(onConflictUpdateSets)
             result.valuesForInsert = result.valuesForInsert || getValuesForInsertOfColumns(result.sqlBuilder.discovery, columns)
-            __applySets(result.sqlBuilder.discovery, sets, result.onConflictUpdateShape, columns, mode)
+            applySets(result.sqlBuilder.discovery, sets, result.onConflictUpdateShape, columns, mode)
         } else {
-            const sets = result.sets = __copySets(result.sets)
-            __applySets(result.sqlBuilder.discovery, sets, result.shape, columns, mode)
+            const sets = result.sets = copySets(result.sets)
+            applySets(result.sqlBuilder.discovery, sets, result.shape, columns, mode)
         }
         return result
     }
@@ -180,31 +180,31 @@ export class InsertData extends MutationData {
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            __ignoreSets(sqlBuilder.discovery, result.onConflictUpdateSets = __copySets(onConflictUpdateSets), columns, mode)
+            ignoreSets(sqlBuilder.discovery, result.onConflictUpdateSets = copySets(onConflictUpdateSets), columns, mode)
         } else if (result.multiple) {
             const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __ignoreSets(sqlBuilder.discovery, multiple[j]!, columns, mode)
+                ignoreSets(sqlBuilder.discovery, multiple[j]!, columns, mode)
             }
         } else {
-            __ignoreSets(sqlBuilder.discovery, result.sets = __copySets(result.sets), columns, mode)
+            ignoreSets(sqlBuilder.discovery, result.sets = copySets(result.sets), columns, mode)
         }
         return result
     }
     keepOnlyColumns(columns: any[] | undefined, mode: number): any {
         const result = this.derive()
-        const kept = columns ? __listedColumns(result.expandColumns(columns)) : undefined
+        const kept = columns ? listedColumns(result.expandColumns(columns)) : undefined
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            __keepOnlySets(sqlBuilder.discovery, result.onConflictUpdateSets = __copySets(onConflictUpdateSets), kept, mode)
+            keepOnlySets(sqlBuilder.discovery, result.onConflictUpdateSets = copySets(onConflictUpdateSets), kept, mode)
         } else if (result.multiple) {
             const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __keepOnlySets(sqlBuilder.discovery, multiple[j]!, kept, mode)
+                keepOnlySets(sqlBuilder.discovery, multiple[j]!, kept, mode)
             }
         } else {
-            __keepOnlySets(sqlBuilder.discovery, result.sets = __copySets(result.sets), kept, mode)
+            keepOnlySets(sqlBuilder.discovery, result.sets = copySets(result.sets), kept, mode)
         }
         return result
     }
@@ -214,7 +214,7 @@ export class InsertData extends MutationData {
         if (!columns) {
             return result
         }
-        __applySetsForAll(result.sqlBuilder.discovery, result.getSetsForMultipleInsert(), result.shape, columns, mode)
+        applySetsForAll(result.sqlBuilder.discovery, result.getSetsForMultipleInsert(), result.shape, columns, mode)
         return result
     }
     disallowColumns(error: string | Error, columns: any[], mode: number): any {
@@ -222,13 +222,13 @@ export class InsertData extends MutationData {
         const sqlBuilder = this.sqlBuilder
         const multiple = this.multiple
         if (this.onConflictUpdateSets) {
-            __disallowSets(sqlBuilder.discovery, error, this.onConflictUpdateSets, columns, mode, undefined)
+            disallowSets(sqlBuilder.discovery, error, this.onConflictUpdateSets, columns, mode, undefined)
         } else if (multiple) {
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __disallowSets(sqlBuilder.discovery, error, multiple[j]!, columns, mode, j)
+                disallowSets(sqlBuilder.discovery, error, multiple[j]!, columns, mode, j)
             }
         } else {
-            __disallowSets(sqlBuilder.discovery, error, this.sets, columns, mode, undefined)
+            disallowSets(sqlBuilder.discovery, error, this.sets, columns, mode, undefined)
         }
         return this
     }
@@ -265,7 +265,7 @@ export class InsertData extends MutationData {
         if (shape) {
             this.onConflictUpdateShape = shape
         }
-        __applySets(this.sqlBuilder.discovery, sets, shape, columns, mode)
+        applySets(this.sqlBuilder.discovery, sets, shape, columns, mode)
         this.valuesForInsert = this.valuesForInsert || getValuesForInsertOfColumns(this.sqlBuilder.discovery, columns)
         return this
     }
@@ -481,7 +481,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, this[impl].idColumn ? __unnamedResultColumn(this[impl].idColumn) : [], this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, this[impl].idColumn ? unnamedResultColumn(this[impl].idColumn) : [], this[impl].customization)
             const idColumn = this[impl].idColumn
             const multiple = this[impl].multiple
             let result
@@ -563,7 +563,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 return this[impl].sqlBuilder._queryRunner.createResolvedPromise(null)
@@ -577,7 +577,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 const noResult = new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
@@ -592,7 +592,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             const multiple = this[impl].multiple
             let result
             if (multiple && multiple.length <= 0) {
@@ -613,12 +613,12 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     }
     shapedAs(shape: any): any {
         const result = this[impl].derive()
-        result.shape = __flattenShape(shape)
+        result.shape = flattenShape(shape)
         return new InsertQueryBuilderOf(result)
     }
     extendShape(extendShape: any): any {
         const result = this[impl].derive()
-        extendShape = __flattenShape(extendShape)
+        extendShape = flattenShape(extendShape)
         let shape
         if (result.onConflictUpdateSets) {
             shape = result.onConflictUpdateShape
@@ -753,17 +753,17 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         return this
     }
     override disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
-        const allowed = __listedColumns(this[impl].expandColumns(columns))
+        const allowed = listedColumns(this[impl].expandColumns(columns))
         const multiple = this[impl].multiple
         if (this[impl].onConflictUpdateSets) {
-            __disallowOtherSets(error, this[impl].onConflictUpdateSets, this[impl].onConflictUpdateShape || __tableWithColumnPaths(this[impl].table), allowed, undefined)
+            disallowOtherSets(error, this[impl].onConflictUpdateSets, this[impl].onConflictUpdateShape || tableWithColumnPaths(this[impl].table), allowed, undefined)
         } else if (multiple) {
-            const shape = this[impl].shape || __tableWithColumnPaths(this[impl].table)
+            const shape = this[impl].shape || tableWithColumnPaths(this[impl].table)
             for (let j = 0, length = multiple.length; j < length; j++) {
-                __disallowOtherSets(error, multiple[j]!, shape, allowed, j)
+                disallowOtherSets(error, multiple[j]!, shape, allowed, j)
             }
         } else {
-            __disallowOtherSets(error, this[impl].sets, this[impl].shape || __tableWithColumnPaths(this[impl].table), allowed, undefined)
+            disallowOtherSets(error, this[impl].sets, this[impl].shape || tableWithColumnPaths(this[impl].table), allowed, undefined)
         }
         return this
     }
@@ -867,10 +867,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     returningLastInsertedId(): any {
         const result = this[impl].derive()
         const table = result.table
-        const columnNames = __columnPathsOf(table)
+        const columnNames = columnPathsOf(table)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(table, columnName)
+            const column = getColumnOfObject(table, columnName)
             if (!column) {
                 continue
             }

@@ -4,7 +4,7 @@ import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { QueryPart } from '../nodes/queryPart.js'
 import { createColumnsFrom } from './columnsFrom.js'
 import type { source, type } from '../vocabulary/symbols.js'
-import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
+import { setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { WithSelectImpl } from './TableOrViewImpl.js'
 import { impl } from '../nodes/impl.js'
@@ -41,7 +41,7 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any> {
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
         const result = WithViewImpl.copyOf(this, as)
         result[impl].forUseInLeftJoin = true
-        __setColumnsForLeftJoin(result as any)
+        setColumnsForLeftJoin(result as any)
         return result as any
     }
 }

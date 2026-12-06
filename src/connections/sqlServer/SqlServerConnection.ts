@@ -4,7 +4,7 @@ import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../../sqlBuilders/sqlServer/SqlServerSqlBuilder.js'
 import { AbstractConnection } from '../AbstractConnection.js'
 import { ConnectionImpl } from '../ConnectionImpl.js'
-import { __isolationLevel, __sequence } from '../connectionMembers.js'
+import { beginTransactionOptsOf, sequenceOf } from '../connectionMembers.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
@@ -206,7 +206,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      */
     protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, TYPE, 'required'>>
     protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
-        return __sequence(name, type, adapter)
+        return sequenceOf(name, type, adapter)
     }
 
     /**
@@ -215,7 +215,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      * Server has no access mode
      */
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'repeatable read' | 'snapshot' | 'serializable'): TransactionIsolationLevel<NConnection<'sqlServer', NAME>> {
-        return __isolationLevel(level, undefined)
+        return beginTransactionOptsOf(level, undefined)
     }
 
     /**

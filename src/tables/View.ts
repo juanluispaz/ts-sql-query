@@ -1,6 +1,6 @@
 import type { IView, IConnection } from './ITableOrView.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
-import { __newInstanceOf, __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'
+import { newInstanceOf, aliasedCopy, leftJoinCopy, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import { asOptionalViewColumn } from '../nodes/column.js'
@@ -30,7 +30,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * with itself
      */
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return __aliasedCopy(this, __newInstanceOf(this), as)
+        return aliasedCopy(this, newInstanceOf(this), as)
     }
     /**
      * A copy of the table or view for a left join, where every column is optional: a row without a matching row gets
@@ -44,7 +44,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * with itself
      */
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        return __leftJoinCopy(this, __newInstanceOf(this), as)
+        return leftJoinCopy(this, newInstanceOf(this), as)
     }
 
     /**
@@ -58,7 +58,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      */
     protected column<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
     protected column(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __declaredColumn(this, name, type, adapter)
+        return declaredColumn(this, name, type, adapter)
     }
 
     /**
@@ -72,7 +72,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      */
     protected optionalColumn<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalColumn(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return asOptionalViewColumn(__declaredColumn(this, name, type, adapter))
+        return asOptionalViewColumn(declaredColumn(this, name, type, adapter))
     }
 
     /**
@@ -88,7 +88,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      */
     protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
     protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __virtualColumnFromFragment(type, fn, 'required', adapter)
+        return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
 
     /**
@@ -104,7 +104,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      */
     protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __virtualColumnFromFragment(type, fn, 'optional', adapter)
+        return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
 }
 

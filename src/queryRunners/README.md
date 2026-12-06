@@ -231,7 +231,7 @@ contract](./CONTRACT.md#4-the-context-of-the-query), and the query builder's sid
    calls when it imitates it, so a mock writes the same SQL and params. A parameter added to SQL the user writes has
    no context: the binding gives it one with the type given (`paramContextWithType`). Oracle's out parameters go
    through `addOutParam` and `oracleOutParam` the same way.
-2. **The query builder** copies the params with a context of the execution (`__setQueryMetadata`) and calls
+2. **The query builder** copies the params with a context of the execution (`executionParamsOf`) and calls
    `executeQuery(queryType, query, params)`.
 3. **A wrapper** (`ChainedQueryRunner` and its subclasses) passes the call to the runner it wraps; an interceptor calls
    `onQuery` before and `onQueryResult` or `onQueryError` after.
@@ -307,7 +307,7 @@ on the params as a property hidden under a symbol (out of a listing, a spread an
   runner must give (`forcedAffectedRowCount`), the metadata the type adapters keep for the query, and the configuration
   of the connection (`_typeAdapterContextOf`, which the binding of a parameter reads). A parameter added by hand to SQL
   the user writes gets its context from its binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any.
-- **One for each execution.** `__setQueryMetadata` of the query builders calls `paramsForExecution`: a copy of the
+- **One for each execution.** `executionParamsOf` of the query builders calls `paramsForExecution`: a copy of the
   params with a context of their own, which receives what the construction wrote (`copyBuiltTo`: the returning flags,
   the forced count, the metadata of the query and the contexts of the parameters, the same objects) and then what is
   only of this execution (where it was executed, its name and metadata, the result columns, the configuration of the
@@ -321,7 +321,7 @@ on the params as a property hidden under a symbol (out of a listing, a spread an
 
 `QueryParamContextImpl` is also used where a type must be resolved without a parameter: as the state of a
 `TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column
-(`__resultColumnsOf` of the query builders).
+(`resultColumnsOf` of the query builders).
 
 ## Transactions
 

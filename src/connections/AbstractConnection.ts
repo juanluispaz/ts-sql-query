@@ -32,7 +32,7 @@ import type { DynamicConditionExtension, DynamicConditionExpression, Filterable 
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { CustomizedTableOrView } from '../tables/tableOrViewTypes.js'
-import { __setQueryMetadata, __unnamedResultColumn, rejectedExecution } from '../queryBuilders/AbstractQueryBuilder.js'
+import { executionParamsOf, unnamedResultColumn, rejectedExecution } from '../queryBuilders/AbstractQueryBuilder.js'
 import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSource, NWithDB } from '../vocabulary/sourceName.js'
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -590,7 +590,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         try {
             const queryParams: any[] = []
             query = sqlBuilder._buildCallProcedure(new SqlBuildContext(queryParams), procedureName, params)
-            const executionParams = __setQueryMetadata(source, queryParams, sqlBuilder, [])
+            const executionParams = executionParamsOf(source, queryParams, sqlBuilder, [])
             return sqlBuilder._queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e) => {
                 throw new TsSqlQueryExecutionError(source, sqlBuilder._queryRunner.getErrorReason(e), e)
             })
@@ -637,7 +637,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             const functionCall = newFunctionCallValueSource(functionName, params as readonly AnyValueSource[], adaptedTypeClassOf(typeClass, adapter), required === 'optional' ? 'optional' : 'required')
             const queryParams: any[] = []
             query = sqlBuilder._buildCallFunction(new SqlBuildContext(queryParams), functionCall)
-            const executionParams = __setQueryMetadata(source, queryParams, sqlBuilder, __unnamedResultColumn(functionCall, sqlBuilder))
+            const executionParams = executionParamsOf(source, queryParams, sqlBuilder, unnamedResultColumn(functionCall, sqlBuilder))
             return sqlBuilder._queryRunner.executeQuery('executeFunction', query, executionParams).then((value) => {
                 let result
                 try {

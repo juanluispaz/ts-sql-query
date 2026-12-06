@@ -1,4 +1,4 @@
-import { __isTableOrView } from './TableOrViewRoot.js'
+import { isTableOrView } from './TableOrViewRoot.js'
 import { impl } from '../nodes/impl.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -22,7 +22,7 @@ export function isColumnsGroupCandidate(value: any): boolean {
     if (!value || typeof value !== 'object') {
         return false
     }
-    if (isValueSource(value) || __isTableOrView(value) || Array.isArray(value) || value instanceof Date) {
+    if (isValueSource(value) || isTableOrView(value) || Array.isArray(value) || value instanceof Date) {
         return false
     }
     return true
@@ -44,7 +44,7 @@ function hasValueSourceInside(value: any, levels: number): boolean {
     return false
 }
 
-export function __isColumnsGroup(value: any): boolean {
+export function isColumnsGroup(value: any): boolean {
     return isColumnsGroupCandidate(value) && hasValueSourceInside(value, maxGroupDepth)
 }
 
@@ -106,7 +106,7 @@ function infoFromPaths(paths: string[]): ColumnsInfo {
 }
 
 function columnsInfoOf(table: object): ColumnsInfo {
-    if (!__isTableOrView(table)) {
+    if (!isTableOrView(table)) {
         return computedColumnsInfoOf(table)
     }
     const tableOrViewImpl = table[impl]
@@ -134,7 +134,7 @@ function shapeInfoOf(shape: object): ColumnsInfo {
 }
 
 /** The names of the columns of a table, view or values; the ones in a group by its path. */
-export function __columnPathsOf(table: object): string[] {
+export function columnPathsOf(table: object): string[] {
     return columnsInfoOf(table).paths
 }
 
@@ -142,7 +142,7 @@ export function __columnPathsOf(table: object): string[] {
  * The object to ask `name in …` when the shape is not set: it answers for each column of the table, by its name or the
  * path of a column in a group, and for each group.
  */
-export function __tableWithColumnPaths(table: object): object {
+export function tableWithColumnPaths(table: object): object {
     const result = Object.create(null)
     const info = columnsInfoOf(table)
     const paths = info.paths
@@ -197,12 +197,12 @@ function flatten(info: ColumnsInfo, values: any): any {
 }
 
 /** The values of a set, with the columns in a group by its path. When there is a shape, it says what is a group. */
-export function __flattenSets(table: object, shape: object | undefined, values: any): any {
+export function flattenSets(table: object, shape: object | undefined, values: any): any {
     return flatten(shape ? shapeInfoOf(shape) : columnsInfoOf(table), values)
 }
 
 /** The names received by methods like ignoreIfSet or keepOnly: the name of a group is all of its columns. */
-export function __expandColumnNames(table: object, shape: object | undefined, names: any[]): any[] {
+export function expandColumnNames(table: object, shape: object | undefined, names: any[]): any[] {
     const info = shape ? shapeInfoOf(shape) : columnsInfoOf(table)
     if (info.groups.size === 0) {
         return names
@@ -233,7 +233,7 @@ function flattenShapeInto(shape: any, prefix: string, target: any): void {
 }
 
 /** A shape with groups, with the properties in a group by its path. */
-export function __flattenShape(shape: any): any {
+export function flattenShape(shape: any): any {
     if (!shape) {
         return shape
     }

@@ -2,8 +2,8 @@ import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, QueryColumns, FlatQueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ITable } from '../tables/ITableOrView.js'
-import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
-import { __columnPathsOf } from '../tables/columnPaths.js'
+import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
+import { columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { newSequenceValueSource } from '../nodes/constants.js'
 import { typeClassOf } from '../nodes/dataTypeClassOf.js'
@@ -65,7 +65,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             for (let i = 0, length = properties.length; i < length; i++) {
                 const property = properties[i]!
                 const columnName: string = shape[property]!
-                const column = __getColumnOfObject(table, columnName)
+                const column = getColumnOfObject(table, columnName)
                 if (!column) {
                     // A property that isn't a column of the table is skipped: the value object can carry more properties
                     continue
@@ -91,7 +91,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         // gets the next value of the sequence there
         let columns = this._appendInsertSequenceColumns(table, usedColumns, false, context)
         for (let columnName in usedColumns) {
-            const column = __getColumnOfObject(table, columnName)
+            const column = getColumnOfObject(table, columnName)
             if (!column) {
                 continue
             }
@@ -113,7 +113,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             const sets = multiple[i]!
 
             for (let columnName in usedColumns) {
-                const column = __getColumnOfObject(table, columnName)
+                const column = getColumnOfObject(table, columnName)
                 if (!column) {
                     continue
                 }
@@ -252,13 +252,13 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      */
     _appendInsertSequenceColumns(table: ITable<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
         let result = ''
-        const columnPaths = __columnPathsOf(table)
+        const columnPaths = columnPathsOf(table)
         for (let i = 0, length = columnPaths.length; i < length; i++) {
             const columnName = columnPaths[i]!
             if (setColumns && columnName in setColumns) {
                 continue
             }
-            const column = __getColumnOfObject(table, columnName)
+            const column = getColumnOfObject(table, columnName)
             if (!column) {
                 continue
             }
@@ -292,7 +292,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         let columns = this._appendInsertSequenceColumns(table, setColumns, false, context)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
-            const column = __getColumnOfObject(table, shape ? shape[property]! : property)
+            const column = getColumnOfObject(table, shape ? shape[property]! : property)
             if (!column || (shape && !(property in sets))) {
                 continue
             }
@@ -308,7 +308,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         let values = this._appendInsertSequenceColumns(table, setColumns, true, context)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
-            const column = __getColumnOfObject(table, shape ? shape[property]! : property)
+            const column = getColumnOfObject(table, shape ? shape[property]! : property)
             if (!column || (shape && !(property in sets))) {
                 continue
             }
@@ -347,13 +347,13 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             let columns = ''
             const flatSelectColumns: FlatQueryColumns = {}
             flattenQueryColumns(selectColumns, flatSelectColumns, '')
-            const columnNames = __columnPathsOf(table)
+            const columnNames = columnPathsOf(table)
             for (let i = 0, length = columnNames.length; i < length; i++) {
                 const columnName = columnNames[i]!
                 if (columnName in flatSelectColumns) {
                     continue
                 }
-                const column = __getColumnOfObject(table, columnName)
+                const column = getColumnOfObject(table, columnName)
                 if (!column) {
                     continue
                 }
@@ -375,7 +375,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 }
 
                 const property = properties[i]!
-                const column = __getColumnOfObject(table, property)
+                const column = getColumnOfObject(table, property)
                 if (column) {
                     columns += this._appendRawColumnName(column, context)
                     columnsForInsert[property] = column
@@ -466,7 +466,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const properties = Object.getOwnPropertyNames(shape || sets)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
-            const column = __getColumnOfObject(table, shape ? shape[property]! : property)
+            const column = getColumnOfObject(table, shape ? shape[property]! : property)
             if (!column || (shape && !(property in sets))) {
                 continue
             }
@@ -608,7 +608,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             if (shape) {
                 const shapePropertyValue = shape[property]!
                 if (typeof shapePropertyValue === 'string') {
-                    column = __getColumnOfObject(table, shapePropertyValue)
+                    column = getColumnOfObject(table, shapePropertyValue)
                     if (!column) {
                         throw new TsSqlProcessingError({ reason: 'MAPPED_SHAPED_COLUMN_NOT_IN_TABLE', shapeProperty: property, mappedTo: shapePropertyValue }, 'Unable to find the column "' + shapePropertyValue + '" in the table indicated in the provided shape property "' + property + '"')
                     }
@@ -619,7 +619,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                     continue
                 }
             } else {
-                column = __getColumnOfObject(table, property)
+                column = getColumnOfObject(table, property)
                 if (!column) {
                     continue
                 }
@@ -646,10 +646,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         if (oldValues && this._useUpdateOldValueInFrom()) {
             let where: ValueSource<any, BooleanType, any> | undefined
-            const properties = __columnPathsOf(table)
+            const properties = columnPathsOf(table)
             for (let i = 0, length = properties.length; i < length; i++) {
                 const property = properties[i]!
-                const column = __getColumnOfObject(table, property)
+                const column = getColumnOfObject(table, property)
                 if (!column) {
                     continue
                 }

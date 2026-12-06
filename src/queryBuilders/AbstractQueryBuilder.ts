@@ -64,7 +64,7 @@ export function facadeConstructorOf<DATA extends QueryData, QUERY extends Abstra
  * The columns of the result of a query that projects these columns, in the order the SQL builder writes them (the same
  * flattening), each under the key the query builder reads it from the row; none when there are no columns.
  */
-export function __resultColumnsOf(columns: QueryColumns | undefined, sqlBuilder: SqlBuilder): QueryResultColumn[] {
+export function resultColumnsOf(columns: QueryColumns | undefined, sqlBuilder: SqlBuilder): QueryResultColumn[] {
     const result: QueryResultColumn[] = []
     if (!columns) {
         return result
@@ -84,7 +84,7 @@ export function __resultColumnsOf(columns: QueryColumns | undefined, sqlBuilder:
  * inserted row). Its value is converted (transformProjection) when the SQL builder that writes it is given: the value
  * of a function, not the id of an inserted row.
  */
-export function __unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: SqlBuilder): QueryResultColumn[] {
+export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: SqlBuilder): QueryResultColumn[] {
     return [resultColumnOf('', '', valueSource, projectedBy, new QueryParamContextImpl())]
 }
 
@@ -111,7 +111,7 @@ function resultColumnOf(name: string, path: string, valueSource: AnyValueSource,
  * reads where it was executed, the name and metadata the user gave it, the columns of its result, and the
  * configuration of the connection. The query is executed with these params.
  */
-export function __setQueryMetadata<PARAMS extends any[]>(source: Error, params: PARAMS, sqlBuilder: SqlBuilder, resultColumns: readonly QueryResultColumn[], queryMetadata?: {queryExecutionName?: string,  queryExecutionMetadata?: any} | undefined, isSelectPageCountQuery?: boolean): PARAMS {
+export function executionParamsOf<PARAMS extends any[]>(source: Error, params: PARAMS, sqlBuilder: SqlBuilder, resultColumns: readonly QueryResultColumn[], queryMetadata?: {queryExecutionName?: string,  queryExecutionMetadata?: any} | undefined, isSelectPageCountQuery?: boolean): PARAMS {
     sqlBuilder._checkConnectionConfiguration()
     const executionParams = paramsForExecution(params) as PARAMS
     const queryContext = queryContextOf(executionParams)

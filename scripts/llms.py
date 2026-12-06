@@ -329,14 +329,14 @@ def _menu_order(root):
     with open(os.path.join(root, 'mkdocs.yml'), encoding='utf-8') as file:
         nav = file.read().split('\nnav:\n', 1)[1]
     # A page in the menu of two databases (a driver of MySQL and MariaDB) goes once, where it is first
-    return list(dict.fromkeys(re.findall(r'^\s*- (?:[^\n]*?: )?"?([\w./-]+\.md)"?\s*$', nav, re.M)))
+    return list(dict.fromkeys(re.findall(r'^\s*- (?:[^\n]*?: )?"?((?:(?!: |://)[^"\n])+?\.md)"?\s*$', nav, re.M)))
 
 
 def _menu_titles(root):
     """The title of each page in the site's menu"""
     with open(os.path.join(root, 'mkdocs.yml'), encoding='utf-8') as file:
         nav = file.read().split('\nnav:\n', 1)[1]
-    return {page: title.strip('"') for title, page in re.findall(r'^\s*- ([^\n]+?): "?([\w./-]+\.md)"?\s*$', nav, re.M)}
+    return {page: title.strip('"') for title, page in re.findall(r'^\s*- ([^\n]+?): "?((?:(?!: |://)[^"\n])+?\.md)"?\s*$', nav, re.M)}
 
 
 def generate(root, llms_dir, pages_dir, base, files_prefix, intro):

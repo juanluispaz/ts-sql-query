@@ -92,14 +92,22 @@ Each kind of node has two things, side by side in its file:
 `ValueSourceNode` is what a node does when it doesn't say otherwise: it reaches nothing, it is written for a condition
 as for a value, it is not a constant, and it has an aggregate only when the user declared it one (`isAggregate`, an
 aggregate fragment). Its `toSql` is abstract: every node writes its own. `ReceiverNode` is the same for a node that
-wraps another value source, its receiver (`receiver`): it reaches what its receiver reaches. A node extends one of them
-and overrides what it changes:
+wraps another value source, its receiver: it keeps the node of its receiver (`receiver`) and reaches what it reaches;
+the SQL builder still receives value sources, `receiver.valueSource`. A node extends one of them and overrides what it
+changes:
 
 ```ts
 class SqlOperation0Node extends ReceiverNode {
-    toSql(sqlBuilder, context) { return sqlBuilder[this.operation](context, this.receiver) }
+    toSql(sqlBuilder, context) { return sqlBuilder[this.operation](context, this.receiver.valueSource) }
 }
 ```
+
+**A node classifies its operands once, when it is created**: it keeps the node of its receiver, and the part of a
+value operand (`valuePart`, from `queryPartOf` of [`queryPart.ts`](./queryPart.ts): the `[impl]` of an object of the
+library, or nothing for a value of the user). Its walks ask those parts, never the value source nor the value: a walk
+doesn't read the `[impl]` of a value source of many classes (a slow read in V8), nor asks `instanceof` of a value
+again. A query, a raw fragment and `Default`, which don't keep their state under `[impl]` yet, have a transitional
+part (`LibraryObjectPart`) that asks their walks.
 
 Every node with a receiver extends `ReceiverNode`; a node with operands besides its receiver (the operations of one or
 two operands, `in`, `valueWhenNoValue`) overrides how it reaches both. The operations that disappear without a value

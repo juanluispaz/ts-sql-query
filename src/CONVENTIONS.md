@@ -110,11 +110,12 @@ An object of the library is anything the library made and the user holds: a valu
 
 2. **`[impl]` is written once, in the constructor of the root class, and never changes.** On value sources and
    queries, by assignment, because `Object.defineProperty` costs on objects created on each query. On tables, views,
-   values and `with`s, non-enumerable, so a spread copies only the columns.
+   values and `with`s, non-enumerable, so a spread copies only the columns; on connections too, created once, so a log
+   of the connection shows only its own properties.
 
    ```ts
    constructor(node: ValueSourceNode) { this[impl] = node }                 // value source, query
-   Object.defineProperty(this, impl, { value: new TableOrViewImpl(…) })      // table, view, values, with
+   Object.defineProperty(this, impl, { value: new TableOrViewImpl(…) })      // table, view, values, with, connection
    ```
 
 3. **The `[impl]` object is an instance of an internal class with plain names, its fields written in the constructor

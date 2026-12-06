@@ -120,14 +120,17 @@ runner: [connections, "Transactions"](./connections/README.md#transactions),
 
 Building a query, converting a value and reading a row run on every query, so that code allocates nothing it doesn't
 need. What is kept in mind: a query is copied by a copy constructor that writes each field by name, so the object
-stays in fast mode ([queryBuilders, `__derive`](./queryBuilders/README.md#__derive-and-the-copy-constructors)); the
+stays in fast mode ([queryBuilders, `derive`](./queryBuilders/README.md#derive-and-the-copy-constructors)); the
 family of a data type class is computed once and kept as bits on the class
 ([typeSystem, "Adding a data type"](./typeSystem/README.md#adding-a-data-type)); the analysis of a nested object of the
 projection is kept once per reading ([queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result));
 the native name of a SQL data type is kept on it under a symbol, indexed by a small id per class of connection
-([sqlDataTypes, `nativeSqlDataTypeOf`](./sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)); the escaped name of a column the same way, and the one of a
-table and its alias in the `[impl]` of the table ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps)); a node strategy is made
-once ([nodes, "Rules"](./nodes/README.md#rules)); the handlers of a runner's promises are created once
+([sqlDataTypes, `nativeSqlDataTypeOf`](./sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)), an object the library doesn't own; what is
+computed once for an object of the library is a declared field of its `[impl]`, created with it, as the escaped name of a
+column in its node and the one of a table and its alias in the `[impl]` of the table
+([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps), [`CONVENTIONS.md` §2](./CONVENTIONS.md#2-internal-state));
+a value source is its class and a node with its fields written in its constructor, one shape per class of node
+([nodes, "Rules"](./nodes/README.md#rules)); the handlers of a runner's promises are created once
 ([queryRunners, invariants](./queryRunners/README.md#invariants-and-traps)); what a construction keeps lives in its
 `SqlBuildContext`, and a SQL builder reuses its two contexts of the type adapters
 ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps)). No closure per call, no temporary spread, no

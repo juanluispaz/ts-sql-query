@@ -124,7 +124,7 @@ function getMssqlTransactionErrorReason(error: MssqlTransactionError): TsSqlErro
             return { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED', ...metadata }
         case 'EINVALIDSTATE':
             // tedious names the state the connection is in: Final means it has already ended
-            if (/ not the Final state$/.test(error.message)) {
+            if (String(error.message).endsWith(' not the Final state')) {
                 return { reason: 'SQL_CONNECTION_ERROR', ...metadata, errorType: 'connection lost' }
             }
             return { reason: 'FORBIDDEN_CONCURRENT_USAGE', ...metadata }
@@ -236,7 +236,7 @@ function getMssqlRequestErrorReason(error: MssqlRequestError): TsSqlErrorReason 
             return { reason: 'SQL_CONNECTION_ERROR', ...metadata, errorType: 'pool error' }
         case 'EINVALIDSTATE':
             // tedious names the state the connection is in: Final means it has already ended
-            if (/ not the Final state$/.test(error.message)) {
+            if (String(error.message).endsWith(' not the Final state')) {
                 return { reason: 'SQL_CONNECTION_ERROR', ...metadata, errorType: 'connection lost' }
             }
             return { reason: 'FORBIDDEN_CONCURRENT_USAGE', ...metadata }

@@ -3,8 +3,8 @@
 // text given to a computation doesn't take it.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { IntType, StringType, Table, withSqlDataType, MockQueryRunner, getQueryContext } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { IntType, StringType, Table, withSqlDataType, MockQueryRunner, getQueryContext } from '#ts-sql-query'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 

@@ -3,9 +3,9 @@
 // isn't one of SQLite is an invalid configuration, as it is for a localDateTime.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MockQueryRunner, Table, TsSqlError } from '../../../src/exports/v2/index.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
-import type { SqliteDateTimeFormat } from '../../../src/exports/v2/sqlite.js'
+import { MockQueryRunner, Table, TsSqlError } from '#ts-sql-query'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import type { SqliteDateTimeFormat } from '#ts-sql-query/sqlite'
 
 let format: SqliteDateTimeFormat = 'localdate milliseconds as text'
 let lastParams: unknown[] = []

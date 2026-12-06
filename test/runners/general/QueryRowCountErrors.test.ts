@@ -1,8 +1,8 @@
 // The errors of the minimum and the maximum of rows an insert, an update or a delete may change, with their messages.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MockQueryRunner, Table, TsSqlQueryExecutionError } from '../../../src/exports/v2/index.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { MockQueryRunner, Table, TsSqlQueryExecutionError } from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
 

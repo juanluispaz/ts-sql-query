@@ -6,7 +6,7 @@
 // 2024-01-16 09:00, 2024-02-21 10:00 and 2024-03-02 11:00, rollout_time 1 day 12:00:00, 00:45:00 and 2 days.
 
 import { afterAll, beforeAll, beforeEach, describe } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 async function rejectionOf(query: Promise<unknown>): Promise<boolean> {

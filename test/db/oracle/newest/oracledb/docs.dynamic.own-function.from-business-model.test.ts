@@ -8,8 +8,8 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tProject, tProjectRelease } from '../../domain/connection.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { ComparableType, EnumType, FilterOf } from '../../../../../src/exports/v2/index.js'
-import { RealsType, type DynamicConditionForModel, type DynamicCondition, type DynamicDefinitionForModel, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DeepPick, type DeepPickPaths } from '../../../../../src/exports/v2/index.js'
+import type { ComparableType, EnumType, FilterOf } from '#ts-sql-query'
+import { RealsType, type DynamicConditionForModel, type DynamicCondition, type DynamicDefinitionForModel, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DeepPick, type DeepPickPaths } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

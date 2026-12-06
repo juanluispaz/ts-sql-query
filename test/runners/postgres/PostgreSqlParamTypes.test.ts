@@ -11,14 +11,14 @@
 import pg from 'pg'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { PgQueryRunner, PgPoolQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
-import { PostgresQueryRunner } from '../../../src/exports/v2/postgresql/postgres.js'
-import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { PgQueryRunner, PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'
+import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
+import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, EnumType, EqualableType, IntegersType, LocalDateType, type QueryRunner, getQueryContext, type SqlDataType, type DataTypeClass } from '../../../src/exports/v2/index.js'
+import { ComparableType, EnumType, EqualableType, IntegersType, LocalDateType, type QueryRunner, getQueryContext, type SqlDataType, type DataTypeClass } from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> { static override readonly type = 'Big' }
@@ -186,7 +186,7 @@ describeParamTypes('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm', 'new
 })
 
 describeParamTypes('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'), false, async () => {
-    const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
+    const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
     const db = await acquireRunnerTestDatabase()
     const { SQL } = await import('bun')
     const sql = new SQL(db.uri, { max: 2 })

@@ -5,8 +5,8 @@
 import { SynchronousPromise } from 'synchronous-promise'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
-import { InterceptorQueryRunner, MockQueryRunner, type PromiseProvider, TsSqlProcessingError, TsSqlQueryExecutionError } from '../../../src/exports/v2/index.js'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { InterceptorQueryRunner, MockQueryRunner, type PromiseProvider, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 

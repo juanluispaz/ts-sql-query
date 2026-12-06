@@ -7,13 +7,13 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { queryParamContextOf } from '../../../src/undistributed/testing/index.js'
-import { OracleDBQueryRunner, OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
+import { queryParamContextOf } from '#testing'
+import { OracleDBQueryRunner, OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '../../../src/exports/v2/oracle.js'
+import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '#ts-sql-query/oracle'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { addOutParam, addParam } from '../lib/params.js'
-import { DecimalsType, EqualableType, IntegersType, LocalDateTimesType, type QueryRunner, type QueryParamContext, TsSqlError, Table, type DataTypeClass } from '../../../src/exports/v2/index.js'
+import { DecimalsType, EqualableType, IntegersType, LocalDateTimesType, type QueryRunner, type QueryParamContext, TsSqlError, Table, type DataTypeClass } from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class DayType extends LocalDateTimesType<Date, 'Day'> { static override readonly type = 'Day' }

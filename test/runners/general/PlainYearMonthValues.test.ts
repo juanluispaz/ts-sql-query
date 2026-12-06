@@ -3,8 +3,8 @@
 // 1972 by default, the ones of Temporal), read from a date of any day or year, and the days and years that can't be.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { Table, TsSqlError, MockQueryRunner } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 /** A connection whose months of a year are kept on the 15th and days of a month in the year 2000 */

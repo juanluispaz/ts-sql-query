@@ -4,9 +4,9 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { deepOmit, deepPick, dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, extractColumnNamesFrom, extractColumnsFrom, MockQueryRunner, Table, Values } from '../../../src/exports/v2/index.js'
-import type { DynamicCondition } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { deepOmit, deepPick, dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, extractColumnNamesFrom, extractColumnsFrom, MockQueryRunner, Table, Values } from '#ts-sql-query'
+import type { DynamicCondition } from '#ts-sql-query'
 
 let lastQuery = ''
 let lastParams: any[] = []

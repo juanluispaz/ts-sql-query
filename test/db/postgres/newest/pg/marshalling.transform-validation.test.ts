@@ -30,7 +30,7 @@
 // dialect, so this file is byte-identical across every cell.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 import { tAppUser, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

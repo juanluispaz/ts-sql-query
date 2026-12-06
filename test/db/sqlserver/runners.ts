@@ -464,7 +464,7 @@ export function createMssqlPoolTestContext(spec: MssqlTestSpec): SqlServerTestCo
     const image = imageForCell(DATABASE, version, realDbEnabled)
     const buildRunner = memoizeSharedRunner(async (params: { host: string; port: number; workerDb: string }) => {
         const sql = await loadMssql()
-        const { MssqlPoolQueryRunner } = await import('../../../src/exports/v2/sqlserver/mssql.js')
+        const { MssqlPoolQueryRunner } = await import('#ts-sql-query/sqlserver/mssql')
         // Use the same retry helper that already guards the
         // admin/master pool — under 12-worker parallelism several
         // workers can hit the container's pool simultaneously and

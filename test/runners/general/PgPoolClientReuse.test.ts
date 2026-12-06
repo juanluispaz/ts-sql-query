@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import type { Pool } from 'pg'
-import { PgPoolQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
+import { PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'
 
 interface FakeClient {
     timesPrepared: number

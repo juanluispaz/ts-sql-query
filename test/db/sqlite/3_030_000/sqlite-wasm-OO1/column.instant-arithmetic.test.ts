@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tInstantValue, tDurationValue, tColMatrixPlain } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 
 const deployed = Temporal.Instant.from('2024-01-14T09:15:30.123Z')
 const landed = Temporal.Instant.from('1969-07-20T20:17:40Z')

@@ -28,7 +28,7 @@ const drivers: Driver[] = [
         enabled: isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3'),
         async open(options) {
             const Database = (await import('better-sqlite3')).default
-            const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/better-sqlite3.js')
+            const { registerSqliteFunctions } = await import('#ts-sql-query/sqlite/better-sqlite3')
             const db = new Database(':memory:')
             const hadUuid = db.prepare(uuidListed).all().length > 0
             if (options?.before === 'tsq_ci_replace of my own') db.function('tsq_ci_replace', (_source: unknown, _find: unknown, _replacement: unknown) => 'mine')
@@ -42,7 +42,7 @@ const drivers: Driver[] = [
         enabled: nodeSqliteAvailable && isRealDbEnabled('sqlite', 'native', 'newest', 'node_sqlite'),
         async open(options) {
             const { DatabaseSync } = await import('node:sqlite')
-            const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/node-sqlite.js')
+            const { registerSqliteFunctions } = await import('#ts-sql-query/sqlite/node-sqlite')
             const db = new DatabaseSync(':memory:')
             const hadUuid = db.prepare(uuidListed).all().length > 0
             if (options?.before === 'tsq_ci_replace of my own') db.function('tsq_ci_replace', (_source: unknown, _find: unknown, _replacement: unknown) => 'mine')
@@ -56,7 +56,7 @@ const drivers: Driver[] = [
         enabled: isBun && isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite'),
         async open(options) {
             const { Database } = await import('bun:sqlite')
-            const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
+            const { registerSqliteFunctions } = await import('#ts-sql-query/sqlite/bun-sqlite')
             const db = new Database(':memory:')
             const hadUuid = db.query(uuidListed).all().length > 0
             if (options?.before === 'tsq_ci_replace of my own') db.function('tsq_ci_replace', (_source: unknown, _find: unknown, _replacement: unknown) => 'mine')
@@ -70,7 +70,7 @@ const drivers: Driver[] = [
         enabled: isRealDbEnabled('sqlite', 'wasm', 'newest', 'sqlite-wasm-OO1'),
         async open(options) {
             const sqlite3 = await (await import('@sqlite.org/sqlite-wasm')).default()
-            const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/sqlite-wasm.js')
+            const { registerSqliteFunctions } = await import('#ts-sql-query/sqlite/sqlite-wasm')
             const db = new sqlite3.oo1.DB(':memory:', 'c')
             const hadUuid = db.selectObjects(uuidListed).length > 0
             if (options?.before === 'tsq_ci_replace of my own') db.createFunction('tsq_ci_replace', () => 'mine', { arity: 3 })

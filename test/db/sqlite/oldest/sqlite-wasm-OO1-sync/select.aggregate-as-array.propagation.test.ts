@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProject } from '../../domain/connection.js'
-import { dynamicPick, sync } from '../../../../../src/exports/v2/index.js'
+import { dynamicPick, sync } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {

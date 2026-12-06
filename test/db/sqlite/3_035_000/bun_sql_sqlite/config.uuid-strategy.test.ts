@@ -35,7 +35,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { ctx } from './setup.js'
 import { tIssue, tProject, DBConnection } from '../../domain/connection.js'
-import { Table } from '../../../../../src/exports/v2/index.js'
+import { Table } from '#ts-sql-query'
 
 const UUID_VALUE = '123e4567-e89b-12d3-a456-426614174000'
 

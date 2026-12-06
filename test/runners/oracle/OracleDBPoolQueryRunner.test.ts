@@ -2,7 +2,7 @@
 // over a promise of one.
 
 import oracledb from 'oracledb'
-import { OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
+import { OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { oracleDialect } from '../lib/dialects.js'

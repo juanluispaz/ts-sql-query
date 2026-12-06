@@ -3,9 +3,9 @@
 // that changes between connectors is the QueryRunner injected into the
 // constructor and the `compatibilityVersion` the test variant targets.
 
-import { PostgreSqlConnection } from '../../../../src/exports/v2/postgresql.js'
-import { EnumType, withSqlDataType, type QueryRunner, Table, View, CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext } from '../../../../src/exports/v2/index.js'
-import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '../../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { EnumType, withSqlDataType, type QueryRunner, Table, View, CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext } from '#ts-sql-query'
+import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class MoneyType extends RealsType<Money, 'Money'> { static override readonly type = 'Money' }

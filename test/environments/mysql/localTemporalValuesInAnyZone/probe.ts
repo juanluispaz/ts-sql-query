@@ -3,8 +3,8 @@
 // ../../lib/localTemporalValuesProbe.ts (mode `cases`), or only creates the runner and uses it once (mode `create`),
 // and prints the result as JSON.
 
-import { MySqlConnection } from '../../../../src/exports/v2/mysql.js'
-import { Table, type QueryRunner } from '../../../../src/exports/v2/index.js'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { Table, type QueryRunner } from '#ts-sql-query'
 import { creationOutcome, dateGetterOf, mysqlTemporalDialect, printResult, probeConfig, runTemporalProbe, timeGetterOf, type TemporalColumnOps } from '../../lib/localTemporalValuesProbe.js'
 
 interface Config {
@@ -21,31 +21,31 @@ async function createRunner(): Promise<{ runner: QueryRunner, close: () => Promi
     switch (config.runner) {
         case 'MySql2QueryRunner': {
             const { default: mysql2 } = await import('mysql2')
-            const { MySql2QueryRunner } = await import('../../../../src/exports/v2/mysql/mysql2.js')
+            const { MySql2QueryRunner } = await import('#ts-sql-query/mysql/mysql2')
             const connection = mysql2.createConnection(db)
             return { runner: new MySql2QueryRunner(connection, { database: 'mySql' }), close: () => new Promise<void>(resolve => connection.end(() => resolve())) }
         }
         case 'MySql2PoolQueryRunner': {
             const { default: mysql2 } = await import('mysql2')
-            const { MySql2PoolQueryRunner } = await import('../../../../src/exports/v2/mysql/mysql2.js')
+            const { MySql2PoolQueryRunner } = await import('#ts-sql-query/mysql/mysql2')
             const pool = mysql2.createPool({ ...db, connectionLimit: 2 })
             return { runner: new MySql2PoolQueryRunner(pool, { database: 'mySql' }), close: () => new Promise<void>(resolve => pool.end(() => resolve())) }
         }
         case 'MariaDBQueryRunner': {
             const { default: mariadb } = await import('mariadb')
-            const { MariaDBQueryRunner } = await import('../../../../src/exports/v2/mariadb/mariadb.js')
+            const { MariaDBQueryRunner } = await import('#ts-sql-query/mariadb/mariadb')
             const connection = await mariadb.createConnection({ ...db, allowPublicKeyRetrieval: true })
             return { runner: new MariaDBQueryRunner(connection, { database: 'mySql' }), close: () => connection.end() }
         }
         case 'MariaDBPoolQueryRunner': {
             const { default: mariadb } = await import('mariadb')
-            const { MariaDBPoolQueryRunner } = await import('../../../../src/exports/v2/mariadb/mariadb.js')
+            const { MariaDBPoolQueryRunner } = await import('#ts-sql-query/mariadb/mariadb')
             const pool = mariadb.createPool({ ...db, allowPublicKeyRetrieval: true, connectionLimit: 2, minimumIdle: 0 })
             return { runner: new MariaDBPoolQueryRunner(pool, { database: 'mySql' }), close: () => pool.end() }
         }
         case 'BunSqlMySqlQueryRunner': {
             const { SQL } = await import('bun')
-            const { BunSqlMySqlQueryRunner } = await import('../../../../src/exports/v2/mysql/bun-sql.js')
+            const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
             const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, allowPublicKeyRetrieval: true, max: 2 })
             return { runner: new BunSqlMySqlQueryRunner(sql, { database: 'mySql' }), close: () => sql.close() }
         }

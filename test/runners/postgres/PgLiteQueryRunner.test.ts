@@ -1,7 +1,7 @@
 // PgLiteQueryRunner over an in-memory PGlite, with and without nested
 // transactions.
 
-import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
+import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { postgresDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'

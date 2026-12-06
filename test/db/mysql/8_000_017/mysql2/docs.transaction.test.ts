@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tAppUser, tProject, tWebhookEvent } from '../../domain/connection.js'
-import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 // The statements the test ran; a transaction managed by the driver doesn't record its begin and commit.

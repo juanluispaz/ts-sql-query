@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tCalendarValue, tColMatrixPlain } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 
 /** Whether the query fails with an error of the database */
 async function failureOf(query: Promise<unknown>): Promise<boolean> {

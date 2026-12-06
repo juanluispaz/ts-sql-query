@@ -4,9 +4,9 @@
 // on PGlite the rows, of its name of version 2.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { MockQueryRunner, Table, TsSqlError, type DynamicCondition } from '../../../src/exports/v2/index.js'
-import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MockQueryRunner, Table, TsSqlError, type DynamicCondition } from '#ts-sql-query'
+import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 
 class DB extends PostgreSqlConnection<'DB'> { }

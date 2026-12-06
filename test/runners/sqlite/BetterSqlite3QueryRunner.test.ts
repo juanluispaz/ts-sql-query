@@ -3,7 +3,7 @@
 
 import Database from 'better-sqlite3'
 import { SynchronousPromise } from 'synchronous-promise'
-import { BetterSqlite3QueryRunner } from '../../../src/exports/v2/sqlite/better-sqlite3.js'
+import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'

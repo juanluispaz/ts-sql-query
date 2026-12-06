@@ -4,7 +4,7 @@
 // codes no test can provoke on an in-memory database (I/O, corruption, busy,
 // locked, full, ...) and the messages a connector forwards without a code.
 
-import { type SqliteEngineError, getSqliteEngineErrorReason } from '../../../../src/undistributed/testing/index.js'
+import { type SqliteEngineError, getSqliteEngineErrorReason } from '#testing'
 import { describeSyntheticErrors } from './syntheticErrors.js'
 
 const rescode = 'SQLite result codes (sqlite.org/rescode.html)'

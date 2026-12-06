@@ -4,8 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, LocalDatesType, exposeFilterOperations, filterOperation, Table } from '../../../../../src/exports/v2/index.js'
-import type { DynamicCondition } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, LocalDatesType, exposeFilterOperations, filterOperation, Table } from '#ts-sql-query'
+import type { DynamicCondition } from '#ts-sql-query'
 
 declare const millisecondsBrand: unique symbol
 type Milliseconds = number & { readonly [millisecondsBrand]: true }

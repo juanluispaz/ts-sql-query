@@ -2,7 +2,7 @@
 // With nothing to pick, only the mandatory properties are left.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { dynamicPick, dynamicPickPaths, sync } from '../../../../../src/exports/v2/index.js'
+import { dynamicPick, dynamicPickPaths, sync } from '#ts-sql-query'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

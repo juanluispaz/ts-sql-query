@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { RealsType } from '../../../../../src/exports/v2/index.js'
+import { RealsType } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

@@ -1,9 +1,9 @@
 import { describe, test } from '../../../../lib/testRunner.js'
-import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from "../../../../../src/exports/v2/index.js"
-import type { OrderByForModel, OrderByMode } from "../../../../../src/exports/v2/index.js"
-import type { ConnectionConfiguration } from '../../../../../src/exports/v2/index.js'
+import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from "#ts-sql-query"
+import type { OrderByForModel, OrderByMode } from "#ts-sql-query"
+import type { ConnectionConfiguration } from '#ts-sql-query'
 // The data types the API of `of` names
-import type { DataTypeOfClass, EnumType, IntegersType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntTypeClass } from '../../../../../src/exports/v2/index.js'
+import type { DataTypeOfClass, EnumType, IntegersType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntTypeClass } from '#ts-sql-query'
 void function(_dtoc: DataTypeOfClass<any>, _et: EnumType<any, any>, _it: IntegersType<any, any>, _sb: ScaledBigInt<2>, _sbt: ScaledBigIntsType<any, any>, _sbtc: ScaledBigIntTypeClass<2>) {}
 // The configuration of a connection, which the API of the type adapters names
 void function(_configuration: ConnectionConfiguration) {}

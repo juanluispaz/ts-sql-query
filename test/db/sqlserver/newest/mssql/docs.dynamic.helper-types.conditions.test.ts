@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { ComparableType, EnumType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType, BigintType, BooleanType, FilterOf, IntType, LocalDateTimeType, LocalDateType, LocalTimeType, StringType, DoubleType, UuidType, DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '../../../../../src/exports/v2/index.js'
+import type { ComparableType, EnumType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType, BigintType, BooleanType, FilterOf, IntType, LocalDateTimeType, LocalDateType, LocalTimeType, StringType, DoubleType, UuidType, DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

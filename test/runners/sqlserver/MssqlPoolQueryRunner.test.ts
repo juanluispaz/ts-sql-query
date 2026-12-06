@@ -2,8 +2,8 @@
 // over a promise of one.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/exports/v2/index.js'
-import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
+import type { QueryRunner } from '#ts-sql-query'
+import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { sqlServerDialect } from '../lib/dialects.js'

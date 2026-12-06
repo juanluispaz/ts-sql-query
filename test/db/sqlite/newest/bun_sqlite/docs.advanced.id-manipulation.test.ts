@@ -8,11 +8,11 @@
 // domain — out of scope for the symmetric suite.
 
 import { beforeAll, afterAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { IDEncrypter, isValidEncryptedID } from '../../../../../src/exports/v2/IDEncrypter.js'
+import { IDEncrypter, isValidEncryptedID } from '#ts-sql-query/IDEncrypter'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { ComparableType, type SqlDataType, Table, TsSqlError, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../../../src/exports/v2/index.js'
+import { ComparableType, type SqlDataType, Table, TsSqlError, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class EncryptedIDType extends ComparableType<string, 'encryptedID'> {

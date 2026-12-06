@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { type DynamicCondition, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, sync } from '../../../../../src/exports/v2/index.js'
+import { type DynamicCondition, type OrderByForModel, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, sync } from '#ts-sql-query'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'

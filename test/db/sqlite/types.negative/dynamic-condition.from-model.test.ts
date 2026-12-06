@@ -8,7 +8,7 @@
 // Every `@ts-expect-error` MUST name the rule it enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import type { OrderByForModel, DynamicConditionForModel } from '../../../../src/exports/v2/index.js'
+import type { OrderByForModel, DynamicConditionForModel } from '#ts-sql-query'
 
 interface IssueOrderModel {
     id:        number

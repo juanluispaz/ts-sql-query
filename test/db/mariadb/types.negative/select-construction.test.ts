@@ -14,8 +14,8 @@
 // rule it enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { MariaDBConnection } from '../../../../src/exports/v2/mariadb.js'
-import { Table } from '../../../../src/exports/v2/index.js'
+import { MariaDBConnection } from '#ts-sql-query/mariadb'
+import { Table } from '#ts-sql-query'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tOrganization, tProject } from '../domain/connection.js'
 

@@ -9,9 +9,9 @@ import { join, normalize } from 'node:path'
 import { execSync } from 'node:child_process'
 import ts from 'typescript6'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { Table, TsSqlError, MockQueryRunner } from '../../../src/exports/v2/index.js'
-import { postgreSqlDriverParams } from '../../../src/undistributed/testing/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
+import { postgreSqlDriverParams } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> {

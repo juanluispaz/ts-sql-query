@@ -14,7 +14,7 @@ describeRunnerContract({
     errorFields: ['code', 'errno'],
     realEnabled: isBun && isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sql_sqlite'),
     async create() {
-        const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
+        const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
         const { SQL } = await import('bun')
         const sql = new SQL({ adapter: 'sqlite', filename: ':memory:' })
         return { runnerClass: BunSqlSqliteQueryRunner, runner: new BunSqlSqliteQueryRunner(sql), close: async () => { await sql.close() } }

@@ -18,9 +18,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { type ReleaseChannel, type WorklogActivity, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EnumType, type TypeAdapter } from '../../../../../src/exports/v2/index.js'
-import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalTimesType, RealsType, UuidsType } from '../../../../../src/exports/v2/index.js'
-import type { SqlDataType } from '../../../../../src/exports/v2/index.js'
+import { EnumType, type TypeAdapter } from '#ts-sql-query'
+import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
+import type { SqlDataType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> { static override readonly type = 'WorklogActivity'; static override readonly values = ['coding', 'review', 'meeting'] as const }

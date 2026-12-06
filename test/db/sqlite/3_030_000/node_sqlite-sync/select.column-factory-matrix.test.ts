@@ -42,7 +42,7 @@ import {
 } from '../../domain/connection.js'
 import type { ReleaseChannel, WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/exports/v2/index.js'
+import { sync } from '#ts-sql-query'
 
 const UUID = '0a8f9c1e-1111-4222-8333-444455556666'
 // The per-driver normalised Date reads of the seeded temporal columns — the same

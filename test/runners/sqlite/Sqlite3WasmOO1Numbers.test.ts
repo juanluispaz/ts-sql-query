@@ -3,7 +3,7 @@
 // one sent. An integer beyond the safe range is read as a bigint.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { Sqlite3WasmOO1QueryRunner } from '../../../src/exports/v2/sqlite/sqlite-wasm.js'
+import { Sqlite3WasmOO1QueryRunner } from '#ts-sql-query/sqlite/sqlite-wasm'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { addParam } from '../lib/params.js'
 

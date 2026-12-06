@@ -7,9 +7,9 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
-import { MockQueryRunner } from '../../../src/exports/v2/index.js'
+import { sqliteScalarFunctions } from '#testing'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { MockQueryRunner } from '#ts-sql-query'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -53,7 +53,7 @@ describe('SqliteCiReplace', () => {
 
     test.skipIf(!(isBun && isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite')))('on-bun-sqlite-replace-all-with-an-empty-text-to-look-for', async () => {
         const { Database } = await import('bun:sqlite')
-        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
+        const { registerSqliteFunctions } = await import('#ts-sql-query/sqlite/bun-sqlite')
         const db = new Database(':memory:')
         try {
             registerSqliteFunctions(db)
@@ -72,7 +72,7 @@ describe('SqliteCiReplace', () => {
 
     test.skipIf(!(isBun && isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite')))('on-bun-sqlite-as-replace', async () => {
         const { Database } = await import('bun:sqlite')
-        const { registerSqliteFunctions } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
+        const { registerSqliteFunctions } = await import('#ts-sql-query/sqlite/bun-sqlite')
         const db = new Database(':memory:')
         try {
             registerSqliteFunctions(db)

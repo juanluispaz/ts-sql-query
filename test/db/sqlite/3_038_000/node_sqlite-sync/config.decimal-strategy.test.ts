@@ -16,10 +16,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { SqliteDecimalStrategy } from '../../../../../src/exports/v2/sqlite.js'
+import type { SqliteDecimalStrategy } from '#ts-sql-query/sqlite'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, Table, TsSqlError, type TsSqlErrorReason, sync } from '../../../../../src/exports/v2/index.js'
+import { DecimalsType, Table, TsSqlError, type TsSqlErrorReason, sync } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<Amount, 'Amount'> { static override readonly type = 'Amount' }

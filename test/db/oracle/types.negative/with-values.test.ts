@@ -8,8 +8,8 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Values } from '../../../../src/exports/v2/index.js'
-import { OracleConnection } from '../../../../src/exports/v2/oracle.js'
+import { Values } from '#ts-sql-query'
+import { OracleConnection } from '#ts-sql-query/oracle'
 import type { DBConnection } from '../domain/connection.js'
 import { tProject } from '../domain/connection.js'
 

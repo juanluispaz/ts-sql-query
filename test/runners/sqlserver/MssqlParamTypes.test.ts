@@ -5,11 +5,11 @@
 // back proves the binding.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
+import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { addParam, typeNameOf } from '../lib/params.js'
-import { ComparableType, DecimalsType, EnumType, EqualableType, IntType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType, type QueryRunner, type DataTypeClass, TsSqlError, type SqlDataType } from '../../../src/exports/v2/index.js'
+import { ComparableType, DecimalsType, EnumType, EqualableType, IntType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType, type QueryRunner, type DataTypeClass, TsSqlError, type SqlDataType } from '#ts-sql-query'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BareType extends RealsType<number, 'Bare'> { static override readonly type = 'Bare' }

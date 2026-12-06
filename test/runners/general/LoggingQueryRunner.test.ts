@@ -3,7 +3,7 @@
 // NoopQueryRunner.
 
 import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
-import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '../../../src/exports/v2/index.js'
+import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 

@@ -12,7 +12,7 @@
 // probe tables of dialects.ts (rt_probe seeded with ids 1, 2, 3) are there too.
 
 import { expect } from '../../lib/testRunner.js'
-import type { DatabaseType, QueryRunner, TsSqlErrorReason } from '../../../src/exports/v2/index.js'
+import type { DatabaseType, QueryRunner, TsSqlErrorReason } from '#ts-sql-query'
 import type { RunnerConnectionFailure } from '../../lib/containerLifecycle.js'
 import { addParam } from './params.js'
 

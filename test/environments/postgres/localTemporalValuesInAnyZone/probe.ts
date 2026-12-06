@@ -3,8 +3,8 @@
 // ../../lib/localTemporalValuesProbe.ts (mode `cases`), or only creates the runner and uses it once (mode `create`),
 // and prints the result as JSON.
 
-import { PostgreSqlConnection } from '../../../../src/exports/v2/postgresql.js'
-import { Table, type QueryRunner } from '../../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { Table, type QueryRunner } from '#ts-sql-query'
 import { creationOutcome, dateGetterOf, postgresTemporalDialect, printResult, probeConfig, runTemporalProbe, timeGetterOf, type TemporalColumnOps } from '../../lib/localTemporalValuesProbe.js'
 
 interface Config {
@@ -22,33 +22,33 @@ async function createRunner(): Promise<{ runner: QueryRunner, close: () => Promi
     switch (config.runner) {
         case 'PgPoolQueryRunner': {
             const { default: pg } = await import('pg')
-            const { PgPoolQueryRunner } = await import('../../../../src/exports/v2/postgresql/pg.js')
+            const { PgPoolQueryRunner } = await import('#ts-sql-query/postgresql/pg')
             const pool = new pg.Pool({ connectionString: uri, max: 2, ...binary })
             return { runner: new PgPoolQueryRunner(pool), close: () => pool.end() }
         }
         case 'PgQueryRunner': {
             const { default: pg } = await import('pg')
-            const { PgQueryRunner } = await import('../../../../src/exports/v2/postgresql/pg.js')
+            const { PgQueryRunner } = await import('#ts-sql-query/postgresql/pg')
             const client = new pg.Client({ connectionString: uri, ...binary })
             await client.connect()
             return { runner: new PgQueryRunner(client), close: () => client.end() }
         }
         case 'PostgresQueryRunner': {
             const { default: postgres } = await import('postgres')
-            const { PostgresQueryRunner } = await import('../../../../src/exports/v2/postgresql/postgres.js')
+            const { PostgresQueryRunner } = await import('#ts-sql-query/postgresql/postgres')
             const sql = postgres(uri, { max: 2, onnotice: () => undefined, ...(config.options.infer === undefined ? {} : { infer: config.options.infer }) })
             return { runner: new PostgresQueryRunner(sql), close: () => sql.end() }
         }
         case 'PgLiteQueryRunner': {
             const { PGlite } = await import('@electric-sql/pglite')
-            const { PgLiteQueryRunner } = await import('../../../../src/exports/v2/postgresql/pglite.js')
+            const { PgLiteQueryRunner } = await import('#ts-sql-query/postgresql/pglite')
             // PGlite runs inside the process: created in UTC, its session doesn't take the zone of the process
             const db = await PGlite.create('memory://', { postgresqlconf: ["timezone = 'UTC'"] })
             return { runner: new PgLiteQueryRunner(db), close: () => db.close() }
         }
         case 'BunSqlPostgresQueryRunner': {
             const { SQL } = await import('bun')
-            const { BunSqlPostgresQueryRunner } = await import('../../../../src/exports/v2/postgresql/bun-sql.js')
+            const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
             const sql = new SQL(uri, { max: 2 })
             return { runner: new BunSqlPostgresQueryRunner(sql), close: () => sql.close() }
         }

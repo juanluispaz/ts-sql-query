@@ -3,7 +3,7 @@
 // each one through the wrapper, and the MockQueryRunner test checks its shape
 // gate for each.
 
-import type { QueryRunner, QueryType } from '../../../src/exports/v2/index.js'
+import type { QueryRunner, QueryType } from '#ts-sql-query'
 
 /**
  * - row: a plain object, or nothing

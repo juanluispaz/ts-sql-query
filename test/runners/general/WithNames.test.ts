@@ -3,14 +3,14 @@
 // SQLite, the query runs and returns its rows.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MariaDBConnection } from '../../../src/exports/v2/mariadb.js'
-import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
-import { OracleConnection } from '../../../src/exports/v2/oracle.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
-import { MockQueryRunner, Table, Values } from '../../../src/exports/v2/index.js'
-import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
+import { MariaDBConnection } from '#ts-sql-query/mariadb'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { OracleConnection } from '#ts-sql-query/oracle'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { MockQueryRunner, Table, Values } from '#ts-sql-query'
+import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> { }
@@ -82,7 +82,7 @@ describe('The name of a with', () => {
     test.skipIf(typeof globalThis.Bun === 'undefined' || !isRealDbEnabled('sqlite', 'native', 'newest', 'bun_sqlite'))('sqlite-runs-a-with-named-with-a-reserved-word-and-with-a-space', async () => {
         // bun:sqlite exists only on Bun: it and its query runner are imported where the test runs
         const { Database } = await import('bun:sqlite')
-        const { BunSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sqlite.js')
+        const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
         const db = new Database(':memory:')
         try {
             db.run('create table item (id int primary key)')

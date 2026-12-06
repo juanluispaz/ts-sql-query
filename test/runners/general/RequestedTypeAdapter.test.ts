@@ -3,9 +3,9 @@
 // The query runner receives the requested type.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
-import { IntegersType } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
+import { IntegersType } from '#ts-sql-query'
 
 // Writes what each step does, in the order it happens
 const steps: string[] = []

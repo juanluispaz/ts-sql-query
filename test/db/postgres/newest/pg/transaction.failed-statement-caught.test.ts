@@ -5,7 +5,7 @@
 // runner. In mock mode the statement doesn't fail, and the transaction commits.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 import { tCountry, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

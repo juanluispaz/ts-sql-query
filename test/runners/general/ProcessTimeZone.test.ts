@@ -2,7 +2,7 @@
 // offset, and again when process.env.TZ changes (Node and Bun change the zone of the process when it is assigned).
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { isProcessInUtc, isUtcSessionTimeZone, isUtcTimeZoneName } from '../../../src/undistributed/testing/index.js'
+import { isProcessInUtc, isUtcSessionTimeZone, isUtcTimeZoneName } from '#testing'
 
 describe('The zone of the process', () => {
     test('a-name-of-utc-is-utc-and-a-zone-at-zero-only-part-of-the-year-is-not', () => {

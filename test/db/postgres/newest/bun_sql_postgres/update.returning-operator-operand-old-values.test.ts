@@ -34,7 +34,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProject, DBConnection, tOrganization, vProjectOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { Values } from '../../../../../src/exports/v2/index.js'
+import { Values } from '#ts-sql-query'
 
 // A rename list joined in through a VALUES source.
 class VProjectRename extends Values<DBConnection, 'projectRename'> {

@@ -19,7 +19,7 @@ import {
     type DynamicDefinitionForModel,
     extractColumnsFrom,
     type PickValuesPath,
-} from '../../../../../src/exports/v2/index.js'
+} from '#ts-sql-query'
 import { tCountry, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

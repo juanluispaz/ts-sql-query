@@ -2,7 +2,7 @@
 // database, with the default promises and with SynchronousPromise.
 
 import { SynchronousPromise } from 'synchronous-promise'
-import { Sqlite3WasmOO1QueryRunner } from '../../../src/exports/v2/sqlite/sqlite-wasm.js'
+import { Sqlite3WasmOO1QueryRunner } from '#ts-sql-query/sqlite/sqlite-wasm'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'

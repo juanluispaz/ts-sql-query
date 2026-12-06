@@ -22,8 +22,8 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssueWorklog, tProjectRelease, DBConnection } from '../../domain/connection.js'
 import type { ReleaseChannel, WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { BigintType, BooleanType, IntType, sync, Table } from '../../../../../src/exports/v2/index.js'
-import { ComparableType } from '../../../../../src/exports/v2/index.js'
+import { BigintType, BooleanType, IntType, sync, Table } from '#ts-sql-query'
+import { ComparableType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }

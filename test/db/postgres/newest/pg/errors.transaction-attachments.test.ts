@@ -43,7 +43,7 @@
 // rolled back, or threw.
 
 import { afterAll, ApplicationError, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { QueryExecutionSource, TsSqlError, TsSqlQueryExecutionError } from '../../../../../src/exports/v2/index.js'
+import { QueryExecutionSource, TsSqlError, TsSqlQueryExecutionError } from '#ts-sql-query'
 import { tIssue } from '../../domain/connection.js'
 
 // Body errors are thrown as `TsSqlQueryExecutionError` directly so

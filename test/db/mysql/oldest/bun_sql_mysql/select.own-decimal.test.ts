@@ -4,10 +4,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { ComparableType, FilterOf } from '../../../../../src/exports/v2/index.js'
+import type { ComparableType, FilterOf } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, getQueryContext, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '../../../../../src/exports/v2/index.js'
+import { DecimalsType, getQueryContext, Table, TsSqlError, type TsSqlErrorReason, type DynamicCondition } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<Amount, 'Amount'> { static override readonly type = 'Amount' }

@@ -37,7 +37,7 @@ import {
     vDerivedColumn,
 } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, RealsType, type TypeAdapter, Values, sync } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, RealsType, type TypeAdapter, Values, sync } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }

@@ -14,7 +14,7 @@ describeRunnerContract({
     realEnabled: isBun && isRealDbEnabled('mariadb', 'docker', 'newest', 'bun_sql_mysql'),
     errorFields: ['code', 'errno', 'sqlState'],
     async create(failure) {
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mariadb/bun-sql.js')
+        const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mariadb/bun-sql')
         const db = await acquireRunnerTestDatabase(failure)
         const { SQL } = await import('bun')
         const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, max: 2 })

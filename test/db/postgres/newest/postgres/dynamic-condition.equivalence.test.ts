@@ -36,8 +36,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { tIssue, tIssueWorklog, tProject, tProjectRelease } from '../../domain/connection.js'
 import type { ReleaseChannel } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, RealsType, type DynamicCondition } from '../../../../../src/exports/v2/index.js'
-import type { ComparableType, EnumType, EqualableType, LocalDateTimesType, LocalDatesType, LocalTimesType, UuidsType } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, RealsType, type DynamicCondition } from '#ts-sql-query'
+import type { ComparableType, EnumType, EqualableType, LocalDateTimesType, LocalDatesType, LocalTimesType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }

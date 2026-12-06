@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { DecimalsType, type Dnum, scaledBigInt, type ScaledBigInt, Table, sync } from '../../../../../src/exports/v2/index.js'
+import { DecimalsType, type Dnum, scaledBigInt, type ScaledBigInt, Table, sync } from '#ts-sql-query'
 
 // An exact decimal of the user
 abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }

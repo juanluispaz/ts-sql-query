@@ -6,9 +6,9 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { IntegersType, RealsType, registerDataType, ScaledBigIntType, MockQueryRunner, getQueryContext, TsSqlError, Table } from '../../../src/exports/v2/index.js'
-import type { DynamicCondition, TypeAdapter } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { IntegersType, RealsType, registerDataType, ScaledBigIntType, MockQueryRunner, getQueryContext, TsSqlError, Table } from '#ts-sql-query'
+import type { DynamicCondition, TypeAdapter } from '#ts-sql-query'
 
 type Points = number & { readonly __brand: 'Points' }
 
@@ -34,7 +34,7 @@ abstract class OwnScaledBigIntType extends IntegersType<number, 'ScaledBigInt<2>
 // A class that doesn't say its type name: it has the one of its class only
 abstract class UnnamedRatioType extends RealsType<number, 'UnnamedRatio'> {}
 
-declare module '../../../src/exports/v2/index.js' {
+declare module '#ts-sql-query' {
     interface DataTypes {
         Points: PointsType
     }

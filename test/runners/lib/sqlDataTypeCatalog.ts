@@ -4,7 +4,7 @@
 // it back; the family alone gives the canonical type, which the engine accepts and reads as the same family.
 
 import { expect } from '../../lib/testRunner.js'
-import type { DatabaseType, SqlDataType } from '../../../src/exports/v2/index.js'
+import type { DatabaseType, SqlDataType } from '#ts-sql-query'
 
 export interface CatalogCase {
     /** The type as it is declared in the table */

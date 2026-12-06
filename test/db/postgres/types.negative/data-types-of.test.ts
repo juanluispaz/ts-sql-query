@@ -6,7 +6,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../lib/assertType.js'
 import { DBConnection } from '../domain/connection.js'
-import { EnumType, IntegersType, IntType, ScaledBigIntsType, ScaledBigIntType, StringType, type ScaledBigInt, Table } from '../../../../src/exports/v2/index.js'
+import { EnumType, IntegersType, IntType, ScaledBigIntsType, ScaledBigIntType, StringType, type ScaledBigInt, Table } from '#ts-sql-query'
 
 type Activity = 'coding' | 'review' | 'meeting'
 type Units = number & { readonly __units: unique symbol }

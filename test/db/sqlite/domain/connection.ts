@@ -3,9 +3,9 @@
 // that changes between connectors is the QueryRunner injected into the
 // constructor.
 
-import { SqliteConnection } from '../../../../src/exports/v2/sqlite.js'
-import { EnumType, withSqlDataType, type QueryRunner, Table, View, CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext } from '../../../../src/exports/v2/index.js'
-import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '../../../../src/exports/v2/index.js'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { EnumType, withSqlDataType, type QueryRunner, Table, View, CustomBooleanTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext } from '#ts-sql-query'
+import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }

@@ -22,12 +22,12 @@ import { Values, type OpaqueValues } from '../../../../../src/Values.js'
 import { View } from '../../../../../src/View.js'
 import { type DBConnection, tCountry, tOrganization, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import * as root from '../../../../../src/exports/v2/index.js'
-import * as compat from '../../../../../src/exports/v1/dynamicCondition.js'
+import * as root from '#ts-sql-query'
+import * as compat from '#ts-sql-query/v1/dynamicCondition'
 import * as dynamicPickModule from '../../../../../src/dynamic/pick.js'
 import * as extrasTypes from '../../../../../src/extras/types.js'
 import * as extrasUtils from '../../../../../src/extras/utils.js'
-import { IntegersType } from '../../../../../src/exports/v2/index.js'
+import { IntegersType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class CentsType extends IntegersType<number, 'Cents'> { static override readonly type = 'Cents' }

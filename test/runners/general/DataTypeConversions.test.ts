@@ -4,8 +4,8 @@
 // and then the connection; a value read comes back the other way round.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { IntegersType, IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { IntegersType, IntType, StringType, Table, MockQueryRunner, getQueryContext, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
 
 // Writes what each step of the chain does, in the order it happens; a projection only when it receives SQL (the
 // library also calls it with an empty one, to know whether it converts the value)

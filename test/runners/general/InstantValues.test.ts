@@ -4,11 +4,11 @@
 // wall clock in UTC (with `+00` and the era on PostgreSQL), and on SQLite the format of a localDateTime.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
-import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '../../../src/exports/v2/sqlite.js'
-import { Table, TsSqlError, MockQueryRunner } from '../../../src/exports/v2/index.js'
-import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm } from '../../../src/undistributed/testing/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '#ts-sql-query/sqlite'
+import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
+import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> {

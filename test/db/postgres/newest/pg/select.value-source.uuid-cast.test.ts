@@ -21,7 +21,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProject, tProjectRelease } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { UuidsType } from '../../../../../src/exports/v2/index.js'
+import { UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static override readonly type = 'SigningKey' }

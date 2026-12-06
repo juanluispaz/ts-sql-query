@@ -6,14 +6,14 @@
 import pg from 'pg'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { PgQueryRunner } from '../../../src/exports/v2/postgresql/pg.js'
-import { PostgresQueryRunner } from '../../../src/exports/v2/postgresql/postgres.js'
-import { PgLiteQueryRunner } from '../../../src/exports/v2/postgresql/pglite.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
+import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
+import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
-import { EnumType, IntType, StringType, UuidType, withSqlDataType, type QueryRunner } from '../../../src/exports/v2/index.js'
-import { DecimalsType, EqualableType } from '../../../src/exports/v2/index.js'
+import { EnumType, IntType, StringType, UuidType, withSqlDataType, type QueryRunner } from '#ts-sql-query'
+import { DecimalsType, EqualableType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class PayloadType extends EqualableType<string, 'Payload'> { static override readonly type = 'Payload' }
@@ -111,7 +111,7 @@ describeSqlDataTypeParams('PgLiteQueryRunner', isRealDbEnabled('postgres', 'wasm
 })
 
 describeSqlDataTypeParams('BunSqlPostgresQueryRunner', isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'), false, true, async () => {
-    const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
+    const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
     const db = await acquireRunnerTestDatabase()
     const { SQL } = await import('bun')
     const sql = new SQL(db.uri, { max: 1 })

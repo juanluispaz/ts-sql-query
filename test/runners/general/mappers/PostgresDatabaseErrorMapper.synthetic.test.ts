@@ -3,7 +3,7 @@
 // should carry, and SQLSTATEs the catalog doesn't list (a newer server, or a
 // RAISE ... USING ERRCODE), which the class of the code decides.
 
-import { getPostgresEngineErrorReason, type PostgresEngineError } from '../../../../src/undistributed/testing/index.js'
+import { getPostgresEngineErrorReason, type PostgresEngineError } from '#testing'
 import { describeSyntheticErrors } from './syntheticErrors.js'
 
 const appendixA = 'PostgreSQL Appendix A, SQLSTATE classes'

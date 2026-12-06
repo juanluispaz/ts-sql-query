@@ -5,8 +5,8 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { MockQueryRunner, Table, getQueryContext } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MockQueryRunner, Table, getQueryContext } from '#ts-sql-query'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 

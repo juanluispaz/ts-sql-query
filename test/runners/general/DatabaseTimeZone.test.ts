@@ -5,13 +5,13 @@
 // queries in UTC, unchanged.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MariaDBConnection } from '../../../src/exports/v2/mariadb.js'
-import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
-import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '../../../src/exports/v2/oracle.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
-import { MockQueryRunner, Table } from '../../../src/exports/v2/index.js'
+import { MariaDBConnection } from '#ts-sql-query/mariadb'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '#ts-sql-query/oracle'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { MockQueryRunner, Table } from '#ts-sql-query'
 import { reasonOf } from '../lib/runnerContract.js'
 
 class MariaDBMadrid extends MariaDBConnection<'MariaDBMadrid'> { protected override databaseTimeZone = 'Europe/Madrid' }

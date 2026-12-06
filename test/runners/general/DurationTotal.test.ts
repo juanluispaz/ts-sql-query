@@ -5,7 +5,7 @@
 // every unit, and fails where Temporal throws.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { durationTotalOf, sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
+import { durationTotalOf, sqliteScalarFunctions } from '#testing'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
 const durationTotal = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_total')!.fn

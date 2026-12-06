@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import type { OrderByForModel, OrderByMode } from '../../../src/exports/v2/index.js'
+import type { OrderByForModel, OrderByMode } from '#ts-sql-query'
 
 interface Model {
     id: number

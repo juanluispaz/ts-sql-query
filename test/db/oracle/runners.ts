@@ -29,7 +29,7 @@ import {
 } from '../../lib/containerLifecycle.js'
 import { closestImage, imageForCell, newestImage } from '../../lib/dockerImages.js'
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
-import type { QueryRunner } from '../../../src/exports/v2/index.js'
+import type { QueryRunner } from '#ts-sql-query'
 import { DBConnection } from './domain/connection.js'
 
 
@@ -608,7 +608,7 @@ export function createOracleDBPoolTestContext(spec: OracleTestSpec): OracleTestC
     const booleanStorage: BooleanStorage = spec.booleanStorage ?? 'number'
     const buildRunner = memoizeSharedRunner(async (params: { host: string; port: number; workerUser: string }) => {
         const oracledb = (await import('oracledb')).default
-        const { OracleDBPoolQueryRunner } = await import('../../../src/exports/v2/oracle/oracledb.js')
+        const { OracleDBPoolQueryRunner } = await import('#ts-sql-query/oracle/oracledb')
         const pool = await oracledb.createPool({
             user: params.workerUser,
             password: APP_PASSWORD,

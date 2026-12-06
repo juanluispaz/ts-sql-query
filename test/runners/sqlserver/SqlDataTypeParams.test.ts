@@ -4,9 +4,9 @@
 // from the plan cache.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
-import { Table, withSqlDataType, NoExecutionQueryRunner } from '../../../src/exports/v2/index.js'
-import { MssqlPoolQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { Table, withSqlDataType, NoExecutionQueryRunner } from '#ts-sql-query'
+import { MssqlPoolQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 

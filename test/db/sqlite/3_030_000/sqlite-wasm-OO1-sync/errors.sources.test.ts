@@ -2,7 +2,7 @@
 // and the source of the execution in what a query runner receives.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { QueryExecutionSource, TsSqlQueryExecutionError, sync } from '../../../../../src/exports/v2/index.js'
+import { QueryExecutionSource, TsSqlQueryExecutionError, sync } from '#ts-sql-query'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

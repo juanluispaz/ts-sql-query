@@ -5,7 +5,7 @@
 
 import Database from 'better-sqlite3'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { registerSqliteFunctions } from '../../../src/exports/v2/sqlite/better-sqlite3.js'
+import { registerSqliteFunctions } from '#ts-sql-query/sqlite/better-sqlite3'
 import { buildSqliteExtension } from './sqliteExtensions.js'
 
 function loadUuidExtension(): { real: Database.Database } | { reason: string } {

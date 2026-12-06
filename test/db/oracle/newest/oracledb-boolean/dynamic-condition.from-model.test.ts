@@ -13,7 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tIssueWorklog, tProject, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import type { EnumType, ComparableType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntType, DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel, OrderByForModel, DeepPickPaths } from '../../../../../src/exports/v2/index.js'
+import type { EnumType, ComparableType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntType, DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel, OrderByForModel, DeepPickPaths } from '#ts-sql-query'
 
 // Business model (upper layer) — no ts-sql-query types.
 interface IssueModel {

@@ -15,7 +15,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { IntegersType, Table, type TypeAdapter, type DefaultTypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, Table, type TypeAdapter, type DefaultTypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ProjectIdType extends IntegersType<number, 'ProjectId'> { static override readonly type = 'ProjectId' }

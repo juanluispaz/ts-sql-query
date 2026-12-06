@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EnumType } from '../../../../../src/exports/v2/index.js'
+import { EnumType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class OrgOrProjectType extends EnumType<'organization' | 'project', 'orgOrProject'> { static override readonly type = 'orgOrProject'; static override readonly values = ['organization', 'project'] as const }

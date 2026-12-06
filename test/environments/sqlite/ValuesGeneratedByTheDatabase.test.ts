@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import type { SqliteDateTimeFormat } from '../../../src/exports/v2/sqlite.js'
+import type { SqliteDateTimeFormat } from '#ts-sql-query/sqlite'
 import { isEnvironmentVersionSelected } from '../lib/versions.js'
 import { probeArguments } from '../lib/probeArguments.js'
 

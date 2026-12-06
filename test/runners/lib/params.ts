@@ -4,8 +4,8 @@
 // class of the type, or the name of a built-in one; a name the library doesn't know, or none (''), is a type only by
 // its name.
 
-import type { QueryRunner, DataTypeClass } from '../../../src/exports/v2/index.js'
-import { queryParamContextOf, __registeredDataType } from '../../../src/undistributed/testing/index.js'
+import type { QueryRunner, DataTypeClass } from '#ts-sql-query'
+import { queryParamContextOf, __registeredDataType } from '#testing'
 import '../../../src/typeSystem/registerDataTypes.js'
 
 // The class of the type, as the library gives it

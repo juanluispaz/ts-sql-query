@@ -11,7 +11,7 @@
 // receives in `onQuery(...)`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type FunctionExecutingQueryInformation, getQueryContext, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType } from '../../../../../src/exports/v2/index.js'
+import { type FunctionExecutingQueryInformation, getQueryContext, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { tIssue, tProject, DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

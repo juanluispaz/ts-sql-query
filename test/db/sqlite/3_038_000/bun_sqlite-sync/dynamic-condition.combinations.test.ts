@@ -6,7 +6,7 @@
 // an extension key shadowing a built-in operator.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type DynamicCondition, type DynamicConditionForModel, type OrderByForModel, sync } from '../../../../../src/exports/v2/index.js'
+import { type DynamicCondition, type DynamicConditionForModel, type OrderByForModel, sync } from '#ts-sql-query'
 import { tIssue, tProject, tProjectRelease } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

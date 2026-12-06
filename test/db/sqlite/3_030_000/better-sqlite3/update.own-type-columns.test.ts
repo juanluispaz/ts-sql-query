@@ -9,7 +9,7 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tCountry, tIssueWorklog, tProjectRelease, tProjectReview, tReleaseDraft } from '../../domain/connection.js'
 import type { ReleaseChannel } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { ComparableType } from '../../../../../src/exports/v2/index.js'
+import { ComparableType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }

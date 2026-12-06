@@ -13,10 +13,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { IDEncrypter } from '../../../../../src/exports/v2/IDEncrypter.js'
+import { IDEncrypter } from '#ts-sql-query/IDEncrypter'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { ComparableType, Table, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../../../src/exports/v2/index.js'
+import { ComparableType, Table, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class EncryptedIDType extends ComparableType<string, 'encryptedID'> { static override readonly type = 'encryptedID' }

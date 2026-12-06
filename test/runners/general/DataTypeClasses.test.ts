@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import {
     BigintType,
     BooleanType,
@@ -27,8 +27,8 @@ import {
     LocalDatesType,
     type SourceOf,
     type ValueSource,
-} from '../../../src/exports/v2/index.js'
-import { NumberType, NullableType, StringsType, AggregatedArraysType, AggregatedArrayType } from '../../../src/undistributed/testing/index.js'
+} from '#ts-sql-query'
+import { NumberType, NullableType, StringsType, AggregatedArraysType, AggregatedArrayType } from '#testing'
 
 type Money = number & { readonly __brand: 'Money' }
 type Status = 'open' | 'closed'

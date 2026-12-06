@@ -10,7 +10,7 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import type { DBConnection } from '../domain/connection.js'
-import { EnumType, IntegersType, exposeFilterOperations, filterOperation, type DynamicCondition } from '../../../../src/exports/v2/index.js'
+import { EnumType, IntegersType, exposeFilterOperations, filterOperation, type DynamicCondition } from '#ts-sql-query'
 import { tIssue, tIssueWorklog, tProject, tProjectRelease } from '../domain/connection.js'
 
 // A data type of the user, given to a definition as its class

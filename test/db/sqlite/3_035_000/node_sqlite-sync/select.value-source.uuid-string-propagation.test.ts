@@ -24,7 +24,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/exports/v2/index.js'
+import { sync } from '#ts-sql-query'
 
 const REF1 = '0a8f9c1e-1111-4222-8333-444455556666' // issue 1 external_ref
 const REF2 = '7b3e9d20-2222-4c55-9b66-dddd00009999' // issue 2 external_ref

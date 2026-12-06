@@ -4,11 +4,11 @@
 // durations an interval of Oracle can't keep.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { OracleConnection } from '../../../src/exports/v2/oracle.js'
-import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
-import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner } from '../../../src/exports/v2/index.js'
-import { postgreSqlDriverParams, durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor, sqliteScalarFunctions, plainTemporalFieldsOf, plainTemporalRoundingOf } from '../../../src/undistributed/testing/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { OracleConnection } from '#ts-sql-query/oracle'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner } from '#ts-sql-query'
+import { postgreSqlDriverParams, durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor, sqliteScalarFunctions, plainTemporalFieldsOf, plainTemporalRoundingOf } from '#testing'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class OraConnection extends OracleConnection<'OraConnection'> {}

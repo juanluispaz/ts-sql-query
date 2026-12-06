@@ -36,7 +36,7 @@
 // `connection.transaction(...)`.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { QueryExecutionSource, TsSqlError, TsSqlQueryExecutionError } from '../../../../../src/exports/v2/index.js'
+import { QueryExecutionSource, TsSqlError, TsSqlQueryExecutionError } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 function bodyError(message: string): TsSqlQueryExecutionError {

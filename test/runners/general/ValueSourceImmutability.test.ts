@@ -3,8 +3,8 @@
 // a fragment returns one of its arguments.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { MockQueryRunner, Table } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MockQueryRunner, Table } from '#ts-sql-query'
 
 let queries: string[] = []
 let rows: any[] = []

@@ -2,8 +2,8 @@
 // paths a driver reaches when it gives no error number the active catalog knows
 // (the SQLSTATE, the symbol, the message), and the numbers both engines reuse.
 
-import type { DatabaseType } from '../../../../src/exports/v2/index.js'
-import { getMySqlMariaDBEngineErrorReason, isMySqlMariaDBEngineError } from '../../../../src/undistributed/testing/index.js'
+import type { DatabaseType } from '#ts-sql-query'
+import { getMySqlMariaDBEngineErrorReason, isMySqlMariaDBEngineError } from '#testing'
 import { describeSyntheticErrors, driverError, type SyntheticErrorMapper } from './syntheticErrors.js'
 
 // SIGNAL SQLSTATE '...' SET MYSQL_ERRNO = 9999: a number outside both catalogs

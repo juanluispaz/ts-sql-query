@@ -5,7 +5,7 @@
 // the months, leap days, negative durations and every mode.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { plainTemporalDifferenceOf, sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
+import { plainTemporalDifferenceOf, sqliteScalarFunctions } from '#testing'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
 const durationText = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_text')!.fn

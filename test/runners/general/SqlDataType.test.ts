@@ -3,11 +3,11 @@
 // compared with it) and with each column of the result.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { SqlServerConnection } from '../../../src/exports/v2/sqlserver.js'
-import { OracleConnection } from '../../../src/exports/v2/oracle.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { OracleConnection } from '#ts-sql-query/oracle'
 import { reasonOf } from '../lib/runnerContract.js'
-import { DecimalsType, Table, MockQueryRunner, NoExecutionQueryRunner, getQueryContext, CustomBooleanTypeAdapter, withSqlDataType, type DefaultTypeAdapter, type SqlDataType, type TypeAdapter, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
+import { DecimalsType, Table, MockQueryRunner, NoExecutionQueryRunner, getQueryContext, CustomBooleanTypeAdapter, withSqlDataType, type DefaultTypeAdapter, type SqlDataType, type TypeAdapter, type TypeAdapterProjectionContext, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }

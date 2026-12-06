@@ -13,7 +13,7 @@
 //     naming the returned type.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError, type DynamicCondition, sync } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, type DynamicCondition, sync } from '#ts-sql-query'
 import { tAppUser, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -11,7 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/exports/v2/index.js'
+import { sync } from '#ts-sql-query'
 
 class PlatformRoundConnection extends DBConnection {
     protected override usePlatformDependentRound = true

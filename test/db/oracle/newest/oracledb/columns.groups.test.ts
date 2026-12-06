@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { type DBConnection, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EqualableType, fromRef, type ColumnKeys, type InsertableRow, type InsertableValues, type SelectedRow, type TableOrViewOf, type UpdatableRow, type UpdatableValues, type WritableColumnKeys, type TableOrViewLeftJoinOf, extractColumnNamesFrom, extractColumnsFrom, extractIdColumnNamesFrom, extractWritableColumnNamesFrom, extractWritableColumnsFrom, extractWritableShapeFrom, dynamicPickPaths, type DynamicPickPaths, Table, type TypeAdapter, Values, View } from '../../../../../src/exports/v2/index.js'
+import { EqualableType, fromRef, type ColumnKeys, type InsertableRow, type InsertableValues, type SelectedRow, type TableOrViewOf, type UpdatableRow, type UpdatableValues, type WritableColumnKeys, type TableOrViewLeftJoinOf, extractColumnNamesFrom, extractColumnsFrom, extractIdColumnNamesFrom, extractWritableColumnNamesFrom, extractWritableColumnsFrom, extractWritableShapeFrom, dynamicPickPaths, type DynamicPickPaths, Table, type TypeAdapter, Values, View } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class JsonTextType extends EqualableType<{ a: number }, 'jsonText'> { static override readonly type = 'jsonText' }

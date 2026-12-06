@@ -8,10 +8,10 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext, StringType, type TypeAdapter, Table, sync } from '../../../../../src/exports/v2/index.js'
+import { getQueryContext, StringType, type TypeAdapter, Table, sync } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { LocalDatesType } from '../../../../../src/exports/v2/index.js'
+import { LocalDatesType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }

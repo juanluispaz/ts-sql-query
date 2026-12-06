@@ -1,17 +1,17 @@
 import { describe, test } from '../../../../lib/testRunner.js'
 // The data types of your own of the docs (advanced/data-types)
-import { IntType, type CombinedOptionality, type DataTypeOf, type OperandOf, type OptionalityOf, type SourceOf, type ValueSource, type SqlDataType } from '../../../../../src/exports/v2/index.js'
+import { IntType, type CombinedOptionality, type DataTypeOf, type OperandOf, type OptionalityOf, type SourceOf, type ValueSource, type SqlDataType } from '#ts-sql-query'
 void (null as unknown as [typeof IntType, CombinedOptionality<any, any>, DataTypeOf<any>, OperandOf<any>, OptionalityOf<any>, SourceOf<any>, ValueSource<any, any, any>, SqlDataType])
-import { MockQueryRunner } from '../../../../../src/exports/v2/index.js'
-import { SqlServerConnection } from '../../../../../src/exports/v2/sqlserver.js'
+import { MockQueryRunner } from '#ts-sql-query'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { DocCodeMockRunner } from '../../../../lib/mockRunners/DocCodeMockRunner.js'
-import { Table } from '../../../../../src/exports/v2/index.js'
-import { CustomBooleanTypeAdapter, withSqlDataType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterPlaceholderContext, type TypeAdapterProjectionContext } from '../../../../../src/exports/v2/index.js'
-import { View } from '../../../../../src/exports/v2/index.js'
-import { Values } from '../../../../../src/exports/v2/index.js'
+import { Table } from '#ts-sql-query'
+import { CustomBooleanTypeAdapter, withSqlDataType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterPlaceholderContext, type TypeAdapterProjectionContext } from '#ts-sql-query'
+import { View } from '#ts-sql-query'
+import { Values } from '#ts-sql-query'
 
-import { MssqlPoolPromiseQueryRunner } from '../../../../../src/exports/v2/sqlserver/mssql.js'
-import { MssqlPoolQueryRunner } from '../../../../../src/exports/v2/sqlserver/mssql.js'
+import { MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
+import { MssqlPoolQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 
 import mssql from 'mssql'
 
@@ -19,22 +19,22 @@ import {
     extractColumnsFrom,
     extractWritableColumnsFrom,
     extractWritableShapeFrom
-} from '../../../../../src/exports/v2/index.js'
-import { type DynamicCondition, type DynamicConditionForModel, type DynamicDefinitionForModel } from '../../../../../src/exports/v2/index.js'
-import type { FilterOf, StringType } from '../../../../../src/exports/v2/index.js'
-import { IntegersType, LocalDatesType, exposeFilterOperations, filterOperation } from '../../../../../src/exports/v2/index.js'
+} from '#ts-sql-query'
+import { type DynamicCondition, type DynamicConditionForModel, type DynamicDefinitionForModel } from '#ts-sql-query'
+import type { FilterOf, StringType } from '#ts-sql-query'
+import { IntegersType, LocalDatesType, exposeFilterOperations, filterOperation } from '#ts-sql-query'
 // Used by the examples of the operations a data type exposes to a dynamic filter
 void (null as unknown as [typeof IntegersType, typeof LocalDatesType, typeof exposeFilterOperations, typeof filterOperation])
-import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type Pickable, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllPropertiesProjectedAsNullable, expandTypeProjectedAsNullableFromDynamicPickPaths, type PickValuesPathWithAllProperties } from '../../../../../src/exports/v2/index.js'
+import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPickPaths, type PickValuesPath, type Pickable, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllPropertiesProjectedAsNullable, expandTypeProjectedAsNullableFromDynamicPickPaths, type PickValuesPathWithAllProperties } from '#ts-sql-query'
 import {
     type OrderByForModel,
     type OrderByMode
-} from '../../../../../src/exports/v2/index.js'
-import { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } from '../../../../../src/exports/v2/index.js'
-import { getQueryContext, type QueryContext, type QueryParamContext } from '../../../../../src/exports/v2/index.js'
-import { fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableValuesShapedAs } from '../../../../../src/exports/v2/index.js'
-import { AdditiveType, EnumType } from '../../../../../src/exports/v2/index.js'
-import { ComparableType, DecimalsType, scaledBigInt, type ScaledBigInt } from '../../../../../src/exports/v2/index.js'
+} from '#ts-sql-query'
+import { deepPick, deepOmit, type DeepPick, type DeepOmit, type DeepPickPaths } from '#ts-sql-query'
+import { getQueryContext, type QueryContext, type QueryParamContext } from '#ts-sql-query'
+import { fromRef, type TableOrViewLeftJoinOf, type TableOrViewOf, type UpdatableValuesShapedAs } from '#ts-sql-query'
+import { AdditiveType, EnumType } from '#ts-sql-query'
+import { ComparableType, DecimalsType, scaledBigInt, type ScaledBigInt } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }

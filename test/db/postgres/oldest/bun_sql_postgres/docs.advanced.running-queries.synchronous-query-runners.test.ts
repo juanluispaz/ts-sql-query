@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { SynchronousPromise } from 'synchronous-promise'
-import { sync, TsSqlProcessingError, ConsoleLogQueryRunner, InterceptorQueryRunner, LoggingQueryRunner, MockQueryRunner, NoopQueryRunner } from '../../../../../src/exports/v2/index.js'
+import { sync, TsSqlProcessingError, ConsoleLogQueryRunner, InterceptorQueryRunner, LoggingQueryRunner, MockQueryRunner, NoopQueryRunner } from '#ts-sql-query'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'

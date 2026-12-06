@@ -13,7 +13,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 // TsSqlError is referenced only by the commented-out NOT-APPLICABLE tests below (this dialect has no RETURNING).
 void TsSqlError
 import { tIssue } from '../../domain/connection.js'

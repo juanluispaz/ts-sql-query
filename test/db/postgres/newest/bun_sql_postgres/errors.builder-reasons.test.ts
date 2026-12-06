@@ -7,7 +7,7 @@
 // identical on every dialect (no per-cell SQL).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError, Table } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, Table } from '#ts-sql-query'
 import { tCountry, tProject, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

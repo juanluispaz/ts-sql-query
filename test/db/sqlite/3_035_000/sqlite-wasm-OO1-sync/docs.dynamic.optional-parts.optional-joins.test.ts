@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/exports/v2/index.js'
+import { sync } from '#ts-sql-query'
 
 const byTitleDescending = (a: { title: string }, b: { title: string }) => b.title.localeCompare(a.title)
 

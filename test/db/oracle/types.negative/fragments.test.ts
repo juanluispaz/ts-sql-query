@@ -8,7 +8,7 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { IntegersType, Table } from '../../../../src/exports/v2/index.js'
+import { IntegersType, Table } from '#ts-sql-query'
 import { DBConnection, tIssue, tProject } from '../domain/connection.js'
 
 // A connection subclass exposing a fragment whose `valueArg` is REQUIRED

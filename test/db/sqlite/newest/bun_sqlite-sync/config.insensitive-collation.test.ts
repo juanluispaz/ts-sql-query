@@ -20,8 +20,8 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { tAppUser, tIssue, tOrganization, tProject } from '../../domain/connection.js'
-import type { ILogicalValueSource, OptionalType } from '../../../../../src/undistributed/testing/index.js'
-import { type SourceOf, sync } from '../../../../../src/exports/v2/index.js'
+import type { ILogicalValueSource, OptionalType } from '#testing'
+import { type SourceOf, sync } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 

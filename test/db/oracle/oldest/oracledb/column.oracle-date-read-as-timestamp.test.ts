@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tStandupMeeting, type DBConnection } from '../../domain/connection.js'
-import { withSqlDataType, Table } from '../../../../../src/exports/v2/index.js'
+import { withSqlDataType, Table } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 // The DATE starts_at declared as such (timeZone 'none', no fraction of a second), without the type adapter

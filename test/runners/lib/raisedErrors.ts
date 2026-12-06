@@ -12,7 +12,7 @@
 //
 // SQLite has no way to raise an error code from SQL.
 
-import type { DatabaseType } from '../../../src/exports/v2/index.js'
+import type { DatabaseType } from '#ts-sql-query'
 import { documentedMappings, type DocumentedMapping } from './documentedMappings.js'
 
 export interface RaisedError extends DocumentedMapping {

@@ -4,7 +4,7 @@
 import { test, expect } from '../../../lib/testRunner.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tProject, tOrganization, tCountry, vProjectOverview } from '../domain/connection.js'
-import { Table } from '../../../../src/exports/v2/index.js'
+import { Table } from '#ts-sql-query'
 import { assertType, type Exact } from '../../../lib/assertType.js'
 
 // `connection` is type-only — the function below is checked by tsc but

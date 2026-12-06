@@ -6,12 +6,12 @@
 
 import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { OracleDBQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
-import { queryContextOf } from '../../../src/undistributed/testing/index.js'
+import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
+import { queryContextOf } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner } from '../../../src/exports/v2/index.js'
+import { BigintType, DoubleType, type QueryResultColumn, type QueryRunner } from '#ts-sql-query'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
-import { DecimalsType } from '../../../src/exports/v2/index.js'
+import { DecimalsType } from '#ts-sql-query'
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> { static override readonly type = 'Amount' }
 

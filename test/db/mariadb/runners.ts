@@ -360,7 +360,7 @@ export function createMariaDBPoolTestContext(spec: MariaDBTestSpec): MariaDBTest
     const image = imageForCell(DATABASE, version, realDbEnabled)
     const buildRunner = memoizeSharedRunner(async (params: { host: string; port: number; workerDb: string }) => {
         const mariadb = await import('mariadb')
-        const { MariaDBPoolQueryRunner } = await import('../../../src/exports/v2/mariadb/mariadb.js')
+        const { MariaDBPoolQueryRunner } = await import('#ts-sql-query/mariadb/mariadb')
         const pool = mariadb.createPool({
             host: params.host, port: params.port,
             user: 'root', password: ROOT_PASSWORD,
@@ -452,7 +452,7 @@ export function createBunSqlMariaDBTestContext(spec: MariaDBTestSpec): MariaDBTe
     const image = imageForCell(DATABASE, version, realDbEnabled)
     const buildRunner = memoizeSharedRunner(async (params: { host: string; port: number; workerDb: string }) => {
         const { SQL } = await import('bun')
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mariadb/bun-sql.js')
+        const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mariadb/bun-sql')
         const sql = new SQL({
             adapter: 'mysql',
             hostname: params.host, port: params.port,

@@ -4,7 +4,7 @@
 // duration reads an integer given as its text, as the library gives it one beyond 2^53, and fails for a real.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { instantDifferenceOptionsOf, instantRoundingOf, plainTemporalDifferenceOf, sqliteScalarFunctions } from '../../../src/undistributed/testing/index.js'
+import { instantDifferenceOptionsOf, instantRoundingOf, plainTemporalDifferenceOf, sqliteScalarFunctions } from '#testing'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
 const durationText = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_text')!.fn

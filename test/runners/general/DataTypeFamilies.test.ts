@@ -4,8 +4,8 @@
 // converts nothing. A class that doesn't say its static type is named by its class.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { DoubleType, IntType, LocalDateType, StringDecimalType, UuidType, MockQueryRunner, getQueryContext, TsSqlError, type DataTypeClass, AdditiveType, IntegersType, RealsType, DecimalsType, UuidsType, LocalDatesType, EqualableType, ComparableType } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { DoubleType, IntType, LocalDateType, StringDecimalType, UuidType, MockQueryRunner, getQueryContext, TsSqlError, type DataTypeClass, AdditiveType, IntegersType, RealsType, DecimalsType, UuidsType, LocalDatesType, EqualableType, ComparableType } from '#ts-sql-query'
 
 abstract class QuantityType extends IntegersType<number, 'Quantity'> { static override readonly type = 'Quantity' }
 abstract class PriceType extends DecimalsType<string, 'Price'> { static override readonly type = 'Price' }

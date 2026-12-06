@@ -15,8 +15,8 @@
 // `onQuery` to capture, and stub `onQueryResult` / `onQueryError` to
 // no-ops here — they are the parts this interceptor does not care about.
 
-import { InterceptorQueryRunner, type BeginTransactionOpts, type QueryRunner, type QueryType, getQueryContext } from '../../src/exports/v2/index.js'
-import { BaseType } from '../../src/undistributed/testing/index.js'
+import { InterceptorQueryRunner, type BeginTransactionOpts, type QueryRunner, type QueryType, getQueryContext } from '#ts-sql-query'
+import { BaseType } from '#testing'
 
 // A type is the class of a data type, with its type name: a built-in one, one of the user, or one only the library
 // uses (the boolean of a condition, an aggregated array)

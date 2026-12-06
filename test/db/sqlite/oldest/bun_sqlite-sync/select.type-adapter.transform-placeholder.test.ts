@@ -9,7 +9,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, Table, sync } from '../../../../../src/exports/v2/index.js'
+import { CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterPlaceholderContext, Table, sync } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

@@ -3,7 +3,7 @@
 // datetimeoffset as its instant.
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import { MssqlPoolQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
+import { MssqlPoolQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 

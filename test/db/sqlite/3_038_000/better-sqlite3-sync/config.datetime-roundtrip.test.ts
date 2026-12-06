@@ -23,7 +23,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, sync } from '#ts-sql-query'
 import { tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

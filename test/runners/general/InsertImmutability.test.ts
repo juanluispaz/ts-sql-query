@@ -7,9 +7,9 @@
 // when it is thrown.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MockQueryRunner, Table } from '../../../src/exports/v2/index.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { MockQueryRunner, Table } from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
 

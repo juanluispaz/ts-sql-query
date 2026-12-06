@@ -6,7 +6,7 @@
 
 import { test, expect } from '../../../lib/testRunner.js'
 import { DBConnection } from '../domain/connection.js'
-import { IntegersType, registerDataType, Table, View, Values } from '../../../../src/exports/v2/index.js'
+import { IntegersType, registerDataType, Table, View, Values } from '#ts-sql-query'
 
 type Money = number & { readonly __money: unique symbol }
 

@@ -13,7 +13,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import type { ColumnKeys, WritableColumnKeys } from '../../../../../src/exports/v2/index.js'
+import type { ColumnKeys, WritableColumnKeys } from '#ts-sql-query'
 import { tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

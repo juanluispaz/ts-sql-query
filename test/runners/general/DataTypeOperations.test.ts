@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import {
     AdditiveType,
     BigintType,
@@ -35,11 +35,11 @@ import {
     type DataTypeOf,
     type ValueSource,
     type DynamicConditionForModel,
-} from '../../../src/exports/v2/index.js'
-import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../../src/exports/v2/index.js'
-import { NumberType, IfType, type AlwaysIfValueSource, type MergeRequired, type OptionalTypeRequiredOrAny, type TypedValueSource, type RemapIValueSourceType, type RemapValueSourceType, type RemapValueSourceTypeWithOptionalType, type Argument, type ArgForFn, type MapArgumentToValueSource, type TypeOfArgument, type AggregatedArrayProjectableAsNullableType, type AggregatedArrayType, type Column, type typeName } from '../../../src/undistributed/testing/index.js'
-import type { DynamicCondition, FilterOf } from '../../../src/exports/v2/index.js'
-import type { DynamicCondition as DynamicConditionOfVersion1 } from '../../../src/exports/v1/expressions/dynamicConditionUsingFilters.js'
+} from '#ts-sql-query'
+import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '#ts-sql-query'
+import { NumberType, IfType, type AlwaysIfValueSource, type MergeRequired, type OptionalTypeRequiredOrAny, type TypedValueSource, type RemapIValueSourceType, type RemapValueSourceType, type RemapValueSourceTypeWithOptionalType, type Argument, type ArgForFn, type MapArgumentToValueSource, type TypeOfArgument, type AggregatedArrayProjectableAsNullableType, type AggregatedArrayType, type Column, type typeName } from '#testing'
+import type { DynamicCondition, FilterOf } from '#ts-sql-query'
+import type { DynamicCondition as DynamicConditionOfVersion1 } from '#ts-sql-query/v1/expressions/dynamicConditionUsingFilters'
 
 type Money = number & { readonly __money: unique symbol }
 type Other = number & { readonly __other: unique symbol }

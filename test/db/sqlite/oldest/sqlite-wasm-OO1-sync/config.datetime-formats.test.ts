@@ -14,7 +14,7 @@
 // proceeds without try/catch.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError, sync } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError, sync } from '#ts-sql-query'
 import { ctx } from './setup.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'

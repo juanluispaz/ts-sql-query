@@ -1,7 +1,7 @@
 // The cases of the bench. Each one has a stable name (the key of the baseline): rename one only on purpose, since its
 // history in the baseline is lost. setup() prepares what the case needs and returns the operation that is measured.
 
-import type { DynamicCondition } from '../../src/exports/v2/index.js'
+import type { DynamicCondition } from '#ts-sql-query'
 import { createConnection, createMssqlPoolConnection, createMySql2PoolConnection, createMySqlConnection, createPgPoolConnection, TCustomerOf, tCompany, tCustomer, tMySqlCustomer, tOrder, tSqlServerCustomer } from './schema.js'
 
 export interface BenchCase {

@@ -3,8 +3,8 @@
 // object deeper than 5 levels isn't accepted.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { MockQueryRunner, Table, dynamicPick } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MockQueryRunner, Table, dynamicPick } from '#ts-sql-query'
 
 class DB extends PostgreSqlConnection<'DB'> { }
 

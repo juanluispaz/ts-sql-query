@@ -4,8 +4,8 @@
 
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
-import type { QueryRunner } from '../../../src/exports/v2/index.js'
-import { MySql2QueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
+import type { QueryRunner } from '#ts-sql-query'
+import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 
@@ -46,7 +46,7 @@ describeBoolean('MySql2QueryRunner', isRealDbEnabled('mysql', 'docker', 'newest'
 
 describeBoolean('BunSqlMySqlQueryRunner (MySQL)', isBun && isRealDbEnabled('mysql', 'docker', 'newest', 'bun_sql_mysql'), 'rt_bool_bun', { t: 1, f: 0, p: 1 }, async (db) => {
     const { SQL } = await import('bun')
-    const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
+    const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
     const sql = new SQL({ adapter: 'mysql', hostname: db.host, port: db.port, username: db.user, password: db.password, database: db.database, foundRows: true, allowPublicKeyRetrieval: true, max: 2 })
     return { runner: new BunSqlMySqlQueryRunner(sql), close: () => sql.close() }
 })

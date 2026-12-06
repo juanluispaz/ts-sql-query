@@ -8,8 +8,8 @@
 // enforces. DESIGN §6.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import { Values } from '../../../../src/exports/v2/index.js'
-import { PostgreSqlConnection } from '../../../../src/exports/v2/postgresql.js'
+import { Values } from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import type { DBConnection } from '../domain/connection.js'
 import { tProject } from '../domain/connection.js'
 

@@ -5,7 +5,7 @@
 import { createRequire } from 'node:module'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { SynchronousPromise } from 'synchronous-promise'
-import { NodeSqliteQueryRunner } from '../../../src/exports/v2/sqlite/node-sqlite.js'
+import { NodeSqliteQueryRunner } from '#ts-sql-query/sqlite/node-sqlite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'

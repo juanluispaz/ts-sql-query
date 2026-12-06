@@ -6,7 +6,7 @@
 // failed), ORA-12008 (a materialized view refresh failed, possibly over a
 // database link: ORA-02063).
 
-import { getOracleEngineErrorReason, type OracleEngineError } from '../../../../src/undistributed/testing/index.js'
+import { getOracleEngineErrorReason, type OracleEngineError } from '#testing'
 import { isOracleDBError } from '../../../../src/undistributed/testing/errorMappers/oracledb.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 

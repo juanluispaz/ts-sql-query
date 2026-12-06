@@ -6,9 +6,9 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import type { Pool as MySql2Pool } from 'mysql2'
 import type { ConnectionPool } from 'mssql'
-import { MySql2PoolQueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
-import { MssqlPoolPromiseQueryRunner } from '../../../src/exports/v2/sqlserver/mssql.js'
-import type { TsSqlError } from '../../../src/exports/v2/index.js'
+import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
+import { MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
+import type { TsSqlError } from '#ts-sql-query'
 
 interface FakeState {
     /** Times the configuration was read: each query runner created over the connection or the pool reads it */

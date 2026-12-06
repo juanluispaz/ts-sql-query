@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { getQueryContext } from '../../../../../src/exports/v2/index.js'
+import { getQueryContext } from '#ts-sql-query'
 import { tProjectRelease, vReleaseOverview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

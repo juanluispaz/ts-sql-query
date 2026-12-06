@@ -33,8 +33,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { EnumType, Values, TsSqlProcessingError, sync } from '../../../../../src/exports/v2/index.js'
-import { IntegersType, RealsType, UuidsType } from '../../../../../src/exports/v2/index.js'
+import { EnumType, Values, TsSqlProcessingError, sync } from '#ts-sql-query'
+import { IntegersType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class IssueIdType extends IntegersType<IssueId, 'IssueId'> { static override readonly type = 'IssueId' }

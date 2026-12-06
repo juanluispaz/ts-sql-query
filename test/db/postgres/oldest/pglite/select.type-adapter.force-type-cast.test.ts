@@ -19,7 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { DBConnection, tProject, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { IntegersType, RealsType, ForceTypeCast, Table } from '../../../../../src/exports/v2/index.js'
+import { IntegersType, RealsType, ForceTypeCast, Table } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ViewCountType extends IntegersType<number, 'ViewCount'> { static override readonly type = 'ViewCount' }

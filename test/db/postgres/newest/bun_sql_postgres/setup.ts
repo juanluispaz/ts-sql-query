@@ -9,7 +9,7 @@ export const ctx = createBunSqlPostgresTestContext({
     compatibilityVersion: Number.POSITIVE_INFINITY,
     async createRealRunner(uri) {
         const { SQL } = await import('bun')
-        const { BunSqlPostgresQueryRunner } = await import('../../../../../src/exports/v2/postgresql/bun-sql.js')
+        const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
         // Bun SQL opens its whole pool up front (10 connections by default): one
         // pool per test worker would exceed PostgreSQL's 100 max_connections when
         // every worker runs this cell. A worker runs one test at a time.

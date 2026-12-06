@@ -5,7 +5,7 @@
 // is the one Temporal gives, of the value rounded to 100 nanoseconds where the database computes it (atDatabase).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 import { tInstantValue, tZonedValue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'

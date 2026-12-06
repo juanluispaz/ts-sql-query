@@ -4,12 +4,12 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { IntegersType, exposeFilterOperations, filterOperation, type ValueSource, type BooleanType, type LocalDateTimeType, type LocalDateType, type LocalTimeType, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type DoubleType, type IntType, type BigintType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type DataTypeName, type FilterOf } from '../../../src/exports/v2/index.js'
-import type { AnyValueSource, TypedValueSource, AnyType, IValueSource, AggregatedArrayType, AlwaysIfType, BooleanConditionType, ConditionType, IfType, NumberType, StringsType, valueSourceType, DataTypeOfName, FilterTypeOf, MapValueSourceToFilter } from '../../../src/undistributed/testing/index.js'
+import { IntegersType, exposeFilterOperations, filterOperation, type ValueSource, type BooleanType, type LocalDateTimeType, type LocalDateType, type LocalTimeType, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type DoubleType, type IntType, type BigintType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type DataTypeName, type FilterOf } from '#ts-sql-query'
+import type { AnyValueSource, TypedValueSource, AnyType, IValueSource, AggregatedArrayType, AlwaysIfType, BooleanConditionType, ConditionType, IfType, NumberType, StringsType, valueSourceType, DataTypeOfName, FilterTypeOf, MapValueSourceToFilter } from '#testing'
 import type {
     BigintFilter, BooleanFilter, ComparableFilter, DateFilter, DateTimeFilter, EqualableFilter, Filter, NullableFilter,
     NumberFilter, StringFilter, TimeFilter,
-} from '../../../src/exports/v1/expressions/dynamicConditionUsingFilters.js'
+} from '#ts-sql-query/v1/expressions/dynamicConditionUsingFilters'
 
 // ---- The filters as they were written by hand before they were derived ----------------------------------------------
 

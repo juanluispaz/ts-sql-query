@@ -2,9 +2,9 @@
 // two connections: each execution reads the projection as it is when it runs.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { MySqlConnection } from '../../../src/exports/v2/mysql.js'
-import { MockQueryRunner, Table, getQueryContext } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { MockQueryRunner, Table, getQueryContext } from '#ts-sql-query'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class MyConnection extends MySqlConnection<'MyConnection'> {}

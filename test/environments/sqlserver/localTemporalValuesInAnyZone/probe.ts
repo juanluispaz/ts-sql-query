@@ -3,8 +3,8 @@
 // ../../lib/localTemporalValuesProbe.ts (mode `cases`), or only creates the runner and uses it once (mode `create`),
 // and prints the result as JSON.
 
-import { SqlServerConnection } from '../../../../src/exports/v2/sqlserver.js'
-import { Table, type QueryRunner } from '../../../../src/exports/v2/index.js'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { Table, type QueryRunner } from '#ts-sql-query'
 import { creationOutcome, dateGetterOf, sqlServerTemporalDialect, printResult, probeConfig, runTemporalProbe, timeGetterOf, type TemporalColumnOps } from '../../lib/localTemporalValuesProbe.js'
 
 interface Config {
@@ -28,12 +28,12 @@ const poolConfig: import('mssql').config = {
 async function createRunner(): Promise<{ runner: QueryRunner, close: () => Promise<unknown> }> {
     switch (config.runner) {
         case 'MssqlPoolQueryRunner': {
-            const { MssqlPoolQueryRunner } = await import('../../../../src/exports/v2/sqlserver/mssql.js')
+            const { MssqlPoolQueryRunner } = await import('#ts-sql-query/sqlserver/mssql')
             const pool = await new mssql.ConnectionPool(poolConfig).connect()
             return { runner: new MssqlPoolQueryRunner(pool), close: () => pool.close() }
         }
         case 'MssqlPoolPromiseQueryRunner': {
-            const { MssqlPoolPromiseQueryRunner } = await import('../../../../src/exports/v2/sqlserver/mssql.js')
+            const { MssqlPoolPromiseQueryRunner } = await import('#ts-sql-query/sqlserver/mssql')
             const pool = new mssql.ConnectionPool(poolConfig).connect()
             return { runner: new MssqlPoolPromiseQueryRunner(pool), close: async () => (await pool).close() }
         }

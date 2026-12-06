@@ -14,7 +14,7 @@ describeRunnerContract({
     realEnabled: isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'),
     errorFields: ['code', 'errno'],
     async create(failure) {
-        const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
+        const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
         const db = await acquireRunnerTestDatabase(failure)
         const { SQL } = await import('bun')
         const sql = new SQL(db.uri, { max: 2 })
@@ -35,7 +35,7 @@ describeRunnerContract({
     nativeExecute: (connection, sql) => connection.unsafe(sql),
     realEnabled: isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'),
     async create(failure) {
-        const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
+        const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
         const db = await acquireRunnerTestDatabase(failure)
         const { SQL } = await import('bun')
         const sql = new SQL(db.uri, { max: 2 })

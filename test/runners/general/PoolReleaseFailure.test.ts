@@ -5,9 +5,9 @@
 import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import type { Connection as MariaDBConnection, Pool as MariaDBPool } from 'mariadb'
 import type { Connection as OracleConnection, Pool as OraclePool } from 'oracledb'
-import { MariaDBPoolQueryRunner } from '../../../src/exports/v2/mariadb/mariadb.js'
-import { OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '../../../src/exports/v2/oracle/oracledb.js'
-import type { QueryRunner } from '../../../src/exports/v2/index.js'
+import { MariaDBPoolQueryRunner } from '#ts-sql-query/mariadb/mariadb'
+import { OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '#ts-sql-query/oracle/oracledb'
+import type { QueryRunner } from '#ts-sql-query'
 
 const releaseFailure = new Error('the connection could not be given back')
 

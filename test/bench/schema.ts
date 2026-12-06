@@ -2,13 +2,13 @@
 // MockQueryRunner that imitates the pool runner of the database, so the parameters are added as that runner adds them,
 // or on the query runner of a pool (pg, mysql2, mssql) over a stand-in of the pool of the driver.
 
-import { MockQueryRunner, Table, type MockQueryExecutor } from '../../src/exports/v2/index.js'
-import { PostgreSqlConnection } from '../../src/exports/v2/postgresql.js'
-import { PgPoolQueryRunner } from '../../src/exports/v2/postgresql/pg.js'
-import { MySqlConnection } from '../../src/exports/v2/mysql.js'
-import { MySql2PoolQueryRunner } from '../../src/exports/v2/mysql/mysql2.js'
-import { SqlServerConnection } from '../../src/exports/v2/sqlserver.js'
-import { MssqlPoolPromiseQueryRunner } from '../../src/exports/v2/sqlserver/mssql.js'
+import { MockQueryRunner, Table, type MockQueryExecutor } from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'
+import { MySqlConnection } from '#ts-sql-query/mysql'
+import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
+import { MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import type { Pool } from 'pg'
 import type { Pool as MySql2Pool } from 'mysql2'
 import type { ConnectionPool } from 'mssql'

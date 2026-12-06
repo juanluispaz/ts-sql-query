@@ -5,7 +5,7 @@
 // for the versions 1.2.0, 1.3.0-beta.1 and 0.9.0.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { TsSqlError } from '../../../../../src/exports/v2/index.js'
+import { TsSqlError } from '#ts-sql-query'
 import { ctx } from './setup.js'
 import { tColMatrixPlain } from '../../domain/connection.js'
 

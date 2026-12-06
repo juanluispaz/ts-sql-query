@@ -10,8 +10,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProjectRelease } from '../../domain/connection.js'
-import type { ILogicalValueSource, OptionalType } from '../../../../../src/undistributed/testing/index.js'
-import { type SourceOf, sync } from '../../../../../src/exports/v2/index.js'
+import type { ILogicalValueSource, OptionalType } from '#testing'
+import { type SourceOf, sync } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 // A condition on the issues

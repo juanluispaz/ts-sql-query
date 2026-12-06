@@ -4,11 +4,11 @@
 // `@ts-expect-error` line.
 
 import { test, expect } from '../../../lib/testRunner.js'
-import * as root from '../../../../src/exports/v2/index.js'
-import * as compat from '../../../../src/exports/v1/dynamicCondition.js'
+import * as root from '#ts-sql-query'
+import * as compat from '#ts-sql-query/v1/dynamicCondition'
 import type { DBConnection } from '../domain/connection.js'
 import { tCountry, tProject, vProjectOverview } from '../domain/connection.js'
-import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, getQueryContext, MockQueryRunner, Values } from '../../../../src/exports/v2/index.js'
+import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, getQueryContext, MockQueryRunner, Values } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }

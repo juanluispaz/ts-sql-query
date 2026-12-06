@@ -9,7 +9,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { ctx } from './setup.js'
-import { sync } from '../../../../../src/exports/v2/index.js'
+import { sync } from '#ts-sql-query'
 
 // 2024-01-15T10:30:45.123Z — TZ=UTC is forced by the suite (see
 // test/lib/setupTimezone.ts), so the marshalling and the SQL extraction

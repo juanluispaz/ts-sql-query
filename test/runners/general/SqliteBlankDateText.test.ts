@@ -3,8 +3,8 @@
 // empty strings, which makes it a text in blank too.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MockQueryRunner, Table, TsSqlQueryExecutionError } from '../../../src/exports/v2/index.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
+import { MockQueryRunner, Table, TsSqlQueryExecutionError } from '#ts-sql-query'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
 
 class DBConnection extends SqliteConnection<'DBConnection'> { }
 class AllowingEmptyStrings extends SqliteConnection<'AllowingEmptyStrings'> {

@@ -20,9 +20,9 @@ function errorOf(fn: () => unknown): unknown {
 describe.skipIf(!isBun)('Bun SQL query runners: configuration', () => {
     test('each-runner-refuses-another-adapter', async () => {
         const { SQL } = await import('bun')
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
-        const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
-        const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
+        const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
+        const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
+        const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
         const sqlite = new SQL({ adapter: 'sqlite', filename: ':memory:' })
         const postgres = new SQL('postgres://user:pwd@127.0.0.1:1/db')
         expect(reasonOf(errorOf(() => new BunSqlPostgresQueryRunner(sqlite)))).toBe('INVALID_CONFIGURATION')
@@ -34,7 +34,7 @@ describe.skipIf(!isBun)('Bun SQL query runners: configuration', () => {
 
     test('mysql-needs-found-rows', async () => {
         const { SQL } = await import('bun')
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
+        const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
         const withoutFoundRows = new SQL({ adapter: 'mysql', hostname: '127.0.0.1', port: 1, username: 'u', password: 'p', database: 'd' })
         const withFoundRows = new SQL({ adapter: 'mysql', hostname: '127.0.0.1', port: 1, username: 'u', password: 'p', database: 'd', foundRows: true })
         expect(reasonOf(errorOf(() => new BunSqlMySqlQueryRunner(withoutFoundRows)))).toBe('INVALID_CONFIGURATION')
@@ -45,9 +45,9 @@ describe.skipIf(!isBun)('Bun SQL query runners: configuration', () => {
 
     test('a-transform-that-renames-the-columns-of-the-results-is-refused', async () => {
         const { SQL } = await import('bun')
-        const { BunSqlMySqlQueryRunner } = await import('../../../src/exports/v2/mysql/bun-sql.js')
-        const { BunSqlPostgresQueryRunner } = await import('../../../src/exports/v2/postgresql/bun-sql.js')
-        const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
+        const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
+        const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
+        const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
         const created: InstanceType<typeof SQL>[] = []
         const sqlite = (transform?: unknown) => {
             const sql = new SQL({ adapter: 'sqlite', filename: ':memory:', ...(transform === undefined ? {} : { transform }) } as any)
@@ -83,7 +83,7 @@ describe.skipIf(!isBun)('Bun SQL query runners: configuration', () => {
         // doesn't depend on it: a Bun.SQL whose options keep the function as it was
         // given (here the options of a real instance with that transform put back).
         const { SQL } = await import('bun')
-        const { BunSqlSqliteQueryRunner } = await import('../../../src/exports/v2/sqlite/bun-sql.js')
+        const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
         const sql = new SQL({ adapter: 'sqlite', filename: ':memory:' })
         const rename = (name: string) => name.toUpperCase()
         const given = Object.create(sql, { options: { value: { ...sql.options, transform: { column: rename } } } })

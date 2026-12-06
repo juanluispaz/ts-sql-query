@@ -1,7 +1,7 @@
 // MySql2PoolQueryRunner over a mysql2 pool.
 
 import mysql2 from 'mysql2'
-import { MySql2PoolQueryRunner } from '../../../src/exports/v2/mysql/mysql2.js'
+import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { mysqlDialect } from '../lib/dialects.js'

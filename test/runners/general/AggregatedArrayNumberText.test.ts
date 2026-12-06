@@ -4,9 +4,9 @@
 // database (a numeric value read as a string). Over a MockQueryRunner that returns the JSON of the array.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { PostgreSqlConnection } from '../../../src/exports/v2/postgresql.js'
-import { SqliteConnection } from '../../../src/exports/v2/sqlite.js'
-import { IntegersType, IntType, Table, MockQueryRunner, type DefaultTypeAdapter, type TypeAdapterValueFromDBContext } from '../../../src/exports/v2/index.js'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { IntegersType, IntType, Table, MockQueryRunner, type DefaultTypeAdapter, type TypeAdapterValueFromDBContext } from '#ts-sql-query'
 
 // What each conversion of the user received: its JavaScript type and the value
 const received: string[] = []

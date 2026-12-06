@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table } from '../../../../../src/exports/v2/index.js'
+import { Table } from '#ts-sql-query'
 import { DBConnection, tLedgerEntry } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 

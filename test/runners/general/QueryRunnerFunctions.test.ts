@@ -3,12 +3,12 @@
 // version 1, kept on its paths, which read the same context.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { queryContextOf, queryParamContextOf } from '../../../src/undistributed/testing/index.js'
-import { IntType, StringType, getQueryContext, type DataTypeClass } from '../../../src/exports/v2/index.js'
+import { queryContextOf, queryParamContextOf } from '#testing'
+import { IntType, StringType, getQueryContext, type DataTypeClass } from '#ts-sql-query'
 import {
     getFunctionExecutingQuery, getQueryExecutionMetadata, getQueryExecutionName, getQueryExecutionStack, isSelectPageCountQuery,
-} from '../../../src/exports/v1/queryRunners/QueryRunner.js'
-import { RealsType } from '../../../src/exports/v2/index.js'
+} from '#ts-sql-query/v1/queryRunners/QueryRunner'
+import { RealsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }

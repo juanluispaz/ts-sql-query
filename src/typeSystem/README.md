@@ -189,7 +189,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   computedTypeClassOf(this))`, `operation0(this, '_length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
 - Outside the classes, the value sources are created with the creation of their node, imported from its file of
-  `src/nodes/`, and recognised with [`nodeQuestions.ts`](../nodes/nodeQuestions.ts) (`__is*`); the doors to the nodes
+  `src/nodes/`, and recognised with [`nodeQuestions.ts`](../nodes/nodeQuestions.ts) (`is*`); the doors to the nodes
   are listed in the README of the nodes. The creations called from outside the nodes return `any`, because the
   runtime is not typed by the data type: the code that calls them declares what it creates. They receive the class of
   the data type: a method that takes a data type turns a name of a built-in one into its class once, with

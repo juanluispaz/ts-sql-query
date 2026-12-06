@@ -239,7 +239,7 @@ missing (a crash in the user's code), or a property the type says is required ar
 
 | Type | Run time | What it decides |
 |---|---|---|
-| The rules of [`projectionRules.ts`](./projectionRules.ts), applied by both projectors | `__transformProjectedObject` and `projectedObjectInfoOf` of [`AbstractQueryBuilder.ts`](../queryBuilders/AbstractQueryBuilder.ts) | whether a nested object read from a row exists |
+| The rules of [`projectionRules.ts`](./projectionRules.ts), applied by both projectors | `transformProjectedObject` and `projectedObjectInfoOf` of [`AbstractQueryBuilder.ts`](../queryBuilders/AbstractQueryBuilder.ts) | whether a nested object read from a row exists |
 | Rule 2 (`AllFromSameLeftJoinWithOriginallyRequired`) | `allValuesFromSameLeftJoin` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts), shared by the reading and the compound select | every value from the same left join |
 | The rules, for the columns of a compound select | `getInnerObjectRuleToApply` and the switch over its rule in `createColumnsOfObject`, reached through `createColumnsFrom` of a compound select, in [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of the compound select |
 | `OptionalTypeForWith` of [`asWithView.ts`](./asWithView.ts) | `withColumnOptionalType` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of a with view |
@@ -256,9 +256,9 @@ projection, which can hold a table, is entered without the check; inside a table
 **Reading the result.** How a row becomes objects, how each rule is checked there, and how the analysis of a nested
 object is kept once per reading, is in the
 [README of the query builders](../queryBuilders/README.md#reading-the-result). For the aggregated arrays:
-`aggregateAsArray` reads each element with `__transformProjectedObject` (mode `'InnerResultObject'`), so an element the
+`aggregateAsArray` reads each element with `transformProjectedObject` (mode `'InnerResultObject'`), so an element the
 rules make missing is left out of the array; the inline aggregated array reads each element as a first level
-(`__transformRootObject`, mode `'ResultObject'`).
+(`transformRootObject`, mode `'ResultObject'`).
 
 **The columns of a compound select.** The result of a compound select has the type of its first query, and its
 columns are copies of the first query's columns that belong to a view without a name, not to a left join. The read
@@ -333,7 +333,7 @@ A change to these types is checked as any change of the type surface
 
 - **A change to a rule** touches, together: `projectionRules.ts`; every level of both projectors and of their
   `ForAggregatedArray` variants; `getInnerObjectRuleToApply` and the switch of `createColumnsFrom`;
-  `__transformProjectedObject` (and `allValuesFromSameLeftJoin` for rule 2); and the user's page,
+  `transformProjectedObject` (and `allValuesFromSameLeftJoin` for rule 2); and the user's page,
   [complex-projections.md](../../docs/queries/complex-projections.md). Its tests assert the type and the rows in a
   select, a compound select, a with view and an aggregated array, under both projectors.
 - **A new optionality** is a new case in each `Is…` check, in the table of the leaves above, in `CombinedOptionality`

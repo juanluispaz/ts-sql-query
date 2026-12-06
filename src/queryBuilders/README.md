@@ -425,7 +425,7 @@ join is in `joins` as soon as it is written, and the checks that don't build the
 the query it comes from as it was
 ([`UpdateDeleteJoins.test.ts`](../../test/runners/general/UpdateDeleteJoins.test.ts)).
 
-The select adds its joins with `addJoin` too; an `optional*Join` asks it to mark the join `__optional`, and marks the
+The select adds its joins with `addJoin` too; an `optional*Join` asks it to mark the join `optional`, and marks the
 select `hasOptionalJoin` itself (`join`). Its `on` is `addOnToLastJoin` too, which keeps the mark.
 
 ## The values to set (`sets.ts`)

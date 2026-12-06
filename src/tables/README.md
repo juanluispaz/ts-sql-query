@@ -94,7 +94,7 @@ column and a virtual column carry neither. Whether a source accepts an insert, a
 type of the source (`ITable`), never by these marks: the columns of `Values` are writable, and `Values` can't be
 updated. At run time its node, a `ColumnNode`, has `writable`, `isComputed`, `hasDefault` and
 `isPrimaryKey` ([`nodes/column.ts`](../nodes/column.ts)); `writable` must agree with the mark on every source, because
-[`extras/extractColumns.ts`](../extras/extractColumns.ts) filters by it: the `__as…Column` that each method of `Table` and `Values` calls
+[`extras/extractColumns.ts`](../extras/extractColumns.ts) filters by it: the `as…Column` that each method of `Table` and `Values` calls
 gives the mark its type declares. `DBColumn` alone is rarely what a type asks for; at run time `isColumn` answers it.
 
 ## The columns in a group

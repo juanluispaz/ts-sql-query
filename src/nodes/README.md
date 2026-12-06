@@ -386,7 +386,7 @@ builder changes on the result goes on a copy of its node, in a new value source 
    file of its group, or in a new file when it is a group of its own. A creation that a method of a class calls takes
    the value source it applies to as `AnyType | NodeValueSource`, so the method passes `this`.
 2. If something outside the classes creates it, its creation returns `any`; if something else must recognise it, a
-   question in `nodeQuestions.ts` (`__isX(value)`, `value[impl] instanceof XNode`).
+   question in `nodeQuestions.ts` (`isX(value)`, `value[impl] instanceof XNode`).
 3. Its method in the SQL builder (`SqlBuilder.ts` and the file of its topic in the chain of `AbstractSqlBuilder`) if it writes an operation of its own.
 4. Its tests in the matrix: the SQL it writes, and what it reaches (an optional join used only by it, a `with` inside
    it, an aggregate inside it).

@@ -120,6 +120,35 @@ PostgreSQL has a native `uuid` data type (available since PostgreSQL 8.3, presen
 
 The text of a uuid, `asString()`, is a text: `tRecord.id.asString().equals(text)` compares texts, so it follows the collation, as any other text does. With the default collation, case-sensitive, `'0A8F…'` is different from `'0a8f…'`, the text PostgreSQL gives. To compare a uuid, compare the uuid column: `tRecord.id.equals('0A8F…')` compares the uuids, finds the row whatever the case of the text, and can use the index of the column.
 
+A uuid read, and its text, are in lower case, but the text of a uuid constant written in upper case comes back as it was sent: `connection.const('A0EEBC99-…', 'uuid').asString()` is written `$1::text`, which doesn't go through the `uuid` type of PostgreSQL. The uuids that the databases and the usual libraries generate are in lower case, so this only happens with a uuid that comes in upper case from outside. To have it in lower case, give the column or the constant a type adapter that lowers it when it is sent:
+
+```ts
+import type { DefaultTypeAdapter, TypeAdapter, TypeAdapterValueToDBContext } from "ts-sql-query"
+
+const lowerCaseUuid: TypeAdapter = {
+    transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter) {
+        return next.transformValueToDB(typeof value === 'string' ? value.toLowerCase() : value, context)
+    }
+}
+
+const result = connection.selectFromNoTable()
+    .selectOneColumn(connection.const('A0EEBC99-9C0B-4EF8-BB6D-6BB9BD380A11', 'uuid', lowerCaseUuid).asString())
+    .executeSelectOne()
+```
+
+```postgresql
+select $1::text as result
+```
+
+The parameters are: `[ "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11" ]`
+
+The result type is:
+```tsx
+const result: Promise<string>
+```
+
+In a column it is `this.column('external_ref', 'uuid', lowerCaseUuid)`.
+
 !!! tip "Generating UUIDs"
 
     Prefer **UUID v7** over UUID v4. PostgreSQL 18 adds the server-side `uuidv7()` SQL function, alongside `gen_random_uuid()` for v4 available since PostgreSQL 13. As a general rule, generating the UUID in the database as a column `DEFAULT` is preferred over generating it in application code; the latter is the fallback when the value must be known before the `INSERT`. See the [column types](../../configuration/data-types.md) page for more context.

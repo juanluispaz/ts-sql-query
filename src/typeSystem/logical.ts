@@ -5,7 +5,7 @@ import { type CombinedOptionality, type OptionalType, __mergeOptional } from './
 import type { NSource } from '../vocabulary/sourceName.js'
 import { computedType, operandTypeName, typeName } from '../vocabulary/symbols.js'
 import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __newValueWhenNoValueValueSource, __newBooleanValueWhenNoValueValueSource, __newSqlOperationValueSourceIfValueAlwaysNoop } from '../nodes/ifValue.js'
+import { __newValueWhenNoValueValueSource, __newBooleanValueWhenNoValueValueSource, __createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { __newSqlOperation1ValueSource, __operation0 } from '../nodes/operations.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
@@ -68,7 +68,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
         if (condition) {
             return vs
         } else {
-            return __newSqlOperationValueSourceIfValueAlwaysNoop(BooleanConditionType, vs[impl].optionalType)
+            return __createIfValueAlwaysNoop(vs[impl].optionalType)
         }
     }
     /**
@@ -79,7 +79,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
     ignoreWhen(condition: boolean): any {
         const vs = __asNodeValueSource(this)
         if (condition) {
-            return __newSqlOperationValueSourceIfValueAlwaysNoop(BooleanConditionType, vs[impl].optionalType)
+            return __createIfValueAlwaysNoop(vs[impl].optionalType)
         } else {
             return vs
         }

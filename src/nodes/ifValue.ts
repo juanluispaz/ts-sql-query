@@ -327,21 +327,19 @@ export class IfValueAlwaysNoopNode extends ValueSourceNode {
     }
 }
 
-/**
- * The optional type is the one of the boolean expression that was neutralised; the neutral is one more
- * possibility added to that boolean (true / false / null / neutral), it doesn't replace it, then neutralising it
- * must not drop the null that boolean admitted. When there is no previous boolean expression (the neutral used as
- * the initial value of a dynamic boolean expression), no null is possible yet, and 'required' (the identity of the
- * optional type merge) is the one that steps aside as soon as a real expression joins the expression.
- *
- * It has no default on purpose: each caller says which of the two cases it is, because a default would drop the
- * optional type of the neutralised expression without anyone noticing.
- */
-export function __newSqlOperationValueSourceIfValueAlwaysNoop(typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
-    return newValueSource(typeClass, new IfValueAlwaysNoopNode(optionalType))
-}
+/** The neutral condition of each optional type, made the first time it is asked: it has no state, so one serves every use */
+const neutralConditions: { [OPTIONAL_TYPE in OptionalType]?: NodeValueSource } = {}
 
-/** The neutral condition (no condition): the start of a dynamic condition */
+/**
+ * The neutral condition (no condition): the start of a dynamic condition, and what `onlyWhen` and `ignoreWhen` give.
+ * The optional type is the one of the boolean expression that was neutralised; the neutral is one more possibility
+ * added to that boolean (true / false / null / neutral), it doesn't replace it, then neutralising it must not drop the
+ * null that boolean admitted. When there is no previous boolean expression (the neutral used as the initial value of a
+ * dynamic boolean expression), no null is possible yet, and 'required' (the identity of the optional type merge) is the
+ * one that steps aside as soon as a real expression joins the expression. It has no default on purpose: each caller
+ * says which of the two cases it is, because a default would drop the optional type of the neutralised expression
+ * without anyone noticing.
+ */
 export function __createIfValueAlwaysNoop(optionalType: OptionalType): any {
-    return __newSqlOperationValueSourceIfValueAlwaysNoop(__internalDataType('condition'), optionalType)
+    return neutralConditions[optionalType] ??= newValueSource(__internalDataType('condition'), new IfValueAlwaysNoopNode(optionalType))
 }

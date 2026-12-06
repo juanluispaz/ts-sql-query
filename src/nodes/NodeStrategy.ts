@@ -44,16 +44,19 @@ export class AggregatedArrayShape {
  */
 export abstract class ValueSourceNode extends QueryPart {
     /** The value source of this node: the value source sets it when it is created with it */
-    valueSource: NodeValueSource = undefined!
+    valueSource: NodeValueSource
     optionalType: OptionalType
     /** Only on a value source the user declared an aggregate (an aggregate fragment, the result of a function of aggregate fragments) */
-    isAggregate: boolean = false
+    isAggregate: boolean
     /** Only on an aggregated array (and on what keeps one: `allowWhen`, the column of a `with`, ...) */
-    aggregatedArray: AggregatedArrayShape | undefined = undefined
+    aggregatedArray: AggregatedArrayShape | undefined
 
     constructor(optionalType: OptionalType) {
         super()
+        this.valueSource = undefined!
         this.optionalType = optionalType
+        this.isAggregate = false
+        this.aggregatedArray = undefined
     }
 
     abstract toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string

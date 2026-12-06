@@ -23,7 +23,7 @@ import { __durationComputedFrom, __isDurationSum, __withChangesOnlyWholeTime, du
 import { AbstractExpressionsSqlBuilder } from './AbstractExpressionsSqlBuilder.js'
 import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
-import { ValueSourceNode, nodeOf } from '../nodes/NodeStrategy.js'
+import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 
 export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlBuilder {
     // The date-part family. PostgreSQL is the dialect that reaches it — it declares no

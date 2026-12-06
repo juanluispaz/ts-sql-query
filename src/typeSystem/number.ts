@@ -11,7 +11,7 @@ import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { __newNoopValueSource, __newSqlOperation1ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
 import { __computedClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
 /**

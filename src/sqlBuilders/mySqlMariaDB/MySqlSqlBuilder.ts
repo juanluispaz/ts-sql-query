@@ -11,7 +11,7 @@ import { isMySqlReservedWord } from './mySqlReservedWords.js'
 import { __sqlFamilyOf, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
-import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/NodeStrategy.js'
+import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 

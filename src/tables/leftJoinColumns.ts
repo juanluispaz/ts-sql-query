@@ -1,6 +1,6 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from './queryColumns.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { impl } from '../nodes/impl.js'
 

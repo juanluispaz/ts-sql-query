@@ -3,7 +3,7 @@ import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/symbols
 import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __internalDataType, __registeredDataType } from './dataTypeRegistry.js'
 import { __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
-import type { NodeValueSource } from '../nodes/NodeStrategy.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /** The class a method that takes a data type gets: the class itself, or the class of a built-in data type by its name */
 export function __dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {

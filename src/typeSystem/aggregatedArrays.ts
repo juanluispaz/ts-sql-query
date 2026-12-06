@@ -7,7 +7,7 @@ import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { __newNoopValueSource } from '../nodes/operations.js'
 import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf } from '../nodes/valueSourceRoot.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
 /** The type in the database of an aggregated array: a JSON document */

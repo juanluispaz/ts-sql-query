@@ -1,7 +1,7 @@
 import type { DBColumn } from '../tables/Column.js'
 import { type AggregateValueAsArrayValueSource, AggregateValueAsArrayNode } from './aggregatedArrays.js'
 import { IfValueAlwaysNoopNode } from './ifValue.js'
-import type { NodeValueSource } from './NodeStrategy.js'
+import type { NodeValueSource } from './ValueSourceNode.js'
 import { ValueSourceRoot } from './valueSourceRoot.js'
 import { ColumnNode } from './column.js'
 import { impl } from './impl.js'

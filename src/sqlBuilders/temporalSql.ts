@@ -8,7 +8,7 @@ import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTem
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SqlBuilder } from './SqlBuilder.js'
 import { SqlPart } from '../nodes/queryPart.js'
-import { ValueSourceNode } from '../nodes/NodeStrategy.js'
+import { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
 export class ZonedTextInstantOperand extends SqlPart {

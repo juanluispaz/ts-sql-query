@@ -3,7 +3,7 @@
 // which only the date counts), or a value source of a plainDate or a plainDateTime. A unit of years, months or weeks
 // needs the date of reference.
 
-import { __asNodeValueSource } from '../../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { __classOf } from '../../nodes/adaptedTypeClass.js'
 import { __isPlainDateClass, __isPlainDateTimeClass } from '../familyQuestions.js'

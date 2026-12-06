@@ -4,7 +4,7 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, newValueSource } from './NodeStrategy.js'
+import { ValueSourceNode, newValueSource } from './ValueSourceNode.js'
 import { type Discovery, QueryPart, operandOf } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */

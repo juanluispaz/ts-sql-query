@@ -1,7 +1,7 @@
 import type { DynamicConditionExpression, DynamicFilter, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
 import { __createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { __isIfValueAlwaysNoop } from '../nodes/nodeQuestions.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from '../tables/queryColumns.js'

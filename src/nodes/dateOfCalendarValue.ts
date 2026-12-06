@@ -1,5 +1,5 @@
 import { isValueSource } from './valueSourceRoot.js'
-import { type NodeValueSource, ReceiverNode } from './NodeStrategy.js'
+import { type NodeValueSource, ReceiverNode } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 
 /**

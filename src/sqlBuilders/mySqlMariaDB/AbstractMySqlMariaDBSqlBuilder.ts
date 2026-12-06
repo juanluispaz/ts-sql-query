@@ -28,7 +28,7 @@ import { impl } from '../../nodes/impl.js'
 import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
 import { SqlOperation1Node } from '../../nodes/operations.js'
 import { SqlOperation1IfValueNode } from '../../nodes/ifValue.js'
-import { ValueSourceNode, nodeOf } from '../../nodes/NodeStrategy.js'
+import { ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 
 interface UpdateAssignment {
     readonly property: string

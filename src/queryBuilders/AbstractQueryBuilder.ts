@@ -4,7 +4,7 @@ import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../qu
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, __typeAdapterOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource, type AggregatedArrayShape } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource, type AggregatedArrayShape } from '../nodes/ValueSourceNode.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../errors/TsSqlError.js'
 import type { ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import { __isUuidTextClass } from '../typeSystem/familyQuestions.js'

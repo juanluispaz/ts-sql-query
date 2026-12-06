@@ -16,7 +16,7 @@ import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlPar
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { __asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/NodeStrategy.js'
+import { __asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode } from '../../nodes/operations.js'
 import { __typedConstOf, ConstNode } from '../../nodes/constants.js'

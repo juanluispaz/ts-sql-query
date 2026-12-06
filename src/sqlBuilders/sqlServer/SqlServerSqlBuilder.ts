@@ -18,7 +18,7 @@ import type { AnyValueSource, __AggregatedArrayColumns } from '../../typeSystem/
 import { __isUuidText } from '../uuidTextSql.js'
 import { __isColumn } from '../../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/NodeStrategy.js'
+import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'

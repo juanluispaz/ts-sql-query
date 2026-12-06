@@ -1,4 +1,4 @@
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { __newAggregateFunctions1ValueSource, __newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
 import { __newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
 import { __typeClassOf } from '../nodes/dataTypeClassOf.js'

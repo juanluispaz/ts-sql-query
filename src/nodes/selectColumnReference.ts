@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import { ReceiverNode, type NodeValueSource, newValueSourceLike } from './NodeStrategy.js'
+import { ReceiverNode, type NodeValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import { ValueSourceRoot } from './valueSourceRoot.js'
 import { impl } from './impl.js'
 

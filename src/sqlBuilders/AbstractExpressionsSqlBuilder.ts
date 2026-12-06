@@ -15,7 +15,7 @@ import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
 import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
-import { ValueSourceNode, nodeOf } from '../nodes/NodeStrategy.js'
+import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 
 // The characters of the names of collations written without quotes on MariaDB and MySQL (`utf8mb4_bin`): `#` would
 // start a comment there

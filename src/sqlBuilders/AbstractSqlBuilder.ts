@@ -19,7 +19,7 @@ import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
 import { registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
-import { nodeOf } from '../nodes/NodeStrategy.js'
+import { nodeOf } from '../nodes/ValueSourceNode.js'
 
 export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlBuilder {
     _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {

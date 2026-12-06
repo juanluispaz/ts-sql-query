@@ -3,7 +3,7 @@ import { computedType } from '../vocabulary/symbols.js'
 import { impl } from './impl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { type NodeValueSource, ValueSourceNode } from './NodeStrategy.js'
+import { type NodeValueSource, ValueSourceNode } from './ValueSourceNode.js'
 import type { AnyType } from '../typeSystem/base.js'
 
 /** How a value source is created from the class of its data type, which extends ValueSourceRoot at run time */

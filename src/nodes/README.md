@@ -28,7 +28,7 @@ import a file of this folder for something else:
   (`AbstractConnection`, `connectionMembers.ts`), the query builders, the SQL builders (and their
   `TypeAdapterContextImpl.ts`), `src/tables/` (`tableOrViewMembers.ts` for the columns of the tables, `columnsFrom.ts`) and
   `src/typeSystem/temporalOptions/durationTotal.ts`, to give a value its class or read the one it has;
-- [`NodeStrategy.ts`](./NodeStrategy.ts) (`__asNodeValueSource`, ...) and [`valueSourceRoot.ts`](./valueSourceRoot.ts)
+- [`ValueSourceNode.ts`](./ValueSourceNode.ts) (`__asNodeValueSource`, ...) and [`valueSourceRoot.ts`](./valueSourceRoot.ts)
   (`isValueSource`): `AbstractConnection`, `src/tables/columnsFrom.ts`, `src/typeSystem/temporalOptions/durationTotal.ts` and
   the classes of the temporal data types;
 - [`queryPart.ts`](./queryPart.ts), the protocol of the parts of a query (see below): every layer that walks or writes
@@ -54,7 +54,7 @@ abstract class ValueSourceNode extends QueryPart {
 ```
 
 A value source keeps everything the library knows of it under one key, `[impl]` ([`impl.ts`](./impl.ts)): its node,
-an instance of a class of node ([`NodeStrategy.ts`](./NodeStrategy.ts)) with the fields of that kind of node
+an instance of a class of node ([`ValueSourceNode.ts`](./ValueSourceNode.ts)) with the fields of that kind of node
 (`operation`, `receiver`, `value`, ...), its optionality, and the protocol of the parts of a query with plain names
 (`toSql`, `addWiths`, ...): the node is a `SqlPart`, and it is what the SQL builder receives, never the value source.
 The node knows its value source (`valueSource`, which the value source sets
@@ -77,7 +77,7 @@ Each kind of node has two things, side by side in its file:
 | What | Example | What it is |
 |---|---|---|
 | Its class | `SqlOperation0Node` | its fields, written in its constructor, how it is written and what it reaches; `SqlOperation0ValueSource` (`ValueSourceOf<SqlOperation0Node>`) is a value source with that node |
-| Its creation | `__newSqlOperation0ValueSource(operation, valueSource, typeClass, optionalType)` | creates the value source with `newValueSource(typeClass, new SqlOperation0Node(...))` of [`NodeStrategy.ts`](./NodeStrategy.ts) (`new` of `typeClass`, the class of the result with its type adapter, see below, with its node) |
+| Its creation | `__newSqlOperation0ValueSource(operation, valueSource, typeClass, optionalType)` | creates the value source with `newValueSource(typeClass, new SqlOperation0Node(...))` of [`ValueSourceNode.ts`](./ValueSourceNode.ts) (`new` of `typeClass`, the class of the result with its type adapter, see below, with its node) |
 
 ## What a node does
 
@@ -118,7 +118,7 @@ class of the operation doesn't take them for it.
 
 A few methods of a value source depend on its node and not only on its data type. The node says it in a **hook**, a
 method of `ValueSourceNode` whose answer `undefined` is the general form, which the method of the value source makes (it
-creates another node, which `NodeStrategy.ts` can't import); the method asks the hook first:
+creates another node, which `ValueSourceNode.ts` can't import); the method asks the hook first:
 
 | Hook | Who has it | Method that asks it |
 |---|---|---|
@@ -213,7 +213,7 @@ TypeScript and the run time see a value source apart, and neither carries the ot
   OPTIONAL_TYPE>`, see the README of the type system): the NType, `[source]`, `[valueType]`, `[optionalType]` and the
   mark `[isValueSourceObject]` of `AnyValueSource`, which a data type or a condition doesn't have. They are members of
   the types only: no value source has them at run time.
-- **At run time** it is a `NodeValueSource` ([`NodeStrategy.ts`](./NodeStrategy.ts)): an instance of the class of its
+- **At run time** it is a `NodeValueSource` ([`ValueSourceNode.ts`](./ValueSourceNode.ts)): an instance of the class of its
   data type (which says its type adapter) with its node under `[impl]`; the node keeps its optionality and the fields of
   its operation. The node of a column is a `ColumnNode` ([`column.ts`](./column.ts)), with its name, its table and the
   marks its table gave it. `__asNodeValueSource(valueSource)` and
@@ -296,7 +296,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 |---|---|
 | [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
 | [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`addWithsOf`, `isAllowedIn`, ...) |
-| [`NodeStrategy.ts`](./NodeStrategy.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `__asNodeValueSource`, `__keepAggregatedArrayShape` |
+| [`ValueSourceNode.ts`](./ValueSourceNode.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `__asNodeValueSource`, `__keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |
 | [`adaptedTypeClass.ts`](./adaptedTypeClass.ts) | the subclass of the class of a data type that carries a type adapter (`__adaptedTypeClassOf`), kept in the adapter, and what is read of a class (`__classOf`, `__unadaptedClassOf`, `__typeAdapterOf`, `__sqlDataTypeOf`); the class of a result that keeps the adapter of its receiver (`__keptClassOf`) or only its conversions (`__computedClassOf`), of a text computed from a large object or a national text (`__computedTextClassOf`), and of a date and time declared without a zone given as another data type (`__wallClockClassOf`) |

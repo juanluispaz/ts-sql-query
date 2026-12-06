@@ -9,7 +9,7 @@ import { __newValueWhenNoValueValueSource, __newBooleanValueWhenNoValueValueSour
 import { getOptionalType2 } from '../nodes/operands.js'
 import { __newSqlOperation1ValueSource, __operation0 } from '../nodes/operations.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
 /** What a position that takes a boolean value accepts */

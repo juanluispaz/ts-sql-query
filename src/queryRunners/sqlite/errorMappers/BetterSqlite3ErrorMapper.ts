@@ -1,4 +1,4 @@
-import BetterSqlite3 from 'better-sqlite3'
+import type BetterSqlite3 from 'better-sqlite3'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getSqliteEngineErrorReason } from './SqliteErrorMapper.js'
 
@@ -25,7 +25,7 @@ export function getBetterSqlite3ErrorReason(error: unknown): TsSqlErrorReason {
  * raises.
  */
 export function isBetterSqlite3Error(error: unknown): error is BetterSqlite3Error {
-    if (error instanceof BetterSqlite3.SqliteError) {
+    if (isBetterSqlite3SqliteError(error)) {
         return true
     }
     if (!(error instanceof Error)) {
@@ -35,11 +35,20 @@ export function isBetterSqlite3Error(error: unknown): error is BetterSqlite3Erro
 }
 
 /**
+ * Whether the error is a `SqliteError` of better-sqlite3, by the `name` its class has and the SQLite result code it
+ * always carries (`code`), not by `instanceof`: the program can have another copy of better-sqlite3 than the one this
+ * module would import
+ */
+function isBetterSqlite3SqliteError(error: unknown): error is BetterSqlite3SqliteError {
+    return error instanceof Error && error.name === 'SqliteError' && typeof (error as { code?: unknown }).code === 'string'
+}
+
+/**
  * Gives the reason of an error of better-sqlite3: the engine's for a `SqliteError`, otherwise the one of the driver's
  * message, or `SQL_UNKNOWN` when the message isn't known.
  */
 function getBetterSqlite3DriverOrEngineErrorReason(error: BetterSqlite3Error): TsSqlErrorReason {
-    if (error instanceof BetterSqlite3.SqliteError) {
+    if (isBetterSqlite3SqliteError(error)) {
         return getBetterSqlite3SqliteErrorReason(error)
     }
     return getBetterSqlite3DriverErrorReason(error) || { reason: 'SQL_UNKNOWN', databaseErrorMessage: error.message || undefined }

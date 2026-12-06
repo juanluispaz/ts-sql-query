@@ -1,15 +1,13 @@
-import mssql, {
-    type ConnectionError as MssqlConnectionError,
-    type MSSQLError as MssqlBaseError,
-    type PreparedStatementError as MssqlPreparedStatementError,
-    type RequestError as MssqlRequestError,
-    type TransactionError as MssqlTransactionError,
+import type {
+    ConnectionError as MssqlConnectionError,
+    MSSQLError as MssqlBaseError,
+    PreparedStatementError as MssqlPreparedStatementError,
+    RequestError as MssqlRequestError,
+    TransactionError as MssqlTransactionError,
 } from 'mssql'
-import { TimeoutError } from 'tarn'
+import type { TimeoutError } from 'tarn'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getSqlServerEngineErrorReason } from './SqlServerErrorMapper.js'
-
-const { ConnectionError, MSSQLError, PreparedStatementError, RequestError, TransactionError } = mssql
 
 /**
  * An error of mssql: one of its error classes, a `TimeoutError` of its pool (tarn), or a plain `Error` with a message
@@ -46,39 +44,63 @@ export function getMssqlErrorReason(error: unknown): TsSqlErrorReason {
  * whose message is one tedious, tarn or mssql raises about the configuration or a lost connection.
  */
 export function isMssqlError(error: unknown): error is MssqlError {
-    if (error instanceof TimeoutError) {
-        return true
-    }
-    if (error instanceof MSSQLError || error instanceof ConnectionError || error instanceof PreparedStatementError || error instanceof TransactionError) {
+    if (isTarnTimeoutError(error) || mssqlErrorClassName(error) !== undefined) {
         return true
     }
     return isPlainMssqlDriverError(error)
 }
 
 /**
- * Gives the reason of an error of mssql by its class: a `TimeoutError` of tarn is the pool that ran out of connections;
- * each error class of mssql has its own mapping; a plain `Error` is mapped by its message.
+ * The class of an error of mssql, by the `name` each of its classes sets (`RequestError`, `ConnectionError`, ...), not by
+ * `instanceof`: the program can have another copy of mssql than the one this module would import. undefined for
+ * another error (tedious' errors keep the name `Error`)
+ */
+function mssqlErrorClassName(error: unknown): string | undefined {
+    if (!(error instanceof Error)) {
+        return undefined
+    }
+    switch (error.name) {
+        case 'MSSQLError':
+        case 'ConnectionError':
+        case 'PreparedStatementError':
+        case 'RequestError':
+        case 'TransactionError':
+            return error.name
+        default:
+            return undefined
+    }
+}
+
+/**
+ * Whether the error is the `TimeoutError` of the pool of mssql (tarn). tarn doesn't set its `name` nor a `code`, so the
+ * name of its class is what tells it, also from another copy of tarn
+ */
+function isTarnTimeoutError(error: unknown): error is TimeoutError {
+    return error instanceof Error && error.constructor.name === 'TimeoutError'
+}
+
+/**
+ * Gives the reason of an error of mssql by its class (its name): a `TimeoutError` of tarn is the pool that ran out of
+ * connections; each error class of mssql has its own mapping; a plain `Error` is mapped by its message.
  */
 function getMssqlDriverOrEngineErrorReason(error: MssqlError): TsSqlErrorReason {
-    if (error instanceof TimeoutError) {
+    if (isTarnTimeoutError(error)) {
         return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode: 'TimeoutError', databaseErrorMessage: error.message, resourceType: 'pool' }
     }
-    if (error instanceof PreparedStatementError) {
-        return getMssqlPreparedStatementErrorReason(error)
+    switch (mssqlErrorClassName(error)) {
+        case 'PreparedStatementError':
+            return getMssqlPreparedStatementErrorReason(error as MssqlPreparedStatementError)
+        case 'TransactionError':
+            return getMssqlTransactionErrorReason(error as MssqlTransactionError)
+        case 'ConnectionError':
+            return getMssqlConnectionErrorReason(error as MssqlConnectionError)
+        case 'RequestError':
+            return getMssqlRequestErrorReason(error as MssqlRequestError)
+        case 'MSSQLError':
+            return getMssqlBaseErrorReason(error as MssqlBaseError)
+        default:
+            return getPlainMssqlDriverErrorReason(error as PlainMssqlDriverError)
     }
-    if (error instanceof TransactionError) {
-        return getMssqlTransactionErrorReason(error)
-    }
-    if (error instanceof ConnectionError) {
-        return getMssqlConnectionErrorReason(error)
-    }
-    if (error instanceof RequestError) {
-        return getMssqlRequestErrorReason(error)
-    }
-    if (error instanceof MSSQLError) {
-        return getMssqlBaseErrorReason(error)
-    }
-    return getPlainMssqlDriverErrorReason(error)
 }
 
 /**

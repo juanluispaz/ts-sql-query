@@ -14,6 +14,19 @@ type MssqlErrorClass = new (message: Error | string, code?: string) => Error
 const mssql = ((mssqlModule as any).default ?? mssqlModule) as Record<'ConnectionError' | 'MSSQLError' | 'PreparedStatementError' | 'RequestError' | 'TransactionError', MssqlErrorClass>
 const { ConnectionError, MSSQLError, PreparedStatementError, RequestError, TransactionError } = mssql
 
+// Another copy of mssql and tarn in the program (two versions installed): errors of the same shape, whose classes are
+// not the ones the runner imports. mssql sets the name of each class; tarn's TimeoutError keeps the name Error.
+class OtherCopyMssqlError extends Error {
+    code: string | undefined
+    constructor(name: string, message: string, code?: string) {
+        super(message)
+        this.name = name
+        this.code = code
+    }
+}
+class TimeoutError2 extends Error { }
+Object.defineProperty(TimeoutError2, 'name', { value: 'TimeoutError' })
+
 const baseTransaction = 'mssql/lib/base/transaction.js'
 const baseRequest = 'mssql/lib/base/request.js'
 const basePreparedStatement = 'mssql/lib/base/prepared-statement.js'
@@ -102,5 +115,10 @@ describeSyntheticErrors('mssql', () => ({ getErrorReason: (error) => MssqlPoolQu
     { name: 'invalid-parameter-name', source: baseRequest, error: () => new RequestError('Invalid parameter name \'p 1\'. Parameter names may only contain identifier characters', 'EINJECT'), expected: { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid name', parameterName: 'p 1', databaseErrorCode: 'EINJECT' } },
     { name: 'prepared-statement-invalid-parameter-name', source: basePreparedStatement, error: () => new PreparedStatementError('Invalid parameter name \'p 1\'. Parameter names may only contain identifier characters', 'EINJECT'), expected: { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid name', parameterName: 'p 1', databaseErrorCode: 'EINJECT' } },
     // tedious refuses a request on a connection that has already ended (state Final): the connection is gone, nothing runs concurrently.
+    { name: 'other-copy-pool-acquire-timeout', source: 'tarn/dist/PendingOperation.js of another copy of tarn', error: () => new TimeoutError2('operation timed out for an unknown reason'), expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'pool', databaseErrorCode: 'TimeoutError' } },
+    { name: 'other-copy-request-cancelled', source: tediousRequest + ' of another copy of mssql', error: () => new OtherCopyMssqlError('RequestError', 'Canceled.', 'ECANCEL'), expected: { reason: 'SQL_TIMEOUT', timeoutType: 'cancelled', databaseErrorCode: 'ECANCEL' } },
+    { name: 'other-copy-transaction-not-begun', source: baseTransaction + ' of another copy of mssql', error: () => new OtherCopyMssqlError('TransactionError', notBegun, 'ENOTBEGUN'), expected: { reason: 'NOT_IN_TRANSACTION', databaseErrorCode: 'ENOTBEGUN', databaseErrorMessage: notBegun } },
+    { name: 'other-copy-prepared-statement-not-prepared', source: basePreparedStatement + ' of another copy of mssql', error: () => new OtherCopyMssqlError('PreparedStatementError', 'Statement is not prepared. Call prepare() first.', 'ENOTPREPARED'), expected: { reason: 'SQL_OBJECT_STATE_ERROR', objectType: 'prepared statement', objectStateErrorType: 'invalid state', databaseErrorCode: 'ENOTPREPARED' } },
+    { name: 'other-copy-mssql-error', source: basePool + ' of another copy of mssql', error: () => new OtherCopyMssqlError('MSSQLError', 'Invalid options `useColumnNames`, use `arrayRowMode` instead'), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'invalid connection configuration' } },
     { name: 'request-on-an-ended-connection', source: tediousConnection + ', ' + tediousRequest, error: () => new RequestError(tediousError('Requests can only be made in the LoggedIn state, not the Final state', 'EINVALIDSTATE'), 'EREQUEST'), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'EINVALIDSTATE' } },
 ])

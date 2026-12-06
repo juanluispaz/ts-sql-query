@@ -17,6 +17,19 @@ function sqliteError(message: string, code: string): Error {
     return new BetterSqlite3.SqliteError(message, code)
 }
 
+/**
+ * A SqliteError of another copy of better-sqlite3 in the program (two versions installed): the same shape, the name on
+ * its prototype and the code it always carries, but not the class the runner imports
+ */
+class OtherCopySqliteError extends Error {
+    code: string
+    constructor(message: string, code: string) {
+        super(message)
+        this.code = code
+    }
+}
+Object.defineProperty(OtherCopySqliteError.prototype, 'name', { value: 'SqliteError', writable: true, enumerable: false, configurable: true })
+
 /** A stack whose frames come from the package, as the addon's argument checks leave it. */
 const betterSqlite3Stack = 'TypeError: Expected first argument to be a string\n    at Database.prepare (/app/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)'
 
@@ -24,6 +37,7 @@ describeSyntheticErrors('better-sqlite3', () => ({ getErrorReason: (error) => Be
     { name: 'write-io-error', source: sqliteErrorClass + ' + SQLite result codes', error: () => sqliteError('disk I/O error', 'SQLITE_IOERR_WRITE'), expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'write', databaseErrorCode: 'SQLITE_IOERR_WRITE', databaseErrorNumber: 778 } },
     { name: 'database-busy', source: sqliteErrorClass + ' + SQLite result codes', error: () => sqliteError('database is locked', 'SQLITE_BUSY'), expected: { reason: 'SQL_TIMEOUT', timeoutType: 'database file busy', databaseErrorCode: 'SQLITE_BUSY', databaseErrorNumber: 5 } },
     { name: 'corrupted-index', source: sqliteErrorClass + ' + SQLite result codes', error: () => sqliteError('database disk image is malformed', 'SQLITE_CORRUPT_INDEX'), expected: { reason: 'SQL_DATABASE_CORRUPTED', corruptionType: 'index', databaseErrorCode: 'SQLITE_CORRUPT_INDEX', databaseErrorNumber: 779 } },
+    { name: 'other-copy-database-busy', source: sqliteErrorClass + ' of another copy of better-sqlite3', error: () => new OtherCopySqliteError('database is locked', 'SQLITE_BUSY'), expected: { reason: 'SQL_TIMEOUT', timeoutType: 'database file busy', databaseErrorCode: 'SQLITE_BUSY', databaseErrorNumber: 5 } },
     { name: 'directory-does-not-exist', source: database, error: () => driverError('Cannot open database because the directory does not exist', {}, TypeError), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'invalid connection configuration' } },
     { name: 'connection-busy', source: macros, error: () => driverError('This database connection is busy executing a query', {}, TypeError), expected: { reason: 'FORBIDDEN_CONCURRENT_USAGE' } },
     { name: 'bound-value-too-big', source: binder, error: () => driverError('The bound string, buffer, or bigint is too big', {}, RangeError), expected: { reason: 'SQL_INVALID_VALUE', errorType: 'too long' } },

@@ -39,7 +39,7 @@ Work through it in this order:
     | v1 import | v2 |
     |---|---|
     | `ts-sql-query/connections/AbstractConnection`, `AbstractAdvancedConnection`, `Abstract<database>Connection` (this one deprecated since v1.69.0) | Extend the connection of your database, like `PostgreSqlConnection` |
-    | `ts-sql-query/connections/NoopDBConnection` | `ts-sql-query/__UNSUPPORTED__/connections/NoopDBConnection` |
+    | `ts-sql-query/connections/NoopDBConnection` | Removed, and `'noopDB'` with it from `DatabaseType`. Extend the connection of your database and give it a `NoopQueryRunner` (results that don't matter; wrap it in a `ConsoleLogQueryRunner` to see the SQL) or a `MockQueryRunner` (your function receives each query with its parameters and gives its result), from `ts-sql-query` |
     | `ts-sql-query/queryRunners/AbstractQueryRunner`, `AbstractPoolQueryRunner`, `ChainedQueryRunner`, `SqlTransactionQueryRunner`, `ManagedTransactionQueryRunner` | `ts-sql-query/__UNSUPPORTED__/queryRunners/...` |
     | `ts-sql-query/queryRunners/ManagedTransactionPoolQueryRunner` | `AbstractPoolQueryRunner`, from `ts-sql-query/__UNSUPPORTED__/queryRunners/AbstractPoolQueryRunner` |
     | `ts-sql-query/expressions/*` (but `expressions/dynamicConditionUsingFilters`), `utils/*` (but `utils/PromiseProvider`), `internal/*`, `queryBuilders/*`, `sqlBuilders/*` | The internal module, under `ts-sql-query/__UNSUPPORTED__/<its path in src>`, with the organization of version 2: the paths are not those of version 1 |

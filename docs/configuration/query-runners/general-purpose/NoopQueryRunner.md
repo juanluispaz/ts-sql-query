@@ -59,6 +59,6 @@ As a `MockQueryRunner`, `isMocked` is `true`, and only a `TsSqlError` is an erro
 
 The constructor receives an object of type `NoopQueryRunnerConfig`, exported from `ts-sql-query`, with these options:
 
-- **`database`**: the database to write the SQL for. A connection sets it to its own database when you create it, so you only need this to use the query runner without a connection.
+- **`database`**: the database to write the SQL for. A connection sets it to its own database when you create it, so you only need this to use the query runner without a connection; without it and without a connection, reading its `database` fails with `INVALID_CONFIGURATION`.
 - **`promise`**: another `Promise` provider, for [synchronous query execution](../../../advanced/running-queries/synchronous-query-runners.md).
 - **`allowNestedTransactions`**: accepts a transaction inside another one, which is [rejected by default](../../../queries/transaction.md#nested-transactions).

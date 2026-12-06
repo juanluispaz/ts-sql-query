@@ -1,4 +1,5 @@
-import type { ForUseInLeftJoin, HasSource, ITableOrView, NoTableOrViewRequired, OfDB, OfSameDB } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, ITableOrView, NoTableOrViewRequired } from '../tables/ITableOrView.js'
+import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { WithView } from '../tables/tableOrViewTypes.js'
 import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy, recursivePartShape } from '../vocabulary/symbols.js'

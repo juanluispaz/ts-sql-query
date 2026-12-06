@@ -10,7 +10,7 @@ import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '..
 import { libraryConversionFromDB, source, valueType } from '../../vocabulary/symbols.js'
 import { pad, setTheHourOfALocalDate, yearText } from '../../values/calendar.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __stringConcatDistinct } from '../connectionMembers.js'
-import type { SameDB } from '../../tables/ITableOrView.js'
+import type { SameDB } from '../../vocabulary/sources.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import { __isBigintClass, __isInstantClass, __isLocalDateClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainTimeClass } from '../../typeSystem/familyQuestions.js'

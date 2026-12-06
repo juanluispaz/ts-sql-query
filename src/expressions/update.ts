@@ -1,4 +1,5 @@
-import type { ForUseInLeftJoin, HasSource, ITableOrView, OfDB, OfSameDB, ResolvedShape } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, ITableOrView, ResolvedShape } from '../tables/ITableOrView.js'
+import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { from, source, using, type, resultType } from '../vocabulary/symbols.js'
 import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup } from '../complexProjections/columnGroups.js'

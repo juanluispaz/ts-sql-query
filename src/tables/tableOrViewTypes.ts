@@ -1,5 +1,6 @@
 import type { ColumnNamesOf, ColumnsGroupKeyOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, RequiredColumnPathsOf, ResolveShapeContent, ShapeValuesOf } from '../complexProjections/columnGroups.js'
-import type { ITable, ITableOrView, IView, IWithView, IValues, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, HasSource, ITableOrViewAlias } from './ITableOrView.js'
+import type { ITable, ITableOrView, IView, IWithView, IValues, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, ITableOrViewAlias } from './ITableOrView.js'
+import type { HasSource } from '../vocabulary/sources.js'
 import type { source } from '../vocabulary/symbols.js'
 import type { WritableDBPrimaryKeyColumnWithDefaultValue } from './Column.js'
 import type { NAlias, NAsLeftJoin, NCustomizeAs, NGetDBFrom, NGetNameFrom, NOldValues, NSource, NValuesForInsert } from '../vocabulary/sourceName.js'

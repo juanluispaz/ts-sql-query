@@ -1,21 +1,6 @@
-import type { NDB, NDBWithType, NDBType, NGetDBFrom, NNoTableOrViewRequired, NSource, NWithSameDB } from '../vocabulary/sourceName.js'
+import type { NDB, NGetDBFrom, NNoTableOrViewRequired, NSource } from '../vocabulary/sourceName.js'
+import type { HasSource } from '../vocabulary/sources.js'
 import type { isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
-
-export interface HasSource<SOURCE extends NSource> {
-    [source]: SOURCE
-}
-
-export interface OfDB<DB_TYPE extends NDBType> {
-    [source]: NDBWithType<DB_TYPE>
-}
-
-export interface OfSameDB<SOURCE extends HasSource<any>> {
-    [source]: NWithSameDB<SOURCE[typeof source]>
-}
-
-export interface SameDB<DB extends NDB> {
-    [source]: NWithSameDB<DB>
-}
 
 export interface AnyTableOrView {
     [isTableOrViewObject]: true

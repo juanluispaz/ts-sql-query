@@ -1,4 +1,5 @@
-import type { HasSource, ITable, OfDB } from './ITableOrView.js'
+import type { HasSource, OfDB } from '../vocabulary/sources.js'
+import type { ITable } from './ITableOrView.js'
 import type { NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
 import { __newInstanceOf, __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'

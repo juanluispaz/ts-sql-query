@@ -1,5 +1,5 @@
 import type { Default } from '../nodes/Default.js'
-import type { HasSource } from '../tables/ITableOrView.js'
+import type { HasSource } from '../vocabulary/sources.js'
 import type { WritableDBColumn, WritableDBColumnWithDefaultValue, WritableDBColumnWithoutDefaultValue } from '../tables/Column.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { AnyValueSource, ValueSourceValueType, TypedValueSource } from '../typeSystem/valueSource.js'

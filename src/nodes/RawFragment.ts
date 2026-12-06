@@ -1,4 +1,4 @@
-import type { HasSource } from '../tables/ITableOrView.js'
+import type { HasSource } from '../vocabulary/sources.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { type } from '../vocabulary/symbols.js'
 

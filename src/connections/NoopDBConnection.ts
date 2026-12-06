@@ -9,7 +9,7 @@ import type { ResultObjectValuesForAggregatedArray } from '../complexProjections
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../vocabulary/symbols.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from './connectionMembers.js'
-import type { SameDB } from '../tables/ITableOrView.js'
+import type { SameDB } from '../vocabulary/sources.js'
 import { type Default, DefaultImpl } from '../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'

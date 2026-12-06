@@ -5,7 +5,7 @@ import { __temporal, type TemporalDateUnit, type TemporalDifferenceOptions, type
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { NSource, NDBWithType } from '../vocabulary/sourceName.js'
-import type { HasSource } from '../tables/ITableOrView.js'
+import type { HasSource } from '../vocabulary/sources.js'
 import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
 import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'

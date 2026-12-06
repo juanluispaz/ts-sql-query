@@ -1,4 +1,4 @@
-import type { HasSource } from '../tables/ITableOrView.js'
+import type { HasSource } from './sources.js'
 import type { NGetDBTypeFrom } from './sourceName.js'
 import type { source } from './symbols.js'
 

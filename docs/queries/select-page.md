@@ -1,6 +1,6 @@
 # Select page
 
-A select page returns one page of rows together with the total number of rows that match. It's what a list in a user interface needs to show "21–30 of 146 results" and its page controls.
+A select page returns one page of rows together with the total number of rows that match. It's what the pagination (or paging) of a list in a user interface needs to show "21–30 of 146 results" and its page controls.
 
 `executeSelectPage()` is the only execution method that sends two queries: one reads the rows of the page and the other one counts all the matching rows. If you don't need the total, you can [avoid the count query](#avoiding-the-count-query).
 

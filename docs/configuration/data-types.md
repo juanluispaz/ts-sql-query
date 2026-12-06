@@ -58,6 +58,23 @@ this.column('ColumnName', UnitsType)
 
 The types of the library have a class too, `BooleanType`, `IntType`, `BigintType`, `DoubleType`, `StringType`, `UuidType`, `StringDecimalType`, `DnumDecimalType`, `PlainDateType`, `PlainTimeType`, `PlainDateTimeType`, `PlainYearMonthType`, `PlainMonthDayType`, `DurationType`, `InstantType`, `ZonedDateTimeType`, `LocalDateType`, `LocalTimeType` and `LocalDateTimeType`, exported by `ts-sql-query`, and the one of a scaled bigint of a scale is `ScaledBigIntType.of(2)`. A method that takes a type takes its class too, so `this.column('ColumnName', IntType)` is the same column as `this.column('ColumnName', 'int')`, and `this.column('ColumnName', 'ScaledBigInt<2>')` the same as `this.column('ColumnName', 'ScaledBigInt<2>')`.
 
+## UUID values
+
+A `uuid` column is a `string` in your code, the text of the uuid, like `'0a8f6b1c-…'`. Each database keeps it in its own way, and on the databases that have more than one you choose it with `uuidStrategy` in your connection:
+
+| Database | By default | Other strategies |
+|---|---|---|
+| MariaDB | The native `UUID` type, from MariaDB 10.7 | `'string'` and `'string as sent'`, a text column |
+| MySQL | `BINARY(16)`, with `UUID_TO_BIN` and `BIN_TO_UUID` | `'string'` and `'string as sent'`, a text column |
+| Oracle | `RAW(16)`, with `UUID_TO_RAW` and `RAW_TO_UUID` of Oracle 23.9, for version 4 uuids only | `'custom-functions'`, the same `RAW(16)` for any version; `'string'` and `'string as sent'`, a text column |
+| PostgreSQL | The native `uuid` type | None |
+| SQLite | A `blob` of 16 bytes, with the functions of the uuid extension | `string` and `string as sent`, a text column |
+| SQL Server | The `uniqueidentifier` type | None |
+
+The case of the text: PostgreSQL and the `UUID` type of MariaDB give a uuid in lower case. With the `'string'` strategy the library sends and reads the text in lower case, so a uuid sent in upper case is found by an equality with it; `'string as sent'` keeps the case it was sent in, for a column that other applications fill in upper case. SQL Server gives a `uniqueidentifier` in upper case, and the library lowers it unless you set `useUpperCaseUuid` in the connection.
+
+To compare a uuid, compare the uuid column, `tRecord.id.equals(value)`, and not its text, `tRecord.id.asString().equals(value)`: the text is compared as any other text, following the collation of the database. The page of each database has the details: [MariaDB](../databases/mariadb/index.md#uuid-strategies), [MySQL](../databases/mysql/index.md#uuid-strategies), [Oracle](../databases/oracle/index.md#uuid-strategies), [PostgreSQL](../databases/postgresql/index.md#uuid-handling), [SQLite](../databases/sqlite/index.md#uuid-strategies) and [SQL Server](../databases/sqlserver/index.md#uuid-management).
+
 !!! tip "Generating UUIDs"
 
     **Which version**: prefer **UUID v7** (timestamp-first, as defined in [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)) over UUID v4. Because v7 encodes the creation time in its leading bytes, primary keys built on v7 stay roughly time-ordered, which keeps index B-trees compact and reduces write amplification on inserts — without giving up the uniqueness guarantees of a random UUID.
@@ -81,7 +98,7 @@ Choose by the values your code handles, not only by the type of the column in th
 | The same, with your own type for it, like the one of a decimal library | A class that extends `DecimalsType`, or `DnumDecimalsType` for a dnum | Your type, with a [conversion](../advanced/data-types/branded-and-opaque-types.md#a-value-of-a-class-of-yours) from and to the text of the number, or a dnum of your own. |
 | Text | `string` | An empty string [has no value](connection.md#allowing-empty-string) by default. |
 | True or false | `boolean` | Oracle and SQL Server store it as a number or a bit, with `0` and `1`. For other representations, like `'Y'` and `'N'`, see [Custom booleans values](../advanced/data-types/custom-booleans-values.md). |
-| A UUID | `uuid` | It's a `string` in your code, and how it's stored depends on the database, as in the tip above. |
+| A UUID | `uuid` | It's a `string` in your code, and how it's stored depends on the database: see [UUID values](#uuid-values). |
 | A date with no time, like a birthday | `plainDate` | A `Temporal.PlainDate`, the date and nothing else, in any zone of your application. The types of [Dates and times](dates-and-times.md), recommended for dates and times: they need a runtime with `Temporal`, or a polyfill. |
 | A time with no date, like an opening time | `plainTime` | A `Temporal.PlainTime`, with every digit of the fraction of a second the database keeps. |
 | A date with time, like the moment something happened | `plainDateTime` | A `Temporal.PlainDateTime`, with the digits the database keeps; of a column that stores an instant, like `timestamptz` on PostgreSQL, the date and time it has in the zone of the database. |

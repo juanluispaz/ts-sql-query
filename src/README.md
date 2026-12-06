@@ -55,16 +55,17 @@ only through the `__UNSUPPORTED__/*` path.
    [`SelectQueryBuilder`](./queryBuilders/SelectQueryBuilder.ts) with the SQL builder of the connection, typed as the
    interfaces of [`expressions/`](./expressions/). See
    [connections/README.md](./connections/README.md) and [queryBuilders/README.md](./queryBuilders/README.md).
-2. **Each method returns a copy.** `where`, `select`, ... start with `__derive`, which makes the copy with a copy
-   constructor that writes every field by name: [queryBuilders, "A query is immutable"](./queryBuilders/README.md#a-query-is-immutable).
+2. **Each method returns a copy.** `where`, `select`, ... start with `derive` of the data of the query (its `[impl]`),
+   which makes the copy with a copy constructor that writes every field by name:
+   [queryBuilders, "`derive` and the copy constructors"](./queryBuilders/README.md#derive-and-the-copy-constructors).
 3. **The values are value sources.** A column, `tCustomer.name.contains('a')` or a constant is an instance of the class
    of its data type with a node that says how it was made:
    [typeSystem/README.md](./typeSystem/README.md#a-value-source-is-its-data-type-plus-where-it-is) and
-   [nodes/README.md](./nodes/README.md#a-node-is-a-strategy). Its types (optionality, source, projection) are checked
+   [nodes/README.md](./nodes/README.md#the-node-is-the-state-of-a-value-source). Its types (optionality, source, projection) are checked
    by the compiler; the type of the result is computed by [`complexProjections/`](./complexProjections/README.md).
-4. **The SQL is written.** `execute*` calls `query()`, which calls
-   `_buildSelect(this.__asSelectData(), new SqlBuildContext(this.__params))`: the select is its own `SelectData`, the
-   data the SQL builder reads. Each value source writes itself through its node, which calls back the method of the
+4. **The SQL is written.** `execute*` calls `buildQuery()` of the data of the query, which calls
+   `_buildSelect(this.asSelectData(), new SqlBuildContext(this.params = []))`: the data of the select is the
+   `SelectData` the SQL builder reads. Each value source writes itself through its node, which calls back the method of the
    SQL builder for its operation. The state of the construction is in `SqlBuildContext`:
    [queryBuilders, "Building the SQL"](./queryBuilders/README.md#building-the-sql),
    [sqlBuilders, `SqlBuildContext`](./sqlBuilders/README.md#sqlbuildcontext-the-state-of-one-construction),
@@ -83,7 +84,7 @@ only through the `__UNSUPPORTED__/*` path.
    primitive, gives the driver a copy of the params made as the driver needs them, and returns the rows keyed by
    column alias: [queryRunners, "Executing a query"](./queryRunners/README.md#executing-a-query),
    [CONTRACT §2.4 and §3.1](./queryRunners/CONTRACT.md#24-at-execution-what-each-runner-gives-its-driver).
-8. **The rows are read.** `__transformRow` walks the projection; `__transformValueFromDB` converts each value
+8. **The rows are read.** `transformRow` walks the projection; `transformValueFromDB` converts each value
    through the same chain (`_nextTypeAdapter.transformValueFromDB`), applied the other way round; nested objects follow the projection rules, aggregated arrays are parsed keeping their numbers:
    [queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result),
    [CONTRACT §1 "Reading"](./queryRunners/CONTRACT.md#reading),

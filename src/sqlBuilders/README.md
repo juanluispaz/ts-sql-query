@@ -99,7 +99,7 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
 ## `SqlBuildContext`: the state of one construction
 
 [`SqlBuildContext`](./SqlBuildContext.ts) is created by whoever builds a query: the query builders
-(`new SqlBuildContext(this.__params)` in the select, insert, update and delete builders) and the connection, for a
+(`new SqlBuildContext(this.params = [])` in the data of the select, insert, update and delete) and the connection, for a
 procedure or a function call. One context lives for one rendering of one query, subqueries included. Only the
 SQL builders read or write its fields; nothing of it reaches the query runner but `params` and the `queryContext` hung
 on them.
@@ -309,7 +309,7 @@ In order:
 1. Save the context fields this select changes (`safeTableOrView`, the `with` state, `aggregateArrayWrapped`,
    `orderByOnWrapper`, which it resets to `false`) and narrow `fakeNamesOf` to `subSelectUsing`.
 2. The safe table: the only table of the from when no join is written (an optional join is written only when something
-   uses its table: `__requiredTablesOrViews`).
+   uses its table: `requiredTablesOrViews` of the data of the select).
 3. The wrapper of an aggregated array, if needed (see below); `customization.beforeQuery`; the `with`.
 4. `select`, `customization.afterSelectKeyword`, `distinct`, `customization.beforeColumns`, the columns. Each column
    is recorded in `selectColumnsSql` with its SQL and its range of params, for the group by, the having and the order
@@ -461,7 +461,7 @@ MariaDB, MySQL and Oracle answer `_useInsertSupportWith()` with `false` (on Mari
 
 ### Aggregated arrays
 
-An inline select used as an aggregated array (`__asInlineAggregatedArrayValue`) is written as the JSON aggregate over
+An inline select used as an aggregated array (`asInlineAggregatedArrayValue`) is written as the JSON aggregate over
 its rows: `json_agg` and `json_build_object` (PostgreSQL; `jsonb_build_object` with `distinct`, since `json` has no
 equality), `json_arrayagg` and `json_object` (MariaDB, MySQL, Oracle with ` value ` between key and value),
 `json_group_array` and `json_object` (SQLite). SQL Server writes a plain select of objects as the select itself with
@@ -486,7 +486,7 @@ already.
 
 `_buildInsert` (one row), `_buildInsertMultiple`, `_buildInsertFromSelect` and `_buildInsertDefaultValues` share the
 start (`_buildInsertStart`: customization, `with`, `insert … into <table>`) and the end (`_buildInsertEnd`: on conflict,
-returning, customization). A shape (`__shape`) maps the properties of the values to columns; a property that isn't a
+returning, customization). A shape (`shape`) maps the properties of the values to columns; a property that isn't a
 column of the table is skipped. A column with a sequence that the insert doesn't set gets `_nextSequenceValue`.
 
 **`_nextSequenceValue` must not write parameters.** In a multi-row insert, the SQL of the sequences that no row sets
@@ -500,8 +500,8 @@ inserts one row per value (Oracle has no on conflict). Only an insert without re
 count is the rows returned.
 
 In an insert from a select (`_buildInsertFromSelect`), the sequences the select doesn't give are added to the
-`__columns` of the select while it is written and removed in a `finally`: the builder changes, for that time, an
-object of the query builder.
+`columns` of the data of the select while it is written and removed in a `finally`: the builder changes, for that
+time, an object of the query.
 
 The on conflict:
 

@@ -67,7 +67,7 @@ to the class of its node: of a value source the user holds, through [`nodeQuesti
 (`__isColumn(vs)` is `vs[impl] instanceof ColumnNode`); of a part the SQL builder receives, directly
 (`part instanceof ColumnNode`).
 
-The reference to a column of a select, used in the `having` (`__createSelectColumnReferences` of the select), is a
+The reference to a column of a select, used in the `having` (`createSelectColumnReferences` of the data of the select), is a
 value source of the class of the column with a node of its own ([`selectColumnReference.ts`](./selectColumnReference.ts)):
 it is written as the select list writes the column, a value also when the column is a condition (`__isCondition`), and
 reaches what the column reaches.

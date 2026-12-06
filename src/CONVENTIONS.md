@@ -108,14 +108,17 @@ An object of the library is anything the library made and the user holds: a valu
    }
    ```
 
-2. **`[impl]` is written once, in the constructor of the root class, and never changes.** On value sources and
-   queries, by assignment, because `Object.defineProperty` costs on objects created on each query. On tables, views,
-   values and `with`s, non-enumerable, so a spread copies only the columns; on connections too, created once, so a log
-   of the connection shows only its own properties.
+2. **`[impl]` is written once, in the constructor of the root class, and never changes.** On value sources, queries,
+   raw fragments and `Default`, by assignment, because `Object.defineProperty` costs on objects created on each query;
+   `Default` is one object, and its part is one shared part. On tables, views, values and `with`s, non-enumerable, so
+   a spread copies only the columns; on connections too, created once, so a log of the connection shows only its own
+   properties.
 
    ```ts
    constructor(node: ValueSourceNode) { this[impl] = node }                 // value source, query
-   Object.defineProperty(this, impl, { value: new TableOrViewImpl(…) })      // table, view, values, with, connection
+   constructor(template, params) { this[impl] = new RawFragmentPart(template, params) }   // raw fragment
+   constructor() { this[impl] = defaultPart }                               // Default: the one part of every Default
+   Object.defineProperty(this, impl, { value: tableOrViewImpl })             // table, view, values, with, connection
    ```
 
 3. **The `[impl]` object is an instance of an internal class with plain names, its fields written in the constructor
@@ -123,11 +126,12 @@ An object of the library is anything the library made and the user holds: a valu
    nothing to collide with. A value source's `[impl]` is its node; a query's, its data, which the SQL builder reads.
 
    ```ts
-   class DeleteData extends SqlPart {
-       table: AnyTableOrView
-       where: SqlPart | undefined
-       constructor(table: AnyTableOrView) { super(); this.table = table; this.where = undefined }
-       toSql(…): string { … }
+   class TableOrViewImpl extends QueryPart {
+       name: string
+       as: string | undefined
+       forUseInLeftJoin: boolean
+       …
+       constructor(name: string) { super(); this.name = name; this.as = undefined; this.forUseInLeftJoin = false; … }
    }
    ```
 

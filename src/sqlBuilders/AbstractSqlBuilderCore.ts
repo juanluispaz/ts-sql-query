@@ -22,6 +22,9 @@ import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adapted
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
 
+// The text of an identifier that needs no quotes, when the escape is strict
+const plainIdentifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/
+
 // A run of the characters of a name that MariaDB and MySQL accept without quotes, with the dots between the parts of
 // a name: `#` would start a comment there
 const unquotedNameRun = /[\p{L}\p{M}\p{N}_$.]+/uy
@@ -241,6 +244,10 @@ export abstract class AbstractSqlBuilderCore {
             }
         }
         return result
+    }
+    /** The identifier needs no quotes when the escape is strict (a column, an alias): letters, digits and underscores */
+    _isPlainIdentifier(identifier: string): boolean {
+        return plainIdentifier.test(identifier)
     }
     /**
      * A sticky expression that matches a run of the characters the database accepts in a name without quotes, with the

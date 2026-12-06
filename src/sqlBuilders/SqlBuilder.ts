@@ -189,6 +189,7 @@ export interface SqlBuilder extends SqlOperation {
     _forceAsIdentifier(identifier: string): string
     _isQuotedIdentifier(identifier: string): boolean
     _isNameWrittenAsItIs(identifier: string): boolean
+    _isPlainIdentifier(identifier: string): boolean
     _appendColumnName(column: DBColumn, context: SqlBuildContext): string
     _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string
     _buildSelect(query: SelectData, context: SqlBuildContext): string

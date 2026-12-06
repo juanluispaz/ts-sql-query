@@ -70,9 +70,6 @@ import { TransactionState } from './transactionState.js'
 import { bigintFromDB, booleanFromDB, doubleFromDB, durationFromDB, enumValueReceived, exactDecimalFromDB, instantFromDB, intFromDB, localDateFromDB, localDateTimeFromDB, localTimeFromDB, plainDateFromDB, plainDateTimeFromDB, plainTimeFromDB, plainYearMonthOrMonthDayFromDB, scaledBigIntFromDB, scaleOfScaledBigInt, stringFromDB, zonedDateTimeFromDB } from './valuesFromDB.js'
 import { bigintToDB, booleanToDB, dnumDecimalToDB, doubleToDB, enumToDB, exactDecimalToDB, instantToDB, intToDB, localDateTimeToDB, localDateToDB, localTimeToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB, scaledBigIntToDB, stringToDB, zonedDateTimeToDB } from './valuesToDB.js'
 
-// The text of an identifier that needs no quotes
-const plainIdentifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/
-
 export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
     declare [connection]: DB
 
@@ -1579,7 +1576,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return identifier
         }
         if (strict) {
-            if (!plainIdentifier.test(identifier)) {
+            if (!this.__sqlBuilder._isPlainIdentifier(identifier)) {
                 return this.forceAsIdentifier(identifier)
             }
         } else if (!this.__sqlBuilder._isNameWrittenAsItIs(identifier)) {

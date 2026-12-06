@@ -39,6 +39,8 @@ import { type ToSql, type HasOperation, operationOf } from '../../nodes/queryPar
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
 const unquotedNameRun = /[\p{L}\p{M}\p{N}_$#@.]+/uy
 const collationName = /^[\p{L}\p{N}_$#]+$/u
+// A name without quotes starts with a letter: `_x` is rejected (ORA-00911)
+const plainIdentifier = /^[a-zA-Z][a-zA-Z0-9_]*$/
 
 export class OracleSqlBuilder extends AbstractSqlBuilder {
     // Oracle truncates a fractional scale of round
@@ -345,6 +347,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     override _isReservedKeyword(word: string): boolean {
         return isOracleReservedWord(word)
+    }
+    override _isPlainIdentifier(identifier: string): boolean {
+        return plainIdentifier.test(identifier)
     }
     protected override _unquotedNameRun(): RegExp {
         return unquotedNameRun

@@ -7,13 +7,13 @@ import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SqlBuilder } from './SqlBuilder.js'
-import { type ToSql, SqlPart } from '../nodes/queryPart.js'
+import { SqlPart } from '../nodes/queryPart.js'
 import { ValueSourceNode } from '../nodes/NodeStrategy.js'
 
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
 export class ZonedTextInstantOperand extends SqlPart {
-    readonly valueSource: ToSql
-    constructor(valueSource: ToSql) {
+    readonly valueSource: SqlPart
+    constructor(valueSource: SqlPart) {
         super()
         this.valueSource = valueSource
     }
@@ -139,7 +139,7 @@ export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' |
 }
 
 /** Whether a value source is a duration plus or minus another one */
-export function __isDurationSum(valueSource: ToSql): boolean {
+export function __isDurationSum(valueSource: SqlPart): boolean {
     if (!(valueSource instanceof ValueSourceNode)) {
         return false
     }
@@ -197,7 +197,7 @@ export function negatedSql(sql: string): string {
  * The duration a duration is computed from, keeping its storage (an interval, of days to seconds or of years to months,
  * or its text): the one negated or without its sign; undefined for any other value
  */
-export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
+export function __durationComputedFrom(valueSource: SqlPart): SqlPart | undefined {
     if (!(valueSource instanceof ValueSourceNode)) {
         return undefined
     }
@@ -210,8 +210,8 @@ export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
 
 /** The difference of two values of a date, a time or a date and time to write (see _appendDifference) */
 export interface PlainTemporalDifferenceSql {
-    readonly one: ToSql
-    readonly two: ToSql
+    readonly one: SqlPart
+    readonly two: SqlPart
     readonly fields: PlainTemporalDifferenceFields
     readonly difference: PlainTemporalDifference
     /**

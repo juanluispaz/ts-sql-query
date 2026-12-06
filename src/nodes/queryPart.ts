@@ -59,9 +59,6 @@ export abstract class SqlPart extends QueryPart {
     }
 }
 
-/** The name the signatures of the SQL builder give to the part they write */
-export type ToSql = SqlPart
-
 /**
  * The root of every object of the library the user holds, recognised with `instanceof`, its part under `[impl]`. It
  * has no member: a table, a view, values or a `with` extends it, and every name of their prototype would be a name its

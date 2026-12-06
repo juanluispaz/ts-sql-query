@@ -9,13 +9,11 @@ import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMySqlReservedWord } from './mySqlReservedWords.js'
 import { __sqlFamilyOf, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
-import { type AnyValueSource } from '../../typeSystem/valueSource.js'
+import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
-import { __asNodeValueSource } from '../../nodes/NodeStrategy.js'
+import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/NodeStrategy.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import type { ToSql } from '../../nodes/queryPart.js'
-import { nodeOf } from '../../nodes/NodeStrategy.js'
-import { ValueSourceNode } from '../../nodes/NodeStrategy.js'
+import type { SqlPart } from '../../nodes/queryPart.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     declare mySql: true
@@ -98,7 +96,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
         return super._appendColumnValue(value, context, isOutermostQuery)
     }
-    override _asString(context: SqlBuildContext, valueSource: ToSql): string {
+    override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._getUuidStrategy() === 'string') {
             return this._appendSql(valueSource, context, false)
         }
@@ -231,7 +229,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
      * (UTC), so the cast of the text gives the wall clock in UTC of its instant; before it, the offset is ignored and the
      * instant is computed (see AbstractMySqlMariaDBSqlBuilder)
      */
-    override _zonedTextUtc(context: SqlBuildContext, valueSource: ToSql): string {
+    override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
             return 'cast(' + this._mySqlZonedTextDateTime(context, valueSource) + ' as datetime(6))'
         }

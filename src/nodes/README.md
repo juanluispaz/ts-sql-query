@@ -7,7 +7,7 @@ the query. A value source has two axes apart:
   `MoneyType`, `int.add(0.5)` a `DoubleType`. The class has the methods (`equals`, `concat`, `add`, ...), and it is
   where a new data type goes.
 - **Its node** is how it was made: a constant, a column, a function of another value source, a fragment of SQL, an
-  aggregate, a select used as a value, ... It says how the value source is written (`__toSql`) and what it reaches
+  aggregate, a select used as a value, ... It says how the value source is written (`toSql`) and what it reaches
   (the tables, the `with`s, the aggregates, ...). It is what this folder has.
 
 The two axes don't depend on each other: `price.add(1)` and `quantity.add(1)` have the same node with different data
@@ -21,7 +21,7 @@ it wants, imported from the file of that node: `__newSqlOperationConstValueSourc
 ([`constants.ts`](./constants.ts)), `__createFragment` ([`fragments.ts`](./fragments.ts)), `__newAggregateFunctions1ValueSource`
 ([`aggregateFunctions.ts`](./aggregateFunctions.ts)), ... The creations called from outside the nodes return `any`:
 the run time is not typed by the data type, and the code that calls them declares what it creates. Which node a value
-source has is asked to [`nodeQuestions.ts`](./nodeQuestions.ts) (`__isColumn`, `__isFragment`, ...). Some modules
+source has is asked to [`nodeQuestions.ts`](./nodeQuestions.ts) (`__isColumn`, ...); the SQL builder asks the class of the part it receives. Some modules
 import a file of this folder for something else:
 
 - [`adaptedTypeClass.ts`](./adaptedTypeClass.ts), the class of a value source with its type adapter: the connections
@@ -56,14 +56,16 @@ abstract class ValueSourceNode extends QueryPart {
 A value source keeps everything the library knows of it under one key, `[impl]` ([`impl.ts`](./impl.ts)): its node,
 an instance of a class of node ([`NodeStrategy.ts`](./NodeStrategy.ts)) with the fields of that kind of node
 (`operation`, `receiver`, `value`, ...), its optionality, and the protocol of the parts of a query with plain names
-(`toSql`, `addWiths`, ...). A value source asks its node for everything: `vs.__toSql(sqlBuilder, context)` is
-`vs[impl].toSql(sqlBuilder, context)`. The node knows its value source (`valueSource`, which the value source sets
+(`toSql`, `addWiths`, ...): the node is a `SqlPart`, and it is what the SQL builder receives, never the value source.
+The node knows its value source (`valueSource`, which the value source sets
 when it is created with it), for what needs its class or the value source itself (a column registers itself in the
 required columns). A method of a class of the user, whatever its name, never collides with what the library keeps.
 
 So the data type and the node can be combined freely without a class for each pair: the class of the value source is
 the one of its data type, and its node is the object under its `[impl]`. Which node a value source has is a question
-to the class of its node (`vs[impl] instanceof ColumnNode`), asked through [`nodeQuestions.ts`](./nodeQuestions.ts).
+to the class of its node: of a value source the user holds, through [`nodeQuestions.ts`](./nodeQuestions.ts)
+(`__isColumn(vs)` is `vs[impl] instanceof ColumnNode`); of a part the SQL builder receives, directly
+(`part instanceof ColumnNode`).
 
 The reference to a column of a select, used in the `having` (`__createSelectColumnReferences` of the select), is a
 value source of the class of the column with a node of its own ([`selectColumnReference.ts`](./selectColumnReference.ts)):
@@ -81,12 +83,13 @@ Each kind of node has two things, side by side in its file:
 
 | Method | What it answers |
 |---|---|
-| `__toSql`, `__toSqlForCondition` | the SQL of the value source, as a value and where a condition goes |
-| `__addWiths` | the `with`s the query needs because of it |
-| `__registerTableOrView`, `__registerRequiredColumn` | the tables and the columns it uses: an optional join is written only when something uses it |
-| `__getOldValues`, `__getValuesForInsert` | the old values of an update or the values of an insert it refers to |
-| `__isAllowed` | whether the query is allowed (`allowWhen` / `disallowWhen` anywhere inside it) |
-| `__hasAggregation` | whether it has an aggregate (the group by, the having, an aggregate inside an aggregate) |
+| `toSql`, `toSqlForCondition` | the SQL of the value source, as a value and where a condition goes |
+| `operationName` | the operation it writes, which decides its parentheses |
+| `addWiths` | the `with`s the query needs because of it |
+| `registerTableOrView`, `registerRequiredColumn` | the tables and the columns it uses: an optional join is written only when something uses it |
+| `getOldValues`, `getValuesForInsert` | the old values of an update or the values of an insert it refers to |
+| `isAllowed` | whether the query is allowed (`allowWhen` / `disallowWhen` anywhere inside it) |
+| `hasAggregation` | whether it has an aggregate (the group by, the having, an aggregate inside an aggregate) |
 | `isConstValue`, `getConstValue` | whether it is a constant, and which |
 
 `ValueSourceNode` is what a node does when it doesn't say otherwise: it reaches nothing, it is written for a condition
@@ -165,19 +168,30 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   ([`impl.ts`](./impl.ts)): the node of a value source, and the `TableOrViewImpl` of a table, a view, values or a
   `with` (see [tables](../tables/README.md#what-a-source-is-at-run-time)). A class overrides the walks where it
   reaches something.
-- **`SqlPart`** extends `LibraryObject` with what writes its own SQL (`__toSql`, and `__toSqlForCondition`, which is `__toSql` unless
-  the part says otherwise, and `__operationName()`, the operation it writes), and with the walks of the discovery under
-  the names of the facade (`__addWiths`, `__isAllowed`, ...), for the objects that are still their own part: every root above except `TableOrViewRoot`, which the SQL builder writes with its own
-  methods. The operands the SQL builder wraps while it writes (`ZonedTextInstantOperand`, `UuidTextAsTextOperand`,
-  `OrderByEntryOperand`) extend it too, without being anything the user holds.
-- **The questions that decide** look at the class, never at a property of the value: `hasToSql(value)` is
-  `value instanceof SqlPart`, `operationOf(value)` asks `__operationName()` only of a `SqlPart`, `isSelectQuery(value)`
+- **`SqlPart`** extends `QueryPart` with what writes its own SQL (`toSql`, `toSqlForCondition`, which is `toSql`
+  unless the part says otherwise, and `operationName()`, the operation it writes, which decides its parentheses): the
+  node of a value source (`ValueSourceNode`), the data of a query (`QueryData`), the `[impl]` of a raw fragment
+  (`RawFragmentPart`) and of `Default` (`DefaultPart`, one part shared by every `Default`), and the operands the SQL
+  builder wraps while it writes (`ZonedTextInstantOperand`, `UuidTextAsTextOperand`, `OrderByEntryOperand`), which the
+  user never holds. **The SQL builder receives parts**: its operations take a `SqlPart` as their receiver, and a part or a
+  value as an operand; while it writes, it asks `instanceof` of the class of the part (`ValueSourceNode`, `ColumnNode`,
+  `ConstNode`, ...), a short chain of prototypes, never of the value source, and reads the class of the data type
+  from the node (`node.valueSource`).
+- **A value is classified once, where it enters**: `operandOf(value)` is the `[impl]` of an object of the library, or
+  the value as it is, which goes to the database as a parameter. A node classifies its operands when it is created (the
+  elements of the list of an `in` with `operandsOf`, which copies the user's array only when one of them is an object of
+  the library), a fragment, a function call and a raw fragment their parameters, and the duration of fields of the
+  query its fields. What the SQL builder reads from what the user declared (a projection, a group by, an order by, the
+  values of a set or of a row of values) is a value source or a value of the user: it asks `isValueSource` there, passes
+  `nodeOf(...)` to what writes it, and classifies the values of a set or a row in `_appendSetValue`. `__classOf`
+  rejects a part at compile time: the class of the data type of a part is the one of its `valueSource`.
+- **The questions that decide** look at the class, never at a property of the value: `queryPartOf(value)` and
+  `sqlPartOf(value)` give the part of an object of the library (or of a part), `isSelectQuery(value)`
   ([`inlineSelect.ts`](./inlineSelect.ts)) recognises a select by the class of its data, `SelectQueryData` (`selectDataOf`: the data, or the `[impl]` of the query the user holds), and the walks of the
-  discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask only a `LibraryObject`,
-  through its part: its `[impl]` when it keeps one, never a name on the object, which can be a column of the user; any
-  other value reaches nothing. A value of the user is never taken for an object of the library,
-  whatever methods or keys it has: a `__toSql` of its own, a JSON with `__operation`, a `Proxy` that throws on an
-  unknown key or a spread of a value source all go to the database as a value.
+  discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask only its part; any other value
+  reaches nothing. A value of the user is never taken for an object of the library, whatever methods or keys it has: a
+  `toSql` of its own, a JSON with `operation`, a `Proxy` that throws on an unknown key or a spread of a value source all
+  go to the database as a value.
 - **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `_isValue` of the SQL
   builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes three once:
   `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `__hasAggregation` looks only at the aggregates of the
@@ -208,7 +222,7 @@ TypeScript and the run time see a value source apart, and neither carries the ot
   type, `AnyType`).
 - **Whether a value is a value source** is a question to its class: `isValueSource(value)` is
   `value instanceof ValueSourceRoot` (a `Proxy` of a value source is one too: `instanceof` goes through the prototype
-  of its target). Which node it has, [`nodeQuestions.ts`](./nodeQuestions.ts) answers (`__isColumn`, `__isFragment`, ...).
+  of its target). Which node it has, [`nodeQuestions.ts`](./nodeQuestions.ts) answers (`__isColumn`, ...).
 
 `NodeValueSource` and `ValueSourceRoot` declare the mark `[isValueSourceObject]` for TypeScript (the class with
 `declare`, which creates nothing): the value source of the run time goes back to the positions of the public types (the
@@ -281,7 +295,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | File | What it has |
 |---|---|
 | [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
-| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `LibraryObject`, `SqlPart`, `Discovery`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
 | [`NodeStrategy.ts`](./NodeStrategy.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `__asNodeValueSource`, `__keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |
@@ -300,7 +314,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`__asPrimaryKey`, ...) |
 | [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |
 | [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
-| [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value is a value source of one node (`__isColumn`, `__isConst`, `__isFragment`, `__isInlineSelect`, `__isOperation1`, ...), for the rest of the library |
+| [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value the user holds is a value source of one node (`__isColumn`, `__isAggregateValueAsArray`, `__isIfValueAlwaysNoop`), for the rest of the library; the SQL builder asks the class of the part it receives |
 | [`fragmentBuilders.ts`](./fragmentBuilders.ts) | the builders of the fragments of the connection (`FragmentQueryBuilder`, `FragmentFunctionBuilder` and their forms with `IfValue` and optional arguments): they create value sources from SQL |
 | [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update: `defaultObject`, the one `Default` every connection returns, and `DefaultPart`, its `[impl]`, which writes it |
 | [`RawFragment.ts`](./RawFragment.ts) | `RawFragment<SOURCE>`, the type of a fragment of SQL without a data type (`connection.rawFragment`) |

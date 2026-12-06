@@ -20,7 +20,7 @@ import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSyste
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type ToSql, Discovery, SqlPart } from '../nodes/queryPart.js'
+import { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import { impl } from '../nodes/impl.js'
 
@@ -477,16 +477,16 @@ export abstract class AbstractSqlBuilderCore {
     _appendCondition(condition: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         return this._appendConditionSql(nodeOf(condition), context, false)
     }
-    _appendSql(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+    _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         return value.toSql(this as unknown as SqlBuilder, context, forceTypeCast)
     }
-    _appendSqlParenthesis(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+    _appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
     }
-    _appendSqlParenthesisExcluding(value: ToSql, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
+    _appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
         if (this._needParenthesisExcluding(value, excluding)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
@@ -530,10 +530,10 @@ export abstract class AbstractSqlBuilderCore {
         }
         return this._appendValue(value, context, typeClass, forceTypeCast)
     }
-    _appendConditionSql(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+    _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         return value.toSqlForCondition(this as unknown as SqlBuilder, context, forceTypeCast)
     }
-    _appendConditionSqlParenthesis(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+    _appendConditionSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
             return '(' + this._appendConditionSql(value, context, forceTypeCast) + ')'
         }

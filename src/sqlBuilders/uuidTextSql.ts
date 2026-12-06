@@ -1,19 +1,18 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { __isUuidValueSource } from '../typeSystem/sqlFamilyQuestions.js'
-import { __asNodeValueSource, nodeOf } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __isUuidTextClass } from '../typeSystem/familyQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SelectData, SqlBuilder } from './SqlBuilder.js'
 import { selectDataOf } from '../nodes/inlineSelect.js'
-import { type ToSql, SqlPart } from '../nodes/queryPart.js'
-import { ValueSourceNode } from '../nodes/NodeStrategy.js'
+import { SqlPart } from '../nodes/queryPart.js'
 
 /** The text of a uuid written as a text, as an operand of a comparison (see _uuidTextComparedAsText) */
 export class UuidTextAsTextOperand extends SqlPart {
-    readonly valueSource: ToSql
-    constructor(valueSource: ToSql) {
+    readonly valueSource: SqlPart
+    constructor(valueSource: SqlPart) {
         super()
         this.valueSource = valueSource
     }
@@ -87,7 +86,7 @@ export function __hasUuidText(value: unknown): boolean {
 /** The operand of a comparison with the text of a uuid in the database written as a text; each one of a list */
 export function __uuidTextAsTextValue(value: unknown): unknown {
     if (__isUuidText(value)) {
-        return new UuidTextAsTextOperand(value as unknown as ToSql)
+        return new UuidTextAsTextOperand(value as unknown as SqlPart)
     }
     if (Array.isArray(value) && __hasUuidText(value)) {
         const result: unknown[] = []

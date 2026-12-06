@@ -8,7 +8,7 @@ import { __isUuidText } from '../uuidTextSql.js'
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import type { ToSql } from '../../nodes/queryPart.js'
+import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
@@ -44,20 +44,20 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     _appendUuidTextAsChar(sql: string): string {
         return 'cast(' + sql + ' as char(36))'
     }
-    override _valueWhenNull(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
             return this._appendUuidTextFunction2AsChar('ifnull(', context, valueSource, value, typeClass)
         }
         return super._valueWhenNull(context, valueSource, value, typeClass)
     }
-    override _nullIfValue(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    override _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
             return this._appendUuidTextFunction2AsChar('nullif(', context, valueSource, value, typeClass)
         }
         return super._nullIfValue(context, valueSource, value, typeClass)
     }
     /** A function of two operands, each text of a uuid written as a char (see _hasNativeUuid) */
-    _appendUuidTextFunction2AsChar(functionStart: string, context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
+    _appendUuidTextFunction2AsChar(functionStart: string, context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         const receiver = this._appendSql(valueSource, context, false)
         const operand = this._appendValue(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         return functionStart + (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) + ', ' + (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) + ')'
@@ -80,14 +80,14 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendUuidTextAsText(sql: string): string {
         return this._appendUuidTextAsChar(sql)
     }
-    override _appendFragmentParam(value: ToSql, context: SqlBuildContext): string {
+    override _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         // The SQL around a value of a fragment is the user's: a uuid text is written as a char
         if (this._hasNativeUuid() && this._isUuidText(value)) {
             return this._appendUuidTextAsChar(this._appendConditionSql(value, context, false))
         }
         return super._appendFragmentParam(value, context)
     }
-    override _appendRawFragmentParam(value: ToSql, context: SqlBuildContext): string {
+    override _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         if (this._hasNativeUuid() && this._isUuidText(value)) {
             return this._appendUuidTextAsChar(this._appendSql(value, context, false))
         }

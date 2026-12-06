@@ -148,7 +148,7 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     }
 }
 
-/** A function or an operator of the receiver with one operand (equals, add, concat, valueWhenNull, is, ...); the flattening of a concat recognises it (`__isOperation1`) */
+/** A function or an operator of the receiver with one operand (equals, add, concat, valueWhenNull, is, ...); the flattening of a concat recognises it by its class */
 export class SqlOperation1Node extends SqlOperation1BaseNode {
 }
 

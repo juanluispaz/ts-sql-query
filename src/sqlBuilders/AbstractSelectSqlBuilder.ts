@@ -8,15 +8,15 @@ import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import { DefaultPart } from '../nodes/Default.js'
 import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
 import { __columnPathsOf } from '../tables/columnPaths.js'
-import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { __asDBColumnValueSource } from '../nodes/column.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asDBColumnValueSource, ColumnNode } from '../nodes/column.js'
+import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { SqlOperation0Node } from '../nodes/operations.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
-import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import { __isBooleanValueSource, __isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __isUuidTextValueSource } from './uuidTextSql.js'
@@ -26,12 +26,8 @@ import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
-import { type ToSql, SqlPart } from '../nodes/queryPart.js'
+import { SqlPart, operandOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
-import { ColumnNode } from '../nodes/column.js'
-import { ValueSourceNode } from '../nodes/NodeStrategy.js'
-import { nodeOf } from '../nodes/NodeStrategy.js'
-import { operandOf } from '../nodes/queryPart.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -1513,7 +1509,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (value instanceof ValueSourceNode && __isDurationClass(__classOf(nodeColumn)) && __isDurationClass(__classOf(value.valueSource))) {
             // A duration of the query kept another way than the column keeps it: in the way of the column
             const columnText = this._isDurationKeptAsText(nodeOf(nodeColumn))
-            const duration: ToSql = value
+            const duration: SqlPart = value
             if (columnText !== this._isDurationKeptAsText(duration)) {
                 return columnText ? this._durationIntervalAsText(context, duration) : this._durationTextAsInterval(context, duration, nodeOf(nodeColumn))
             }

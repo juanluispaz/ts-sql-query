@@ -29,7 +29,7 @@ describe(ctx.label, () => {
         // ref is a typed reference; at runtime it's just the aliased table.
         expect(project).toBeDefined()
         void ref
-        // The ref resolves to a bare `ITableOrView<NAlias<…>>` marker, so the
+        // The ref resolves to a bare `TableOrViewLike<NAlias<…>>` marker, so the
         // meaningful relationship is that the aliased table is assignable to it
         // (a full Exact against the column-bearing table is not possible).
         assertType<Extends<typeof project, TableOrViewOf<typeof tProject, 'project'>>>()

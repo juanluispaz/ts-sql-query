@@ -226,7 +226,7 @@ function _typeNegatives() {
     // can't be statically rejected here — covered at runtime.)
     // void connection.selectFrom(tProject).select({...}).orderByFromString('arbitrary')
 
-    // Rule: select on a typed projection must use IValueSource leaves.
+    // Rule: select on a typed projection must use ValueSourceLike leaves.
     // Passing a plain string instead of a value source must not compile.
     void connection.selectFrom(tProject)
         .select({

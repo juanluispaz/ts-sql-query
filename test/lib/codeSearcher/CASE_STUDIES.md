@@ -1001,7 +1001,7 @@ module-local declarations.
 
 Reasoning about variance/assignability for the fix, I needed to find `[source]: SOURCE` — the member
 keyed by the `source` **unique symbol** (`src/vocabulary/symbols.ts`) on `HasSource`
-(`src/tables/ITableOrView.ts:5-6`). I grepped `\[source\]`.
+(`src/tables/TableOrViewLike.ts:5-6`). I grepped `\[source\]`.
 
 ## L.1 — the index finds the symbol, not the computed-key member
 
@@ -1020,7 +1020,7 @@ bun run tests:where-is --search source --signature full
 `--search source` resolves to the **const** (the symbol's declaration) and to plain string-named
 `source` properties — **not** to `[source]: SOURCE` in `HasSource`. The "declared on 1 interface + 1
 class" the classification reports is those plain properties, not the computed key. The member the seed
-wanted (`ITableOrView.ts:6`, confirmed by `grep`) never appears: computed-symbol-key members aren't
+wanted (`TableOrViewLike.ts:6`, confirmed by `grep`) never appears: computed-symbol-key members aren't
 indexed as references to the keying symbol.
 
 > **What holds now.** They are indexed: `--search '[source]'` finds every declaration, and

@@ -7005,7 +7005,7 @@ describe(ctx.label, () => {
     })
 
     // Int ordered column-operand pair, plus the
-    // coalesce / nullif (valueWhenNull / nullIfValue) IValueSource overload
+    // coalesce / nullif (valueWhenNull / nullIfValue) ValueSourceLike overload
     // with a COLUMN argument. valueWhenNull / nullIfValue project a value
     // rather than filter, so these assert the projected leaf's type + value.
     // A self nullif is always NULL, so its optional leaf is dropped on every

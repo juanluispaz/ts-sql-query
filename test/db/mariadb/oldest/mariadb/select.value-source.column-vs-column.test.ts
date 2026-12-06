@@ -256,7 +256,7 @@ describe(ctx.label, () => {
     })
 
     test('nullIfValue-with-column-argument', async () => {
-        // the IValueSource (column) overload of `nullIfValue` → nullif(col,
+        // the ValueSourceLike (column) overload of `nullIfValue` → nullif(col,
         // col2); the result stays optional. Sibling `valueWhenNull` already has
         // a column-arg test. Row id=2: body 'Use new tokens' ≠ title 'Redesign
         // navbar', so nullif returns the body.

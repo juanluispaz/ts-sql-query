@@ -77,7 +77,7 @@ describe(ctx.label, () => {
 
     test('docs:utility-types/insertable-row-accepts-value-sources', () => {
         // InsertableRow is the looser variant that also accepts
-        // IValueSource expressions (e.g. tProject.organizationId).
+        // ValueSourceLike expressions (e.g. tProject.organizationId).
         type ProjInsertRow = InsertableRow<typeof tProject>
         // Use Extends in this direction — the type is broader than
         // InsertableValues.
@@ -96,7 +96,7 @@ describe(ctx.label, () => {
             name:           ctx.conn.const('demo', 'string'),
         }
         void vs
-        // The Row wrapper's leaves are `value | IValueSource<…>` whose source
+        // The Row wrapper's leaves are `value | ValueSourceLike<…>` whose source
         // brand is dialect-specific and not portably nameable, so we pin the
         // column key set against the Values sibling rather than the full type.
         assertType<Exact<keyof ProjInsertRow, keyof InsertableValues<typeof tProject>>>()

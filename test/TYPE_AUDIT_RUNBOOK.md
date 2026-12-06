@@ -637,7 +637,7 @@ fires). The coordinator is the adjudicator.
    `costCents`/`version`/`signingKey` already feed the value-source-operand overload
    via **subquery** operands (`costCents.greaterThan(loSub)`, `version.in(verOfRelease1)`).
    `col.method(anotherColumn)` and `col.method(scalarSubquery)` are the **same**
-   `method(IValueSource)` overload → col-vs-col is DEGENERATE where a subquery operand is
+   `method(ValueSourceLike)` overload → col-vs-col is DEGENERATE where a subquery operand is
    already tested; it is not a distinct type-path. Only a leaf whose receiver-redeclaration
    is exercised by *neither* a const *nor any* value-source operand is a real gap.
 4. **Runtime emission / throw probe** → for a candidate **DEFECT** that is *not* a

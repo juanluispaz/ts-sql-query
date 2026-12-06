@@ -1,4 +1,4 @@
-// Type-system edges: the non-`ITable` else arm of the `InsertableRow` /
+// Type-system edges: the non-`TableLike` else arm of the `InsertableRow` /
 // `UpdatableRow` / `UpdatableOnInsertConflictRow` / `SelectedRow` aliases (fed
 // an `extractColumnsFrom(...)` column-bag, which resolves through the
 // `InferSourceFrom<...>` branch), and `DynamicDefinitionForModel`'s
@@ -24,8 +24,8 @@ import { tCountry, tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // `extractColumnsFrom(tCountry)` is a plain column-BAG (a record of value
-// sources), NOT an `ITable`, so the Row aliases below resolve through their
-// `: InferSourceFrom<TABLE>` else arm rather than the `extends ITable<any> ?` arm.
+// sources), NOT an `TableLike`, so the Row aliases below resolve through their
+// `: InferSourceFrom<TABLE>` else arm rather than the `extends TableLike<any> ?` arm.
 const countryCols = extractColumnsFrom(tCountry)
 type CountryBag = typeof countryCols
 
@@ -41,7 +41,7 @@ describe(ctx.label, () => {
     beforeEach(() => { ctx.reset() })
 
     test('write-side-row-aliases-else-arm-accept-a-column-bag', () => {
-        // The non-`ITable` else arm of the write-side Row aliases produces a
+        // The non-`TableLike` else arm of the write-side Row aliases produces a
         // usable insert/update shape from a column-bag. A plain-value row is
         // assignable to `InsertableRow` (all required: tCountry has no defaults);
         // a partial row to the optional `UpdatableRow` / `UpdatableOnInsertConflictRow`.
@@ -64,7 +64,7 @@ describe(ctx.label, () => {
 
     test('selected-row-projected-as-nullable-else-arm-flips-optional-leaf-to-null', () => {
         // The ProjectedAsNullable twin of the SelectedRow else-arm: over a
-        // column-bag (non-`ITable`) with an OPTIONAL leaf, it resolves through the
+        // column-bag (non-`TableLike`) with an OPTIONAL leaf, it resolves through the
         // same `InferSourceFrom<...>` else arm but flips the optional `archivedAt`
         // to `Date | null` (present-null) instead of the `?: Date` the plain
         // `SelectedRow` uses; the required leaves stay required.

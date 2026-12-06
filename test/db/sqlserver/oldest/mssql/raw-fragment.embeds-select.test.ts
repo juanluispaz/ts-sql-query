@@ -3,7 +3,7 @@
 // `__registerRequiredColumn`, `__getOldValues`,
 // `__getValuesForInsert` and `__isAllowed` over every entry in its
 // `__params` array. The forwarders are exercised when one of those
-// params is a full sub-query (`IExecutableSelectQuery`) instead of
+// params is a full sub-query (`ExecutableSelectQueryLike`) instead of
 // a plain value source.
 //
 // All tests here drive `rawFragment` through `customizeQuery` hooks
@@ -314,7 +314,7 @@ describe(ctx.label, () => {
         expect(result).toEqual([{ id: 1 }])
     })
     // The embedded-SELECT tests above exercise the `__params` forwarder over
-    // `IExecutableSelectQuery` entries. These drive the SAME forwarder loop over
+    // `ExecutableSelectQueryLike` entries. These drive the SAME forwarder loop over
     // PLAIN value-source (`const`) entries — a distinct `__params` element type —
     // at interpolation arities 1/2/3/4/6, each spliced as extra projections via a
     // `beforeColumns` hook so the bound placeholders sit in real SQL and the real

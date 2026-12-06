@@ -1,6 +1,6 @@
 import type { AbstractConnection } from './AbstractConnection.js'
 import type { NDB } from '../vocabulary/sourceName.js'
-import type { transactionIsolationLevel } from '../vocabulary/symbols.js'
+import type { transactionIsolationLevel } from '../vocabulary/marks.js'
 
 /** Any connection of the database given: the type to receive a connection without naming its class */
 export type Connection<DB extends NDB> = AbstractConnection<DB>

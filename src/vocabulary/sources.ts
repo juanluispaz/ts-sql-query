@@ -1,5 +1,5 @@
 import type { NDB, NDBWithType, NDBType, NSource, NWithSameDB } from './sourceName.js'
-import type { source } from './symbols.js'
+import type { source } from './marks.js'
 
 // What has a source for TypeScript, and the constraints of a source that must be of a database or of the same database
 // as another

@@ -1,4 +1,4 @@
-import type { isTableOrViewObject } from '../vocabulary/symbols.js'
+import type { isTableOrViewObject } from '../vocabulary/marks.js'
 import { impl } from '../nodes/impl.js'
 import { LibraryObject } from '../nodes/queryPart.js'
 import { TableOrViewImpl } from './TableOrViewImpl.js'

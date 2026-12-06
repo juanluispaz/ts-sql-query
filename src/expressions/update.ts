@@ -1,7 +1,7 @@
 import type { ForUseInLeftJoin, TableOrViewLike, ResolvedShape } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { from, source, using, type, resultType } from '../vocabulary/symbols.js'
+import type { from, source, using, type, resultType } from '../vocabulary/marks.js'
 import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup, ColumnPathsOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf } from '../complexProjections/columnGroups.js'
 import type { ColumnsForSetOf, ColumnsForSetOfWithShape, ResolveShape } from '../tables/tableOrViewTypes.js'
 import type { WritableDBColumn } from '../tables/Column.js'

@@ -8,7 +8,7 @@ import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrat
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
-import { libraryConversionFromDB, source, valueType } from '../../vocabulary/symbols.js'
+import { libraryConversionFromDB, source, valueType } from '../../vocabulary/marks.js'
 import { pad, setTheHourOfALocalDate, yearText } from '../../values/calendar.js'
 import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, anyValueOf, stringConcatDistinctOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'

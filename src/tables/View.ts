@@ -4,7 +4,7 @@ import { newInstanceOf, aliasedCopy, leftJoinCopy, declaredColumn, virtualColumn
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import { asOptionalViewColumn } from '../nodes/column.js'
-import type { connection, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
+import type { connection, isTableOrViewObject, source, type } from '../vocabulary/marks.js'
 import type { NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NView } from '../vocabulary/sourceName.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'

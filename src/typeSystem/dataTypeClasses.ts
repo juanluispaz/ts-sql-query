@@ -1,5 +1,5 @@
 import type { DataTypeClass } from './dataTypeClass.js'
-import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/symbols.js'
+import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/marks.js'
 import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
 import { unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
@@ -20,7 +20,7 @@ export function projectedTypeClassOf(valueSource: NodeValueSource): DataTypeClas
     return typeClass === internalDataType('condition') ? registeredDataType('boolean') : typeClass
 }
 
-/** The data type class with the operand class hooks (statics of the class, see symbols.ts) */
+/** The data type class with the operand class hooks (statics of the class, see vocabulary/marks.ts) */
 interface OperandClassHooks {
     [valueOperandClass]?: (value: unknown) => DataTypeClass | undefined
     [arithmeticOperandClass]?: (value: unknown) => DataTypeClass | undefined

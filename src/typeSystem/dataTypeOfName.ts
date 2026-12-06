@@ -1,5 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { ofStatics, typesOfName } from '../vocabulary/symbols.js'
+import { ofStatics, typesOfName } from '../vocabulary/marks.js'
 
 /** The statics a family gives the class `of` makes for the options given, by their names */
 export type OfStatics = { readonly [name: string]: unknown }

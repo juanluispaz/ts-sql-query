@@ -5,7 +5,7 @@ import type { UpdateValues, UpdateShape, UpdateSetsContent } from '../expression
 import type { ForUseInLeftJoin, TableLike, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { WritableDBColumn, WritableDBPrimaryKeyColumn, WritableDBPrimaryKeyColumnWithDefaultValue, WritableDBPrimaryKeyColumnWithoutDefaultValue } from '../tables/Column.js'
-import type { source } from '../vocabulary/symbols.js'
+import type { source } from '../vocabulary/marks.js'
 import type { NAlias, NAsLeftJoin, NMaybyAliased, NNoTableOrViewRequiredFrom, NSource, NValuesForInsertFrom } from '../vocabulary/sourceName.js'
 import type { DataToProjectOfAny } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'

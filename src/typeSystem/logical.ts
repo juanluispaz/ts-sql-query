@@ -3,7 +3,7 @@ import { BaseType, type ConditionOfType, type LogicalOperand, type OperandOfType
 import { EqualableType } from './equalable.js'
 import { type CombinedOptionality, type OptionalType, mergeOptional } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import { computedType, operandTypeName, typeName } from '../vocabulary/symbols.js'
+import { computedType, operandTypeName, typeName } from '../vocabulary/marks.js'
 import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { newValueWhenNoValueValueSource, newBooleanValueWhenNoValueValueSource, createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { getOptionalType2 } from '../nodes/operands.js'

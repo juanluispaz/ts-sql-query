@@ -16,7 +16,7 @@ import { PlainMonthDayType, PlainYearMonthType } from '../typeSystem/plainYearMo
 import { DurationType } from '../typeSystem/durations.js'
 import { InstantType } from '../typeSystem/instants.js'
 import { ZonedDateTimeType } from '../typeSystem/zonedDateTimes.js'
-import { libraryConversionFromDB } from '../vocabulary/symbols.js'
+import { libraryConversionFromDB } from '../vocabulary/marks.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'

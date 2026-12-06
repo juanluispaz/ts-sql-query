@@ -3,7 +3,7 @@ import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin 
 import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { QueryPart } from '../nodes/queryPart.js'
 import { createColumnsFrom } from './columnsFrom.js'
-import type { source, type } from '../vocabulary/symbols.js'
+import type { source, type } from '../vocabulary/marks.js'
 import { setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { WithSelectImpl } from './TableOrViewImpl.js'

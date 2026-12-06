@@ -1,7 +1,7 @@
 import type { CharacterStringSqlDataType, SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { unadaptedClass } from '../vocabulary/symbols.js'
+import { unadaptedClass } from '../vocabulary/marks.js'
 
 /** The type adapter of an adapted class */
 const typeAdapterOfClass: unique symbol = Symbol('typeAdapterOfClass')

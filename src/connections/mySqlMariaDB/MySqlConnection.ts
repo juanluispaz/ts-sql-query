@@ -6,7 +6,7 @@ import { MySqlSqlBuilder } from '../../sqlBuilders/mySqlMariaDB/MySqlSqlBuilder.
 import type { TransactionIsolationLevel } from '../Connection.js'
 import { AbstractConnection } from '../AbstractConnection.js'
 import { ConnectionImpl } from '../ConnectionImpl.js'
-import type { source } from '../../vocabulary/symbols.js'
+import type { source } from '../../vocabulary/marks.js'
 import { anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'

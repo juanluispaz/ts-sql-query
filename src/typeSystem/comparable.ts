@@ -2,7 +2,7 @@ import type { OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass }
 import { EqualableType } from './equalable.js'
 import { type IfValueSource, BooleanConditionType, BooleanType } from './logical.js'
 import type { CombinedOptionality, TypedValueSource } from './valueSource.js'
-import { comparableValueSource } from '../vocabulary/symbols.js'
+import { comparableValueSource } from '../vocabulary/marks.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation1ValueSourceIfValueOrNoop } from '../nodes/ifValue.js'

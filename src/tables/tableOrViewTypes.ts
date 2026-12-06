@@ -1,7 +1,7 @@
 import type { ColumnNamesOf, ColumnsGroupKeyOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, RequiredColumnPathsOf, ResolveShapeContent, ShapeValuesOf } from '../complexProjections/columnGroups.js'
 import type { TableLike, TableOrViewLike, ViewLike, WithViewLike, ValuesLike, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, TableOrViewAliasLike } from './TableOrViewLike.js'
 import type { HasSource } from '../vocabulary/sources.js'
-import type { source } from '../vocabulary/symbols.js'
+import type { source } from '../vocabulary/marks.js'
 import type { WritableDBPrimaryKeyColumnWithDefaultValue } from './Column.js'
 import type { NAlias, NAsLeftJoin, NCustomizeAs, NGetDBFrom, NGetNameFrom, NOldValues, NSource, NValuesForInsert } from '../vocabulary/sourceName.js'
 import type { ColumnsForAlias } from '../complexProjections/tableAlias.js'

@@ -1,4 +1,4 @@
-import type { optionalType, source } from '../vocabulary/symbols.js'
+import type { optionalType, source } from '../vocabulary/marks.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { CombinedOptionalityOfUnion, OptionalType, OptionalTypeOfValue, TypedValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 

@@ -1,6 +1,6 @@
 import type { NDB, NGetDBFrom, NNoTableOrViewRequired, NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
-import type { connection, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
+import type { connection, isTableOrViewObject, source, type } from '../vocabulary/marks.js'
 
 export interface AnyTableOrView {
     [isTableOrViewObject]: true

@@ -1,7 +1,7 @@
 import type { DataTypeOfClass } from './base.js'
 import { EqualableType } from './equalable.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { ofStatics } from '../vocabulary/symbols.js'
+import { ofStatics } from '../vocabulary/marks.js'
 import type { OfStatics } from './dataTypeOfName.js'
 
 /** The class of the data type of an enumeration, with its values (see EnumType.values) */

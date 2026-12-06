@@ -1,6 +1,6 @@
 import type { HasSource } from './sources.js'
 import type { NGetDBTypeFrom } from './sourceName.js'
-import type { source } from './symbols.js'
+import type { source } from './marks.js'
 
 /*
  * The type of a member that the query can't use there: calling it, or using it as a value, is a compile error whose

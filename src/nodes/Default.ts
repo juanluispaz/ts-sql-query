@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { type } from '../vocabulary/symbols.js'
+import { type } from '../vocabulary/marks.js'
 import { impl } from './impl.js'
 import { LibraryObject, SqlPart } from './queryPart.js'
 

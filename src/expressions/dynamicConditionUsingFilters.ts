@@ -2,7 +2,7 @@ import type { DataToProjectOf, DataToProjectOfAny, GetDataToProjectSource } from
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { AnyValueSource, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, LogicalValueSourceLike, ValueSource } from '../typeSystem/base.js'
-import type { valueSourceType } from '../vocabulary/symbols.js'
+import type { valueSourceType } from '../vocabulary/marks.js'
 import type { DataTypeName, DataTypeOfName, ScaledBigIntName } from '../typeSystem/dataTypeNames.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { FilterOf } from '../dynamic/condition.js'

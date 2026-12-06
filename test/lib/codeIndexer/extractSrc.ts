@@ -312,13 +312,15 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
             // method) at the creation site, where the name is statically known, so the
             // call chain can cross the keyof. The creation sites are the
             // `newSqlOperation*ValueSource('_op', …)` / `new*ValueSource('_op', …)`
-            // creations and `createStaticBoolean('_op')` (operation first), and the methods
-            // of the data types' shortcuts
-            // `operation0(this, '_op', …)` / `operation1(this, '_op', …)` (operation
-            // second). This edge stays name-only (resolved_* = NULL) by design.
+            // creations, their `…IfValueOrIgnore` / `…IfValueOrNoop` variants and
+            // `createStaticBoolean('_op')` (operation first), the methods of the data
+            // types' shortcuts `operation0(this, '_op', …)` / `operation1(this, '_op', …)`
+            // (operation second), and `newTableOrViewRawFragment(class, table, '_op')`
+            // (operation third). This edge stays name-only (resolved_* = NULL) by design.
             const opArg = !callee ? undefined
                 : /^operation[01]$/.test(callee.name) ? node.arguments[1]
-                : /^(new\w*ValueSource|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
+                : /^(new\w*ValueSource(IfValueOr(Ignore|Noop))?|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
+                : callee.name === 'newTableOrViewRawFragment' ? node.arguments[2]
                 : undefined
             if (opArg && ts.isStringLiteralLike(opArg) && opArg.text.startsWith('_')) {
                 push(opArg.text, 'operation', node, null)

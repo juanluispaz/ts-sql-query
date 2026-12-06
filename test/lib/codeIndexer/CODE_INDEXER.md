@@ -102,9 +102,9 @@ to the declaration the checker binds for the *static* receiver type, which for t
 usually an **overloaded interface signature**, not the implementation. `.orderBy(...)` resolves
 across the `*ExecutableSelectExpression` overloads in `src/expressions/select.ts`, NOT the
 `AbstractSelect.orderBy` implementation that wraps
-`__addOrderBy`. So a single `resolved_member_id` under-counts a logical method. To ask "is method
+`AbstractSelectData.addOrderBy`. So a single `resolved_member_id` under-counts a logical method. To ask "is method
 M exercised?", match by **member NAME across the owning family** (all real members named `M`),
-not one id — start from `__addOrderBy`'s invocation caller name, then the real members of that
+not one id — start from `addOrderBy`'s invocation caller name, then the real members of that
 name. The bare `is_public member with no resolved ref` count is inflated for the same reason —
 treat it as candidates, confirmed by a name-level check.
 
@@ -166,7 +166,7 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   **`resolved_symbol_id`** / **`resolved_member_id`** of the callee (an exact call edge,
   not just a name). **`kind='operation'`** bridges the `keyof` dispatch: a value source
   created with `newSqlOperation*ValueSource('_op', …)` (or `operation0(this, '_op', …)`,
-  `__createStatic*('_op', …)`, …) is later written by its node strategy as
+  `createStaticBoolean('_op')`, …) is later written by its node strategy as
   `sqlBuilder['_op'](…)` via element access (invisible to the checker — dynamic), so the
   operation string `'_op'` — the exact `SqlBuilder` method — is recorded at the creation
   site (`resolved_*` NULL by design).
@@ -183,7 +183,7 @@ From that the phase sets:
   - `public` — declared on a public interface (the contract).
   - `public_impl` — a CLASS method whose name a public interface exposes (it implements the
     contract — *public by implementation*; e.g. `AbstractSelect.orderBy`).
-  - `internal` — declared on no public interface (e.g. `__addOrderBy`).
+  - `internal` — declared on no public interface (e.g. `addOrderBy`).
 
 Materialising these (vs. recomputing the heuristic per query) keeps the rule in ONE place
 and makes consumer queries a single predicate (`WHERE visibility='public'`,
@@ -301,10 +301,10 @@ name-based pass would miss.
 interface per group of operations (`SqlFunction0/1/2`, `SqlComparator*`,
 `AggregateFunctions*`, …) and groups them into a single **`SqlBuilder`**, implemented by
 **`AbstractSqlBuilder`**. To avoid a case per operation, a value source stores the
-operation as `__operation: keyof Sql…`, and the node strategies of
-[`src/nodes/`](../../../src/nodes/README.md) (e.g. `sqlOperation1ValueSourceNode` in
+operation as `operation: keyof Sql…`, and the node strategies of
+[`src/nodes/`](../../../src/nodes/README.md) (e.g. `SqlOperation1Node` in
 [`src/nodes/operations.ts`](../../../src/nodes/operations.ts)) dispatch with
-`sqlBuilder[vs.__operation](…)` — an ELEMENT access whose target is dynamic, invisible
+`sqlBuilder[this.operation](…)` — an ELEMENT access whose target is dynamic, invisible
 to a name-based call graph.
 
 The bridge: the operation name is a string LITERAL at the **creation** site — a node
@@ -374,7 +374,7 @@ simplified sources is reconciled separately** so a search can tell WHERE a def i
   subset), so it emits no `missing` gaps — only `extra` (shown-but-not-real = a real error).
 
 The **def→doc-location anchor** is `doc_test_block.simplified_def` (the interface/class a snippet
-declares). So the precise chain `internal __addOrderBy → (invocation) orderBy → (heritage
+declares). So the precise chain `internal addOrderBy → (invocation) orderBy → (heritage
 simplified=1) SelectExpression → doc_test_block WHERE simplified_def='SelectExpression' →
 doc_test_ref orderBy` lands on every doc page that shows the simplified Select's `orderBy`,
 grouped by `source`. (Actual *usage* of `orderBy` in query-example snippets is the complementary

@@ -153,7 +153,7 @@ Defaults reproduce the classic report. The `R<n>` recipe labels match the sectio
 **materialised by the indexer's publics-marking phase** (see CODE_INDEXER.md), so the searcher
 just reads it: `symbol.is_public_surface` and `member.visibility` (`public` | `public_impl` |
 `internal`). The rule: only functions exposed by a **public interface** are public; a **class**
-method that implements one is `public_impl`; the rest are `internal` (e.g. `__addOrderBy`). The
+method that implements one is `public_impl`; the rest are `internal` (e.g. `addOrderBy`). The
 `[public]/[public impl]/[internal]` marker is `member.visibility` verbatim;
 `publicInterfacesDeclaring` (in [`queries.ts`](queries.ts)) only NAMES the exposing interfaces
 for the "exposed by X, Y" detail. This is why an internal helper still surfaces *through* the
@@ -182,11 +182,11 @@ the same search at two stop points:
   `resolved_member_id` for method calls, `resolved_symbol_id` for plain calls/`new` — and keys
   `visited` by the caller's resolved **ID** (mapped from `(module, name, span-start)` via
   `scopeIdResolver`, ~98% of scopes; arrow/anonymous leaves don't climb). So same-named-but-distinct
-  methods never collapse mid-walk (the dozen `__toSql` impls stay separate). The chain LEVEL is
+  methods never collapse mid-walk (the dozen `toSql` impls stay separate). The chain LEVEL is
   orthogonal — depth/stopping, not precision.
 - `callChainByName` (a `--no-resolve` index, `resolved_*` NULL) is the original **name-based** walk
   (`callee_name`/`caller_name`); the section header flags it. Seeding is by name in both
-  (`--search __toSql` walks all of them); precision is in not conflating *other* names while climbing.
+  (`--search toSql` walks all of them); precision is in not conflating *other* names while climbing.
 
 **`--chain full`** renders the *entire* internal stack — every recorded hop grouped by depth,
 not just the public callers — for understanding a deep emission site end to end.
@@ -206,8 +206,8 @@ call-chain entirely and counts every occurrence of the name across all dimension
 
 ## Worked example — the validated chain
 
-`tests:where-is --search __addOrderBy` (internal, in `src/queryBuilders/SelectQueryBuilder.ts`)
-— equivalently `--search-location src/queryBuilders/SelectQueryBuilder.ts:291`:
+`tests:where-is --search addOrderBy` (internal, in `src/queryBuilders/SelectQueryBuilder.ts`)
+— equivalently `--search-location src/queryBuilders/SelectQueryBuilder.ts:169`:
 
 - **Search: chain-strict** → `orderBy` / `orderByFromString` at the `queryBuilders`
   layer — the public methods that wrap it.

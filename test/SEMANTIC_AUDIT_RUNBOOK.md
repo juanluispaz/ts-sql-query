@@ -127,7 +127,7 @@ Ordered by yield. Lens #2 alone found the whole date-part family.
 
 ### 1. Declared vs emitted
 
-Walk the classes of the data types in `src/typeSystem/` for every operation they create with a declared data type — `operation0(this, '_op', <DataTypeClass>)`, `operation1(this, '_op', value, <DataTypeClass>)`, `__newSqlOperation*ValueSource('_op', vs, …, <DataTypeClass>, …)` (the creations live in `src/nodes/`) — and ask: **does `_op`'s SQL actually produce `<DataTypeClass>` on every dialect?** Then walk every guard in `src/sqlBuilders/` that keys on a declared type (`isDoubleClass`, `isIntClass`) and ask: **can a declared-vs-emitted divergence route around it?**
+Walk the classes of the data types in `src/typeSystem/` for every operation they create with a declared data type — `operation0(this, '_op', <DataTypeClass>)`, `operation1(this, '_op', value, <DataTypeClass>)`, `newSqlOperation*ValueSource('_op', vs, …, <DataTypeClass>, …)` (the creations live in `src/nodes/`) — and ask: **does `_op`'s SQL actually produce `<DataTypeClass>` on every dialect?** Then walk every guard in `src/sqlBuilders/` that keys on a declared type (`isDoubleClass`, `isIntClass`) and ask: **can a declared-vs-emitted divergence route around it?**
 
 Found: `asInt`/`asBigint`, and the `_modulo` guard that a declared-bigint receiver walks straight past.
 

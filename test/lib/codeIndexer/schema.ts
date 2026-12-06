@@ -243,7 +243,7 @@ CREATE TABLE invocation (
 );
 -- 'operation' edges bridge the keyof dispatch: a node creation such as
 -- newSqlOperation1ValueSource('_op', …)  or  operation0(this, '_op', …)  stores '_op' as
--- __operation: keyof Sql…  and its node strategy later runs  sqlBuilder['_op'](…)  via
+-- operation: keyof Sql…  and its node strategy later runs  sqlBuilder['_op'](…)  via
 -- element access (invisible to a name-based graph). The edge records '_op' (the exact
 -- SqlBuilder method) at the creation site, so a call chain can cross the keyof.
 

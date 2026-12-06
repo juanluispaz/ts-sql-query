@@ -661,7 +661,8 @@ native UUID too; SQL Server's override converts both, as it is, the case doesn't
 On MariaDB with a native uuid, `valueWhenNull`, `nullIfValue`, `min` and `max` write each text of a uuid as a char
 (`cast(u as char(36))`): their result is a text, and a UUID neither orders as its text (MariaDB orders a uuid v1 by its
 time) nor compares with another text. The text of a constant uuid is its parameter, already a text: it is written as
-it is.
+it is, there and as a value of a fragment (`_appendFragmentParam`, `_appendRawFragmentParam`), the other place where the
+text of a uuid is written as a char.
 
 The `order by` of the text of a uuid writes it as a text (`_appendUuidTextAsText`) where the database would order the
 uuid (`_isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a

@@ -24,7 +24,7 @@ saves 1 % on them saves it in every query of every user.
 
 Two pieces of the types carry what TypeScript has to compare, as string literals instead of classes:
 
-- **NSource** (`src/utils/sourceName.ts`): where a value comes from, with its database, as a path that always ends in
+- **NSource** (`src/vocabulary/sourceName.ts`): where a value comes from, with its database, as a path that always ends in
   `/`: `` `${DB}table:customer/` ``, `` `${DB}table:customer/alias:c/` ``, `` `${DB}leftJoin-table:customer/` ``,
   `` `${DB}recursive/` ``… Every value source has one in `[source]`, every table, view, values and `with` in
   `[source]` too.

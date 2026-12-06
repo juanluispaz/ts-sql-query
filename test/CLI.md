@@ -882,8 +882,8 @@ both write `index.html`).
 
 | Scope | Measures |
 |---|---|
-| `library` (default) | `src/` without the query runners and their error mappers (`src/queryRunners/**`) and `src/utils/transactionIsolationLevel.ts` (only the runners use it) — the library's own code |
-| `runners` | the query runners alone (`src/queryRunners/**/*.ts`, without the `errorMappers/` folders), plus `src/utils/transactionIsolationLevel.ts` — see [Coverage of the query runners](#coverage-of-the-query-runners) |
+| `library` (default) | `src/` without the query runners, what only they use and their error mappers (`src/queryRunners/**`) — the library's own code |
+| `runners` | the query runners and what only they use (`src/queryRunners/**/*.ts`, without the `errorMappers/` folders: the parameters of each database, the context of the query, the zones, the isolation levels, the functions of SQLite) — see [Coverage of the query runners](#coverage-of-the-query-runners) |
 | `mappers` | the `errorMappers/` folders of `src/queryRunners/` alone — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
 | `all` | every file under `src/` but the legacy examples |
 

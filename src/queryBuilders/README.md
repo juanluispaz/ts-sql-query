@@ -28,7 +28,7 @@ Who creates them: [`AbstractConnection`](../connections/AbstractConnection.ts) (
 `deleteAllowingNoWhereFrom`, `fragmentWithType`, `aggregateFragmentWithType`, the `build*FragmentWith*Args*` methods,
 `dynamicConditionFor`),
 [`AbstractAdvancedConnection`](../connections/AbstractAdvancedConnection.ts) (`sequence`),
-[`tableOrViewMembers.ts`](../internal/tableOrViewMembers.ts) (`virtualColumnFromFragment`) and
+[`tableOrViewMembers.ts`](../tables/tableOrViewMembers.ts) (`virtualColumnFromFragment`) and
 [`nullable.ts`](../typeSystem/nullable.ts) (`fragmentWithType` of a class of a data type of the user). The select also creates selects and compound selects of
 its own (`union`, the recursive select).
 
@@ -44,7 +44,6 @@ its own (`union`, the recursive select).
 | [`DeleteQueryBuilder.ts`](./DeleteQueryBuilder.ts) | The delete, with its `using` and its joins |
 | [`sets.ts`](./sets.ts) | The modes of the methods about the values to set (`IF_VALUE`, `IF_SET`, ...) and the functions that apply them |
 | [`joins.ts`](./joins.ts) | The joins of the select, the update and the delete, and the checks over a list of joins |
-| [`FragmentQueryBuilder.ts`](./FragmentQueryBuilder.ts) | The builders of fragments of SQL (`sql\`...\``) and of the functions made of fragments |
 | [`DynamicConditionBuilder.ts`](./DynamicConditionBuilder.ts) | The condition made from a dynamic filter (`dynamicConditionFor(...).withValues(filter)`) |
 | [`SequenceQueryBuilder.ts`](./SequenceQueryBuilder.ts) | A sequence: its `nextValue()` and `currentValue()` |
 
@@ -92,7 +91,7 @@ classes it extends included, by name, in the order a constructor of the class cr
 - The fields keyed by a symbol that exist only for TypeScript (`[source]`, `[from]`, `[using]`, `[type]`,
   `[resultType]`, `[columnsType]`, ...) are written with `declare`: they don't exist at run time, and the copy doesn't
   write them. The one symbol field that exists, `[isSelectQueryObject]` of the selects (how a select is recognised, see
-  [`symbols.ts`](../utils/symbols.ts)), is written by the copy.
+  [`symbols.ts`](../vocabulary/symbols.ts)), is written by the copy.
 - It lives in the body of the class, not next to it, so that it can write the fields that are `private` or
   `protected` (a function outside the class can't).
 
@@ -239,7 +238,7 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   projection rules of [`projectionRules.ts`](../complexProjections/projectionRules.ts): the same rules the types apply,
   so a change to one is a change to the other, and in the same order: rule 2 is checked only for an object without a
   value required in it (rule 1). Rule 2 (every value from the same left join) is
-  `allValuesFromSameLeftJoin` of [`columnsFrom.ts`](../internal/columnsFrom.ts), shared with the columns of a compound
+  `allValuesFromSameLeftJoin` of [`columnsFrom.ts`](../tables/columnsFrom.ts), shared with the columns of a compound
   select. Rule 3 needs no check here (a required value without a value already throws), and rule 4 is the object
   without any value, which is left out.
 - `__transformAggregatedArray` reads an aggregated array: its JSON is parsed with `parseJsonPreservingNumbers` (text
@@ -360,7 +359,7 @@ method about the values to set, so `__copySets` never copies it.
 
 - **The shape.** `shapedAs(shape)` maps the properties of the object given to `set` to the columns; `extendShape` adds
   to it without overriding a property already mapped (`INVALID_SHAPE_OVERRIDE`). Nested objects and their paths are
-  flattened by [`columnPaths.ts`](../utils/columnPaths.ts) (`__flattenSets`, `__flattenShape`, `__expandColumnNames`).
+  flattened by [`columnPaths.ts`](../tables/columnPaths.ts) (`__flattenSets`, `__flattenShape`, `__expandColumnNames`).
 - **On conflict.** `onConflictOn(...columns)` or `onConflictOnConstraint(...)` sets the target, with its `where`
   (`__onConflictOnColumnsWhere`); `doNothing` / `onConflictDoNothing` sets `__onConflictDoNothing`; `doUpdateSet*` /
   `onConflictDoUpdate*` creates `__onConflictUpdateSets` (with the shape of the insert copied to
@@ -427,14 +426,6 @@ when `when` is true.
 
 ## The other builders
 
-- **`FragmentQueryBuilder`** is what `fragmentWithType(...)` returns: its `sql` tag creates a value source of a fragment
-  (`__createFragment`) with the class of the data type, the optionality and the adapter given. `FragmentFunctionBuilder`
-  (`buildFragmentWithArgs`) makes a function whose arguments that aren't value sources become constants of the type of
-  their `Argument`. `FragmentFunctionBuilderIfValue` (`buildFragmentWithArgsIfValue`) returns the neutral condition of
-  the `*IfValue` operations when an optional argument in value mode has no value, with the optionality of the condition
-  the function builds. `FragmentFunctionBuilderMaybeOptional` (`buildFragmentWithMaybeOptionalArgs`) gives the result the optionality its arguments give. The
-  aggregate forms mark the result `__isAggregate`. The function of the user can return one of its arguments, so what the
-  builder changes on the result goes on a copy (`__copyOfValueSource`).
 - **`DynamicConditionBuilder`** turns a filter object into a condition: `and`, `or` and `not`, the extensions of the
   user, nested objects of the definition, and for a column the operations its data type exposes to filters
   (`[filterOperation]` of the class, see the [README of the type system](../typeSystem/README.md)), also by an alias
@@ -462,7 +453,7 @@ None of them is a statement: they have no `__derive` and nothing to execute.
   the data interfaces of [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) and the SQL builders that read them.
 - **The reading and the types follow the same projection rules.** A change to the reading of nested objects is a
   change to [`projectionRules.ts`](../complexProjections/projectionRules.ts) and to
-  [`columnsFrom.ts`](../internal/columnsFrom.ts), and the other way round.
+  [`columnsFrom.ts`](../tables/columnsFrom.ts), and the other way round.
 - **The code of this folder runs on each query** (building, executing, reading every row): the rules of
   [CLAUDE.md](../../CLAUDE.md) about garbage hold here. The kept info of a projected object is the precedent of a cache
   under a hidden symbol, valid for one reading.

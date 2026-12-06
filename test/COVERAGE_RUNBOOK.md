@@ -188,7 +188,7 @@ format) is only covered when the measured connector's cell sets it. Full alias d
 [`CLI.md` § Aliases — coverage:for-discover-tests](./CLI.md#aliases).
 
 The agent reads both files and surfaces the in-scope `src/` files sorted
-by `lines%` ascending. Files in `src/internal/` and `src/utils/` appear
+by `lines%` ascending. Files outside `src/exports/` (`src/tables/`, `src/nodes/`, …) appear
 in coverage but **are not** part of the public surface (`package.json`
 `exports` does not enumerate them outside the `__UNSUPPORTED__/*` escape
 hatch). Tests must never import from there; their coverage is whatever

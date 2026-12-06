@@ -80,7 +80,7 @@ bun run tests:where-is --search __addOrderBy                              # an e
 bun run tests:where-is --search-pattern 'orderBy'                         # regex → full reports
 bun run tests:where-is --search-location src/sqlBuilders/AbstractSqlBuilder.ts:1329               # a source line → enclosing fn
 bun run tests:where-is --search-location …:1329 --location-target produces                        # the TYPE it returns → its def (and more: see --location-target)
-bun run tests:where-is --search-location src/Table.ts:391 --location-target types                  # the indexed TYPES named on that line → each one's def
+bun run tests:where-is --search-location src/tables/Table.ts:391 --location-target types                  # the indexed TYPES named on that line → each one's def
 bun run tests:where-is --search-location test/db/postgres/newest/pg/select.basic.test.ts:45       # a TEST line → inverse search
 bun run tests:where-is --emits-keyword 'returning old.'                  # a SQL token → the code that emits it
 bun run tests:where-is --search orderBy --coord postgres --chain full --for coverage-gap          # combine freely
@@ -130,7 +130,7 @@ signature → `--location-target types` to enumerate + locate its composed alias
 
 **`brand` — for a phantom/branded-type line.** ts-sql-query discriminates types with `unique symbol`
 brands declared as computed keys (`[source]: SOURCE`, `[type]: 'column'`; the markers live in
-`src/utils/symbols.ts`). Land on such a line and `--location-target brand` resolves it to the **marker
+`src/vocabulary/symbols.ts`). Land on such a line and `--location-target brand` resolves it to the **marker
 symbol** (a full report) — add `--ref-brand` there to list **every type carrying that brand** (the type
 that won't unify is usually one of them). It's the forward dual of `--ref-brand` (symbol → its branded
 types). The brand member itself is indexed under the name `[source]`, so `--search '[source]'` also finds
@@ -157,7 +157,7 @@ to hide it (`--chain none`).
 | `--ref-field` | **none** · summary · full | **references by role:** where the type is referenced **as a field/property type** — each site with its enclosing fn |
 | `--ref-new` | **none** · summary · full | **references by role:** where the class is referenced **in a construction** (`new This(…)`) — each site with its enclosing fn |
 | `--ref-property` | **none** · summary · full | **references by role:** where the member is referenced **via property access** (`x.member`, read/written, NOT a call — calls are `--chain`) — each site with its enclosing fn |
-| `--ref-brand` | **none** · summary · full | **references by role:** where a `unique symbol` is used **as a brand key** — the computed-key declaration `[sym]: T` (the phantom/branded-type markers in `src/utils/symbols.ts` the compiler discriminates on). `--search source --ref-brand` → every type branded by `source` — each site with the branded type |
+| `--ref-brand` | **none** · summary · full | **references by role:** where a `unique symbol` is used **as a brand key** — the computed-key declaration `[sym]: T` (the phantom/branded-type markers in `src/vocabulary/symbols.ts` the compiler discriminates on). `--search source --ref-brand` → every type branded by `source` — each site with the branded type |
 | `--surface` | **none** · own · all · full | the **members of the declaring type(s)** — seed a **TYPE** (interface/class) → its members; seed a **MEMBER** → its **siblings** (the other members of its owner(s)). The level is the **inheritance scope**: `own` = declared directly (no inheritance); `all` = everything it has — own + inherited (`extends`) + implemented (`implements`), flat; `full` = the same coverage **broken down by the declaring type** (own first, then each inherited/implemented source, incl. interfaces). Fills the gap that searching a type otherwise lists no members |
 | `--version-gates` | **none** · summary · full | compatibility-version branches (`compatibilityVersion <op> <breakpoint>`) + the methods they gate |
 | `--docs` | none · **summary** · by-page · full | where it's **explained**: doc page + heading + exact line, per db, with the snippet kind |
@@ -197,7 +197,7 @@ to hide it (`--chain none`).
 
 > **`--version-gates` lists only a property compared with a number literal** (`<x>.compatibilityVersion <op>
 > <number>`). A bare `compatibilityVersion` (a parameter, as in the functions of the SQL data types of the
-> connections and of `src/utils/`) or a breakpoint that isn't a literal (`compatibilityVersion < (mariaDB ?
+> connections and of `src/connections/mySqlMariaDB/`) or a breakpoint that isn't a literal (`compatibilityVersion < (mariaDB ?
 > 11_007_000 : 9_000_000)`) isn't listed: grep `compatibilityVersion` too.
 
 > **Caveats — five first-class categories, two scopes.** A disabled test (commented-out or `.skip`) still

@@ -713,7 +713,7 @@ AST-only so comment links to internal files don't count; static imports,
       dynamic `import()` not destructured into a `const { … }` — is a finding
       too.
 
-  Anything else in `src/` (`internal`, `queryBuilders`, `sqlBuilders`,
+  Anything else in `src/` (`tables`, `queryBuilders`, `sqlBuilders`,
   `typeSystem`, `undistributed/` outside `testing/`, …) is flagged. The entries
   and the names they export are read from `package.json` and the entry files,
   so they never drift from what ships. One kind of file is exempt from this arm,

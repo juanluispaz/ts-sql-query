@@ -350,7 +350,7 @@ see [`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspecti
 for the full rationale and the contract for when the public API lands.
 
 **The existence of these helpers does NOT widen the licence.** Test bodies must
-not import from `src/internal/`, `src/queryBuilders/`, `src/sqlBuilders/`,
+not import from `src/tables/`, `src/queryBuilders/`, `src/sqlBuilders/`,
 etc. If you need a new introspection capability for a test, extend this file
 (one stable seam, one documented exception) — do not open a second escape
 route.
@@ -443,7 +443,7 @@ the V8 byte-range coverage path replaces all of this; see
 The cells don't subclass `MockQueryRunner` any more: each factory in `test/db/<db>/runners.ts` passes the name of its
 real runner in the `mockQueryRunner` option of `createTestContext`, so the
 public `MockQueryRunner` adds every parameter with the same function the real runner's `addParam` calls
-(`src/utils/queryRunnerParams.ts`), and the params `CaptureInterceptor` records are identical in mock and real modes:
+(`src/queryRunners/queryRunnerParams.ts`), and the params `CaptureInterceptor` records are identical in mock and real modes:
 
 ```ts
 createTestContext({

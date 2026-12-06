@@ -1,7 +1,7 @@
 // The Temporal values without zone (plainDate, plainTime, plainDateTime) as the connection converts them: what it
 // accepts reading a value (the Temporal value, its text with every digit of the fraction of a second, a Date of a driver
 // that gives one), what it sends (only the Temporal value of the type), and the error of a runtime without Temporal.
-// The library reaches Temporal only through src/typeSystem/temporal.ts, so its declarations compile for a user whose
+// The library reaches Temporal only through src/values/temporal/temporal.ts, so its declarations compile for a user whose
 // lib doesn't declare Temporal.
 
 import { readFileSync } from 'node:fs'

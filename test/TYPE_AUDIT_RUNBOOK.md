@@ -139,7 +139,7 @@ surface list in **this** file is a snapshot.
    round's report to one past the highest index present (`_1` if none).
 5. **`git log --oneline -15` and look for a recently-changed src TYPE surface**
    (`src/expressions/*.ts`, `src/complexProjections/*`, `src/connections/*`,
-   `src/Table.ts`/`View.ts`/`Values.ts`, `src/TypeAdapter.ts`). **A just-changed
+   `src/tables/Table.ts`/`View.ts`/`Values.ts`, `src/typeAdapters/TypeAdapter.ts`). **A just-changed
    type surface is the single highest-value target of the round.** A change that
    adds/narrows an overload, a conditional type alias, or a new interface almost
    always ships the *negative* side locked in `types.negative/` but leaves the
@@ -448,7 +448,7 @@ surface is the biggest fan-out and is split several ways:
 | F3-PROJ | `complexProjections/` — **both** projectors, every rule × plain/element × leaf-configuration |
 | F4-INSERT | `insert.ts` — set-variants, **the shaped surface**, the on-conflict matrix, returning, execute-shapes |
 | F4-UPDDEL | `update.ts` + `delete.ts` — incl. **the shaped UPDATE set surface**, guards, `*When`, allowing-no-where |
-| F5-CONN | Connection API — **declared in `connections/AbstractConnection.ts` + `AbstractAdvancedConnection.ts`** (`src/Connection.ts` is a thin re-export, not the impl): `const`/`optionalConst`/`fragmentWithType`/`aggregateFragmentWithType`/`buildFragmentWith*`/`arg`/`valueArg`/`sequence`/`executeFunction`/`executeProcedure`/transaction/`createTableOrViewCustomization`/aggregates, **each × data type × arity × {with adapter, without}** |
+| F5-CONN | Connection API — **declared in `connections/AbstractConnection.ts` + `AbstractAdvancedConnection.ts`** (`src/connections/Connection.ts` is a thin re-export, not the impl): `const`/`optionalConst`/`fragmentWithType`/`aggregateFragmentWithType`/`buildFragmentWith*`/`arg`/`valueArg`/`sequence`/`executeFunction`/`executeProcedure`/transaction/`createTableOrViewCustomization`/aggregates, **each × data type × arity × {with adapter, without}** |
 | F6-DYN | dynamic — every operator × type × {descriptor `FilterTypeOf`, VSM `MapValueSourceToFilter`} × {base, IfValue}; pick/orderBy/from-model/extension |
 | F7-EXTRAS | `extras/*` utility types (+ each `*ShapedAs` / `*ProjectedAsNullable`), `TypeAdapter`, `TsSqlError` builder-reachable reasons, dialect config flags |
 | F8-META | composition / seam critic — overload-sets with one arm tested, **feature×feature chains tested only alone** (the bug class), input-classification boundaries, `src/index.ts` barrel reachability. **Seed it to REASON ABOUT THE EMITTED SQL / runtime of each composition** (a cross-cutting feature — `customizeQuery`, `allowWhen`, `projectingOptionalValuesAsNullable`, `forUseAsInline*Value`, an adapter column — composed onto a SPECIAL builder — recursive / compound / shaped / on-conflict / with-values / CTE) and flag any composition whose fragment/clause is **dropped, misplaced, or throws** as a **CANDIDATE DEFECT** for the coordinator's runtime probe (§7.4). This is the highest-yield bug vein once the per-surface matrices saturate. |
@@ -482,7 +482,7 @@ the SELECT builder fluent surface) reach true saturation and keep returning 0. T
 scope a round to **skip** these — do not re-run a saturated enumerator every round out of habit.
 **But the drop is valid only against the `src` the surface was audited against.** Gate each
 excluded surface on its owning `src` path in the `§0.5` pre-flight `git log`: a commit touching
-that path (e.g. `src/connections/*` for the Connection API, `src/Table.ts`/`View.ts`/`Values.ts`
+that path (e.g. `src/connections/*` for the Connection API, `src/tables/Table.ts`/`View.ts`/`Values.ts`
 for column factories, `src/dynamic/*` for dynamic, the leaf interfaces in `values.ts` for a
 value-source family) **re-arms** the surface as that round's highest-value target (the
 just-changed-type-surface rule, §0.5 step 5). Record the exclude list + each surface's `src`
@@ -502,7 +502,7 @@ each surface's named src** and seeds the agent with a specific instruction —
 `domain/connection.ts` / and re-check THIS historical theme (§9)". That
 per-surface depth is what separates a sharp round from a shallow one; a generic
 "audit StringValueSource" prompt yields a generic result. Watch for **thin entry
-files** that re-export their impl elsewhere (`src/Connection.ts` →
+files** that re-export their impl elsewhere (`src/connections/Connection.ts` →
 `connections/AbstractConnection.ts`, etc.) — point the agent at the impl, never
 the re-export.
 

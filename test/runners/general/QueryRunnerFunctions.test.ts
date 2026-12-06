@@ -1,4 +1,4 @@
-// The context of a query (getQueryContext of src/QueryContext.ts): what the query builders recorded of a query, hidden on
+// The context of a query (getQueryContext of src/queryRunners/QueryContext.ts): what the query builders recorded of a query, hidden on
 // its params, and what a type adapter kept of the query and of a parameter under a symbol of its own. Also the readers of
 // version 1, kept on its paths, which read the same context.
 

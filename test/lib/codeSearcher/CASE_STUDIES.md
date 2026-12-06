@@ -833,9 +833,9 @@ bun run tests:where-is --search virtualColumnFromFragment --declared full
 a **public-surface member**, exposed by `Table`, `Values`, `View` (declared on 3 interfaces + 3 classes).
 
 ## Declared
-- [public impl] class `TableOf.virtualColumnFromFragment(…)`  — src/Table.ts:391
-- [public impl] class `ValuesOf.virtualColumnFromFragment(…)` — src/Values.ts:135
-- [public impl] class `ViewOf.virtualColumnFromFragment(…)`   — src/View.ts:120
+- [public impl] class `TableOf.virtualColumnFromFragment(…)`  — src/tables/Table.ts:391
+- [public impl] class `ValuesOf.virtualColumnFromFragment(…)` — src/tables/Values.ts:135
+- [public impl] class `ViewOf.virtualColumnFromFragment(…)`   — src/tables/View.ts:120
   (+ the three interface declarations in the simplified def)
 ```
 
@@ -857,7 +857,7 @@ bun run tests:where-is --search virtualColumnFromFragment --signature full
 - [public impl] class `TableOf.virtualColumnFromFragment(type,
     fn: (fragment: BooleanFragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, 'required'>)
       => IBooleanValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>, adapter?): …`
-    — src/Table.ts:391        ← the method's site, NOT where the aliases are defined
+    — src/tables/Table.ts:391        ← the method's site, NOT where the aliases are defined
 ```
 
 To reach the helper at the heart of the fix I take its **name** out of the signature text and run a
@@ -865,7 +865,7 @@ To reach the helper at the heart of the fix I take its **name** out of the signa
 
 ```bash
 bun run tests:where-is --search NSourceAllowingNoTableOrViewRequired --declared full
-# → internal type NSourceAllowingNoTableOrViewRequired — src/utils/sourceName.ts:64
+# → internal type NSourceAllowingNoTableOrViewRequired — src/vocabulary/sourceName.ts:64
 ```
 
 It resolves perfectly — but only because I copied the name by eye. For a **type** bug, "from this
@@ -916,9 +916,9 @@ exactly what a type-bug orient wants.
     the *broken signature line itself*, enumerate the composed aliases and jump to each definition in
     **one** step (it was two: read the names off `--signature full`, then `--search` each). `types` reads
     the `reference` dimension forward on the exact line; `types-all` does it across the whole function via
-    the **traceable enclosing FK** (every overload + the impl body's `new`s). On `src/Table.ts:391` (a
+    the **traceable enclosing FK** (every overload + the impl body's `new`s). On `src/tables/Table.ts:391` (a
     `virtualColumnFromFragment` overload), `types` returns the 4 types on the line — incl.
-    `NSourceAllowingNoTableOrViewRequired` → `src/utils/sourceName.ts:64`; `types-all` returns the
+    `NSourceAllowingNoTableOrViewRequired` → `src/vocabulary/sourceName.ts:64`; `types-all` returns the
     function's whole 21-type vocabulary with site counts (the alias at 27 sites). It is a **terminal
     navigation report, not a section** — a third "list, then decide" shape next to `--search-pattern-summary`
     and the test inverse search. The full loop is now: land on the signature → `--location-target types`
@@ -940,7 +940,7 @@ exactly what a type-bug orient wants.
 Before introducing `NSourceAllowingNoTableOrViewRequired<SOURCE> = SOURCE | NNoTableOrViewRequiredFrom<SOURCE>`,
 I want to know whether an equivalent alias **already exists** — I have the *shape*
 (`SOURCE | NNoTableOrViewRequiredFrom<SOURCE>`), not a name. Grepping the RHS literal found
-`AllowsNoTableOrViewRequired` (a module-local helper at `src/extras/types.ts:103`) doing exactly that.
+`AllowsNoTableOrViewRequired` (a module-local helper at `src/extras/rowTypes.ts:103`) doing exactly that.
 
 ## The situation (the agent's chair)
 
@@ -959,8 +959,8 @@ bun run tests:where-is --search-pattern-summary 'NoTableOrViewRequired'
 
 ```markdown
 # matches for /NoTableOrViewRequired/ — 7 name(s)
-- `AllowsNoTableOrViewRequired`          — type · internal · src/extras/types.ts:103   ← the reusable helper
-- `NSourceAllowingNoTableOrViewRequired` — type · internal · src/utils/sourceName.ts:64
+- `AllowsNoTableOrViewRequired`          — type · internal · src/extras/rowTypes.ts:103   ← the reusable helper
+- `NSourceAllowingNoTableOrViewRequired` — type · internal · src/vocabulary/sourceName.ts:64
 - `NNoTableOrViewRequiredFrom` · `NoTableOrViewRequired` (interface) · …(+3 more)
 ```
 
@@ -1000,8 +1000,8 @@ module-local declarations.
 ## The setup (the real repo)
 
 Reasoning about variance/assignability for the fix, I needed to find `[source]: SOURCE` — the member
-keyed by the `source` **unique symbol** (`src/utils/symbols.ts`) on `HasSource`
-(`src/utils/ITableOrView.ts:5-6`). I grepped `\[source\]`.
+keyed by the `source` **unique symbol** (`src/vocabulary/symbols.ts`) on `HasSource`
+(`src/tables/ITableOrView.ts:5-6`). I grepped `\[source\]`.
 
 ## L.1 — the index finds the symbol, not the computed-key member
 
@@ -1011,10 +1011,10 @@ bun run tests:where-is --search source --signature full
 
 ```markdown
 ## Declared
-- internal const `source` — src/utils/symbols.ts:6
+- internal const `source` — src/vocabulary/symbols.ts:6
 ## Signature
-- class `TsSqlQueryExecutionError.source: QueryExecutionSource`    — src/TsSqlError.ts:409     ← plain `source` property
-- interface `ErrorContainer.readonly source: QueryExecutionSource` — src/utils/transactionDeferredFunctions.ts:165 ← plain `source` property
+- class `TsSqlQueryExecutionError.source: QueryExecutionSource`    — src/errors/TsSqlError.ts:409     ← plain `source` property
+- interface `ErrorContainer.readonly source: QueryExecutionSource` — src/connections/transactionDeferredFunctions.ts:165 ← plain `source` property
 ```
 
 `--search source` resolves to the **const** (the symbol's declaration) and to plain string-named
@@ -1030,7 +1030,7 @@ indexed as references to the keying symbol.
 
 - **L — indexing computed-symbol-key members: ✅ BUILT (2026-06-06).** Initially parked as a low-frequency
   niche, then reframed: the `[source]`/`[type]` brands are not a niche but the **type-discrimination
-  backbone** — ts-sql-query leans on `unique symbol` brands (`src/utils/symbols.ts`) so the compiler
+  backbone** — ts-sql-query leans on `unique symbol` brands (`src/vocabulary/symbols.ts`) so the compiler
   rejects mixing incompatible sources/types, and the index was *blind* to every brand declaration
   (`memberName` returned `null` for a `ComputedPropertyName` → the member was dropped). Two halves shipped,
   both indexer (no schema change — `role` is open text, members are content):

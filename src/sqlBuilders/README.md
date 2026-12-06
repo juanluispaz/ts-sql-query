@@ -25,16 +25,23 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 | [`AbstractTemporalSqlBuilder.ts`](./AbstractTemporalSqlBuilder.ts) | The temporal operations: the parts of a date and a time, instants and epochs, zoned date-times, durations, `with`, rounding, differences, and the check of the zone of the database (`_isDatabaseOutsideUtc`, `_checkConnectionConfiguration`) |
 | [`AbstractSelectSqlBuilder.ts`](./AbstractSelectSqlBuilder.ts) | The select: `with`, inline selects, compound selects, from and joins, group by, order by, limit and offset, the value written for a column (`_appendValueForColumn`, `_appendSetValue`), and the aggregated arrays |
 | [`AbstractSqlBuilder.ts`](./AbstractSqlBuilder.ts) | The last link, `AbstractSqlBuilder` itself, which `implements SqlBuilder`: insert, sequences, update and delete |
-| [`AbstractMySqlMariaDBSqlBuilder.ts`](./AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
-| [`MariaDBSqlBuilder.ts`](./MariaDBSqlBuilder.ts), [`MySqlSqlBuilder.ts`](./MySqlSqlBuilder.ts) | What only one of them does |
-| [`OracleSqlBuilder.ts`](./OracleSqlBuilder.ts), [`PostgreSqlSqlBuilder.ts`](./PostgreSqlSqlBuilder.ts), [`SqlServerSqlBuilder.ts`](./SqlServerSqlBuilder.ts), [`SqliteSqlBuilder.ts`](./SqliteSqlBuilder.ts) | One dialect each |
+| [`SqlBuildContext.ts`](./SqlBuildContext.ts) | `SqlBuildContext`, the state of the construction of the SQL of one query (see [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction)) |
+| [`TypeAdapterContextImpl.ts`](./TypeAdapterContextImpl.ts) | `TypeAdapterContextImpl`, the context a type adapter receives, and `NextTypeAdapter`, the `next` of the chain of a conversion (see [The contexts of a query](#the-contexts-of-a-query)). It implements public types of [`typeAdapters/`](../typeAdapters/README.md) and lives here because the SQL builder points it at what it converts, and it reads the nodes |
+| [`operationsThatNeedParenthesis.ts`](./operationsThatNeedParenthesis.ts) | The operations whose SQL is wrapped in parenthesis when it is an operand of another one: the base list, which is the one of PostgreSQL (PostgreSQL has no list of its own) |
+| [`reservedWords.ts`](./reservedWords.ts) | `reservedWordsOf` and `isReservedWord`: a set of reserved words indexed by length and first character, searched in any case without creating a string |
+| [`mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts`](./mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
+| [`mySqlMariaDB/MariaDBSqlBuilder.ts`](./mySqlMariaDB/MariaDBSqlBuilder.ts), [`mySqlMariaDB/MySqlSqlBuilder.ts`](./mySqlMariaDB/MySqlSqlBuilder.ts) | What only one of them does |
+| [`oracle/OracleSqlBuilder.ts`](./oracle/OracleSqlBuilder.ts), [`postgreSql/PostgreSqlSqlBuilder.ts`](./postgreSql/PostgreSqlSqlBuilder.ts), [`sqlServer/SqlServerSqlBuilder.ts`](./sqlServer/SqlServerSqlBuilder.ts), [`sqlite/SqliteSqlBuilder.ts`](./sqlite/SqliteSqlBuilder.ts) | One dialect each |
+| `<db>/<db>ReservedWords.ts` (`mySqlReservedWords.ts` and `mariaDBReservedWords.ts` in `mySqlMariaDB/`), `<db>/<db>OperationsThatNeedParenthesis.ts` (all but PostgreSQL) | The reserved words of each database, built with `reservedWordsOf`; its list of the operations wrapped in parenthesis, spread from the base one |
+| [`oracle/oracleInstantSql.ts`](./oracle/oracleInstantSql.ts) | The date and time in UTC that the SQL of an instant written as `from_tz(<it>, '+00:00')` starts from, read back from that SQL (the connection of Oracle uses it too) |
 | [`NoopDBSqlBuilder.ts`](./NoopDBSqlBuilder.ts) | The builder of `NoopDBConnection`: the base, with the type of each parameter written after its placeholder |
-| [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed |
 | [`temporalSql.ts`](./temporalSql.ts) | Pure helpers and types of the SQL of the temporal operations, shared by the base and the dialects |
 | [`uuidTextSql.ts`](./uuidTextSql.ts) | The operand `UuidTextAsTextOperand` and the questions of a comparison with the text of a uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)) |
 
-The state of the construction of one query is not here: it is
-[`SqlBuildContext`](../internal/SqlBuildContext.ts), in `src/internal/`, described below.
+What is of one database goes in the folder of that database, named after it (`mySql…`, `mariaDB…` or `mySqlMariaDB…`
+in `mySqlMariaDB/`); what serves several goes at the root ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)).
+The walks over the columns of a query (`flattenQueryColumns`, `isUsableValue`, ...) are in
+[`tables/queryColumns.ts`](../tables/README.md).
 
 ## The hierarchy, and how a connection gets its builder
 
@@ -90,7 +97,7 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
 
 ## `SqlBuildContext`: the state of one construction
 
-[`SqlBuildContext`](../internal/SqlBuildContext.ts) is created by whoever builds a query: the query builders
+[`SqlBuildContext`](./SqlBuildContext.ts) is created by whoever builds a query: the query builders
 (`new SqlBuildContext(this.__params)` in the select, insert, update and delete builders) and the connection, for a
 procedure or a function call. One context lives for one rendering of one query, subqueries included. Only the
 SQL builders read or write its fields; nothing of it reaches the query runner but `params` and the `queryContext` hung
@@ -126,6 +133,73 @@ into whatever is written next: a select used as a value inside the order by of a
 `orderByOnWrapper` as its own
 ([`OrderByOfWrapper.test.ts`](../../test/runners/general/OrderByOfWrapper.test.ts)).
 
+## The contexts of a query
+
+Three objects carry what is known of a query, each with a lifetime of its own:
+
+| Object | How many | Who reads it |
+|---|---|---|
+| [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction) | one for each rendering of a query | only the SQL builders (and the nodes, which pass it to them); only its `params` and the context hung on them leave the construction |
+| `QueryContextImpl` ([queryRunners, "The context of the query"](../queryRunners/README.md#the-context-of-the-query)) | one hung on the params of the query when it is built, and one for each execution | the query runner: the user's with `getQueryContext`, the library's directly |
+| `TypeAdapterContextImpl` | one for each construction, created when first needed, and two of each SQL builder | the type adapters, the statics of the classes of the data types and the connection, during a conversion |
+
+### The context of the type adapters
+
+`TypeAdapterContextImpl` implements the four contexts a type adapter receives. It is **pointed** at what is processed
+before each transform, instead of being created for it: `prepareParam` (a parameter, or with none a value transformed
+only to look at it), `prepareProjection` (the SQL of a value that leaves the database), `prepareRead` (a value read),
+`startPlaceholder` (the placeholder of the parameter just converted, which goes through the chain again) and
+`clearParam`. The SQL builder does it: `_typeAdapterContextOf(context)` gives the one of the construction (kept in
+`context.typeAdapterContext`), or without a construction the one of the SQL builder; `_typeAdapterReadContextOf()` the
+one for the values read, apart because the requested type of a value read is resolved with a projection, which uses
+the other.
+
+- **Where its state lives.** Pointed at a parameter, the types and `forceTypeCast` it gives and changes
+  (`setRequestedType`, `setRequestedSqlDataType`, ...) are those of the `QueryParamContextImpl` of the parameter, so
+  what an adapter decides is already in the context of the query the runner reads. Pointed at anything else, they are
+  in a `QueryParamContextImpl` of its own.
+- **The requested type of a value read** is the one its projection requests: it is resolved only when an adapter asks
+  for it (`requestedType`, `requestedSqlDataType`), through the SQL builder (`_resolveRequestedTypeOfProjection`).
+- **The metadata.** `setMetadata` writes only in a parameter being prepared, and `setQueryMetadata` only in the
+  context of the query being built: a value only looked at, or a projection called only to learn what it says, writes
+  nothing.
+
+### The chain of a conversion: `NextTypeAdapter`
+
+A value goes to the database through four steps: the type adapter of the value, the statics of the class of its data
+type (`transformValueToDB`, ... of `BaseType`), the type adapter of the type requested with one
+(`setRequestedType(type, typeAdapter)`), and the connection; each one calls `next` with what it received, so a value
+read meets them in the same order and each one converts what the next one gives back. `NextTypeAdapter` is that
+`next`: one for each connection, which its constructor sets on the SQL builder (`_nextTypeAdapter`).
+
+- It keeps nothing of a conversion: the step being applied and the class and adapters of the value are in the context
+  (`conversionStep`, `conversionClass`, `conversionTypeAdapter`, `requestedTypeAdapter`), and each call gives the step
+  back as it found it, so a step that calls `next` twice goes through the rest of the chain twice.
+- A step without the method skips it without calling anything, and the type adapter of the requested type is skipped
+  when it is the one of the value, already in the chain.
+- A context that isn't a `TypeAdapterContextImpl` goes straight to the connection. No code of the library passes one:
+  it is for a `next` called by the user's code with a context of its own.
+
+How each step is used is in [connections, "The conversion of the values"](../connections/README.md#the-conversion-of-the-values),
+the statics of the classes in [typeSystem, "What exists for TypeScript, and what at run time"](../typeSystem/README.md#what-exists-for-typescript-and-what-at-run-time),
+and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#1-the-pipeline).
+
+### Rules of the contexts
+
+- **What reads or changes a context is a method or a property of its class** (`CLAUDE.md`, "What reads or changes a
+  context is a method of its class"): a new piece of metadata or a new decision point is a field or a method of
+  `QueryContextImpl`, `QueryParamContextImpl` or `TypeAdapterContextImpl` (and of its public interface when the user
+  reads it), never a loose function nor a new method of `TypeAdapter`. The functions exported by
+  `QueryContextImpl.ts` only find the context on the params or hang it there; what they read or write goes through
+  the class (`paramAt`, `getParam`, `copyBuiltTo`). A transform receives only what it transforms; the original type
+  stays read-only next to the requested one.
+- **An execution writes only what is its own.** The contexts of the parameters and the metadata of the query are
+  shared by the construction and every execution: what an execution sets goes in the fields of its own
+  `QueryContextImpl`.
+- **No garbage.** The contexts of the type adapters are reused, not created per value; a `QueryParamContextImpl` is
+  created only for a parameter that gets one; the maps of metadata only when a first value is kept. This is the code
+  of every query (the hot path of the [README of `src/`](../README.md#the-hot-path)).
+
 ## The hooks, by topic
 
 The base writes standard SQL. A dialect changes it only through hooks, not by copying a whole method: when an
@@ -148,8 +222,8 @@ don't duplicate"). The naming says what a hook is:
 - Methods that return a fixed piece of SQL: `_trueValue`, `_falseValue`, `_trueValueForCondition`,
   `_falseValueForCondition`, `_likeEscape`, `_literalBackslash` (a backslash inside a literal: `\\` on MariaDB and MySQL, where `\` escapes),
   `_exceptKeyword` (`minus` on Oracle), `_updateNewAlias`, `_quoteColumnAliasToKeepItsCase`, `_roundnTruncatesTheScale`,
-  `_regexpReplacementFirstGroup` (MySQL and MariaDB), `_operationsThatNeedParenthesis` (the table of
-  [`src/utils/`](../utils/) per dialect).
+  `_regexpReplacementFirstGroup` (MySQL and MariaDB), `_operationsThatNeedParenthesis` (the base list of
+  [`operationsThatNeedParenthesis.ts`](./operationsThatNeedParenthesis.ts), or the one of the folder of the dialect).
 - The operations of `SqlOperation` (`_equals`, `_concat`, `_add`, `_currentDate`, ...): one method each, called by the
   nodes by name.
 
@@ -303,7 +377,7 @@ On the wrapper, `orderByOnWrapper` is `true`: a name is a column of the wrapper,
 
 **Oracle orders a compound select by position** (`order by 2`), not by alias, unless a customization adds columns
 (they move every position) or the order by is written over a wrapper (`OracleSqlBuilder._appendOrderByColumnAlias`,
-with `queryColumnPosition` of [`queryColumns.ts`](./queryColumns.ts)).
+with `queryColumnPosition` of [`queryColumns.ts`](../tables/queryColumns.ts)).
 
 ### Limit, offset and the order by of a subquery
 
@@ -364,7 +438,7 @@ instead):
 
 `except` and `minus` are the same operator: the keyword is `_exceptKeyword`, `except` except on Oracle (`minus`).
 MariaDB writes `except` too: it reads `minus` only with `sql_mode=ORACLE`, a mode the library doesn't support (the
-header of [`mariaDBReservedWords.ts`](../utils/mySqlMariaDB/mariaDBReservedWords.ts), measured on the engines).
+header of [`mariaDBReservedWords.ts`](./mySqlMariaDB/mariaDBReservedWords.ts), measured on the engines).
 SQL Server and MariaDB with a native uuid (10.7+, `uuidStrategy` `'uuid'`) answer `_uuidTextKeepsTheUuidType()`: the
 text of a uuid in a column whose other arm has another text is converted to a text (`uuidTextsAsText`), because the
 database gives the column the type of the uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)). SQLite
@@ -482,15 +556,6 @@ reached there, though SQLite overrides `_appendUpdateOldValueForUpdate` to write
 MySQL `using <table>, …`), the where and the returning (or SQL Server's `output deleted.…`).
 
 ## The other files
-
-**[`queryColumns.ts`](./queryColumns.ts)**: the columns of a query are a tree of value sources (`QueryColumns`); a
-nested object is a dotted name (`a.b`). `flattenQueryColumns` gives the flat map in select-list order and throws when
-two paths give the same name (`{ 'a.b': … }` and `{ a: { b: … } }`); `getQueryColumn` finds one by dotted name;
-`queryColumnPosition` gives its position from 1 in that order; `isUsableValue` says which properties are columns
-(not `__…`, a value source, a table, an object literal of a projection or a group, as
-[the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `hasAggregationQueryColumns` answers whether a column is an
-aggregate; with the `discoveryOfThisQueryOnly` of the SQL builder, an aggregate of this select, not of a subquery
-inside it.
 
 **[`temporalSql.ts`](./temporalSql.ts)**: functions without state and types for the SQL of the temporal operations,
 imported by the base and the dialects: `groupedSql` and `negatedSql` (parentheses only where needed; never `--`), the
@@ -664,7 +729,7 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   (`_escapedTableOrViewName`, not for a generated name) and of its alias (`_escapedTableOrViewAlias`) is computed once
   and kept on the column or the table itself, under a symbol, not enumerable, in an array indexed by
   `_connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
-  [utils](../utils/README.md#the-native-name-of-a-sql-data-type-kept)): what the library's `escape` gives depends
+  [sqlDataTypes](../sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)): what the library's `escape` gives depends
   only on the database. A connection whose class overrides `escape`, `isReservedKeyword` or `forceAsIdentifier`
   (the documentation invites it, and an override can depend on the instance, like its `compatibilityVersion`) keeps
   nothing: `_keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
@@ -719,6 +784,10 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   such as `OrderByOfWrapper` (a select inside the order by of a wrapper), `RecursiveSelectNames`
   (`generatedNameOf`), `WithNames`, `QuotedIdentifiers`, `ProjectionPropertyNames`, `UpdateDeleteJoins`,
   `EmptyTextOperand` and `ReplaceAllInsensitiveEmptyFind` (an empty text as an operand).
+- **The contexts** in `test/runners/general/`: `QueryRunnerFunctions.test.ts` and `SqlDataType.test.ts` (what the
+  construction writes in the context of the query and of a type adapter), `RequestedTypeAdapter.test.ts` (the order of
+  the steps with a requested type and its adapter), `AdapterPropagation.test.ts`, `DataTypeConversions.test.ts` (the
+  chain of a conversion).
 - **The benchmark** ([`test/bench/README.md`](../../test/bench/README.md)): a change to the code that builds each
   query is measured before and after.
 
@@ -741,8 +810,9 @@ a version folder in the matrix with its `compatibilityVersion` and an image in t
 
 **A new database.** A subclass of `AbstractSqlBuilder` (or of `AbstractMySqlMariaDBSqlBuilder` for a sibling of
 those two), with its identifiers, reserved words, booleans, limit/offset, compound grouping, sequences, returning and
-on conflict, plus its connection in [`src/connections/`](../connections/) passing it to `AbstractConnection`, its
-module of parameter types in `src/utils/<database>/`, and its cells: see
+on conflict, in `sqlBuilders/<db>/` with its reserved words (built with `reservedWordsOf`) and its list of operations
+wrapped in parenthesis (spread from the base one); its connection in [`src/connections/`](../connections/) passing it
+to `AbstractConnection`, its module of parameter types in `src/queryRunners/<db>/`, and its cells: see
 [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).
 
 ## Casts that stay
@@ -750,3 +820,4 @@ module of parameter types in `src/utils/<database>/`, and its cells: see
 The casts left in this folder are where the types and the run time differ on purpose:
 
 - `getWithData` of `queryData.ts` gives a `with` view as its `WithData`; the core of `AbstractSqlBuilder` passes itself to `__toSql` as a `SqlBuilder` (see [The chain of the base](#the-chain-of-the-base)); SQLite's `getDateTimeFormat` comes from the configuration as a `string`; a raw fragment has a hidden `ToSql`; the old values of an update compare a `DBColumn` with `equals`; the uuid strategy of the configuration is a `string` narrowed to the ones of the database.
+- `TypeAdapterContextImpl` reads the conversions of a data type class (`DataTypeConversions`), statics the public `DataTypeClass` doesn't declare.

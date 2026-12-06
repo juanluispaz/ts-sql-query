@@ -299,7 +299,7 @@ OpenAPI emission) is not yet exposed. No `execute*` / `query()` /
 outside its own web: `groupByNonAggregatedColumns()` in
 [`SelectQueryBuilder.ts`](../src/queryBuilders/SelectQueryBuilder.ts) asks it
 which selected columns to leave out of the `GROUP BY`. It has no other entry
-point: `hasAggregationQueryColumns()` in `src/sqlBuilders/queryColumns.ts` is
+point: `hasAggregationQueryColumns()` in `src/tables/queryColumns.ts` is
 called only from `__hasAggregation` bodies.
 
 Because the public surface does not yet exist, the only way to
@@ -382,7 +382,7 @@ transaction to exercise the version store — would let it run.
 
 ## `attachRollbackError` cannot be exercised through this matrix's runners
 
-`attachRollbackError` (in [`src/TsSqlError.ts`](../src/TsSqlError.ts))
+`attachRollbackError` (in [`src/errors/TsSqlError.ts`](../src/errors/TsSqlError.ts))
 is wired by `ManagedTransactionQueryRunner.executeInTransaction` and its pool
 twin when the body's error AND the subsequent rollback both throw.
 `MockQueryRunner` has its own `executeInTransaction` that swallows the rollback
@@ -510,7 +510,7 @@ covers **every** SQLite runner, UDF API or not:
    already does (Oracle also lacks a native `COT`). SQLite exposes `tan`, so a
    `SqliteSqlBuilder._cot` override emitting `1 / tan(<x>)` (plus `_cot: true` in a
    SQLite list of the operations that need parenthesis, built from the base list as
-   `utils/oracle/oracleOperationsThatNeedParenthesis.ts` is) would make `cot`
+   `sqlBuilders/oracle/oracleOperationsThatNeedParenthesis.ts` is) would make `cot`
    work on SQLite and turn every `cot` test there live. This is the cheapest close
    and the recommended one when someone picks this up.
 2. Register a `cot` UDF on the connectors that expose a UDF API. Note this is a
@@ -564,7 +564,7 @@ connection.selectFrom(tProject)
 The library walks objects that mix public data with its own bookkeeping, and that
 bookkeeping lives in plain properties whose name starts with `__` (tables and views
 carry `__name`, `__as`, `__template`…, value sources their `__…` fields): the library
-predates `Symbol`-keyed properties. `isUsableValue` (`src/sqlBuilders/queryColumns.ts`)
+predates `Symbol`-keyed properties. `isUsableValue` (`src/tables/queryColumns.ts`)
 skips every `__` property so that projecting a whole table (`select({ u: tTable })`)
 or walking a projection never mistakes that bookkeeping for a column. The price is
 that a user property with that prefix is dropped too, while the result type keeps it.

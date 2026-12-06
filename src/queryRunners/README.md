@@ -66,26 +66,22 @@ config or to a member offered for override is a change of the public surface.
 | [`NoopQueryRunner.ts`](./NoopQueryRunner.ts) | A mock that answers as a database without rows |
 | [`NoExecutionQueryRunner.ts`](./NoExecutionQueryRunner.ts) | A mock that rejects every query with `QUERY_NOT_ALLOWED` |
 | [`errorMappers/errorReasonUtils.ts`](./errorMappers/errorReasonUtils.ts) | Helpers to read a property of an error only when it has the expected type, and to add `databaseErrorNumber` to a reason (used by the mappers of PostgreSQL, MySQL and MariaDB, and the engine mapper of SQLite) |
-| `postgreSql/` | `PgQueryRunner`, `PgPoolQueryRunner` (pg), `PostgresQueryRunner` (postgres.js), `PgLiteQueryRunner` (PGlite), `BunSqlPostgresQueryRunner` |
-| `mySqlMariaDB/` | `MySql2QueryRunner`, `MySql2PoolQueryRunner` (mysql2), `MariaDBQueryRunner`, `MariaDBPoolQueryRunner` (mariadb), `BunSqlMySqlQueryRunner`; each serves MySQL and MariaDB |
-| `sqlite/` | `AbstractSqliteQueryRunner` and `AbstractSqliteStatementQueryRunner`, `BetterSqlite3QueryRunner`, `BunSqliteQueryRunner`, `NodeSqliteQueryRunner`, `Sqlite3WasmOO1QueryRunner`, `BunSqlSqliteQueryRunner` |
-| `sqlServer/` | `MssqlPoolQueryRunner`, `MssqlPoolPromiseQueryRunner` (mssql) |
-| `oracle/` | `OracleDBQueryRunner`, `AbstractOracleDBPoolQueryRunner`, `OracleDBPoolQueryRunner`, `OracleDBPoolPromiseQueryRunner` (oracledb) |
+| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParamContext`, and `getQueryContext`: what a runner may read besides the SQL and the params |
+| [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamContextImpl`, their implementation, and the functions that find them on the params or hang them there (see [The context of the query](#the-context-of-the-query)) |
+| [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) |
+| [`plainTemporalValues.ts`](./plainTemporalValues.ts) | The text of a Temporal value without zone (`plainTemporalText`), whether a value or a data type class is one, and the result columns a runner reads as text; the connections and the SQL builders use it too |
+| [`processTimeZone.ts`](./processTimeZone.ts) | Whether the process runs in UTC (`isProcessInUtc`), whether a zone is UTC (`isUtcTimeZoneName`, `isUtcSessionTimeZone`), and the check that the session of a connection is in the zone of the database (`rejectSessionNotInDatabaseZone`) |
+| [`givenSqlConnection.ts`](./givenSqlConnection.ts) | Whether the `Sql` a postgres.js or Bun SQL runner received is a pool, a reserved connection or a transaction |
+| [`transactionIsolationLevel.ts`](./transactionIsolationLevel.ts) | `databaseIsolationLevel`: an isolation level in the words of each database, or `TRANSACTION_LEVEL_NOT_SUPPORTED` |
+| [`transactionOutcome.ts`](./transactionOutcome.ts) | `TransactionOutcome`: follows a transaction the database rolled back by itself |
+| [`errorMappers/errorReasonUtils.ts`](./errorMappers/errorReasonUtils.ts) | Helpers to read a property of an error only when it has the expected type, and to add `databaseErrorNumber` to a reason (used by the mappers of PostgreSQL, MySQL and MariaDB, and the engine mapper of SQLite) |
+| `postgreSql/` | `PgQueryRunner`, `PgPoolQueryRunner` (pg), `PostgresQueryRunner` (postgres.js), `PgLiteQueryRunner` (PGlite), `BunSqlPostgresQueryRunner`; [`postgreSqlParamTypes.ts`](./postgreSql/postgreSqlParamTypes.ts) (the type of a parameter, its cast and its OID, the placeholder, and the params given to the driver; the SQL builder of PostgreSQL reads it too), [`postgreSqlParamMetadata.ts`](./postgreSql/postgreSqlParamMetadata.ts) (`postgreSqlZonedParam`, the mark a connection outside UTC puts on a parameter with `setMetadata`), [`postgreSqlDateTimeText.ts`](./postgreSql/postgreSqlDateTimeText.ts) (the text of an instant as PostgreSQL reads it, and the reading of a date text that keeps what it can't read), [`postgreSqlSessionTimeZone.ts`](./postgreSql/postgreSqlSessionTimeZone.ts) (the zone a `TimeZone` in the `options` of a connection gives the session), [`pgConfiguration.ts`](./postgreSql/pgConfiguration.ts) (of pg: the check that it reads text, not binary, and the zone of its session), [`postgresTransactionOutcome.ts`](./postgreSql/postgresTransactionOutcome.ts) (`PostgresTransactionOutcome`: the commit PostgreSQL answers with `ROLLBACK`) |
+| `mySqlMariaDB/` | `MySql2QueryRunner`, `MySql2PoolQueryRunner` (mysql2), `MariaDBQueryRunner`, `MariaDBPoolQueryRunner` (mariadb), `BunSqlMySqlQueryRunner`; each serves MySQL and MariaDB. [`mySqlMariaDBParamTypes.ts`](./mySqlMariaDB/mySqlMariaDBParamTypes.ts) (the placeholder, with a decimal cast where it isn't the value of a column, the params given to the drivers, and those of Bun SQL), [`mySqlMariaDBTransactionRollback.ts`](./mySqlMariaDB/mySqlMariaDBTransactionRollback.ts) (`isTransactionOpenAfterMySqlMariaDBError`: whether a failed statement left the transaction open; a deadlock rolls back the whole transaction) |
+| `sqlite/` | `AbstractSqliteQueryRunner` and `AbstractSqliteStatementQueryRunner`, `BetterSqlite3QueryRunner`, `BunSqliteQueryRunner`, `NodeSqliteQueryRunner`, `Sqlite3WasmOO1QueryRunner`, `BunSqlSqliteQueryRunner`; [`sqliteParamTypes.ts`](./sqlite/sqliteParamTypes.ts) (the params given to the drivers that reject a boolean); `functions/`: [`sqliteFunctions.ts`](./sqlite/functions/sqliteFunctions.ts) (the functions the library registers on a SQLite driver, and how; its header explains each one) and their implementations in JavaScript, [`sqliteDecimalFunctions.ts`](./sqlite/functions/sqliteDecimalFunctions.ts), [`sqliteTemporalFunctions.ts`](./sqlite/functions/sqliteTemporalFunctions.ts), [`sqliteUuidFunctions.ts`](./sqlite/functions/sqliteUuidFunctions.ts) |
+| `sqlServer/` | `MssqlPoolQueryRunner`, `MssqlPoolPromiseQueryRunner` (mssql); [`sqlServerParamTypes.ts`](./sqlServer/sqlServerParamTypes.ts) (the placeholder, with a decimal cast where it isn't the value of a column, and the forms of a Temporal value sent to mssql) |
+| `oracle/` | `OracleDBQueryRunner`, `AbstractOracleDBPoolQueryRunner`, `OracleDBPoolQueryRunner`, `OracleDBPoolPromiseQueryRunner` (oracledb); [`oracleParamTypes.ts`](./oracle/oracleParamTypes.ts) (the checks of a parameter, the placeholder, with the conversion of a Temporal value without zone and the casts outside UTC, and the bind of a temporal value), [`oracleParamMetadata.ts`](./oracle/oracleParamMetadata.ts) (`oracleDateParam`, `oracleZonedParam`: the marks a connection puts on a parameter with `setMetadata`), [`oracleSessionTimeZone.ts`](./oracle/oracleSessionTimeZone.ts) (the zone oracledb gives the session) |
 | `<db>/errorMappers/` | The error mapper of the engine, its catalogue of codes, and one mapper per driver (see [The errors](#the-errors)) |
 | [`CONTRACT.md`](./CONTRACT.md) | The contract of values between the runners and the connection |
-
-Code of the runners that lives elsewhere:
-
-| File | What it has |
-|---|---|
-| [`src/utils/queryRunnerParams.ts`](../utils/queryRunnerParams.ts) | The `addParam` of each runner (`queryRunnerParamBindings`), the databases each runner serves (`queryRunnerDatabases`), `databaseParamBinding` for a mock without a runner to imitate, `oracleOutParam` |
-| `src/utils/<db>/<db>ParamTypes.ts` | The rule of each database for a parameter: placeholder, cast, checks, what the driver receives at execution (see [CLAUDE.md](../../CLAUDE.md#other-library-rules)) |
-| [`src/utils/transactionOutcome.ts`](../utils/transactionOutcome.ts) | `TransactionOutcome`: a transaction the database rolled back by itself |
-| [`src/utils/postgreSql/postgresTransactionOutcome.ts`](../utils/postgreSql/postgresTransactionOutcome.ts) | `PostgresTransactionOutcome`: the commit PostgreSQL answers with `ROLLBACK` |
-| [`src/utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts`](../utils/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts) | `isTransactionOpenAfterMySqlMariaDBError`: a deadlock rolls back the whole transaction |
-| [`src/utils/givenSqlConnection.ts`](../utils/givenSqlConnection.ts) | Whether the `Sql` a postgres.js or Bun SQL runner received is a pool, a reserved connection or a transaction |
-| [`src/utils/transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts) | `databaseIsolationLevel`: an isolation level in the words of each database |
-| [`src/QueryContext.ts`](../QueryContext.ts), [`src/internal/QueryContextImpl.ts`](../internal/QueryContextImpl.ts) | `getQueryContext`, the context of the query a runner reads ([§4 of the contract](./CONTRACT.md#4-the-context-of-the-query)) |
 
 ## The hierarchy
 
@@ -202,11 +198,24 @@ parameters (`addOutParam` with `oracleOutParam`).
 
 ### The folders
 
-One folder per database under `src/queryRunners/`, named as the folders of `src/utils/` (`postgreSql`,
-`mySqlMariaDB`, `sqlite`, `sqlServer`, `oracle`). MySQL and MariaDB share a folder: each of their runners serves both
+One folder per database under `src/queryRunners/`, named as the folders of a database in every layer (`postgreSql`,
+`mySqlMariaDB`, `sqlite`, `sqlServer`, `oracle`; [`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)). MySQL and MariaDB share a folder: each of their runners serves both
 (`useDatabase` accepts `mySql` and `mariaDB`, and `database` is the one of the connection, `mySql` by default for
 mysql2 and Bun SQL, `mariaDB` for mariadb). The bases common to several databases stay at the top of the folder; a base
-of one database goes in its folder (`sqlite/AbstractSqliteQueryRunner.ts`, `oracle/AbstractOracleDBPoolQueryRunner.ts`).
+of one database goes in its folder (`sqlite/AbstractSqliteQueryRunner.ts`, `oracle/AbstractOracleDBPoolQueryRunner.ts`),
+and so does what only the runners of a database use: the rule of its parameters, its zones, its outcome of a
+transaction, the functions SQLite gets registered.
+
+The files of a database carry its name (`postgreSql…`, `pg…` for what is of the driver pg; `mySqlMariaDB…` for what
+serves MariaDB and MySQL, `mySql…` or `mariaDB…` for what serves only one), and so do the names a module exports, at
+the start or inside (`postgreSqlPlaceholder`, `checkOracleParam`, `isTransactionOpenAfterMySqlMariaDBError`); what is
+of one driver inside a module of both MariaDB and MySQL carries the driver (`bunSqlMySqlDriverParams`). Two exceptions:
+`postgresTransactionOutcome.ts` (`PostgresTransactionOutcome`), and the implementations in JavaScript of the SQLite
+functions, named for what they compute (`decimalAdd`, `uuidStr`, `durationTotal`). What the root keeps that names a
+database: [`queryRunnerParams.ts`](./queryRunnerParams.ts) is the table of every runner, so it names all of them, and it
+has `oracleOutParam`, the out bind of Oracle; [`givenSqlConnection.ts`](./givenSqlConnection.ts) is of postgres.js and
+Bun SQL, which serve several databases; [`transactionOutcome.ts`](./transactionOutcome.ts) is the base of
+[`postgresTransactionOutcome.ts`](./postgreSql/postgresTransactionOutcome.ts).
 
 ## Executing a query
 
@@ -262,6 +271,57 @@ the end of the statement it executes (`withBindsComment`: `/* binds: <a letter p
 repeats three or more times> */`). It is added inside `OracleDBQueryRunner`, after the wrappers and the mocks, so they
 see the SQL without it. `test/runners/oracle/OracleDBStatementCache.test.ts` keeps it.
 
+## A parameter, from `addParam` to the driver
+
+1. The connection converts the value (`transformValueToDB`) and the SQL builder asks the query runner for its
+   placeholder with `addParam(params, value, type)`; the library has already written the context of the parameter
+   (its requested type, `forceTypeCast`) in `params`.
+2. The `addParam` of each query runner of the library is a `ParamBinding` of
+   [`queryRunnerParams.ts`](./queryRunnerParams.ts), taken from `queryRunnerParamBindings` by the name of the runner.
+   A binding reads the context (or, for a parameter of SQL written by the user, makes one with the type given:
+   `paramContextWithType`), pushes the value the connection handed, and returns the placeholder the module of its
+   database writes (`postgreSqlPlaceholder`, `mySqlMariaDBPlaceholder`, `sqlServerPlaceholder`, `oraclePlaceholder`),
+   with its cast where one is needed.
+3. At execution, the query runner gives the driver a copy of the params made by the module of its database
+   (`postgreSqlDriverParams`, `mySqlMariaDBDriverParams`, `sqliteDriverParams`, …): what only the driver needs (a
+   boolean as `1`/`0`, a type of the driver) is made there, so the params that the logs, the interceptors and the
+   mocks see keep the value of the connection.
+4. `MockQueryRunner` (and `NoopQueryRunner`, which extends it) calls the same binding: the binding of the runner it
+   imitates when it is given its name, otherwise the one of its database (`databaseParamBinding`). So a mock writes the
+   SQL and the params the real runner would.
+
+What each runner sends, per data type, is the contract of [CONTRACT.md §2](./CONTRACT.md#2-sending); the modules of
+parameters of each database are where it is implemented.
+
+## The context of the query
+
+`QueryContextImpl` implements `QueryContext`, what a query runner may read besides the SQL and the params; it travels
+on the params as a property hidden under a symbol (out of a listing, a spread and `JSON.stringify`), and is never sent.
+
+- **Built with the query.** The constructor of `SqlBuildContext` hangs one on its params (`queryContextOf`). While the
+  query is written, the SQL builder writes in it what it knows of each parameter (`paramAt(index)` creates the
+  `QueryParamContextImpl` of a parameter the first time it is asked: the original type, the requested one, the SQL
+  data types, `forceTypeCast`, `isValueForColumn`, the metadata of the type adapters) and of the query: whether it has
+  a returning clause (`containsInsertReturningClause`, `containsMutationReturningClause`), the affected row count the
+  runner must give (`forcedAffectedRowCount`), the metadata the type adapters keep for the query, and the configuration
+  of the connection (`_typeAdapterContextOf`, which the binding of a parameter reads). A parameter added by hand to SQL
+  the user writes gets its context from its binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any.
+- **One for each execution.** `__setQueryMetadata` of the query builders calls `paramsForExecution`: a copy of the
+  params with a context of their own, which receives what the construction wrote (`copyBuiltTo`: the returning flags,
+  the forced count, the metadata of the query and the contexts of the parameters, the same objects) and then what is
+  only of this execution (where it was executed, its name and metadata, the result columns, the configuration of the
+  connection, whether it is the count of a page). A query executed again before an execution ends doesn't change what
+  the first one reads.
+- **A query the library didn't build** has no context: `getQueryContext` gives `emptyQueryContext`.
+- **Who reads it.** The user's runner reads the public part with `getQueryContext`. The library's query runners and
+  the per-database modules of parameters read also the fields the public type doesn't have, through
+  `existingQueryContextOf(params)` and `existingParamContextOf(params, index)`, which give `undefined` for params
+  without a context.
+
+`QueryParamContextImpl` is also used where a type must be resolved without a parameter: as the state of a
+`TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column
+(`__resultColumnsOf` of the query builders).
+
 ## Transactions
 
 The connection decides when a transaction begins and ends, and keeps the deferred functions
@@ -292,7 +352,7 @@ Some errors make the database roll back the whole transaction without being aske
 Server), an error that dooms the transaction (SQL Server), any failed statement on PostgreSQL (the transaction stays
 failed, and the commit is answered `ROLLBACK`), a conflict clause that rolls back on SQLite. The statements that
 follow would run outside any transaction, each committed at once. `TransactionOutcome`
-([`src/utils/transactionOutcome.ts`](../utils/transactionOutcome.ts)) follows that, on `transactionOutcome` of each
+([`src/queryRunners/transactionOutcome.ts`](./transactionOutcome.ts)) follows that, on `transactionOutcome` of each
 managed runner:
 
 1. Each primitive starts with `rejectWhenRolledBackByTheDatabase()`: after such a rollback, a statement is rejected
@@ -479,6 +539,10 @@ themselves, and the tables per database that the documentation shows, are in `do
   interceptors and mocks see the params as they are ([§2.3 and §2.4 of the contract](./CONTRACT.md#23-what-the-params-hold)).
 - **A runner's `addParam` is its binding.** It calls `queryRunnerParamBindings.<Runner>`; a rule written in the runner
   instead would not be imitated by the mock, and the mock cells would show other SQL than the real ones.
+- **The mock follows the bindings.** A change to a placeholder changes the SQL of every mock test of that database:
+  the snapshots of the matrix change with it.
+- **The isolation levels are a table per database** (`transactionIsolationLevel.ts`) that must say the same as the
+  overloads of `isolationLevel` of each connection ([README of the connections](../connections/README.md#isolation-levels)).
 - **On a synchronous SQLite runner, every result goes through the runner's promise provider.** With
   `SynchronousPromise` a whole query runs without deferring only if nothing in between uses the global `Promise`; a
   primitive catches the synchronous throw of the driver and returns a rejected promise of its provider.
@@ -520,6 +584,15 @@ themselves, and the tables per database that the documentation shows, are in `do
   driver's error (`error.driver-error-shape`).
 - **The environment tests** ([`test/ENVIRONMENT_TESTS.md`](../../test/ENVIRONMENT_TESTS.md)) run the runners with the
   process in other zones and a database outside UTC.
+- **The parameters and the modules of each database**: the matrix asserts the SQL and the params the bindings write,
+  through `MockQueryRunner` in a mocked run and through the real runner with `--docker`/`--wasm`; the parameter types
+  of each database have their tests in `test/runners/`, listed in CONTRACT.md §2.2;
+  `test/runners/general/MockQueryRunner.test.ts` covers the mock. The zone of the process and of the session:
+  `ProcessTimeZone.test.ts` and `DatabaseTimeZone.test.ts` in `test/runners/general/`. The functions of SQLite:
+  `test/runners/sqlite/` (`RegisterSqliteFunctions`, `SqliteDecimalFunctions`, `SqliteUuidFunctions`).
+- **The context of the query**: `QueryRunnerFunctions.test.ts` (what the query builders record, the metadata of the
+  type adapters, the result columns, where it was executed, the readers of version 1) and `SqlDataType.test.ts`, in
+  `test/runners/general/`.
 - **Coverage**: `bun run coverage:runners` measures the runners and `bun run coverage:mappers` the error mappers
   ([CLAUDE.md](../../CLAUDE.md#commands), [`test/CLI.md`](../../test/CLI.md#coverage-of-the-query-runners)).
 
@@ -550,9 +623,12 @@ no query runner of its own: it shares the pool or a connection with the runners 
 Prisma and pg-boss. A runner of its own would follow each major version of that library and see transactions it doesn't
 manage.
 
-**A new database.** Its folder here and in `src/utils/`, its `DatabaseType`, its rule of parameters
-(`src/utils/<db>/<db>ParamTypes.ts`) and its entry in `databaseParamBinding`, its isolation levels in
-`transactionIsolationLevel.ts`, its engine mapper and catalogue, and a dialect in `test/runners/lib/dialects.ts`.
+**A parameter type or a placeholder** changes in `<db>/<db>ParamTypes.ts`; the binding in `queryRunnerParams.ts`
+calls it, so the mock follows.
+
+**A new database.** Its folder here, its `DatabaseType`, its rule of parameters (`<db>/<db>ParamTypes.ts`) and its
+entry in `databaseParamBinding`, its isolation levels in `transactionIsolationLevel.ts`, its engine mapper and
+catalogue, and a dialect in `test/runners/lib/dialects.ts`.
 
 **A new kind of wrapper.** Extend `ChainedQueryRunner`, or `InterceptorQueryRunner` when it only needs to see each
 query and its outcome; remember that a driver that begins its own transactions doesn't call the begin and the commit.

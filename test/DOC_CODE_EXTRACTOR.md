@@ -305,7 +305,7 @@ Three similarly-named things, different roles, two locations:
   (stays under `src/`) — a hand-maintained, **valid `.ts`** view of the
   query-building API (formerly `src/simplifiedDefinition.txt`). An **authoring
   source**: the docs are written *from* it + real library files like
-  [`src/TsSqlError.ts`](../src/TsSqlError.ts). NOT produced by the extractor.
+  [`src/errors/TsSqlError.ts`](../src/errors/TsSqlError.ts). NOT produced by the extractor.
 - **[`test/templates/doc-code/newest/documentation/`](./templates/doc-code/newest/documentation/)**
   — the templates (above). Two simplified-definition templates exist:
   `simplifiedDefinition.ts` (general, mostly from the `typescript` fences in

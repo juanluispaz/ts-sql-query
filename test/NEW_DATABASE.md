@@ -165,7 +165,7 @@ above:
 7. **The mock of the cell.** Pass the name of the connector's real runner in the `mockQueryRunner` option of the
    factory: the mock adds parameters exactly as that runner does. A new runner adds its name to `QueryRunnerName`
    (`src/queryRunners/MockQueryRunner.ts`) and its binding to `queryRunnerParamBindings`
-   (`src/utils/queryRunnerParams.ts`), which its own `addParam` calls. See
+   (`src/queryRunners/queryRunnerParams.ts`), which its own `addParam` calls. See
    [`test/lib/mockRunners/README.md`](./lib/mockRunners/README.md).
 
 8. **Runner tests.** Add `test/runners/<database>/<Runner>.test.ts` — see

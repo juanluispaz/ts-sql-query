@@ -1,0 +1,36 @@
+# The errors
+
+This folder has the errors of the library: `TsSqlError`, the base of every error it throws, `TsSqlQueryExecutionError`
+(a failure of the database or of the driver, with the reason the error mappers of the query runners read),
+`TsSqlProcessingError` (an error found while the query is written or a value is converted, without reaching the
+database) and `QueryExecutionSource` (where the query was executed, kept as the cause). Each error has its
+`errorReason`, one member of the union `TsSqlErrorReason`. It is at the bottom of the order of the layers
+([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): it imports nothing of the library, and every
+layer throws its errors. Read the [README of `src/`](../README.md) for the place of each layer.
+
+## The files
+
+| File | What it has |
+|---|---|
+| [`TsSqlError.ts`](./TsSqlError.ts) | The union of the reasons (`TsSqlErrorReason`, one member per reason with its own fields), the reasons only the library uses inside (`TsSqlInternalErrorReason`), `TsSqlDatabaseErrorCode`, `TsSqlDatabaseErrorNumber`, and the classes `TsSqlError`, `TsSqlQueryExecutionError`, `TsSqlProcessingError`, `QueryExecutionSource` |
+
+All of them are public, exported by the root path `ts-sql-query`. The user documentation of the reasons is
+[`docs/api/error-management/`](../../docs/api/error-management/overview.md), whose hidden maintenance note says how it
+is rebuilt from this folder; what each driver gives and which reason it becomes is in the error mappers of the query
+runners ([queryRunners, "The errors"](../queryRunners/README.md#the-errors)).
+
+## Invariants and traps
+
+- **A reason is a member of the union, with the fields it fills.** A new reason or a new field changes the public
+  types: its member here, with `| undefined` spelled out on an optional field (`exactOptionalPropertyTypes`), its row
+  in the documentation of the errors, and a changelog entry.
+
+## How it is tested
+
+The reasons each failure gives are asserted in the `errors.*` files of each cell of the matrix and in the tests of the
+error mappers (`test/runners/`, see [queryRunners, "How it is tested"](../queryRunners/README.md#how-it-is-tested)).
+
+## Casts that stay
+
+- The errors forward their `message` to the constructor of their base, whose overloads don't accept the
+  `string | unknown` of the implementation.

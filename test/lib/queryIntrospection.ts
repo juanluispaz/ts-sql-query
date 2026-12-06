@@ -52,7 +52,7 @@
  * into other underscore-prefixed internals from test bodies.** If
  * you need a new introspection capability for a test, extend this
  * file (one stable seam, one documented exception) — do not import
- * from `src/internal/`, `src/queryBuilders/`, `src/sqlBuilders/`
+ * from `src/tables/`, `src/queryBuilders/`, `src/sqlBuilders/`
  * etc. from inside `test/db/**`.
  */
 

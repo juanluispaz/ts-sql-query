@@ -80,7 +80,7 @@ convention, in its static `type`: `class MoneyType extends AdditiveType<Money, '
 = 'Money' }`. The family gives it its methods, its SQL data type (`IntegersType` an int of 4 bytes, `DecimalsType` an
 exact number, as `ScaledBigIntsType`, `RealsType` a double, `UuidsType`, the dates, the times (a month of a year and
 a day of a month are kept as a date) and the durations theirs; the others none) and how the connection converts
-its values (the family it extends, by `instanceof`, in `dataTypeQuestions.ts`; an integer is a `number` when the SQL
+its values (the family it extends, by `instanceof`, in `familyQuestions.ts`; an integer is a `number` when the SQL
 data type of its class fits in one, up to 6 bytes or 15 digits, and a `bigint` otherwise: what its values are says how
 they are kept in JavaScript, so a class of the user says 8 bytes to have a `bigint`). Outside the group number, a data type
 works only with itself: what it takes and what it gives is its data type (the exceptions: `sign` gives an int, an
@@ -135,13 +135,13 @@ result, the base declares it through a type that asks the data type, like `Coale
   `int.add(0.5)` a `DoubleType`, a comparison a `BooleanType` (a condition too). The library creates it with
   `new typeClass(...)` (the `abstract` is only for TypeScript). The run time knows a data type by its class: what a
   value is, by the SQL data type of the class (below), and how the connection converts it, by the family the class
-  extends (`instanceof`, in [`dataTypeQuestions.ts`](./dataTypeQuestions.ts)).
+  extends (`instanceof`, in [`familyQuestions.ts`](./familyQuestions.ts)).
   **Nothing at run time reads the NType** below: it exists only for TypeScript.
 - **The conversions of the values of a data type** are statics of its class, with the names and parameters of a type
   adapter (`transformValueFromDB`, `transformValueToDB`, `transformPlaceholder`, `transformProjection`), in `BaseType`:
   by default they call `next`, and a class overrides the ones it needs. They are a step of the chain of a conversion,
   after the type adapter of the value and before the connection (`NextTypeAdapter`, in
-  `src/internal/TypeAdapterContextImpl.ts`). Every method of a type adapter is optional: where the adapter of the
+  `src/sqlBuilders/TypeAdapterContextImpl.ts`). Every method of a type adapter is optional: where the adapter of the
   value, or the one of a requested type, doesn't have one, `NextTypeAdapter` goes on to the next step without calling
   anything, so an adapter that only says its `sqlDataType`, or only converts in one direction, has no method that only
   calls `next`. A class converts its values as another type by requesting it: an integer read as a bigint says
@@ -150,8 +150,8 @@ result, the base declares it through a type that asks the data type, like `Coale
   in `transformProjection` (whose requested type counts only when it changes the SQL). The statics of the class always exist (`BaseType` declares them). Its static `sqlDataType` is the type in the database of its values when
   the column doesn't say a more precise one: the SQL builders, the query runners and the connections decide by it
   what the value is (`__sqlFamilyOf`, `__temporalFieldsOf`, `__isExactDecimalSql`, ... of
-  [`dataTypes.ts`](./dataTypes.ts)); how a database that emulates a type keeps it is the strategy of the connection.
-  The conversions of the connections follow the family of the class (`dataTypeQuestions.ts`), and the SQL builders
+  [`sqlFamilyQuestions.ts`](./sqlFamilyQuestions.ts)); how a database that emulates a type keeps it is the strategy of the connection.
+  The conversions of the connections follow the family of the class (`familyQuestions.ts`), and the SQL builders
   and some query runners ask it too where the SQL data type doesn't tell the values apart: an instant and a
   zonedDateTime are both a timestamp, a Temporal value and a `Date` share the SQL data types of the dates and times,
   and a month of a year is kept as a date. A few other places ask by the family where the SQL data type would answer
@@ -180,7 +180,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   (`trueWhenNoValue`, ...), so no boolean value has them. A projected column (of a `with`, of a compound select, a
   select used as a value) has the data type the select projects: the text of a uuid is still the uuid, the boolean
   of a condition is a value (`__projectedTypeClassOf`). The SQL builders ask for them with the questions
-  `__isUuidTextClass`, `__isBooleanConditionClass` and `__isCondition` of [`dataTypeQuestions.ts`](./dataTypeQuestions.ts), never with
+  `__isUuidTextClass`, `__isBooleanConditionClass` and `__isCondition` of [`familyQuestions.ts`](./familyQuestions.ts), never with
   `instanceof`.
 - A value source has two axes apart: its data type (its class) and its **node**: how it is written and what it
   reaches in the tree (a constant, a function of a value source, a fragment, a column, an aggregate, ...). The nodes are
@@ -188,7 +188,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   a node, passing `this` and the class of the result, which says its type adapter (`__operation1(this, '_add', value,
   __computedTypeClassOf(this))`, `__operation0(this, '_length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
-- Outside the classes, the value sources are created by [`valueSourceFactory.ts`](./valueSourceFactory.ts), which
+- Outside the classes, the value sources are created by [`valueSourceFactory.ts`](../nodes/valueSourceFactory.ts), which
   creates them (`__create*`) and recognises them (`__is*`); the other doors to the nodes are listed in the README of
   the nodes. Its `__create*` functions return `any`, because the runtime is not typed by the data type: the code that
   calls them declares what it creates. They receive the class of
@@ -439,19 +439,18 @@ extend them.
 | [`durations.ts`](./durations.ts) | the family and the data type of an amount of time, whose value is a `Temporal.Duration` (`duration`) |
 | [`instants.ts`](./instants.ts) | the family and the data type of an exact moment, whose value is a `Temporal.Instant` (`instant`) |
 | [`zonedDateTimes.ts`](./zonedDateTimes.ts) | the family and the data type of an exact moment in a time zone, whose value is a `Temporal.ZonedDateTime` (`zonedDateTime`) |
-| [`temporal.ts`](./temporal.ts) | Temporal as the library reaches it: its types taken from the global object (so a declaration never names `Temporal`), and the object read at run time |
 | [`aggregatedArrays.ts`](./aggregatedArrays.ts) | `AggregatedArraysType` and its two data types, the arrays an aggregate as array gives |
 | [`valueSource.ts`](./valueSource.ts) | what every value source has whatever its data type: the optionality (`OptionalType`, `CombinedOptionality`, `__mergeOptional`, ...), `AnyValueSource`, `TypedValueSource`, the types of the value of a result (`ValueSourceValueType*`), the executable queries, and the questions the SQL builders ask about the value of a value source by its SQL data type (`__isBooleanValueSource`, ...) |
-| [`dataTypes.ts`](./dataTypes.ts) | the questions about the SQL data type of a class (`__sqlFamilyOf`, `__isExactDecimalSql`, ...), by which the run time decides what a value is |
-| [`dataTypeQuestions.ts`](./dataTypeQuestions.ts) | the questions about the family of a class (`__isIntClass`, ...): the conversions of the connections, and what the SQL data type doesn't tell apart (an instant and a zonedDateTime, ...) |
+| [`sqlFamilyQuestions.ts`](./sqlFamilyQuestions.ts) | the questions about the SQL data type of a class (`__sqlFamilyOf`, `__isExactDecimalSql`, ...), by which the run time decides what a value is |
+| [`familyQuestions.ts`](./familyQuestions.ts) | the questions about the family of a class (`__isIntClass`, ...): the conversions of the connections, and what the SQL data type doesn't tell apart (an instant and a zonedDateTime, ...) |
 | [`dataTypeClasses.ts`](./dataTypeClasses.ts) | the class of a data type given by its name (`__dataTypeClassFrom`), the class of a projected column (`__projectedTypeClassOf`), and the class a value given to an operation is sent with |
 | [`dataTypeNames.ts`](./dataTypeNames.ts) | `DataTypes`, `DataTypeName` and the maps of each type name (see above) |
 | [`dataTypeOfName.ts`](./dataTypeOfName.ts) | `of` of the families: the data type of a type name made on a family, once for each type name |
 | [`dataTypeRegistry.ts`](./dataTypeRegistry.ts) | the registry of the data types and `registerDataType` |
 | [`registerDataTypes.ts`](./registerDataTypes.ts) | the registration of the data types of the library, the only module with side effects |
-| [`valueSourceFactory.ts`](./valueSourceFactory.ts) | the creation (`__create*`) and recognition (`__is*`) of the value sources, the main door to the nodes |
 | [`arguments.ts`](./arguments.ts) | `Argument`, the argument of a fragment built with arguments, and the helpers that type the fragment and its function (`MapArgumentToValueSource`, `ArgForFn`, ...) |
 | [`fragments.ts`](./fragments.ts) | `FragmentExpression`, the SQL of a fragment of the connection, and `DataTypeFragmentExpression`, the one of a method of a class of a data type; the builders of fragments with arguments are in `src/expressions/fragment.ts` |
+| `temporalOptions/` | the options of the methods of the Temporal data types, read as Temporal reads them, so a query computes what Temporal computes: [`durationTotal.ts`](./temporalOptions/durationTotal.ts) (`total` of a duration), [`plainTemporalDifference.ts`](./temporalOptions/plainTemporalDifference.ts) (`until` and `since` of a value without zone), [`plainTemporalRounding.ts`](./temporalOptions/plainTemporalRounding.ts) (`round` of a value without zone), [`plainTemporalFields.ts`](./temporalOptions/plainTemporalFields.ts) (the fields of `with` of a value without zone, also fields of the query), [`instantOptions.ts`](./temporalOptions/instantOptions.ts) (`until`, `since` and `round` of an instant), [`zonedOptions.ts`](./temporalOptions/zonedOptions.ts) (how a wall clock computed from a zoned date and time goes back to an instant: `disambiguation`, `offset`). The SQL builders read them; a new option is read in its module as Temporal reads it, and has its test in `test/runners/general/` |
 | [`filterOperations.ts`](./filterOperations.ts) | `filterOperation` and `exposeFilterOperations`: how a class says which of its methods a dynamic filter can call. `FilterOf` (in `src/dynamic/condition.ts`) reads the names from the instance and the value of each from the parameter of its method, and `DynamicConditionBuilder` asks the class at run time |
 
 ## Checking a change
@@ -481,7 +480,7 @@ extend them.
    `static sqlDataType` when it isn't the one of its family (the type in the database of its values, by which the query
    runners send and read them), and its own methods with the result types the runtime gives.
 2. A built-in one: its entry in `DataTypes` of `dataTypeNames.ts`, and its registration in `registerDataTypes.ts`.
-3. Its question in `dataTypeQuestions.ts`, if the connection converts it in its own way. A question doesn't walk the
+3. Its question in `familyQuestions.ts`, if the connection converts it in its own way. A question doesn't walk the
    prototypes on each call: the first time a class is asked, `computeFamilies` checks once which families it extends
    (`extendsClass`) and keeps them as the bits of a number on the class itself, under a hidden symbol together with the
    class they were computed for (a subclass inherits the statics of the class it extends, so it must not take its
@@ -501,4 +500,4 @@ beyond it is the user's, with SQL fragments.
 
 The casts left in this folder are where the types and the run time differ on purpose:
 
-- `BaseType` (`ValueSourceRuntime`) and `EqualableType.of` (`dataTypeOfName.ts`) extend classes TypeScript knows only as `DataTypeClass` or a family; `dataTypeQuestions.ts` compares a class with an abstract constructor; `exposeFilterOperations` reads the filter operations of a family through its `[filterOperation]` function; the zoned `withPlainTime` calls `startOfDay`, whose `this` is restricted to the databases with the rules of the zones; `asAlwaysIfValueSource` retypes a condition; `__getValueSourceOfObject` reads a property of a table by name; `sign` checks the int and the double of the registry with `instanceof`.
+- `BaseType` (`ValueSourceRuntime`) and `EqualableType.of` (`dataTypeOfName.ts`) extend classes TypeScript knows only as `DataTypeClass` or a family; `familyQuestions.ts` compares a class with an abstract constructor; `exposeFilterOperations` reads the filter operations of a family through its `[filterOperation]` function; the zoned `withPlainTime` calls `startOfDay`, whose `this` is restricted to the databases with the rules of the zones; `asAlwaysIfValueSource` retypes a condition; `__getValueSourceOfObject` reads a property of a table by name; `sign` checks the int and the double of the registry with `instanceof`.

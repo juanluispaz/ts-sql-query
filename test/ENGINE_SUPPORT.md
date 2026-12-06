@@ -386,7 +386,7 @@ referenced from the outer query, quoted or not (verified on SQLite 3.51.0):
 The parser reads the name as the boolean literal even quoted. `null` doesn't
 have this problem (`s."null"` works), and as an alias of the outermost select
 `"true"` is fine. `TRUE` and `FALSE` are in the reserved words of SQLite
-(`utils/sqlite/sqliteReservedWords.ts`), so the library quotes them, but no
+(`sqlBuilders/sqlite/sqliteReservedWords.ts`), so the library quotes them, but no
 form of the name works there.
 
 **What this means for users** — a property `true` or `false` of a select used

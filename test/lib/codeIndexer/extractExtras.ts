@@ -227,7 +227,7 @@ export function extractExtras(
                 }
             }
             // reference role='brand': a computed property KEY `[source]: T` whose key resolves to an
-            // indexed unique-symbol const — the phantom/branded-type markers (src/utils/symbols.ts) the
+            // indexed unique-symbol const — the phantom/branded-type markers (src/vocabulary/symbols.ts) the
             // compiler discriminates on. The member itself is indexed under the name `[source]`; this row
             // links that brand declaration to the marker symbol, so `--search source --ref-brand` lists
             // every type carrying the brand (and `--location-target brand` resolves the line → the marker).

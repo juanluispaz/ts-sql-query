@@ -14,23 +14,23 @@ The two axes don't depend on each other: `price.add(1)` and `quantity.add(1)` ha
 types, and `price` and `price.abs()` the same data type with different nodes. Read the README of the type system
 first; this one says how the nodes are made and why.
 
-Outside this folder, the value sources are created by
-[`src/typeSystem/valueSourceFactory.ts`](../typeSystem/valueSourceFactory.ts), the classes of the data types and
-[`src/internal/columnsFrom.ts`](../internal/columnsFrom.ts) (the columns of a `with` or of a compound select). The
+Outside this folder, the value sources are created through the factory of this folder,
+[`valueSourceFactory.ts`](./valueSourceFactory.ts), by the classes of the data types and by
+[`src/tables/columnsFrom.ts`](../tables/columnsFrom.ts) (the columns of a `with` or of a compound select). The
 factory also recognises their nodes for the rest of the library (the SQL builders, the query builders, the connections)
 and re-exports what any of them asks of a value source (`isValueSource`, `__asNodeValueSource`, ...). Some modules
 import a file of this folder directly:
 
 - [`adaptedTypeClass.ts`](./adaptedTypeClass.ts), the class of a value source with its type adapter: the connections
-  (`AbstractConnection`, `connectionMembers.ts`), the query builders, the SQL builders, `src/internal/`
-  (`tableOrViewMembers.ts` for the columns of the tables, `columnsFrom.ts`, `TypeAdapterContextImpl.ts`) and
-  `src/utils/temporal/durationTotal.ts`, to give a value its class or read the one it has;
+  (`AbstractConnection`, `connectionMembers.ts`), the query builders, the SQL builders (and their
+  `TypeAdapterContextImpl.ts`), `src/tables/` (`tableOrViewMembers.ts` for the columns of the tables, `columnsFrom.ts`) and
+  `src/typeSystem/temporalOptions/durationTotal.ts`, to give a value its class or read the one it has;
 - [`NodeStrategy.ts`](./NodeStrategy.ts) (`__asNodeValueSource`, ...) and [`valueSourceRoot.ts`](./valueSourceRoot.ts)
-  (`isValueSource`): `AbstractConnection`, `src/internal/columnsFrom.ts`, `src/utils/temporal/durationTotal.ts` and
+  (`isValueSource`): `AbstractConnection`, `src/tables/columnsFrom.ts`, `src/typeSystem/temporalOptions/durationTotal.ts` and
   the classes of the temporal data types;
 - [`queryPart.ts`](./queryPart.ts), the protocol of the parts of a query (see below): every layer that walks or writes
   a query;
-- [`column.ts`](./column.ts) (`__newDBColumn`): `src/internal/columnsFrom.ts`, which creates the columns of a `with`
+- [`column.ts`](./column.ts) (`__newDBColumn`): `src/tables/columnsFrom.ts`, which creates the columns of a `with`
   and of a compound select; [`dataTypeClassOf.ts`](./dataTypeClassOf.ts): `AbstractConnection` (`__computedTypeClassOf`);
 - [`durationOfFields.ts`](./durationOfFields.ts): the SQL builders, which write the fields given to an operation of
   Temporal (`__durationFieldsOf`, `__withFieldsOf`), and `AbstractConnection` (`durationFieldNames`);
@@ -134,7 +134,7 @@ A few methods of a value source depend on its node and not only on its data type
   `__sameTypeClassOf` give the class without the adapter. The subclass only carries the adapter: the conversions of a
   value (the type adapter, then the statics of the class of its data type, `transformValueToDB`, ..., in `BaseType`,
   then the type adapter of a requested type, then the connection) are the chain of `NextTypeAdapter`
-  (`src/internal/TypeAdapterContextImpl.ts`), where the SQL builder and the query builders start them;
+  (`src/sqlBuilders/TypeAdapterContextImpl.ts`), where the SQL builder and the query builders start them;
 - the delegation of each method of the node to `__node`;
 - `isConstValue`, `getConstValue`, `allowWhen` and `disallowWhen`, which every value source has;
 - the functions of the methods two families of data types declare (`__asRequiredInOptionalObjectOf`,
@@ -266,7 +266,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | File | What it has |
 |---|---|
 | [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `LibraryObject`, `SqlPart`, `Discovery`, `NodeStrategy`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
-| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `valueSourceNode`, `ReceiverValueSource` and `receiverValueSourceNode`; `__newValueSource` (the start of every creation), `__copyOfValueSource`, `__keepAggregatedArrayShape`, and `InCreation` / `__inCreation` (re-exported from `src/utils/inCreation.ts`, which the tables use too) |
+| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `valueSourceNode`, `ReceiverValueSource` and `receiverValueSourceNode`; `__newValueSource` (the start of every creation), `__copyOfValueSource`, `__keepAggregatedArrayShape`, and `InCreation` / `__inCreation` (re-exported from `src/nodes/inCreation.ts`, which the tables use too) |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |
 | [`adaptedTypeClass.ts`](./adaptedTypeClass.ts) | the subclass of the class of a data type that carries a type adapter (`__adaptedTypeClassOf`), kept in the adapter, and what is read of a class (`__classOf`, `__unadaptedClassOf`, `__typeAdapterOf`, `__sqlDataTypeOf`); the class of a result that keeps the adapter of its receiver (`__keptClassOf`) or only its conversions (`__computedClassOf`), of a text computed from a large object or a national text (`__computedTextClassOf`), and of a date and time declared without a zone given as another data type (`__wallClockClassOf`) |
@@ -282,10 +282,37 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`__asPrimaryKey`, ...) |
 | [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |
 | [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
+| [`valueSourceFactory.ts`](./valueSourceFactory.ts) | the creation (`__create*`) and recognition (`__is*`) of the value sources for the rest of the library, the main door to the nodes |
+| [`fragmentBuilders.ts`](./fragmentBuilders.ts) | the builders of the fragments of the connection (`FragmentQueryBuilder`, `FragmentFunctionBuilder` and their forms with `IfValue` and optional arguments): they create value sources from SQL |
+| [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update, and `DefaultImpl`, which writes it |
+| [`inCreation.ts`](./inCreation.ts) | `InCreation<T>` and `__inCreation`: the writable view of an object whose fields are `readonly`, for its creation (see [Rules](#rules)); the tables, the connections and the select use it too |
+| [`RawFragment.ts`](./RawFragment.ts) | `RawFragment<SOURCE>`, the type of a fragment of SQL without a data type (`connection.rawFragment`) |
+| [`RawFragmentImpl.ts`](./RawFragmentImpl.ts) | `RawFragmentImpl`, its implementation (see [Raw fragments](#raw-fragments)) |
 | [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts) | the name or the alias of a table in a raw fragment, guarded or not: the only value source without a data type, an instance of `ValueSourceRoot` itself |
 
 How a value source is written for each database is the SQL builder's (`sqlBuilder._abs(...)`, ...): a node says which
 operation it is and passes its parts, and never writes the SQL of a database.
+
+## Raw fragments
+
+`RawFragmentImpl` is `connection.rawFragment\`...\``: SQL without a data type, with value sources and queries inside,
+created by `__createRawFragment` of the factory. It is not a value source (it has no node): it can't be projected nor
+compared, and goes in an order by, the hooks of `customizeQuery`, a table customization and `onConflictOnConstraint`.
+It is written by `_rawFragment` of the SQL builder, and reaches what its parameters reach. The SQL builder recognises
+it with `instanceof` where it must (on a database that doesn't take an expression in the order by of a compound
+select, a fragment with parameters there makes the select written over a wrapper). The name or the alias of a table
+inside a raw fragment is a value source of its own, in [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts).
+
+## The builders of fragments
+
+**`FragmentQueryBuilder`** is what `fragmentWithType(...)` returns: its `sql` tag creates a value source of a fragment
+(`__createFragment`) with the class of the data type, the optionality and the adapter given. `FragmentFunctionBuilder`
+(`buildFragmentWithArgs`) makes a function whose arguments that aren't value sources become constants of the type of
+their `Argument`. `FragmentFunctionBuilderIfValue` (`buildFragmentWithArgsIfValue`) returns the neutral condition of
+the `*IfValue` operations when an optional argument in value mode has no value, with the optionality of the condition
+the function builds. `FragmentFunctionBuilderMaybeOptional` (`buildFragmentWithMaybeOptionalArgs`) gives the result the optionality its arguments give. The
+aggregate forms mark the result `__isAggregate`. The function of the user can return one of its arguments, so what the
+builder changes on the result goes on a copy (`__copyOfValueSource`).
 
 ## Rules
 
@@ -302,10 +329,13 @@ operation it is and passes its parts, and never writes the SQL of a database.
   and keeps what it gives in `__builderOutput`; and the constant the SQL builder writes once and repeats
   (`__reusedConstOf`, an object whose prototype is the constant), which keeps its SQL, written the first time, in an
   object it shares with its copies.
+- **`InCreation` is the only writer of a `readonly` field.** Its use is limited to the creation of the object and to
+  whoever finishes it (the marks of a column, the copy of a table with its alias, the name a recursive select gives
+  its view).
 - **A node never imports a class of a data type, nor `ValueSourceRoot`.** It types a value source as a
   `NodeValueSource` and creates it with the class it receives. `ValueSourceRoot` and the classes of the data types
   import the nodes, never the other way round, and the files of this folder don't import each other in a cycle.
-- **A value source is created only through the factory, `src/internal/columnsFrom.ts` or the methods of the
+- **A value source is created only through the factory, `src/tables/columnsFrom.ts` or the methods of the
   classes**, which give the class of its data type; the SQL builder makes from a constant the one it writes once and
   repeats (`__reusedConstOf`).
 - **The code of a node runs on each query**: no closure, copy or temporary object per call, no cache of what is cheap

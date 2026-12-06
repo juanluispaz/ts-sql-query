@@ -273,7 +273,7 @@ not a section set — the dual of `--ref-type-arg`, reading `reference` forward;
 "read the alias names off `--signature full`, then `--search` each". Plus the **brand / phantom-type
 dimension** (L) — `memberName` indexes identifier-keyed computed properties under `[source]`/`[type]`,
 and a `reference` role=`brand` links each brand declaration to its `unique symbol` marker
-(`src/utils/symbols.ts`), powering the reverse **`--ref-brand`** (`--search source --ref-brand` → every
+(`src/vocabulary/symbols.ts`), powering the reverse **`--ref-brand`** (`--search source --ref-brand` → every
 type carrying the brand) and the forward **`--location-target brand`** (a `[sym]: T` line → the marker
 symbol). `--ref-brand` ↔ `--location-target brand` mirror `--ref-type-arg` ↔ `--location-target types`.
 Plus **`--surface`** — the members of the declaring type(s): a TYPE seed → its members (filling the

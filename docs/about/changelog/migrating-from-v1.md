@@ -42,7 +42,7 @@ Work through it in this order:
     | `ts-sql-query/connections/NoopDBConnection` | `ts-sql-query/__UNSUPPORTED__/connections/NoopDBConnection` |
     | `ts-sql-query/queryRunners/AbstractQueryRunner`, `AbstractPoolQueryRunner`, `ChainedQueryRunner`, `SqlTransactionQueryRunner`, `ManagedTransactionQueryRunner` | `ts-sql-query/__UNSUPPORTED__/queryRunners/...` |
     | `ts-sql-query/queryRunners/ManagedTransactionPoolQueryRunner` | `AbstractPoolQueryRunner`, from `ts-sql-query/__UNSUPPORTED__/queryRunners/AbstractPoolQueryRunner` |
-    | `ts-sql-query/expressions/*` (but `expressions/dynamicConditionUsingFilters`), `utils/*` (but `utils/PromiseProvider`), `internal/*`, `queryBuilders/*`, `sqlBuilders/*` | `ts-sql-query/__UNSUPPORTED__/expressions/*`, ... |
+    | `ts-sql-query/expressions/*` (but `expressions/dynamicConditionUsingFilters`), `utils/*` (but `utils/PromiseProvider`), `internal/*`, `queryBuilders/*`, `sqlBuilders/*` | The internal module, under `ts-sql-query/__UNSUPPORTED__/<its path in src>`, with the organization of version 2: the paths are not those of version 1 |
     | `ts-sql-query/typeMarks/*`, `ts-sql-query/databases` | Removed |
     | `ts-sql-query/queryRunners/PromiseBasedQueryRunner`, `PromiseBasedWithSqlTransactionQueryRunner`, `PromiseBasedPoolQueryRunner`, `PromiseBasedAbstractQueryRunner`, `OracleUtils` (deprecated since v1.69.0) | Removed. Extend `ManagedTransactionQueryRunner`, `SqlTransactionQueryRunner` or `AbstractPoolQueryRunner`, from `__UNSUPPORTED__`; see [your own query runner](#your-own-query-runner-and-the-connection-of-the-driver) |
 

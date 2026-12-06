@@ -16,37 +16,37 @@ A database has one name per world, and each folder uses its own spelling. Pick t
 
 | Where | PostgreSQL | MariaDB and MySQL | SQL Server | The new one |
 |---|---|---|---|---|
-| The type of the database (`NDBType`, `DatabaseType`), `src/utils/<db>/`, `src/queryRunners/<db>/` | `postgreSql` | `mariaDB`, `mySql`; the folders `mySqlMariaDB` | `sqlServer` | camelCase |
-| The name the user reads in a compile error (`DatabaseNames` of [`utils/compileErrors.ts`](./utils/compileErrors.ts)) and in the docs tabs | `PostgreSQL` | `MariaDB`, `MySQL` | `SQL Server` | as the vendor writes it |
+| The type of the database (`NDBType`, `DatabaseType`), the folders of the database in each layer (`src/connections/<db>/`, `src/sqlBuilders/<db>/`, `src/queryRunners/<db>/`) | `postgreSql` | `mariaDB`, `mySql`; the folders `mySqlMariaDB` | `sqlServer` | camelCase |
+| The name the user reads in a compile error (`DatabaseNames` of [`vocabulary/compileErrors.ts`](./vocabulary/compileErrors.ts)) and in the docs tabs | `PostgreSQL` | `MariaDB`, `MySQL` | `SQL Server` | as the vendor writes it |
 | The public path (`ts-sql-query/<db>`, `src/exports/v2/<db>.ts`), `docs/databases/<db>/`, the language of the SQL blocks of the docs | `postgresql` | `mariadb`, `mysql` | `sqlserver` | lower case |
 | The test matrix (`test/db/<db>/`), `test/runners/<db>/`, `test/environments/<db>/`, the coords of the CLI | `postgres` | `mariadb`, `mysql` | `sqlserver` | lower case |
 
-Two databases that share a dialect (MariaDB and MySQL) share a SQL builder base, a folder of `utils/` and a folder of
-query runners, named with both (`mySqlMariaDB…`); what serves only one carries its own name
+Two databases that share a dialect (MariaDB and MySQL) share a SQL builder base and the folder of the database in each
+layer, named with both (`mySqlMariaDB…`); what serves only one carries its own name
 ([`CLAUDE.md`](../CLAUDE.md#other-library-rules), "The query runner and the connection").
 
 ### 1. The type of the database
 
-- **Where.** `NDBType` in [`utils/sourceName.ts`](./utils/sourceName.ts) (for TypeScript: the first segment of every
+- **Where.** `NDBType` in [`vocabulary/sourceName.ts`](./vocabulary/sourceName.ts) (for TypeScript: the first segment of every
   `NSource`), `DatabaseType` in [`queryRunners/QueryRunner.ts`](./queryRunners/QueryRunner.ts) (public: what
-  `useDatabase` receives), `DatabaseNames` in [`utils/compileErrors.ts`](./utils/compileErrors.ts). The three list the
+  `useDatabase` receives), `DatabaseNames` in [`vocabulary/compileErrors.ts`](./vocabulary/compileErrors.ts). The three list the
   same keys.
 - **The lists of each member.** A member that only some databases offer is a conditional on `OfDB<…>`
   ([expressions, "Per database: `OfDB`"](./expressions/README.md#per-database-ofdb)), in `src/expressions/*.ts`,
-  [`Table.ts`](./Table.ts) and [`Values.ts`](./Values.ts). Each list is a decision for the new database, and the text
+  [`Table.ts`](./tables/Table.ts) and [`Values.ts`](./tables/Values.ts). Each list is a decision for the new database, and the text
   of its `NotOnThisDatabase` message names the databases that have it (`'MariaDB, MySQL, PostgreSQL and SQLite'`):
   both change together. `'noopDB'` is in the lists of what is offered (`NoopDBConnection` writes the SQL of every
   database), not in the lists of what is lacking.
 - **Rule.** A list is a fact about the engine: offer a member only where the SQL builder writes it and the engine
   accepts it ("what compiles is a valid query").
 - **Checked by.** `bun run validate`: the tables typed `{ [db in DatabaseType]: … }` (the isolation levels) fail to
-  compile without the new key. `databaseParamBinding` of [`utils/queryRunnerParams.ts`](./utils/queryRunnerParams.ts)
+  compile without the new key. `databaseParamBinding` of [`queryRunners/queryRunnerParams.ts`](./queryRunners/queryRunnerParams.ts)
   is a `switch` the compiler doesn't force: without its case it throws `UNSUPPORTED_DATABASE`. The lists are checked by
-  the `types.negative/dialect-surface.test.ts` cell of the database (step 8), with the exact message.
+  the `types.negative/dialect-surface.test.ts` cell of the database (step 7), with the exact message.
 
 ### 2. The connection
 
-- **Where.** `src/connections/<Db>Connection.ts`, extending `AbstractAdvancedConnection` when the database has
+- **Where.** `src/connections/<db>/<Db>Connection.ts`, extending `AbstractAdvancedConnection` when the database has
   sequences, `AbstractConnection` otherwise. Its constructor takes the query runner and a SQL builder (a new one of its
   dialect by default), calls `super`, then `queryRunner.useDatabase('<db>')`, which throws when the runner doesn't serve
   that database. The options are protected fields with their JSDoc (`compatibilityVersion` with the breakpoints of the
@@ -56,20 +56,30 @@ query runners, named with both (`mySqlMariaDB…`); what serves only one carries
 - **Rules.** A member the database doesn't offer is absent, not narrowed; the options are read when used, never copied
   in a constructor; the connection owns the semantics of the values (`transformValueToDB`, `transformValueFromDB`) and
   hands the form the SQL it writes depends on. See [connections, "Extending"](./connections/README.md#extending).
-- **Checked by.** The `config.*`, `transaction.*` and `marshalling.*` files of the cells (step 8),
+- **Checked by.** The `config.*`, `transaction.*` and `marshalling.*` files of the cells (step 7),
   `types.negative/dialect-surface.test.ts`, and `test/runners/<db>/SqlDataTypeCatalog.test.ts` (the native names of
   the types against the catalogue of the engine).
 
 The names of the SQL data types are read and written in the connection; only MariaDB and MySQL, which share them, have
-them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-database)).
+them in a module of their own, `connections/mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts`
+([connections, "The files"](./connections/README.md#the-files)). What only the connection uses goes in its folder
+(`connections/oracle/oracleSqlMacros.ts`).
 
 ### 3. The SQL builder
 
-- **Where.** `src/sqlBuilders/<Db>SqlBuilder.ts`, extending `AbstractSqlBuilder` (or `AbstractMySqlMariaDBSqlBuilder`
-  for a sibling of those two), with its mark `declare <db>: true`, which makes it a type of its own so that a
-  connection doesn't accept the builder of another database. It overrides the hooks where the dialect differs:
-  identifiers and reserved words, booleans, limit and offset, the grouping of compound selects, `with`, sequences,
-  returning, on conflict, the aggregated arrays, the operations whose SQL differs.
+- **Where.** `src/sqlBuilders/<db>/<Db>SqlBuilder.ts`, extending `AbstractSqlBuilder` (or
+  `AbstractMySqlMariaDBSqlBuilder` for a sibling of those two), with its mark `declare <db>: true`, which makes it a
+  type of its own so that a connection doesn't accept the builder of another database. It overrides the hooks where
+  the dialect differs: identifiers and reserved words, booleans, limit and offset, the grouping of compound selects,
+  `with`, sequences, returning, on conflict, the aggregated arrays, the operations whose SQL differs. In the same
+  folder:
+  - `<db>ReservedWords.ts`, built with `reservedWordsOf`, read by `_isReservedKeyword` of the SQL builder. Measure the
+    list on the engines, as the header of [`mariaDBReservedWords.ts`](./sqlBuilders/mySqlMariaDB/mariaDBReservedWords.ts)
+    says it was done: each word written unquoted in every position the library writes a name. No test checks a list
+    word by word: the matrix and `test/runners/general/QuotedIdentifiers.test.ts` reach it only through the queries;
+  - `<db>OperationsThatNeedParenthesis.ts`, spread from the base list of
+    [`operationsThatNeedParenthesis.ts`](./sqlBuilders/operationsThatNeedParenthesis.ts), returned by
+    `_operationsThatNeedParenthesis` of the SQL builder.
 - **Rules.** A difference goes through a hook, never through a test of the class or the name of the database in the
   base; a yes/no of the database is a `_support…` method, a per-query decision a `_needs…`, a state of the construction
   a field of `SqlBuildContext` saved and restored. A version difference is one comparison with `compatibilityVersion`
@@ -78,36 +88,24 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
   ["Extending it"](./sqlBuilders/README.md#extending-it), and the invariants there (params in the order of the text,
   same rows everywhere, one statement).
 - **Checked by.** The SQL snapshots of every cell of the database (mock), and the same cells against the engine,
-  oldest and newest version (step 8).
+  oldest and newest version (step 7).
 
-### 4. The folder of the database in `utils/`
+### 4. The query runners and the error mappers
 
-- **Where.** `src/utils/<db>/` ([utils, "What goes where"](./utils/README.md#what-goes-where)):
+- **Where.** `src/queryRunners/<db>/` ([queryRunners, "The folders"](./queryRunners/README.md#the-folders)):
   - `<db>ParamTypes.ts`: the placeholder, the cast in it, the checks of a value, and the params given to the driver at
-    execution, on a copy ([CONTRACT §2.2](./queryRunners/CONTRACT.md#22-addparam-placeholder-cast-checks));
-  - `<db>ReservedWords.ts`, built with `reservedWordsOf`, read by `_isReservedKeyword` of the SQL builder. Measure the
-    list on the engines, as the header of [`mariaDBReservedWords.ts`](./utils/mySqlMariaDB/mariaDBReservedWords.ts)
-    says it was done: each word written unquoted in every position the library writes a name. No test checks a list
-    word by word: the matrix and `test/runners/general/QuotedIdentifiers.test.ts` reach it only through the queries;
-  - `<db>OperationsThatNeedParenthesis.ts`, spread from the base list of
-    [`operationsThatNeedParenthesis.ts`](./utils/operationsThatNeedParenthesis.ts), returned by
-    `_operationsThatNeedParenthesis` of the SQL builder;
+    execution, on a copy ([CONTRACT §2.2](./queryRunners/CONTRACT.md#22-addparam-placeholder-cast-checks)); and in the
+    root of the layer, its case in `databaseParamBinding` and its row in the table of
+    [`transactionIsolationLevel.ts`](./queryRunners/transactionIsolationLevel.ts) (the same levels as the overloads of
+    `isolationLevel` of its connection);
   - the zone of the session, when the database has one the driver sets (`postgreSqlSessionTimeZone.ts`,
-    `oracleSessionTimeZone.ts`): what is supported is [CONTRACT §7.3](./queryRunners/CONTRACT.md#73-the-zones-of-a-setup-and-what-is-supported).
-- **And in the root of `utils/`.** Its row in the table of [`transactionIsolationLevel.ts`](./utils/transactionIsolationLevel.ts)
-  (the same levels as the overloads of `isolationLevel` of its connection) and its case in `databaseParamBinding`.
-- **Rule.** What is of one database goes in its folder, named after it; the root keeps only what several databases
-  use.
-- **Checked by.** The mock cells: `MockQueryRunner` calls the same binding, so the SQL and the params of every mock
-  test come from this module; the runner tests (step 5) send them to the engine.
-
-### 5. The query runners and the error mappers
-
-- **Where.** `src/queryRunners/<db>/`: one runner per driver over the base that fits how the driver works, its entry
-  in `queryRunnerParamBindings` and `queryRunnerDatabases` ([`utils/queryRunnerParams.ts`](./utils/queryRunnerParams.ts)),
-  its name in `QueryRunnerName` of [`MockQueryRunner.ts`](./queryRunners/MockQueryRunner.ts), and its `addParam` calling
-  the binding. Then `src/queryRunners/<db>/errorMappers/`: the engine mapper (an error of the engine, already read, to a
-  reason), the catalogue of its codes, and one mapper per driver over the engine one.
+    `oracleSessionTimeZone.ts`): what is supported is [CONTRACT §7.3](./queryRunners/CONTRACT.md#73-the-zones-of-a-setup-and-what-is-supported);
+  - one runner per driver over the base that fits how the driver works, its entry in `queryRunnerParamBindings` and
+    `queryRunnerDatabases` ([`queryRunners/queryRunnerParams.ts`](./queryRunners/queryRunnerParams.ts)), its name in
+    `QueryRunnerName` of [`MockQueryRunner.ts`](./queryRunners/MockQueryRunner.ts), and its `addParam` calling the
+    binding;
+  - `errorMappers/`: the engine mapper (an error of the engine, already read, to a reason), the catalogue of its
+    codes, and one mapper per driver over the engine one.
 - **Rules.** The checklist of [CONTRACT §6](./queryRunners/CONTRACT.md#6-adding-or-changing-a-query-runner--checklist),
   and the rows of the new database in the tables of the contract (§2 sending, §3 reading, §5 the driver object, §7
   the dates and times). The golden rule: no query of its own, not to read a state nor after an error
@@ -116,14 +114,15 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
   a runner are the user's: its other members, the static `getErrorReason` and `isSqlError` included, are the library's
   ([queryRunners, "What is public"](./queryRunners/README.md#what-is-public)). See
   [queryRunners, "Extending it"](./queryRunners/README.md#extending-it) and ["The errors"](./queryRunners/README.md#the-errors).
-- **Checked by.** `test/runners/<db>/<Runner>.test.ts` against the engine, over `describeRunnerContract`
+- **Checked by.** The mock cells: `MockQueryRunner` calls the same binding, so the SQL and the params of every mock
+  test come from `<db>ParamTypes.ts`. `test/runners/<db>/<Runner>.test.ts` against the engine, over `describeRunnerContract`
   ([`test/RUNNER_TESTS.md`](../test/RUNNER_TESTS.md#adding-a-runner)), with the dialect of the database in
   `test/runners/lib/dialects.ts`; the error mappers three ways (`error.*`, `raised.*` against the tables of
   `docs/databases/<db>/errors.md`, and `runners/general/mappers/*.synthetic.test.ts`); `test/environments/<db>/`
   ([`test/ENVIRONMENT_TESTS.md`](../test/ENVIRONMENT_TESTS.md)); `bun run coverage:runners` and
   `bun run coverage:mappers`.
 
-### 6. The public paths
+### 5. The public paths
 
 - **Where.** `src/exports/v2/<db>.ts` re-exports the connection (and what is specific to the database);
   `src/exports/v2/<db>/<driver>.ts` the runners of each driver with their configs; each path has its entry in the
@@ -134,7 +133,7 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
 - **Checked by.** `test/runners/general/PackageExports.test.ts` (the files and the map match, no name in two paths,
   every import of the docs exists), and `bun run build`.
 
-### 7. The documentation
+### 6. The documentation
 
 - **Where.** `docs/databases/<db>/`: `index.md` (the connection, the compatibility versions and their breakpoints, what
   the database offers and what it doesn't), `query-runners/<driver>.md` for each runner (its "Connection requirements":
@@ -154,7 +153,7 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
 - **Checked by.** `bun run codegen:doc-code`, `bun run docs:check` (strict build: links, anchors, nav), and
   `python3 scripts/llms.py --update-agents`.
 
-### 8. The cells of the test matrix
+### 7. The cells of the test matrix
 
 - **Where.** [`test/NEW_DATABASE.md`](../test/NEW_DATABASE.md#adding-a-database) is the tutorial: `test/db/<db>/domain/`
   (connection, schema, seed, reset), `runners.ts`, `types.negative/`, one folder per compatibility version with one
@@ -178,7 +177,7 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
   (mock), then the cells against the engine, one version at a time (`--docker --docker-version closest`, `--wasm` for an
   engine in WebAssembly).
 
-### 9. The docker images
+### 8. The docker images
 
 - **Where.** [`test/lib/dockerImages.ts`](../test/lib/dockerImages.ts): `ENGINE_IMAGES[<db>]`, the `newest` image and one
   per version folder, a hand-kept map ([`test/ENGINE_LIFECYCLE.md`](../test/ENGINE_LIFECYCLE.md#adding-a-version-tier--the-maintenance-step));
@@ -190,7 +189,7 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
 - **Checked by.** `bun run tests <db> --docker --list-cells-with-mode real`, and a run with `--validation-summary real`
   that shows its cells ran against the engine.
 
-### 10. CI
+### 9. CI
 
 - **Where.** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (and the same steps in `release.yml`) names no
   database: it runs `validate:tests`, which walks `databases` of `validate-tests.sh`; `tests:audit`; and the four
@@ -200,7 +199,7 @@ them in a module of `utils/` ([utils, "Each database"](./utils/README.md#each-da
   connectors); when a shard grows past that, move connectors between the lists.
 - **Checked by.** `bun run tests --shard <n>` locally, measuring the peak of memory, and the CI run.
 
-### 11. The changelog
+### 10. The changelog
 
 The new database and its paths go to [`docs/about/changelog/v2.md`](../docs/about/changelog/v2.md), from the user's
 side ([`CLAUDE.md`](../CLAUDE.md#when-adding-or-changing-public-behavior), point 5).
@@ -265,7 +264,7 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
    - **The functions of the library.** On MariaDB, MySQL, Oracle, PostgreSQL and SQL Server a function the library
      writes is SQL in `docs/databases/<db>/functions/*.sql` (`tsq-functions.sql`, and the uuid ones apart), which the
      user installs, listed in `docs/databases/<db>/functions.md`. On SQLite it is JavaScript in
-     [`utils/sqlite/sqliteFunctions.ts`](./utils/sqlite/sqliteFunctions.ts) (with `sqliteDecimalFunctions.ts`,
+     [`queryRunners/sqlite/functions/sqliteFunctions.ts`](./queryRunners/sqlite/functions/sqliteFunctions.ts) (with `sqliteDecimalFunctions.ts`,
      `sqliteTemporalFunctions.ts`, `sqliteUuidFunctions.ts` next to it), which the `registerSqliteFunctions` of each
      runner of an embedded driver registers on its database; it is listed in `docs/databases/sqlite/functions.md` and
      tested in `test/runners/sqlite/` (`RegisterSqliteFunctions.test.ts`, `SqliteCiReplace.test.ts`, …).

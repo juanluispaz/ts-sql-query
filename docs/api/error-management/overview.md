@@ -160,21 +160,21 @@ Documentation layout:
 - Do not create `docs/api/error-management/index.md`; navigation points to named pages.
 - General pages:
   - `overview.md`: public overview plus this hidden maintenance note.
-  - `error-types.md`: reason and subtype catalog from `src/TsSqlError.ts`.
-  - `typescript-types.md`: TypeScript-facing declarations copied from `src/TsSqlError.ts`.
+  - `error-types.md`: reason and subtype catalog from `src/errors/TsSqlError.ts`.
+  - `typescript-types.md`: TypeScript-facing declarations copied from `src/errors/TsSqlError.ts`.
   - `library-raised-errors.md`: errors raised by the library outside native database mapper tables.
 - Native mapping pages: `docs/databases/<database>/errors.md`, one per database (`mariadb`, `mysql`, `oracle`, `postgresql`, `sqlite`, `sqlserver`).
 
 Source of truth:
 
 - Use production code in `src`, not tests, examples, or generated site output.
-- Start with `src/TsSqlError.ts`; it defines all valid `reason` names, subtype fields, and filled-field shapes.
+- Start with `src/errors/TsSqlError.ts`; it defines all valid `reason` names, subtype fields, and filled-field shapes.
 - Rebuild native database mappings from:
   - `src/queryRunners/*/errorMappers/*`
   - query runners that add driver-specific or connector-specific reasons outside mapper files
   - transaction/concurrency guards in query runners and connection abstractions
   - direct driver signals such as pool errors, `tarn.TimeoutError`, and connector messages
-- Rebuild library-raised errors from `src/TsSqlError.ts`, then use searches in `src` only to improve diagnosis and typical-source wording.
+- Rebuild library-raised errors from `src/errors/TsSqlError.ts`, then use searches in `src` only to improve diagnosis and typical-source wording.
 
 Connector link inventory:
 
@@ -349,12 +349,12 @@ Error types page rules:
 TypeScript types page rules:
 
 - Keep `typescript-types.md` focused on TypeScript declarations and narrowing examples.
-- It may copy declarations from `src/TsSqlError.ts`, but the semantic explanation belongs in `error-types.md`.
+- It may copy declarations from `src/errors/TsSqlError.ts`, but the semantic explanation belongs in `error-types.md`.
 - Keep the narrowing example short and oriented around `error.errorReason`.
 
 Validation checklist:
 
-1. Confirm all documented reasons exist in `src/TsSqlError.ts`.
+1. Confirm all documented reasons exist in `src/errors/TsSqlError.ts`.
 2. Confirm no obsolete reason names remain in visible pages.
 3. Confirm all six native tables have the same row count.
 4. Confirm all six native tables have the same `Category + Reason` order.

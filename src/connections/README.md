@@ -26,21 +26,23 @@ this file links to it and doesn't repeat it.
 | [`valuesFromDB.ts`](./valuesFromDB.ts), [`valuesToDB.ts`](./valuesToDB.ts) | The conversion of each family of data types received from and sent to the database, which `transformValueFromDB` and `transformValueToDB` call (see [The base](#the-base)) |
 | [`AbstractAdvancedConnection.ts`](./AbstractAdvancedConnection.ts) | The base of the connections of the databases with sequences: only `sequence` |
 | [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
-| [`PostgreSqlConnection.ts`](./PostgreSqlConnection.ts), [`MariaDBConnection.ts`](./MariaDBConnection.ts), [`MySqlConnection.ts`](./MySqlConnection.ts), [`OracleConnection.ts`](./OracleConnection.ts), [`SqlServerConnection.ts`](./SqlServerConnection.ts), [`SqliteConnection.ts`](./SqliteConnection.ts) | The connection of each database: its options, the members only it offers, its overrides of the conversions, and the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class) |
+| [`Connection.ts`](./Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
+| [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors; `isPromise` (see [`isPromise` and synchronous promises](#ispromise-and-synchronous-promises)) |
+| [`postgreSql/PostgreSqlConnection.ts`](./postgreSql/PostgreSqlConnection.ts), [`mySqlMariaDB/MariaDBConnection.ts`](./mySqlMariaDB/MariaDBConnection.ts), [`mySqlMariaDB/MySqlConnection.ts`](./mySqlMariaDB/MySqlConnection.ts), [`oracle/OracleConnection.ts`](./oracle/OracleConnection.ts), [`sqlServer/SqlServerConnection.ts`](./sqlServer/SqlServerConnection.ts), [`sqlite/SqliteConnection.ts`](./sqlite/SqliteConnection.ts) | The connection of each database, in the folder of its database: its options, the members only it offers, its overrides of the conversions, and the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class) |
 | [`NoopDBConnection.ts`](./NoopDBConnection.ts) | A connection to no database, with `NoopDBSqlBuilder`, that keeps the last query and its params (`NoopInterceptQueryRunner`) |
-| [`SqliteConfiguration.ts`](./SqliteConfiguration.ts) | The public types of the options of SQLite: `SqliteDateTimeFormat`, `SqliteDateTimeFormatType`, `SqliteDecimalStrategy`, `SqliteFunctionsOptions` |
+| [`mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts`](./mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts) | The SQL data type of a name of a type, and the name of a SQL data type, for MariaDB and MySQL, which share them (the other databases read and write theirs in their connection) |
+| [`oracle/oracleSqlMacros.ts`](./oracle/oracleSqlMacros.ts) | Whether the SQL macros of the library are in the database |
+| [`sqlite/SqliteConfiguration.ts`](./sqlite/SqliteConfiguration.ts) | The public types of the options of SQLite: `SqliteDateTimeFormat`, `SqliteDateTimeFormatType`, `SqliteDecimalStrategy`, `SqliteFunctionsOptions` |
 
 Code of the connections that lives elsewhere:
 
 | File | What it has |
 |---|---|
-| [`src/Connection.ts`](../Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
-| [`src/utils/IConnection.ts`](../utils/IConnection.ts) | `IConnection<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
-| [`src/utils/sourceName.ts`](../utils/sourceName.ts) | `NDBType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
-| [`src/utils/transactionDeferredFunctions.ts`](../utils/transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors |
-| [`src/utils/transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts) | The isolation levels each database offers, and their words in its SQL |
-| [`src/utils/calendar.ts`](../utils/calendar.ts) | `setTheHourOfALocalDate`, and the patterns of a temporal text |
-| [`src/typeSystem/dataTypeQuestions.ts`](../typeSystem/dataTypeQuestions.ts) | The questions about the family of a class (`__isIntClass`, ...) the conversions decide by |
+| [`src/tables/IConnection.ts`](../tables/IConnection.ts) | `IConnection<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
+| [`src/vocabulary/sourceName.ts`](../vocabulary/sourceName.ts) | `NDBType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
+| [`src/queryRunners/transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts) | The isolation levels each database offers, and their words in its SQL |
+| [`src/values/calendar.ts`](../values/calendar.ts) | `setTheHourOfALocalDate`, and the patterns of a temporal text |
+| [`src/typeSystem/familyQuestions.ts`](../typeSystem/familyQuestions.ts) | The questions about the family of a class (`__isIntClass`, ...) the conversions decide by |
 | `ConnectionConfiguration` in [`src/queryRunners/QueryRunner.ts`](../queryRunners/QueryRunner.ts) | The options of a connection as its SQL builder and its query runner read them |
 
 ## The hierarchy
@@ -79,14 +81,14 @@ the class of the connection (`Table<DBConnection, 'TCustomer'>`). They read the 
 
 Each public connection is exported by the path of its database (`ts-sql-query/postgresql`, ...; see
 [`src/exports/v2/`](../exports/v2/)). `AbstractConnection` and `AbstractAdvancedConnection` aren't exported:
-`Connection<DB>` of [`src/Connection.ts`](../Connection.ts) names any connection of a database. No path of version 2
+`Connection<DB>` of [`Connection.ts`](./Connection.ts) names any connection of a database. No path of version 2
 exports `NoopDBConnection`: it is reachable only through `ts-sql-query/__UNSUPPORTED__/connections/NoopDBConnection`,
 and no test creates one.
 
 ### The name of the connection, for TypeScript
 
 `DB` is the template literal `NConnection<'postgreSql', NAME>`, `postgreSql:DBConnection/` (see the comment at the top
-of [`sourceName.ts`](../utils/sourceName.ts)). It is the root of the `NSource` of every table, view and value of that
+of [`sourceName.ts`](../vocabulary/sourceName.ts)). It is the root of the `NSource` of every table, view and value of that
 connection, and `SameDB<DB>` in the signatures of the connection checks that an argument belongs to it. `NDB` is a
 plain `string`: the shape of `DB` isn't enforced in the type parameters, to make it easier for TypeScript.
 
@@ -197,7 +199,7 @@ A transaction begun while another one has lists (a nested transaction, or one be
 them in `transactionStack`, with the `null` of a list being run or the `false` of one already run, and gets its own; they come back when it ends
 (`popTransactionStack`, which leaves every list `undefined` when nothing was saved).
 
-How the functions run is [`transactionDeferredFunctions.ts`](../utils/transactionDeferredFunctions.ts):
+How the functions run is [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts):
 `callDeferredFunctionsStoppingOnError` for before next commit (the first that fails stops the rest, and the
 transaction is rolled back) and `callDeferredFunctions` for the others (all run). A function that fails gives an
 `ERROR_EXECUTING_DEFERRED_IN_TRANSACTION` with its index and its list; the next ones are attached to the first
@@ -206,6 +208,17 @@ transaction is rolled back) and `callDeferredFunctions` for the others (all run)
 with the one of the application as its `transactionError`. A function may be synchronous or return a promise; they run
 in order, and a synchronous run stays synchronous.
 
+### `isPromise` and synchronous promises
+
+[`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) runs a deferred function and, when it returns a
+promise, chains the next ones after it; `AbstractConnection` does the same with the result of the functions before the
+commit. Both decide with `isPromise`, which checks for a `then` function (a `PromiseLike`), never
+`instanceof Promise`. A query runner may work with another promise: the one its `createResolvedPromise` makes (see
+`PromiseProvider` in [`QueryRunner.ts`](../queryRunners/QueryRunner.ts)). The `-sync` cells of the test matrix use
+`SynchronousPromise` of the package synchronous-promise, a constructor whose prototype is a plain object with its own
+`then`, not a subclass of `Promise`: an `instanceof Promise` would take it for a plain value, so the next function
+wouldn't wait for it and its rejection would be lost.
+
 ### Isolation levels
 
 `isolationLevel(level, accessMode?)` of each connection offers, in its overloads, only the levels its database
@@ -213,7 +226,7 @@ delivers, named with the words of the SQL standard plus `snapshot`. It returns t
 (`[level]`, `[level, accessMode]` or `[undefined, accessMode]`, built by `__isolationLevel`), typed as
 `TransactionIsolationLevel<DB>`, a type marked with the name of the connection so that only that connection accepts
 it. The query runner translates the level into the words of its database with `databaseIsolationLevel` of
-[`transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts) (`snapshot` is `repeatable read` on PostgreSQL,
+[`transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts) (`snapshot` is `repeatable read` on PostgreSQL,
 MariaDB and MySQL, `serializable` on Oracle), which throws `TRANSACTION_LEVEL_NOT_SUPPORTED` for a level the table of
 that database doesn't have. The overloads of each connection and that table say the same; SQLite has no
 `isolationLevel`, and its row of the table is empty: its transactions are always serializable, so there is no level to
@@ -223,7 +236,7 @@ choose, nor an access mode to send ([docs/databases/sqlite](../../docs/databases
 
 The connection is the **last step of the chain** of a conversion: the type adapter of the value, then the statics of
 its data type class, then the type adapter of the type requested, then the connection (`NextTypeAdapter`, in
-[`src/internal/TypeAdapterContextImpl.ts`](../internal/TypeAdapterContextImpl.ts); see
+[`src/sqlBuilders/TypeAdapterContextImpl.ts`](../sqlBuilders/TypeAdapterContextImpl.ts); see
 [the type system](../typeSystem/README.md) and §1 of the [contract](../queryRunners/CONTRACT.md#1-the-pipeline)). Its
 four methods are protected and have the names and parameters of a type adapter's, without `next`:
 
@@ -242,7 +255,7 @@ where the value comes from (`context.output`: a column of the result, a value in
 `transformValueToDB` and `transformValueFromDB` of `AbstractConnection` follow the same shape:
 
 1. `null` and `undefined` give `null`; `''` gives `null` unless `allowEmptyString`.
-2. One `if` per family, asked with the questions of [`dataTypeQuestions.ts`](../typeSystem/dataTypeQuestions.ts)
+2. One `if` per family, asked with the questions of [`familyQuestions.ts`](../typeSystem/familyQuestions.ts)
    (`__isEnumClass`, `__isBooleanClass`, `__isIntClass`, ..., `__isDurationClass`, `__isAggregatedArrayClass`), never by
    the name of the type. A data type of the user is converted as its family.
 3. A value the family doesn't accept throws `INVALID_VALUE_TO_SEND_TO_DATABASE` or
@@ -260,7 +273,7 @@ What each family accepts, and what reaches the query runner, is the contract (§
 §7 for the zones); this folder implements it.
 
 A localDate read is a `Date` at **10:00 UTC** of its day (`setTheHourOfALocalDate` of
-[`calendar.ts`](../utils/calendar.ts)): at 00:00 UTC, the day would be the previous one for a reader west of UTC, and
+[`calendar.ts`](../values/calendar.ts)): at 00:00 UTC, the day would be the previous one for a reader west of UTC, and
 10:00 UTC is the same day in every offset from UTC-10 to UTC+13. A localTime read is put on 1970-01-01 UTC (with a
 database outside UTC it keeps the instant the database gave, on `dateToConvertTimesBetweenZones`); a localDateTime
 read keeps the `Date` as it comes.
@@ -279,12 +292,12 @@ Hooks of the base that a dialect overrides, instead of the whole method:
 
 - **PostgreSQL** `transformValueToDB`: with a `databaseTimeZone` other than UTC, it marks a localDateTime, a localTime or
   an instant with `postgreSqlZonedParam` (`context.setMetadata`), which the module of the parameters of PostgreSQL
-  ([`src/utils/postgreSql/`](../utils/postgreSql/)) reads to send it as a `timestamptz`. `transformProjection`: a money
+  ([`queryRunners/postgreSql/postgreSqlParamTypes.ts`](../queryRunners/postgreSql/postgreSqlParamTypes.ts)) reads to send it as a `timestamptz`. `transformProjection`: a money
   as `numeric`, a zoned date and time compared as `'equality'`, and outside UTC a localDateTime or a localTime with its
   zone.
 - **Oracle** `transformValueToDB`: a boolean as `1`/`0` unless `booleanStorage: 'boolean'`; a duration that doesn't fit
   the interval of its column is rejected; a localTime on `dateOfStoredTimes` when the database is in UTC; outside UTC,
-  the same marking as PostgreSQL with `oracleZonedParam` ([`src/utils/oracle/`](../utils/oracle/)).
+  the same marking as PostgreSQL with `oracleZonedParam` ([`queryRunners/oracle/oracleParamTypes.ts`](../queryRunners/oracle/oracleParamTypes.ts)).
   `transformProjection`: the Temporal values in a column of the result as their text with every digit (oracledb gives
   a `Date`, which keeps only the milliseconds), and a zoned date and time also inside an aggregated array, with the
   functions of the library when they are installed; outside UTC, a localDateTime or a localTime with its zone.
@@ -347,7 +360,7 @@ of each field. What each one touches in the code:
 | `useLikeInsteadOfIlike` | PostgreSQL | the SQL builder |
 | `useSimultaneousAssignment` | MariaDB | the SQL builder |
 | `booleanStorage` | Oracle | the conversions, the SQL builder, and `OracleDBQueryRunner` (a boolean bound as a `BOOLEAN`) |
-| `dateOfStoredTimes` | Oracle | the conversions, the SQL builder, and the module of the parameters of Oracle ([`src/utils/oracle/`](../utils/oracle/)) |
+| `dateOfStoredTimes` | Oracle | the conversions, the SQL builder, and the module of the parameters of Oracle ([`queryRunners/oracle/oracleParamTypes.ts`](../queryRunners/oracle/oracleParamTypes.ts)) |
 | `ignoreNullInConcat`, `replaceInsensitiveCollation` | Oracle | the SQL builder |
 | `replaceCollation` | Oracle, SQL Server | the SQL builder |
 | `excludeTrailingBlanksInLength` | SQL Server | the SQL builder |
@@ -428,16 +441,17 @@ at the top level beyond constants of their own (patterns, tables of names).
 builder, when it is SQL), its declaration with signatures and JSDoc on each connection that offers it, and the negative
 test in the `dialect-surface.test.ts` of the others. A member every database offers is a method of `AbstractConnection`.
 
-**A data type or a family.** Its question in [`dataTypeQuestions.ts`](../typeSystem/dataTypeQuestions.ts), its arm in
+**A data type or a family.** Its question in [`familyQuestions.ts`](../typeSystem/familyQuestions.ts), its arm in
 `transformValueToDB` and `transformValueFromDB` (after the more specific families it contains, before the families
 that contain it) with its function in `valuesToDB.ts` and `valuesFromDB.ts`, the overrides of the dialects that store it otherwise, and its rows in §2.1 and §3.3 of the
 [contract](../queryRunners/CONTRACT.md). See [adding a data type](../typeSystem/README.md#adding-a-data-type).
 
-**An isolation level.** Its words in the table of [`transactionIsolationLevel.ts`](../utils/transactionIsolationLevel.ts)
+**An isolation level.** Its words in the table of [`transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts)
 and in the overloads of `isolationLevel` of the connections that offer it, with `transaction.isolation-level.test.ts`.
 
 **A database.** A connection that extends `AbstractAdvancedConnection` (with sequences) or `AbstractConnection`, whose
-constructor passes its SQL builder and calls `useDatabase`; its name in `NDBType` and `DatabaseType`; its row in the
+constructor passes its SQL builder and calls `useDatabase`, in a folder of its database (`connections/<db>/`, with what
+only its connection uses: [`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)); its name in `NDBType` and `DatabaseType`; its row in the
 table of isolation levels; its options; `sqlDataTypeFrom` and `buildNativeSqlDataTypeOf`; the members it offers; its
 path in [`src/exports/v2/`](../exports/v2/). The SQL builder and the cells: see
 [the SQL builders](../sqlBuilders/README.md#extending-it) and [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).

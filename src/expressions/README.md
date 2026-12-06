@@ -2,7 +2,7 @@
 
 This folder has the types the user writes against while building a statement: what `selectFrom(t)`, `insertInto(t)`,
 `update(t)` and `deleteFrom(t)` return, what each of their methods offers in each state, the builders of fragments,
-`Default`, `Sequence` and the dynamic conditions. It has almost no code that runs: the classes of
+`Sequence` and the dynamic conditions. It has no code that runs: the classes of
 [`src/queryBuilders/`](../queryBuilders/README.md) implement these interfaces, and the connection returns those classes
 typed as them. The questions it answers are: which method can be called now, what it returns, which message the user
 reads when a method can't be called, and which database offers it. For the place of this folder in the library see the
@@ -17,7 +17,6 @@ reads when a method can't be called, and which database offers it. For the place
 | [`update.ts`](./update.ts) | `UpdateExpression` with its states, the executable update, the returning, the types of the values to set (`UpdateSets`, `UpdateValues`, `UpdateShape`) |
 | [`delete.ts`](./delete.ts) | `DeleteExpression` with its states, the executable delete, the returning |
 | [`fragment.ts`](./fragment.ts) | The builders of the functions made of fragments (`buildFragmentWithArgs`, `buildFragmentWithArgsIfValue`, `buildFragmentWithMaybeOptionalArgs` and their aggregate forms) and the functions they give |
-| [`Default.ts`](./Default.ts) | `Default`, the `default` keyword as the value of a column, and `DefaultImpl`, its run time |
 | [`sequence.ts`](./sequence.ts) | `Sequence`: `nextValue()` and `currentValue()` |
 | [`dynamicConditionUsingFilters.ts`](./dynamicConditionUsingFilters.ts) | The filters of a dynamic condition: `DynamicCondition`, `DynamicFilter`, `DynamicDefinition`, the extensions, `DynamicConditionExpression` (`withValues`) |
 
@@ -31,7 +30,7 @@ the dynamic queries over a model in [`dynamic/`](../dynamic/README.md).
 any, any>`, `InsertQueryBuilder` the insert interfaces with `any`, and so on. TypeScript checks the user's code against
 the interfaces, never against the classes. So every conditional type that decides a member must give `any` when its
 state is `any`: `Gate` of `select.ts` asks `IsAny<CLAUSES>`, and `CompileErrorInThisState` of
-[`utils/compileErrors.ts`](../utils/compileErrors.ts) asks `0 extends (1 & T)`. Without that branch the class no
+[`vocabulary/compileErrors.ts`](../vocabulary/compileErrors.ts) asks `0 extends (1 & T)`. Without that branch the class no
 longer implements the interface. `IsAny` is written `boolean extends (CLAUSES extends never ? true : false)` because
 `1 & CLAUSES` is `never` for a type constrained to strings.
 
@@ -93,8 +92,8 @@ compound was made. The same walk tells whether the recursive part of a recursive
 
 The interfaces are the same for every connection; what a database doesn't have is decided by the database the source
 of the query carries. The source of a table or of `REQUIRED` is a string that starts with the type of the database
-(`NDBWithType` in [`utils/sourceName.ts`](../utils/sourceName.ts)), and `OfDB<'postgreSql' | 'sqlite'>` of
-[`utils/ITableOrView.ts`](../utils/ITableOrView.ts) is "a source of one of these databases". A member that only some
+(`NDBWithType` in [`vocabulary/sourceName.ts`](../vocabulary/sourceName.ts)), and `OfDB<'postgreSql' | 'sqlite'>` of
+[`tables/ITableOrView.ts`](../tables/ITableOrView.ts) is "a source of one of these databases". A member that only some
 databases have is a conditional on it:
 
 ```ts
@@ -201,10 +200,10 @@ are plain values. The variants:
 
 `EXTRA_SOURCE` is added to the source of the result: the aggregate builders (`buildAggregateFragmentWithArgs`) pass
 `NAggregate`, so the result counts as an aggregate for the group by. The run time is
-`FragmentQueryBuilder.ts` ([queryBuilders, "The other builders"](../queryBuilders/README.md#the-other-builders)). A
+`fragmentBuilders.ts` ([nodes, "The builders of fragments"](../nodes/README.md#the-builders-of-fragments)). A
 new argument count is a new numbered interface in each family, with all its overloads.
 
-**`Default`.** `Default` is a brand (`[type]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
+**`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[type]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
 `_default` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except
 SQLite. The types accept it only as the value of a column with a default value (`InputOfColumn` and
 `InputOfOptionalColumn` of [`complexProjections/columnGroups.ts`](../complexProjections/columnGroups.ts)). It is not a

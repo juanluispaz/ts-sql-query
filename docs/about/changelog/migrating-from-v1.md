@@ -18,7 +18,7 @@ Work through it in this order:
 
 - **ESM only.** The CommonJS build is gone. Move your application to ESM, or load the library with a dynamic `import()`.
 - **Node.js 22 or newer** (or [Bun](../../index.md)).
-- **TypeScript**: `moduleResolution` must be `"node16"`, `"nodenext"` or `"bundler"`, because of the `exports` map.
+- **TypeScript 7 or newer**, with `moduleResolution` `"node16"`, `"nodenext"` or `"bundler"`, because of the `exports` map.
 - **The paths of v1 keep working, and say where each name is now.** The connections, the query runners, `Connection`, `Table`, `View`, `TypeAdapter`, `Values`, `dynamicCondition`, `extras/types`, `extras/utils` and `extras/IDEncrypter` are imported from the same paths as in v1, and so are the filter types of a dynamic condition, from `ts-sql-query/expressions/dynamicConditionUsingFilters`, and `PromiseProvider`, from `ts-sql-query/utils/PromiseProvider`. Each name they export is marked deprecated, and your editor shows the path to import it from in v2:
 
     | v1 path | v2 path |

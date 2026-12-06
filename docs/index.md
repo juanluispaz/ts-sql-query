@@ -91,7 +91,7 @@ Install in [Bun](https://bun.com):
 $ bun install ts-sql-query
 ```
 
-`ts-sql-query` is an ESM-only package and requires Node.js 22 or newer. The set of importable paths is enforced by the `exports` map in `package.json`; anything not declared there fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. TypeScript consumers must use `moduleResolution: "node16"`, `"nodenext"` or `"bundler"`.
+`ts-sql-query` is an ESM-only package and requires Node.js 22 or newer. The set of importable paths is enforced by the `exports` map in `package.json`; anything not declared there fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. TypeScript consumers need TypeScript 7 or newer, with `moduleResolution: "node16"`, `"nodenext"` or `"bundler"`.
 
 You import from the paths of the `exports` map, organized by what they offer. Each name is exported by one path:
 

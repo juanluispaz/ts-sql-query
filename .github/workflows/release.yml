@@ -77,9 +77,8 @@ jobs:
       - name: Bun build
         run: bun run validate
 
-      # Type-check the test/ tree against the published library types.
-      # `validate:tests` splits one tsc program per connector so each slice
-      # fits the 16 GB runner.
+      # Type-check the test/ tree against the published library types, with
+      # tsrs. `validate:tests` splits one program per connector.
       - name: Bun validate tests
         run: bun run validate:tests
 
@@ -134,9 +133,13 @@ jobs:
         run: npm run build
 
       # Type-check the test/ tree against the published library types (same
-      # gate as the bun job and ci.yml).
+      # gate as the bun job and ci.yml, with tsrs).
       - name: Validate tests
         run: npm run validate:tests
+
+      # The same with tsgo, the compiler the users of the library compile with.
+      - name: Validate tests with tsgo
+        run: npm run validate:tests -- --compiler tsgo
 
       # Symmetry audit (DESIGN §4) — structural check of test/db/.
       - name: Audit test symmetry

@@ -28,12 +28,13 @@ jobs:
       # Build
       - name: Prepare
         run: npm run codegen
+      # The build compiles with tsgo, the tsc of the typescript package.
       - name: Build
         run: npm run build
 
-      # Type-check the test/ tree against the published library types.
-      # `validate:tests` splits one tsc program per connector so each slice
-      # fits the 16 GB runner (a single whole-matrix program OOMs past ~17 GB).
+      # Type-check the test/ tree against the published library types, with
+      # tsrs (the same diagnostics as tsgo, in less time and memory).
+      # `validate:tests` splits one program per connector.
       - name: Validate tests
         run: npm run validate:tests
         timeout-minutes: 30
@@ -104,13 +105,12 @@ jobs:
       - name: Prepare
         run: bun run codegen
 
-      # Build check without emitting dist.
+      # Type check of src/ with tsrs, without emitting dist.
       - name: Bun build
         run: bun run validate
 
-      # Type-check the test/ tree against the published library types.
-      # `validate:tests` splits one tsc program per connector so each slice
-      # fits the 16 GB runner (a single whole-matrix program OOMs past ~17 GB).
+      # Type-check the test/ tree against the published library types, with
+      # tsrs. `validate:tests` splits one program per connector.
       - name: Bun validate tests
         run: bun run validate:tests
         timeout-minutes: 30

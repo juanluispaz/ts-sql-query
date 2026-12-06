@@ -1,21 +1,22 @@
 #!/bin/bash
-# Type-check the test/ matrix with tsc, split one tsc program PER CONNECTOR
-# so each slice fits the 16 GB GitHub-hosted CI runners.
+# Type-check the test/ matrix, split one program PER CONNECTOR so each slice
+# fits the 16 GB GitHub-hosted CI runners, with tsrs (or tsgo, --compiler tsgo).
 #
-# Why split at all: compiling the whole matrix + src in a single tsc
-# program peaks past ~17 GB, which the Linux OOM killer terminates with
+# Why split at all: compiling the whole matrix + src in a single program
+# peaked past ~17 GB with tsgo 7.0, which the Linux OOM killer terminates with
 # SIGKILL on the 16 GB runners (and on smaller dev machines). The OS
 # reclaims all memory between invocations, so the overall peak is the
-# single largest slice rather than the sum of the matrix.
+# single largest slice rather than the sum of the matrix. With tsrs 7.1 the
+# whole matrix as one program peaks ~7.2 GB; going back to one program is a
+# decision of its own (test/BENCHMARKS.md).
 #
 # Why PER CONNECTOR (not per database): sqlite alone has grown to ~11 k test
 # files across ~10 connectors (each query runner + its -sync twin), so a
-# single sqlite program peaks ~13 GB and OOM-kills the runner. Splitting per
-# database is no longer enough for sqlite, and rather than special-case one
-# database this script splits EVERY database the same way — one program per
-# connector. Each connector is ~0.5–1.3 k files and peaks ~8 GB at most, with
-# headroom under 16 GB; the whole-run peak is now the single largest
-# connector, not the largest database.
+# single sqlite program peaked ~13 GB with tsgo 7.0 and OOM-killed the runner.
+# Rather than special-case one database this script splits EVERY database the
+# same way — one program per connector. Each connector is ~0.5–1.3 k files and
+# peaks ~2.1 GB at most with tsrs (~4.7 GB with tsgo 7.1); the whole-run peak is
+# the single largest connector, not the largest database.
 #
 # The per-connector configs are generated on the fly from the connector
 # directories on disk (test/db/<db>/<version>/<connector>), so a newly added
@@ -34,27 +35,33 @@
 # every database. With one or more <coord> positionals it narrows to the cells
 # they select, using the SAME coordinate vocabulary as the `tests` CLI
 # (`<db>[/<version>[/<connector>[/<file>]]]`, glob and brace expansion, quoted
-# or not). The cells are still grouped one tsc program per (database,
+# or not). The cells are still grouped one program per (database,
 # connector), so the memory profile of a narrowed run can only be smaller.
 #
 # Narrowing matters because the matrix is SYMMETRIC: the same test names exist
-# in all 67 cells, so one type error appears 67 times. Fixing it against a
+# in all 76 cells, so one type error appears 76 times. Fixing it against a
 # single cell first, then one cell per database, then the remaining connectors
-# and version tiers, reads each error once instead of 67 times. A single cell
-# type-checks in ~3 s against ~2 min for the full split, which is the difference
-# between an inner loop and a wait.
+# and version tiers, reads each error once instead of 76 times. A single cell
+# type-checks in under a second against ~16 s for the full split (tsrs).
 #
-# tsc is a standalone binary (runtime-agnostic), so this script is the
-# same whether invoked by `bun run validate:tests` or `npm run
-# validate:tests`; the package manager puts node_modules/.bin on PATH.
+# The compiler (tsrs by default, tsgo with --compiler tsgo) is a standalone
+# binary (runtime-agnostic), so this script is the same whether invoked by
+# `bun run validate:tests` or `npm run validate:tests`; the package manager
+# puts node_modules/.bin on PATH.
 
 set -e
 
 print_usage() {
     cat <<'USAGE'
-validate:tests — type-check the test/ matrix with tsc (one program per connector)
+validate:tests — type-check the test/ matrix (one program per connector)
 
-  validate:tests [<coord>…]
+  validate:tests [--compiler tsrs|tsgo] [<coord>…]
+
+  --compiler tsrs   (default) tsrs, the port of TypeScript 7 to Rust: the same
+                    diagnostics as tsgo, in a third of the time and less than
+                    half the memory.
+  --compiler tsgo   the tsc of the typescript package, the compiler the users
+                    of the library compile with; the release flow runs it too.
 
   <coord> = <db>[/<version>[/<connector>[/<file>]]]
 
@@ -67,28 +74,46 @@ validate:tests — type-check the test/ matrix with tsc (one program per connect
 
   Examples:
     validate:tests                              # everything (the gate)
-    validate:tests postgres/newest/pg           # one cell, ~3 s
+    validate:tests --compiler tsgo              # everything, with tsgo
+    validate:tests postgres/newest/pg           # one cell, under a second
     validate:tests postgres                     # every postgres connector
     validate:tests '*/types.negative'           # the negative-type cells
     validate:tests runners                      # the query-runner tests (test/runners/) and the environment tests (test/environments/)
     validate:tests 'postgres/*/{pg,postgres}'   # two connectors, all versions
     validate:tests mariadb/newest/mariadb mysql/newest/mysql2
 
-  Under npm the coords ride behind the `--` separator:
-    bun run validate:tests postgres/newest/pg
+  Under npm the coords and options ride behind the `--` separator:
+    npm run validate:tests -- --compiler tsgo postgres/newest/pg
 USAGE
 }
 
 COORDS=()
-for arg in "$@"; do
-    case "$arg" in
+COMPILER=tsrs
+while [ $# -gt 0 ]; do
+    case "$1" in
         -h|--help) print_usage; exit 0 ;;
+        --compiler)
+            case "${2:-}" in
+                tsrs|tsgo) COMPILER="$2"; shift ;;
+                *) echo "Error: --compiler takes tsrs or tsgo; see --help." >&2; exit 2 ;;
+            esac ;;
         -*)
-            echo "Error: unknown option '$arg'. This script takes coordinates only; see --help." >&2
+            echo "Error: unknown option '$1'; see --help." >&2
             exit 2 ;;
-        *) COORDS+=("$arg") ;;
+        *) COORDS+=("$1") ;;
     esac
+    shift
 done
+
+# tsgo is the `tsc` of the typescript package, the compiler the users of the
+# library compile with; tsrs is its port to Rust, which gives the same
+# diagnostics in less time and memory (test/BENCHMARKS.md). Never its --fast
+# preset here: it doesn't promise the same diagnostics.
+case "$COMPILER" in
+    tsrs) TSC=tsrs ;;
+    tsgo) TSC=tsc ;;
+esac
+echo ">>> validate:tests with $($TSC --version)"
 
 # Remove any generated per-connector config, even on failure / interrupt,
 # so an aborted run never dirties the tree. The pattern is also gitignored.
@@ -96,16 +121,17 @@ trap 'rm -f test/tsconfig.*.generated.json' EXIT
 
 databases=(mariadb mysql oracle postgres sqlite sqlserver)
 
-# The checkers of each tsc program: TypeScript 7 checks the files of a program in
+# The checkers of each program: TypeScript 7 checks the files of a program in
 # parallel, 4 checkers by default, each one building the types its files reach.
 # Half the cores, and at least those 4: on 12 cores, 6 checkers took the whole
 # split from ~150 s to ~110 s with the same peak (the largest slice); 8 and 12
-# lost it again to the types each checker repeats (test/BENCHMARKS.md).
+# lost it again to the types each checker repeats (measured with tsgo 7.0,
+# test/BENCHMARKS.md).
 cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 checkers=$(( cores / 2 ))
 [ "$checkers" -lt 4 ] && checkers=4
 
-# Emit one tsc program: shared infra + src + the given cell includes, which
+# Emit one program: shared infra + src + the given cell includes, which
 # are paths relative to test/ (where `extends: ./tsconfig.json` resolves).
 run_slice() {
     local db="$1" label="$2"; shift 2
@@ -131,7 +157,7 @@ $includes        "../src/**/*.ts"
 EOF
     echo ""
     echo ">>> validate:tests — $db/$label"
-    tsc -p "$cfg" --noEmit --checkers "$checkers"
+    "$TSC" -p "$cfg" --noEmit --checkers "$checkers"
     rm -f "$cfg"
 }
 
@@ -156,7 +182,7 @@ run_runners_slice() {
 EOF
     echo ""
     echo ">>> validate:tests — runners, environments and bench"
-    tsc -p "$cfg" --noEmit --checkers "$checkers"
+    "$TSC" -p "$cfg" --noEmit --checkers "$checkers"
     rm -f "$cfg"
 }
 

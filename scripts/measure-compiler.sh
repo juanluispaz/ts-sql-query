@@ -9,8 +9,10 @@
 # the files fall among the checkers (test/BENCHMARKS.md), so only one checker
 # gives Types and Instantiations that are exact and repeatable.
 #
-# tsc is the TypeScript 7 binary of node_modules/.bin, never the typescript6
-# alias: the figures must be those of the compiler the project ships with.
+# tsc is tsgo, the TypeScript 7 binary of node_modules/.bin (the compiler the
+# library is built with and its users compile with), never tsrs nor the
+# typescript6 alias: tsrs writes no trace and counts other Types, so a baseline
+# is of one compiler and one version, which the baseline keeps next to it.
 
 set -e
 
@@ -44,7 +46,8 @@ measure:compiler — the cost of the compiler (types, instantiations, memory, ti
 
   Options:
     --save-baseline   save the figures in .measure/baseline.txt (git-ignored),
-                      replacing the line of each program measured.
+                      replacing the line of each program measured, and the
+                      version of the compiler in .measure/baseline.compiler.
     --label <x>       also keep this run in .measure/<x>.txt (e.g. before/after).
     --trace <coord>   measure one program with --generateTrace into
                       .measure/trace/ (git-ignored) and say what to read there.
@@ -102,6 +105,8 @@ fi
 
 MEASURE_DIR=.measure
 BASELINE="$MEASURE_DIR/baseline.txt"
+BASELINE_COMPILER="$MEASURE_DIR/baseline.compiler"
+COMPILER_VERSION=$("$TSC" --version)
 mkdir -p "$MEASURE_DIR"
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/measure-compiler.XXXXXX")
 # Generated configs live in test/ (where `extends: ./tsconfig.json` resolves);
@@ -251,6 +256,10 @@ has_baseline=0
 [ -f "$BASELINE" ] && [ "$SAVE_BASELINE" -eq 0 ] && [ -z "$TRACE" ] && has_baseline=1
 
 if [ "$has_baseline" -eq 1 ]; then
+    baseline_compiler=$(cat "$BASELINE_COMPILER" 2>/dev/null || echo "an unknown compiler")
+    if [ "$baseline_compiler" != "$COMPILER_VERSION" ]; then
+        echo "Warning: the baseline is of $baseline_compiler and this run of $COMPILER_VERSION; the Δ compares two compilers, not a change of the code." >&2
+    fi
     # Δ is two bytes and printf pads bytes: one more of width in its columns
     printf '%-28s %6s %10s %9s %14s %9s %10s %9s %9s\n' program errors Types ΔTypes Instantiations ΔInst Memory\(K\) ΔMem Check\(s\)
 else
@@ -304,11 +313,13 @@ done
 if [ "$SAVE_BASELINE" -eq 1 ]; then
     merged="$WORK/baseline.new"
     : > "$merged"
-    if [ -f "$BASELINE" ]; then
+    # The lines of another compiler don't stay next to these: a baseline is of one compiler.
+    if [ -f "$BASELINE" ] && [ "$(cat "$BASELINE_COMPILER" 2>/dev/null)" = "$COMPILER_VERSION" ]; then
         awk 'NR == FNR { seen[$1] = 1; next } !($1 in seen)' "$RESULTS" "$BASELINE" >> "$merged"
     fi
     cat "$RESULTS" >> "$merged"
     mv "$merged" "$BASELINE"
+    echo "$COMPILER_VERSION" > "$BASELINE_COMPILER"
     echo ""
     echo "Baseline saved in $BASELINE ($(wc -l < "$RESULTS" | tr -d ' ') program(s); columns: program types instantiations memoryK checkS errors)."
 fi

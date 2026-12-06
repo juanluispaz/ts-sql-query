@@ -4,7 +4,7 @@ import { hasAggregationQueryColumns, isAllowedQueryColumns, registerTableOrViewW
 import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
-import type { from, resultType, source, type, using } from '../vocabulary/marks.js'
+import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
 import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractMutationQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
@@ -172,7 +172,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
     declare [source]: any
     declare [from]: any
     declare [using]: any
-    declare [type]: any
+    declare [queryState]: any
     declare [resultType]: any
 
     protected facadeOf(data: DeleteData): this {

@@ -1,32 +1,32 @@
 import type { NDB, NGetDBFrom, NNoTableOrViewRequired, NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
-import type { connection, isTableOrViewObject, source, type } from '../vocabulary/marks.js'
+import type { connection, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
 
 export interface AnyTableOrView {
-    [isTableOrViewObject]: true
+    [tableOrView]: true
 }
 
 export interface TableOrViewLike<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
 }
 
 export interface TableLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
-    [type]: 'table'
+    [sourceKind]: 'table'
 }
 
 export interface ViewLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
-    [type]: 'view'
+    [sourceKind]: 'view'
 }
 
 export interface ValuesLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
-    [type]: 'values'
+    [sourceKind]: 'values'
 }
 
 export interface WithViewLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
-    [type]: 'with'
+    [sourceKind]: 'with'
 }
 
 export interface TableOrViewAliasLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
-    [type]: 'tableOrViewAlias'
+    [sourceKind]: 'tableOrViewAlias'
 }
 
 export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTableOrViewRequired<DB>> {
@@ -35,22 +35,22 @@ export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTable
 export type NoTableOrViewRequiredOfSameDB<SOURCE extends HasSource<any>> = NoTableOrViewRequired<NGetDBFrom<SOURCE[typeof source]>>
 
 export interface OldValues<SOURCE extends NSource> extends HasSource<SOURCE> {
-    [type]: 'oldValues'
+    [sourceKind]: 'oldValues'
 }
 
 export interface ValuesForInsert<SOURCE extends NSource> extends HasSource<SOURCE> {
-    [type]: 'valuesForInsert'
+    [sourceKind]: 'valuesForInsert'
 }
 
 export interface AnyForUseInLeftJoin {
-    [type]: 'forUseInLeftJoin'
+    [sourceKind]: 'forUseInLeftJoin'
 }
 
 export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLeftJoin, HasSource<SOURCE> {
 }
 
 export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE> {
-    [type]: 'resolvedShape'
+    [sourceKind]: 'resolvedShape'
 }
 
 /** What a table, a view or values reads of its connection */

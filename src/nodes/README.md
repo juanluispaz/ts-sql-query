@@ -211,7 +211,7 @@ TypeScript and the run time see a value source apart, and neither carries the ot
 
 - **For TypeScript** a value source is its data type with its source and its optionality (`ValueSource<SOURCE, TYPE,
   OPTIONAL_TYPE>`, see the README of the type system): the NType, `[source]`, `[valueType]`, `[optionalType]` and the
-  mark `[isValueSourceObject]` of `AnyValueSource`, which a data type or a condition doesn't have. They are members of
+  mark `[valueSource]` of `AnyValueSource`, which a data type or a condition doesn't have. They are members of
   the types only: no value source has them at run time.
 - **At run time** it is a `NodeValueSource` ([`ValueSourceNode.ts`](./ValueSourceNode.ts)): an instance of the class of its
   data type (which says its type adapter) with its node under `[impl]`; the node keeps its optionality and the fields of
@@ -224,7 +224,7 @@ TypeScript and the run time see a value source apart, and neither carries the ot
   `value instanceof ValueSourceRoot` (a `Proxy` of a value source is one too: `instanceof` goes through the prototype
   of its target). Which node it has, [`nodeQuestions.ts`](./nodeQuestions.ts) answers (`isColumn`, ...).
 
-`NodeValueSource` and `ValueSourceRoot` declare the mark `[isValueSourceObject]` for TypeScript (the class with
+`NodeValueSource` and `ValueSourceRoot` declare the mark `[valueSource]` for TypeScript (the class with
 `declare`, which creates nothing): the value source of the run time goes back to the positions of the public types (the
 columns a query uses, the columns of a `with`).
 

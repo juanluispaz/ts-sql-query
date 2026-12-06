@@ -12,7 +12,7 @@ Read the [README of `src/`](../README.md) for the place of each layer.
 | File | What it has | Who reads it |
 |---|---|---|
 | [`sourceName.ts`](./sourceName.ts) | The `N*` names: the string types that say for TypeScript where a value comes from (`NSource`, `NDB`, `NTable`, `NAlias`, `NAsLeftJoin`, `NAggregate`, …) and the types that read them back (`NGetDBFrom`, `NGetDBTypeFrom`, `NGetNameFrom`) | the type system, the connections, the complex projections, the expressions, the tables |
-| [`marks.ts`](./marks.ts) | The `unique symbol` keys of the marks of the types (`source`, `type`, `connection`, `valueType`, `optionalType`, …), declared without a value | almost every folder |
+| [`marks.ts`](./marks.ts) | The `unique symbol` keys of the marks of the types (`source`, `sourceKind`, `queryState`, `valueSource`, `connection`, `valueType`, `optionalType`, …), declared without a value | almost every folder |
 | [`sources.ts`](./sources.ts) | `HasSource`, what has a source for TypeScript (a value source, a table, the old values, ...), and the constraints of a source of a database (`OfDB`) or of the same database as another (`OfSameDB`, `SameDB`) | the expressions, the tables, the type system, the connections |
 | [`compileErrors.ts`](./compileErrors.ts) | `CompileError<MESSAGE>`: the type of a member that is a compile error with a message; `NotOnThisDatabase`, `NeedsWhere`, `NeedsRequiredColumns` | `Table`, the expressions |
 | [`objectTypes.ts`](./objectTypes.ts) | `Expand`, `UsableKeyOf`, `RequiredKeys`, `MandatoryPropertiesOf`, `OptionalPropertiesOf`, and the values that a walk over a model by dotted path doesn't enter (`TerminalValue` and its parts) | the complex projections, the expressions, `src/dynamic/`, `src/extras/` |
@@ -32,14 +32,18 @@ system uses the source is in the [README of the type system](../typeSystem/READM
 ## The marks of the types
 
 [`marks.ts`](./marks.ts) declares the keys with `export declare const x: unique symbol`: they are only types. An
-interface or a class declares `[source]: SOURCE` or `declare [type]: 'column'`, and no object has that property at run
-time. They are imported with `import type`; an import of a value would fail when the module is loaded, so a mark can't
-be read by mistake. A key that the code reads at run time is a real `Symbol`, declared in the module of the protocol
-that reads it ([`src/CONVENTIONS.md` §4](../CONVENTIONS.md#4-marks-and-symbols)): the statics of the classes of the data
-types (`computedType` in `nodes/dataTypeClassOf.ts`, `unadaptedClass` in `nodes/adaptedTypeClass.ts`,
-`valueOperandClass` and `arithmeticOperandClass` in `typeSystem/dataTypeClasses.ts`, `ofStatics` in
-`typeSystem/dataTypeOfName.ts`, explained in the [README of the type system](../typeSystem/README.md)) and
-`libraryConversionFromDB` in `queryBuilders/AbstractQueryBuilder.ts`.
+interface or a class declares `[source]: SOURCE` or `declare [sourceKind]: 'table'`, and no object has that property at
+run time. They are imported with `import type`; an import of a value would fail when the module is loaded, so a mark
+can't be read by mistake. Users read the marks in the errors of the compiler, so each has one role and a name that says
+it: `[sourceKind]` says what a source is (`'table'`, `'view'`, `'values'`, `'with'`, `'column'`, `'default'`, …),
+`[queryState]` the state of a statement (`'ExecutableSelectQuery'`, `'InsertQueryNotReady'`, …), and `[valueSource]`
+and `[tableOrView]` that it is one (`Property '[valueSource]' is missing in type …`). A key that the code reads at run
+time is a real `Symbol`, declared in the module of the protocol that reads it ([`src/CONVENTIONS.md`
+§4](../CONVENTIONS.md#4-marks-and-symbols)): the statics of the classes of the data types (`computedType` in
+`nodes/dataTypeClassOf.ts`, `unadaptedClass` in `nodes/adaptedTypeClass.ts`, `valueOperandClass` and
+`arithmeticOperandClass` in `typeSystem/dataTypeClasses.ts`, `ofStatics` in `typeSystem/dataTypeOfName.ts`, explained
+in the [README of the type system](../typeSystem/README.md)) and `libraryConversionFromDB` in
+`queryBuilders/AbstractQueryBuilder.ts`.
 
 ## The compile errors
 
@@ -63,7 +67,7 @@ library.
 
 ## Extending it
 
-- **A new kind of source** gets its `N*` form in `sourceName.ts`, its `[type]` interface in
+- **A new kind of source** gets its `N*` form in `sourceName.ts`, its `[sourceKind]` interface in
   [`tables/TableOrViewLike.ts`](../tables/TableOrViewLike.ts), and, when it has columns derived from a table, its type in
   [`tables/tableOrViewTypes.ts`](../tables/tableOrViewTypes.ts).
 - **A new mark** is an `export declare const x: unique symbol` in `marks.ts`, named for how it reads in an error. A key

@@ -66,8 +66,8 @@ The three statements model their states in three ways, each chosen for what its 
   `never`. Then the `CustomizableExecutable…` interfaces: one per form (simple, multiple, from a select, default
   values) and per on conflict state.
 
-**The marks other queries read.** A select has `[type]` (`'ExecutableSelectQuery'` once it has columns,
-`'SelectWithoutColumns'` before), `[source]`, `[resultType]`, `[columnsType]`; an update `[type]`
+**The marks other queries read.** A select has `[queryState]` (`'ExecutableSelectQuery'` once it has columns,
+`'SelectWithoutColumns'` before), `[source]`, `[resultType]`, `[columnsType]`; an update `[queryState]`
 `'ExecutableUpdateQuery'` once it is ready, `'UpdateQueryNotReady'` before. A fragment, `exists`, `in`, an insert from
 a select or another arm of a compound select accepts the statement through these marks, so a statement that isn't
 ready can't be placed there.
@@ -203,7 +203,7 @@ are plain values. The variants:
 `fragmentBuilders.ts` ([nodes, "The builders of fragments"](../nodes/README.md#the-builders-of-fragments)). A
 new argument count is a new numbered interface in each family, with all its overloads.
 
-**`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[type]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
+**`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[sourceKind]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
 `_default` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except
 SQLite. The types accept it only as the value of a column with a default value (`InputOfColumn` and
 `InputOfOptionalColumn` of [`complexProjections/columnGroups.ts`](../complexProjections/columnGroups.ts)). It is not a

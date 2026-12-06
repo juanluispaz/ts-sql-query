@@ -3,10 +3,11 @@ export declare const source: unique symbol
 export declare const from: unique symbol
 export declare const using: unique symbol
 
-export declare const isValueSourceObject: unique symbol
-export declare const isTableOrViewObject: unique symbol
+export declare const valueSource: unique symbol
+export declare const tableOrView: unique symbol
 
-export declare const type: unique symbol
+export declare const sourceKind: unique symbol
+export declare const queryState: unique symbol
 export declare const resultType: unique symbol
 export declare const columnsType: unique symbol
 export declare const compoundableColumns: unique symbol

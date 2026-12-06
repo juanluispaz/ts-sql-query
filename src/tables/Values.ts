@@ -8,7 +8,7 @@ import { flattenSets } from './columnPaths.js'
 import { asColumn, asOptionalColumn, asDBColumnValueSource } from '../nodes/column.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import type { connection, dontCallConstructor, isTableOrViewObject, source, type } from '../vocabulary/marks.js'
+import type { connection, dontCallConstructor, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
 import type { MandatoryInsertSets } from '../expressions/insert.js'
 import type { NDBWithType, NGetNameFrom, NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NValues } from '../vocabulary/sourceName.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
@@ -69,9 +69,9 @@ const ValuesRuntime = ValuesRoot as unknown as abstract new (name: string, value
 /** Values: at run time a ValuesRoot, which TypeScript doesn't see */
 class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implements ValuesLike<SOURCE> {
     /** For TypeScript only: what the values are, their source and their kind */
-    declare readonly [isTableOrViewObject]: true
+    declare readonly [tableOrView]: true
     declare [source]: SOURCE
-    declare [type]: 'values'
+    declare [sourceKind]: 'values'
 
     constructor(name: string, values: object[]) {
         super(name, values)

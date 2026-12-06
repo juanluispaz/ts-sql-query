@@ -1,11 +1,11 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { type } from '../vocabulary/marks.js'
+import type { sourceKind } from '../vocabulary/marks.js'
 import { impl } from './impl.js'
 import { LibraryObject, SqlPart } from './queryPart.js'
 
 export interface Default {
-    [type]: 'default'
+    [sourceKind]: 'default'
 }
 
 /** The `[impl]` of `Default`: the keyword `default` of the database, one part shared by every `Default` */
@@ -19,7 +19,7 @@ const defaultPart = new DefaultPart()
 
 /** `Default`, the value of a column in an insert or an update that the database fills: one object shared */
 export class DefaultImpl extends LibraryObject implements Default {
-    declare [type]: 'default'
+    declare [sourceKind]: 'default'
     declare readonly [impl]: DefaultPart
 
     constructor() {

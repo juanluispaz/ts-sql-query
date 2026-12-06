@@ -1,7 +1,7 @@
 import type { ForUseInLeftJoin, TableOrViewLike, ResolvedShape } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { from, source, using, type, resultType } from '../vocabulary/marks.js'
+import type { from, source, using, queryState, resultType } from '../vocabulary/marks.js'
 import type { InputOfColumn, InputOfOptionalColumn, PartialInputOfGroup, ShapeOfColumns, UpdateValuesOfGroup, ColumnPathsOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf } from '../complexProjections/columnGroups.js'
 import type { ColumnsForSetOf, ColumnsForSetOfWithShape, ResolveShape } from '../tables/tableOrViewTypes.js'
 import type { WritableDBColumn } from '../tables/Column.js'
@@ -74,7 +74,7 @@ export type UpdateFromState = 'no from or join' | 'one from' | 'several from' | 
 export interface UpdateExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> extends UpdateExpressionBase<TABLE, USING> {
     // What makes it an update ready to execute, which a fragment can contain, once it has its values and its where
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
-    [type]: [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? 'ExecutableUpdateQuery' : 'UpdateQueryNotReady'
+    [queryState]: [SETS, WHERE] extends ['sets', 'where given' | 'where optional'] ? 'ExecutableUpdateQuery' : 'UpdateQueryNotReady'
     [resultType]: number
 
     /**

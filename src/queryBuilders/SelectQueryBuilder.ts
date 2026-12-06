@@ -13,7 +13,7 @@ import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregat
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import type { columnsType, resultType, type, compoundableColumns, missingGroupBy, recursivePartShape, source, from, using } from '../vocabulary/marks.js'
+import type { columnsType, resultType, queryState, compoundableColumns, missingGroupBy, recursivePartShape, source, from, using } from '../vocabulary/marks.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
 import { View } from '../tables/View.js'
 import { AbstractQueryBuilder, type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeConstructorOf, executeManyRows, executeOneRow, rejectExecution, transformValueFromDB } from './AbstractQueryBuilder.js'
@@ -319,7 +319,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
     declare [source]: any
     declare [from]: any
     declare [using]: any
-    declare [type]: any
+    declare [queryState]: any
     declare [compoundableColumns]: any
     declare [missingGroupBy]: any
     declare [recursivePartShape]: any

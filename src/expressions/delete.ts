@@ -2,7 +2,7 @@ import type { ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLik
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { NNoTableOrViewRequiredFrom, NSource } from '../vocabulary/sourceName.js'
-import type { source, from, using, type, resultType } from '../vocabulary/marks.js'
+import type { source, from, using, queryState, resultType } from '../vocabulary/marks.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -68,7 +68,7 @@ export type DeleteFromState = 'no using or join' | 'one using' | 'several using'
 export interface DeleteExpression<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> extends DeleteExpressionBase<TABLE, USING> {
     // What makes it a delete ready to execute, which a fragment can contain, once it has its where
     [source]: NNoTableOrViewRequiredFrom<TABLE[typeof source]>
-    [type]: WHERE extends 'where required' ? 'DeleteQueryWithoutWhere' : 'ExecutableDeleteQuery'
+    [queryState]: WHERE extends 'where required' ? 'DeleteQueryWithoutWhere' : 'ExecutableDeleteQuery'
     [resultType]: number
 
     /**

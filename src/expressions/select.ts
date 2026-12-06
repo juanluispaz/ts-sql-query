@@ -2,7 +2,7 @@ import type { ForUseInLeftJoin, TableOrViewLike, NoTableOrViewRequired } from '.
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { WithView } from '../tables/tableOrViewTypes.js'
-import type { resultType, compoundableColumns, valueType, source, type, columnsType, missingGroupBy, recursivePartShape } from '../vocabulary/marks.js'
+import type { resultType, compoundableColumns, valueType, source, queryState, columnsType, missingGroupBy, recursivePartShape } from '../vocabulary/marks.js'
 import type { NAnyNoTableOrViewRequired, NNoTableOrViewRequiredFrom, NRecursiveFrom, NSource, NSourceAllowingAggregate, NWithFrom } from '../vocabulary/sourceName.js'
 import type { DataToProject, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
@@ -183,7 +183,7 @@ export interface CompoundableSelectLike<SOURCE extends NSource, COLUMNS, RESULT>
  */
 export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     [source]: REQUIRED[typeof source]
-    [type]: SelectQueryMark<CLAUSES>
+    [queryState]: SelectQueryMark<CLAUSES>
     // Whether the select needs a group by it doesn't have: read where the select is used inside another query
     [missingGroupBy]: MissingGroupBy<COLUMNS, CLAUSES, REQUIRED[typeof source]>
     // What the recursive part of a recursive select can't have, read when the select is that part
@@ -497,7 +497,7 @@ export interface SubSelectExpression<REQUIRED extends HasSource<any>, CLAUSES ex
  */
 export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     [source]: REQUIRED[typeof source]
-    [type]: 'ExecutableSelectQuery'
+    [queryState]: 'ExecutableSelectQuery'
     [missingGroupBy]: false
     [recursivePartShape]: { aggregates: false, clauses: CLAUSES }
     [resultType]: RESULT

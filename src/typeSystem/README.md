@@ -39,7 +39,7 @@ type ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> = TYPE & ValueSourceOfType<SOURCE,
   answers the most permissive one, `'optional'`.
 
 A **condition** (`IfValueSource`, `AlwaysIfValueSource`, in [`logical.ts`](./logical.ts)) is its data type plus
-`ConditionOfType`: it has a source and an optionality but **is not a value source** (no `isValueSourceObject` mark, which exists only in the types). It
+`ConditionOfType`: it has a source and an optionality but **is not a value source** (no `[valueSource]` mark, which exists only in the types). It
 can't be a column or be projected, and it has a value a boolean doesn't have, the neutral (no condition).
 
 ## The classes

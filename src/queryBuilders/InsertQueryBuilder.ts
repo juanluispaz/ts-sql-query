@@ -6,7 +6,7 @@ import type { InsertCustomization, InsertExpression, ExecutableInsert, Executabl
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import { TsSqlError, TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { from, resultType, source, type, using } from '../vocabulary/marks.js'
+import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
 import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, unnamedResultColumn, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { applySets, applySetsForAll, copySets, disallowOtherSets, disallowSets, ignoreSets, keepOnlySets, listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
@@ -470,7 +470,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     declare [source]: any
     declare [from]: any
     declare [using]: any
-    declare [type]: any
+    declare [queryState]: any
     declare [resultType]: any
 
     protected facadeOf(data: InsertData): this {

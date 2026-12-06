@@ -4,7 +4,7 @@ import { newInstanceOf, aliasedCopy, leftJoinCopy, declaredColumn, virtualColumn
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import { asOptionalViewColumn } from '../nodes/column.js'
-import type { connection, isTableOrViewObject, source, type } from '../vocabulary/marks.js'
+import type { connection, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
 import type { NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NView } from '../vocabulary/sourceName.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
@@ -17,9 +17,9 @@ import '../typeSystem/registerDataTypes.js'
 /** A view: at run time a TableOrViewRoot, which TypeScript doesn't see */
 class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implements ViewLike<SOURCE> {
     /** For TypeScript only: what the view is, its source and its kind */
-    declare readonly [isTableOrViewObject]: true
+    declare readonly [tableOrView]: true
     declare [source]: SOURCE
-    declare [type]: 'view'
+    declare [sourceKind]: 'view'
 
     constructor(name: string) {
         super(name)

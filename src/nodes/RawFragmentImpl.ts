@@ -3,7 +3,7 @@ import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { RawFragment } from './RawFragment.js'
-import type { source, type } from '../vocabulary/marks.js'
+import type { source, sourceKind } from '../vocabulary/marks.js'
 import type { AnyValueSource, ExecutableDeleteQueryLike, ExecutableInsertQueryLike, ExecutableSelectQueryLike, ExecutableUpdateQueryLike } from '../typeSystem/valueSource.js'
 import { impl } from './impl.js'
 import { type Discovery, LibraryObject, SqlPart, operandOf } from './queryPart.js'
@@ -89,7 +89,7 @@ export class RawFragmentPart extends SqlPart {
 
 /** The raw fragment the user holds (`connection.rawFragment`), its state under `[impl]` */
 export class RawFragmentImpl extends LibraryObject implements RawFragment<any> {
-    declare [type]: "rawFragment"
+    declare [sourceKind]: "rawFragment"
     declare [source]: any
     declare readonly [impl]: RawFragmentPart
 

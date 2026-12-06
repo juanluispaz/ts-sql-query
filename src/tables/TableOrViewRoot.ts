@@ -1,4 +1,4 @@
-import type { isTableOrViewObject } from '../vocabulary/marks.js'
+import type { tableOrView } from '../vocabulary/marks.js'
 import { impl } from '../nodes/impl.js'
 import { LibraryObject } from '../nodes/queryPart.js'
 import { TableOrViewImpl } from './TableOrViewImpl.js'
@@ -9,7 +9,7 @@ import { TableOrViewImpl } from './TableOrViewImpl.js'
  */
 export abstract class TableOrViewRoot extends LibraryObject {
     /** The mark of a table or view for TypeScript (AnyTableOrView); nothing at run time */
-    declare readonly [isTableOrViewObject]: true
+    declare readonly [tableOrView]: true
     declare readonly [impl]: TableOrViewImpl
 
     constructor(nameOrImpl: string | TableOrViewImpl) {

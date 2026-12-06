@@ -5,7 +5,7 @@ import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns
 import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { from, resultType, source, type, using } from '../vocabulary/marks.js'
+import type { from, resultType, source, queryState, using } from '../vocabulary/marks.js'
 import { executionParamsOf, type QueryCopyConstructor, resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
@@ -244,7 +244,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
     declare [source]: any
     declare [from]: any
     declare [using]: any
-    declare [type]: any
+    declare [queryState]: any
     declare [resultType]: any
 
     protected facadeOf(data: UpdateData): this {

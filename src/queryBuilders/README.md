@@ -120,7 +120,7 @@ classes it extends included, by name, in the order a constructor of the class cr
 - The classes are compiled with the semantics of define for their fields (target `es2023`): a field declared without
   a value (`where?: ... | undefined`) exists on the object, as `undefined`. So the copy writes it too, to keep the
   same fields in the same order.
-- The fields keyed by a symbol that exist only for TypeScript (`[source]`, `[from]`, `[using]`, `[type]`,
+- The fields keyed by a symbol that exist only for TypeScript (`[source]`, `[from]`, `[using]`, `[queryState]`,
   `[resultType]`, `[columnsType]`, ...) are declared on the query with `declare`: they don't exist at run time.
 - It lives in the body of the class, not next to it, so that it can write the fields that are `private` or
   `protected` (a function outside the class can't).

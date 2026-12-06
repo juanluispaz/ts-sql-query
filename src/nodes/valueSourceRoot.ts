@@ -1,5 +1,5 @@
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
-import type { isValueSourceObject } from '../vocabulary/marks.js'
+import type { valueSource } from '../vocabulary/marks.js'
 import type { AnyType } from '../typeSystem/base.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -17,7 +17,7 @@ import { newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
 /** What every value source has at run time: see README.md, "The root: `ValueSourceRoot`" */
 export class ValueSourceRoot extends LibraryObject implements NodeValueSource {
     /** The mark of a value source for TypeScript (AnyValueSource); nothing at run time */
-    declare readonly [isValueSourceObject]: true
+    declare readonly [valueSource]: true
     declare readonly [impl]: ValueSourceNode
 
     constructor(node: ValueSourceNode) {

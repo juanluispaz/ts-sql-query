@@ -37,9 +37,7 @@ const CONTRACTS_OF_THE_SQL_BUILDER = new Set(['sqlBuilders/SqlBuilder.ts', 'sqlB
 const RE_EXPORTERS = ['exports/', 'undistributed/testing/']
 
 // The imports that go up and stay, each with its reason; the last test fails when one is no longer needed
-const EXCEPTIONS: Readonly<Record<string, string>> = {
-    'vocabulary/objectTypes.ts -> values/temporal/temporal.ts': 'The values a walk over a model by dotted path does not enter include the Temporal values, whose types are read from the global object in values/temporal/temporal.ts, the one module that names Temporal (PlainTemporalValues.test.ts)',
-}
+const EXCEPTIONS: Readonly<Record<string, string>> = {}
 
 function modulesIn(folder: string): string[] {
     const result: string[] = []
@@ -122,6 +120,11 @@ describe('The layers of the folders of src/', () => {
 
     test('an-import-of-a-type-goes-up-only-to-a-contract', () => {
         const problems = statements.filter(statement => !statement.ofAValue && goesUp(statement) && !isContract(statement.to) && EXCEPTIONS[keyOf(statement)] === undefined)
+        expect(problems.map(keyOf)).toEqual([])
+    })
+
+    test('a-folder-of-types-only-is-imported-only-as-types', () => {
+        const problems = statements.filter(statement => statement.ofAValue && TYPES_ONLY.has(folderOf(statement.to)))
         expect(problems.map(keyOf)).toEqual([])
     })
 

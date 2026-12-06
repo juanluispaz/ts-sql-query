@@ -1,8 +1,8 @@
 // The Temporal values without zone (plainDate, plainTime, plainDateTime) as the connection converts them: what it
 // accepts reading a value (the Temporal value, its text with every digit of the fraction of a second, a Date of a driver
 // that gives one), what it sends (only the Temporal value of the type), and the error of a runtime without Temporal.
-// The library reaches Temporal only through src/values/temporal/temporal.ts, so its declarations compile for a user whose
-// lib doesn't declare Temporal.
+// The library reaches Temporal only through src/vocabulary/temporalTypes.ts (its types) and src/values/temporal/temporal.ts
+// (the object at run time), so its declarations compile for a user whose lib doesn't declare Temporal.
 
 import { readFileSync } from 'node:fs'
 import { join, normalize } from 'node:path'
@@ -171,7 +171,7 @@ describe('PlainTemporalValues', () => {
         // A declaration that names Temporal fails to compile for a user whose lib doesn't declare it. src/undistributed
         // isn't distributed
         const root = normalize(join(import.meta.dirname, '..', '..', '..'))
-        const files = execSync("git ls-files 'src/*.ts'", { cwd: root, encoding: 'utf8' }).split('\n').filter(file => file !== '' && file !== 'src/values/temporal/temporal.ts' && !file.startsWith('src/undistributed/'))
+        const files = execSync("git ls-files 'src/*.ts'", { cwd: root, encoding: 'utf8' }).split('\n').filter(file => file !== '' && file !== 'src/values/temporal/temporal.ts' && file !== 'src/vocabulary/temporalTypes.ts' && !file.startsWith('src/undistributed/'))
         expect(files.length).toBeGreaterThan(100)
         const naming: string[] = []
         for (const file of files) {

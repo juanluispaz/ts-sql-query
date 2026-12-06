@@ -244,6 +244,15 @@ function _typeNegatives() {
     // @ts-expect-error string passed to offset
     void connection.selectFrom(tProject).select({ id: tProject.id }).limit(5).offset('a')
 
+    // Rule: limit() and offset() take only a number on MariaDB: its limit takes a
+    // number or a parameter, never an expression nor a subquery.
+    // @ts-expect-error a const in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, 'int'))
+    // @ts-expect-error a const in offset
+    void connection.selectFrom(tProject).select({ id: tProject.id }).offset(connection.const(5, 'int'))
+    // @ts-expect-error a const in the limit of a compound select
+    void connection.selectFrom(tProject).select({ id: tProject.id }).union(connection.selectFrom(tIssue).select({ id: tIssue.id })).limit(connection.const(5, 'int'))
+
     // Rule: equalsIfValue accepts a nullable value but the type must still
     // match the column's underlying type.
     // @ts-expect-error string passed where number | null | undefined expected

@@ -537,6 +537,24 @@ select x from w` runs. No test is commented out: on Oracle, as on MariaDB
 and MySQL, the library writes the `with` of an insert inside its select
 (`insert.from-select.variants.test.ts` → `insert-from-select-source-with-cte`).
 
+### MySQL and MariaDB take only a number or a parameter in `limit` and `offset`
+
+Their `limit` and `offset` take a literal or a `?`, never an expression nor a subquery. Measured on MySQL 26.10 and
+MariaDB 13.0 with the library's own SQL:
+
+```sql
+select id as id from issue order by id limit ? + ?
+select id as id from issue order by id limit (select count(*) as result from project)
+```
+
+both fail with error 1064 (`You have an error in your SQL syntax … near '+ 1'` and `… near '(select count(*) …'`);
+`limit ?` and `limit ? offset ?` with a `const` run. The type of a value source can't tell a `const` from an operation
+of consts, so on these two databases `limit` and `offset` take only a number: a value of the query there doesn't
+compile. The tests of a value in `limit`/`offset` (`select.limit-offset-value-source.test.ts`, and the four
+`allow-when/*limit*`/`*offset*` tests of `select.allow-when.limit-offset-compound.test.ts`) are `NOT-APPLICABLE` in
+the MySQL and MariaDB cells, and `types.negative/select.test.ts` rejects a `const` there. The const, the operation of
+consts and the subquery run on Oracle 23.26 (26ai Free), PostgreSQL 18, SQL Server 2025 and SQLite.
+
 # 2. Engine version gates
 
 The dialect **does** support the feature — from a given release on. The

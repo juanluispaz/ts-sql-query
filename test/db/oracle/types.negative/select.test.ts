@@ -257,6 +257,26 @@ function _typeNegatives() {
     // @ts-expect-error string passed to offset
     void connection.selectFrom(tProject).select({ id: tProject.id }).limit(5).offset('a')
 
+    // Rule: limit() and offset() take, besides a number, an integer of the query
+    // that refers to no table and is never null.
+    // @ts-expect-error a column of a table in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(tProject.id)
+    // @ts-expect-error an optional value in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.optionalConst(5, 'int'))
+    // @ts-expect-error a subquery without rows is null: an optional value in offset
+    void connection.selectFrom(tProject).select({ id: tProject.id }).offset(connection.selectFrom(tIssue).selectOneColumn(tIssue.id).forUseAsInlineQueryValue())
+    // @ts-expect-error a string value in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const('5', 'string'))
+    // @ts-expect-error a double in offset
+    void connection.selectFrom(tProject).select({ id: tProject.id }).offset(connection.const(5, 'double'))
+    // @ts-expect-error a real number of the user in limit
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, MoneyType))
+    // @ts-expect-error a column of a table in the limit of a compound select
+    void connection.selectFrom(tProject).select({ id: tProject.id }).union(connection.selectFrom(tIssue).select({ id: tIssue.id })).limit(tProject.id)
+    // An int, a bigint and an integer of the user are accepted
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, 'int')).offset(connection.const(1n, 'bigint'))
+    void connection.selectFrom(tProject).select({ id: tProject.id }).limit(connection.const(5, CentsType))
+
     // Rule: equalsIfValue accepts a nullable value but the type must still
     // match the column's underlying type.
     // @ts-expect-error string passed where number | null | undefined expected

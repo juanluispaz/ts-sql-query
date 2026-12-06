@@ -23,6 +23,40 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
+    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
+    /*
+    test('allow-when/limit-gated-open-reports-allowed', () => {
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .limit(connection.const(10, 'int').allowWhen(true, 'limit gate'))
+        expect(isQueryAllowed(query)).toBe(true)
+    })
+    */
+
+    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
+    /*
+    test('allow-when/limit-gated-closed-reports-disallowed', () => {
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .limit(connection.const(10, 'int').allowWhen(false, 'limit gate blocks'))
+        expect(isQueryAllowed(query)).toBe(false)
+    })
+    */
+
+    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
+    /*
+    test('allow-when/offset-gated-closed-reports-disallowed', () => {
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .limit(10)
+            .offset(connection.const(5, 'int').allowWhen(false, 'offset gate blocks'))
+        expect(isQueryAllowed(query)).toBe(false)
+    })
+    */
+
     test('allow-when/customize-query-gated-closed-reports-disallowed', () => {
         // A gated value source embedded in a customizeQuery raw fragment:
         // the walker descends into the customization fragments.
@@ -68,6 +102,22 @@ describe(ctx.label, () => {
             )
         expect(isQueryAllowed(query)).toBe(true)
     })
+
+    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
+    /*
+    test('allow-when/compound-limit-gated-closed-reports-disallowed', () => {
+        // A gated `.limit(...)` applied to the COMPOUND result.
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .union(
+                connection.selectFrom(tIssue)
+                    .select({ id: tIssue.id }),
+            )
+            .limit(connection.const(10, 'int').allowWhen(false, 'compound limit gate blocks'))
+        expect(isQueryAllowed(query)).toBe(false)
+    })
+    */
 
     test('allow-when/compound-first-member-gated-closed-reports-disallowed', () => {
         // The gate sits in the FIRST member, so the walk must not skip it on

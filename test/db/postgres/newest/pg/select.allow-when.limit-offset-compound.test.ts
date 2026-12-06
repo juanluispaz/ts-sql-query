@@ -2,11 +2,13 @@
 // builder paths that `select.allow-when.composition.test.ts` does not
 // reach: the `__isAllowed` walker's handling of a gated value source in
 //
+//   - `.limit(...)` and `.offset(...)` (they also accept an integer of the query),
 //   - a `customizeQuery({...})` raw-fragment hook, and
 //   - a COMPOUND query (`union`/`unionAll`/...) — a gated column in either
 //     member, members built with `subSelectUsing(...)` over an open or a
-//     gated CTE, a gated value source in the compound's `.orderBy(...)`, and
-//     open gates in the compound's `customizeQuery(...)` fragments.
+//     gated CTE, a gated value source in the compound's `.orderBy(...)`, a
+//     gated `.limit(...)` on the compound itself, and open gates in the
+//     compound's `customizeQuery(...)` fragments.
 //
 // These pin the introspection walker (the planned `query.isAllowed()`
 // API, exercised here through the `isQueryAllowed` test seam — see
@@ -24,6 +26,31 @@ describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
+
+    test('allow-when/limit-gated-open-reports-allowed', () => {
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .limit(connection.const(10, 'int').allowWhen(true, 'limit gate'))
+        expect(isQueryAllowed(query)).toBe(true)
+    })
+
+    test('allow-when/limit-gated-closed-reports-disallowed', () => {
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .limit(connection.const(10, 'int').allowWhen(false, 'limit gate blocks'))
+        expect(isQueryAllowed(query)).toBe(false)
+    })
+
+    test('allow-when/offset-gated-closed-reports-disallowed', () => {
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .limit(10)
+            .offset(connection.const(5, 'int').allowWhen(false, 'offset gate blocks'))
+        expect(isQueryAllowed(query)).toBe(false)
+    })
 
     test('allow-when/customize-query-gated-closed-reports-disallowed', () => {
         // A gated value source embedded in a customizeQuery raw fragment:
@@ -69,6 +96,19 @@ describe(ctx.label, () => {
                     .select({ id: tIssue.id.allowWhen(true, 'compound member gate') }),
             )
         expect(isQueryAllowed(query)).toBe(true)
+    })
+
+    test('allow-when/compound-limit-gated-closed-reports-disallowed', () => {
+        // A gated `.limit(...)` applied to the COMPOUND result.
+        const connection = ctx.conn
+        const query = connection.selectFrom(tProject)
+            .select({ id: tProject.id })
+            .union(
+                connection.selectFrom(tIssue)
+                    .select({ id: tIssue.id }),
+            )
+            .limit(connection.const(10, 'int').allowWhen(false, 'compound limit gate blocks'))
+        expect(isQueryAllowed(query)).toBe(false)
     })
 
     test('allow-when/compound-first-member-gated-closed-reports-disallowed', () => {

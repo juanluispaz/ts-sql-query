@@ -18,11 +18,13 @@ import { impl } from './impl.js'
  * optionality changes, and another `allowWhen` that allows doesn't lift it; one that doesn't allow is checked first
  */
 abstract class AggregatedArrayBaseNode extends ValueSourceNode {
-    allowed: boolean = true
-    error: Error | undefined = undefined
+    allowed: boolean
+    error: Error | undefined
 
     constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape) {
         super(optionalType)
+        this.allowed = true
+        this.error = undefined
         this.aggregatedArray = aggregatedArray
     }
     override isAllowed(discovery: Discovery): boolean {

@@ -140,12 +140,13 @@ export function __newFunctionCallValueSource(functionName: string, functionParam
 class ValueSourceFromBuilderNode extends ValueSourceNode {
     readonly builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource
     readonly fragmentBuilder: FragmentQueryBuilder
-    builderOutput: AnyValueSource | undefined = undefined
+    builderOutput: AnyValueSource | undefined
 
     constructor(optionalType: OptionalType, builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder) {
         super(optionalType)
         this.builder = builder
         this.fragmentBuilder = fragmentBuilder
+        this.builderOutput = undefined
     }
     /** What the builder of a virtual column gives, built the first time it is asked */
     private output(): AnyValueSource {

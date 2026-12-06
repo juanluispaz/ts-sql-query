@@ -48,6 +48,12 @@ write_scoped_bunfig() {
                 name="${entry#src/queryRunners/}"; name="${name%/}"
                 [ "$name" = "errorMappers" ] && continue
                 patterns="$patterns, \"src/queryRunners/$name/*.ts\""
+                for sub in src/queryRunners/"$name"/*/; do
+                    [ -d "$sub" ] || continue
+                    sub="${sub%/}"
+                    [ "${sub##*/}" = "errorMappers" ] && continue
+                    patterns="$patterns, \"$sub/**\""
+                done
             done ;;
         *) echo "write_scoped_bunfig: unsupported scope '$scope'" >&2; return 2 ;;
     esac

@@ -7,7 +7,8 @@ import { asNodeValueSource } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
-import { temporalIfAvailable, type TemporalPlainDate } from '../../values/temporal/temporal.js'
+import { temporalIfAvailable } from '../../values/temporal/temporal.js'
+import type { TemporalPlainDate } from '../../vocabulary/temporalTypes.js'
 
 /** A unit of a total, from the largest */
 export type DurationTotalUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'

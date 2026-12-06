@@ -15,6 +15,7 @@ Read the [README of `src/`](../README.md) for the place of each layer.
 | [`marks.ts`](./marks.ts) | The `unique symbol` keys of the marks of the types (`source`, `sourceKind`, `queryState`, `valueSource`, `connection`, `valueType`, `optionalType`, …), declared without a value | almost every folder |
 | [`sources.ts`](./sources.ts) | `HasSource`, what has a source for TypeScript (a value source, a table, the old values, ...), and the constraints of a source of a database (`OfDB`) or of the same database as another (`OfSameDB`, `SameDB`) | the expressions, the tables, the type system, the connections |
 | [`compileErrors.ts`](./compileErrors.ts) | `CompileError<MESSAGE>`: the type of a member that is a compile error with a message; `NotOnThisDatabase`, `NeedsWhere`, `NeedsRequiredColumns` | `Table`, the expressions |
+| [`temporalTypes.ts`](./temporalTypes.ts) | The types of Temporal as the library names them, taken from the global object so a declaration never names `Temporal` (`TemporalPlainDate`, `TemporalDuration`, …, and the options and fields of their methods) | the type system, the values, the connections, the query runners |
 | [`objectTypes.ts`](./objectTypes.ts) | `Expand`, `UsableKeyOf`, `RequiredKeys`, `MandatoryPropertiesOf`, `OptionalPropertiesOf`, and the values that a walk over a model by dotted path doesn't enter (`TerminalValue` and its parts) | the complex projections, the expressions, `src/dynamic/`, `src/extras/` |
 
 ## The `N*` names

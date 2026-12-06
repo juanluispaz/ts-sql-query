@@ -1,4 +1,4 @@
-import type { TemporalDuration, TemporalInstant, TemporalPlainDate, TemporalPlainDateTime, TemporalPlainMonthDay, TemporalPlainTime, TemporalPlainYearMonth, TemporalZonedDateTime } from '../values/temporal/temporal.js'
+import type { TemporalDuration, TemporalInstant, TemporalPlainDate, TemporalPlainDateTime, TemporalPlainMonthDay, TemporalPlainTime, TemporalPlainYearMonth, TemporalZonedDateTime } from './temporalTypes.js'
 
 /*
  * Force TS to show the real structure type
@@ -56,7 +56,7 @@ export type RequiredKeys<T> = NonNullable<keyof SubType<Undefined<T>, never>>
  *   Temporal, a binary buffer, a regexp). They are leaves — never a nested projection to descend
  *   into: without them, the path-walking types would descend into their accessors (`day.year`).
  *   The types of Temporal are `never` when the `lib` of the user doesn't declare it (see
- *   values/temporal/temporal.ts), so they add nothing there.
+ *   vocabulary/temporalTypes.ts), so they add nothing there.
  * - `NonValueObject`: collections and callables — neither a single value nor a nested
  *   projection (arrays, maps, sets, weak maps/sets, functions, promises).
  * - `TerminalValue`: the union of the three above — anything that is NOT a nested plain

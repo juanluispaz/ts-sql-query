@@ -1,7 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { EqualableType } from './equalable.js'
 import type { IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
-import type { TemporalDurationLikeOfQuery, TemporalDayOrTimeUnit, TemporalDuration, TemporalDurationLike, TemporalPlainDate, TemporalPlainDateTime, TemporalRelativeTotalOptions, TemporalTotalOptions } from '../values/temporal/temporal.js'
+import type { TemporalDurationLikeOfQuery, TemporalDayOrTimeUnit, TemporalDuration, TemporalDurationLike, TemporalPlainDate, TemporalPlainDateTime, TemporalRelativeTotalOptions, TemporalTotalOptions } from '../vocabulary/temporalTypes.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'

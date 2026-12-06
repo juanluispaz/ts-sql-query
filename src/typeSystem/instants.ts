@@ -1,6 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
-import { temporalFor, type TemporalDifferenceOptions, type TemporalDuration, type TemporalInstant, type TemporalRoundingOptions, type TemporalTimeDurationLike, type TemporalTimeUnit, type TemporalTimeDurationLikeOfQuery } from '../values/temporal/temporal.js'
+import { temporalFor } from '../values/temporal/temporal.js'
+import type { TemporalDifferenceOptions, TemporalDuration, TemporalInstant, TemporalRoundingOptions, TemporalTimeDurationLike, TemporalTimeUnit, TemporalTimeDurationLikeOfQuery } from '../vocabulary/temporalTypes.js'
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'

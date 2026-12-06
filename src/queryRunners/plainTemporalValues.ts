@@ -5,7 +5,8 @@
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { existingQueryContextOf } from './QueryContextImpl.js'
 import { isDurationClass, isInstantClass, isPlainDateClass, isPlainDateTimeClass, isPlainMonthDayClass, isPlainTimeClass, isPlainYearMonthClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
-import { temporalIfAvailable, type TemporalPlainDateTime } from '../values/temporal/temporal.js'
+import { temporalIfAvailable } from '../values/temporal/temporal.js'
+import type { TemporalPlainDateTime } from '../vocabulary/temporalTypes.js'
 import { plainDateText, plainTimeText } from '../values/temporal/plainDateTimeText.js'
 
 /**

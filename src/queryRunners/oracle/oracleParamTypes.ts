@@ -8,7 +8,8 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { pad } from '../../values/calendar.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { instantUtcDateTime, isInstantValue, isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
-import { temporalIfAvailable, type TemporalPlainDateTime, type TemporalPlainTime } from '../../values/temporal/temporal.js'
+import { temporalIfAvailable } from '../../values/temporal/temporal.js'
+import type { TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
 
 /**
  * Checks a parameter on Oracle, for every query runner of it: the number of the database keeps 38 significant

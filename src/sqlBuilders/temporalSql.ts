@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { SqlOperation0Node } from '../nodes/operations.js'
 import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
-import type { TemporalDuration } from '../values/temporal/temporal.js'
+import type { TemporalDuration } from '../vocabulary/temporalTypes.js'
 import { isZonedDateTimeValue } from '../values/temporal/instantValues.js'
 import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'

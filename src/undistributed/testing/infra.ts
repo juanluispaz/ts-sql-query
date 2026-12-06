@@ -24,5 +24,6 @@ export {
 // The class registered with a type name: test/runners/lib/params.ts gives the query runner the class of a type named
 // as the SQL builder does, including the names a test registers with registerDataType; no public API reads the registry
 export {
+    registeredDataType,
     registeredDataType as __registeredDataType,
 } from '../../typeSystem/dataTypeRegistry.js'

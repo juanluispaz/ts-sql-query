@@ -13,10 +13,10 @@ import { applySets, applySetsForAll, copySets, disallowOtherSets, disallowSets, 
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
-import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
+import { andConditionNode } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { asDBColumnValueSource } from '../nodes/column.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
@@ -35,11 +35,11 @@ export class InsertData extends MutationData {
     customization?: InsertCustomization<any, any> | undefined
     onConflictOnConstraint?: RawFragment<any> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
-    onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
     onConflictUpdateShape?: { [property: string] : string } | undefined
     onConflictUpdateSets?: { [property: string]: any } | undefined
-    onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictUpdateWhere?: ValueSourceNode | undefined
     valuesForInsert?: AnyTableOrView | undefined
 
     oneColumn?: boolean | undefined
@@ -955,15 +955,12 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
 
     where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
-        const where = asAlwaysIfValueSource(condition)
         if (result.onConflictUpdateSets) {
-            const current = result.onConflictUpdateWhere
-            result.onConflictUpdateWhere = current ? current.and(where) : where
-            const nodeCondition = asNodeValueSource(condition)
-            result.valuesForInsert = result.valuesForInsert || nodeCondition[impl].getValuesForInsert(result.sqlBuilder.discovery)
+            const where = andConditionNode(undefined, condition)!
+            result.onConflictUpdateWhere = andConditionNode(result.onConflictUpdateWhere, condition)
+            result.valuesForInsert = result.valuesForInsert || where.getValuesForInsert(result.sqlBuilder.discovery)
         } else if (result.onConflictOnColumns) {
-            const current = result.onConflictOnColumnsWhere
-            result.onConflictOnColumnsWhere = current ? current.and(where) : where
+            result.onConflictOnColumnsWhere = andConditionNode(result.onConflictOnColumnsWhere, condition)
         } else {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }

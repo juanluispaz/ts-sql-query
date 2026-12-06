@@ -515,7 +515,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             const where = query.onConflictOnColumnsWhere
             if (where) {
                 result += ' where '
-                result += this._appendCondition(where, context)
+                result += this._appendConditionSql(where, context, false)
             }
         }
 
@@ -542,7 +542,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 const where = query.onConflictUpdateWhere
                 if (where) {
                     result += ' where '
-                    result += this._appendCondition(where, context)
+                    result += this._appendConditionSql(where, context, false)
                 }
             }
         }

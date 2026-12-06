@@ -21,7 +21,7 @@ import { SelectQueryData } from '../nodes/QueryData.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike, ValueSourceLike } from '../typeSystem/base.js'
-import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource, andConditionNode } from '../typeSystem/logical.js'
+import { type BooleanType, andConditionNode } from '../typeSystem/logical.js'
 import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -525,8 +525,8 @@ export class PlainSelectData extends AbstractSelectData {
     tablesOrViews: Array<AnyTableOrView>
     joins: Array<JoinData>
     where?: ValueSourceNode | undefined
-    startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
-    connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
+    startWith?: ValueSourceNode | undefined // Oracle
+    connectBy?: ValueSourceNode | undefined // Oracle
     connectByNoCycle?: boolean | undefined // Oracle
     having?: ValueSourceNode | undefined
     groupBy:  Array<AnyValueSource>
@@ -706,7 +706,7 @@ export class PlainSelectData extends AbstractSelectData {
         result.joins = anchor.joins.concat({
             joinType: 'join',
             tableOrView: view,
-            on: asAlwaysIfValueSource(on)
+            on: andConditionNode(undefined, on)
         })
         result.subSelectUsing = anchor.subSelectUsing
         result.projectOptionalValuesAsNullable = anchor.projectOptionalValuesAsNullable
@@ -816,11 +816,11 @@ export class PlainSelectData extends AbstractSelectData {
         }
         const startWith = this.startWith
         if (startWith) {
-            asNodeValueSource(startWith)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            startWith.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const connectBy = this.connectBy
         if (connectBy) {
-            asNodeValueSource(connectBy)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            connectBy.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const groupBy = this.groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
@@ -846,7 +846,7 @@ export class PlainSelectData extends AbstractSelectData {
             const join = joins[i]!
             const on = join.on
             if (!join.optional && on) {
-                asNodeValueSource(on)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+                on.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
             }
         }
 
@@ -876,7 +876,7 @@ export class PlainSelectData extends AbstractSelectData {
                 const join = joins[i]!
                 const on = join.on
                 if (join.optional && on && requiredTableOrView.has(join.tableOrView)) {
-                    asNodeValueSource(on)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+                    on.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
                 }
             }
             updatedCount = requiredTableOrView.size
@@ -990,13 +990,13 @@ export class PlainSelectData extends AbstractSelectData {
             }
         }
         if (this.startWith) {
-            result = asNodeValueSource(this.startWith)[impl].isAllowed(discovery)
+            result = this.startWith.isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.connectBy) {
-            result = asNodeValueSource(this.connectBy)[impl].isAllowed(discovery)
+            result = this.connectBy.isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -1093,10 +1093,10 @@ export class PlainSelectData extends AbstractSelectData {
         if (this.where && this.where.hasAggregation(discovery)) {
             return true
         }
-        if (this.startWith && asNodeValueSource(this.startWith)[impl].hasAggregation(discovery)) {
+        if (this.startWith && this.startWith.hasAggregation(discovery)) {
             return true
         }
-        if (this.connectBy && asNodeValueSource(this.connectBy)[impl].hasAggregation(discovery)) {
+        if (this.connectBy && this.connectBy.hasAggregation(discovery)) {
             return true
         }
         if (this.having && this.having.hasAggregation(discovery)) {
@@ -1290,17 +1290,17 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implemen
     }
     startWith(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
-        result.startWith = asAlwaysIfValueSource(condition)
+        result.startWith = andConditionNode(undefined, condition)
         return new SelectQueryBuilderOf(result)
     }
     connectBy(condition: (prior: (column: AnyValueSource) => any) => ValueSourceLike<any, BooleanType, any>): any {
         const result = this[impl].derive()
-        result.connectBy = asAlwaysIfValueSource(condition(priorOf))
+        result.connectBy = andConditionNode(undefined, condition(priorOf))
         return new SelectQueryBuilderOf(result)
     }
     connectByNoCycle(condition: (prior: (column: AnyValueSource) => any) => ValueSourceLike<any, BooleanType, any>): any {
         const result = this[impl].derive()
-        result.connectBy = asAlwaysIfValueSource(condition(priorOf))
+        result.connectBy = andConditionNode(undefined, condition(priorOf))
         result.connectByNoCycle = true
         return new SelectQueryBuilderOf(result)
     }

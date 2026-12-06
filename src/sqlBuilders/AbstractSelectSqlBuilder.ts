@@ -344,7 +344,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             fromJoins += this._appendTableOrViewName(join.tableOrView, context)
             // A dynamic condition can end up empty (`dynamicOn()` without conditions, or only IfValue conditions
             // without value): it means no restriction, but most databases require the ON clause
-            const onCondition = join.on ? this._appendCondition(join.on, context) : ''
+            const onCondition = join.on ? this._appendConditionSql(join.on, context, false) : ''
             const joinedWith = onCondition ? undefined : withDataOf(join.tableOrView)
             if (joinedWith && !isWithValuesData(joinedWith) && joinedWith.ignoreWith) {
                 // The join with the recursive query (the view built by recursiveUnion*) is what links each level
@@ -724,7 +724,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // Oracle recursive
         const startWith = query.startWith
         if (startWith) {
-            const startWithCondition = this._appendCondition(startWith, context)
+            const startWithCondition = this._appendConditionSql(startWith, context, false)
             if (startWithCondition) {
                 selectQuery += ' start with ' + startWithCondition
             }
@@ -733,7 +733,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // Oracle recursive
         const connectBy = query.connectBy
         if (connectBy) {
-            const connectByCondition = this._appendCondition(connectBy, context)
+            const connectByCondition = this._appendConditionSql(connectBy, context, false)
             if (!connectByCondition) {
                 // Every part of the condition was an IfValue without value. There is no condition with the same
                 // meaning: always true walks without end, always false returns only the start rows, and dropping

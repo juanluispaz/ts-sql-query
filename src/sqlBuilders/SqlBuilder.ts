@@ -12,7 +12,6 @@ import type { RawFragment } from '../nodes/RawFragment.js'
 import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
@@ -45,7 +44,7 @@ export type WithData = WithSelectData | WithValuesData
 export interface JoinData {
     joinType: 'join' | 'innerJoin' | 'leftJoin' | 'leftOuterJoin'
     tableOrView: AnyTableOrView
-    on?: AlwaysIfValueSource<any, any> | undefined
+    on?: ValueSourceNode | undefined
     optional?: boolean | undefined
 }
 
@@ -70,8 +69,8 @@ export interface PlainSelectData extends WithQueryData {
     tablesOrViews: Array<AnyTableOrView>
     joins: Array<JoinData>
     where?: ValueSourceNode | undefined
-    startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
-    connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
+    startWith?: ValueSourceNode | undefined // Oracle
+    connectBy?: ValueSourceNode | undefined // Oracle
     connectByNoCycle?: boolean | undefined // Oracle
     having?: ValueSourceNode | undefined
     groupBy:  Array<AnyValueSource>
@@ -114,11 +113,11 @@ export interface InsertData extends WithQueryData {
     columns?: QueryColumns | undefined
     onConflictOnConstraint?: RawFragment<any> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
-    onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
     onConflictUpdateShape?: { [property: string] : string } | undefined
     onConflictUpdateSets?: { [property: string]: any } | undefined
-    onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictUpdateWhere?: ValueSourceNode | undefined
     // The `valuesForInsert()` table, when the on conflict reads it (see README.md, "Insert")
     valuesForInsert?: AnyTableOrView | undefined
 }

@@ -1,9 +1,7 @@
 import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
-import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
-import { impl } from '../nodes/impl.js'
+import { andConditionNode } from '../typeSystem/logical.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { type Discovery, addWithsOf } from '../nodes/queryPart.js'
@@ -35,12 +33,11 @@ export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: L
     if (!joins || !join) {
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
     }
-    const on = asAlwaysIfValueSource(condition)
     const result = query.derive()
     const joinWithOn: JoinData = {
         joinType: join.joinType,
         tableOrView: join.tableOrView,
-        on: join.on ? join.on.and(on) : on
+        on: andConditionNode(join.on, condition)
     }
     if (join.optional) {
         joinWithOn.optional = true
@@ -60,7 +57,7 @@ export function joinsAreAllowed(joins: Array<JoinData> | undefined, discovery: D
         if (!tableOrViewImplOf(join.tableOrView).isAllowed(discovery)) {
             return false
         }
-        if (join.on && !asNodeValueSource(join.on)[impl].isAllowed(discovery)) {
+        if (join.on && !join.on.isAllowed(discovery)) {
             return false
         }
     }
@@ -73,7 +70,7 @@ export function joinsHaveAggregation(joins: Array<JoinData> | undefined, discove
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (join.on && asNodeValueSource(join.on)[impl].hasAggregation(discovery)) {
+        if (join.on && join.on.hasAggregation(discovery)) {
             return true
         }
     }

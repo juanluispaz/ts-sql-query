@@ -81,7 +81,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
             return reserved.unsafe('set transaction isolation level ' + level).then(() => {
                 return (options ? reserved.begin(options, callback) : reserved.begin(callback)) as Promise<T>
             }).finally(() => {
-                reserved.release()
+                void reserved.release()
             })
         })
     }

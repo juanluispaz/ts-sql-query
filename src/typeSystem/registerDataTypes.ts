@@ -1,19 +1,52 @@
 import { registerDataTypeNamed, registerDataTypeOfPatternName, registerInternalDataType } from './dataTypeRegistry.js'
+import { registerFamilyClasses } from './familyQuestions.js'
 import { BooleanConditionType, BooleanType } from './logical.js'
 import { DoubleType, IntType } from './number.js'
+import { IntegersType, RealsType } from './numeric.js'
 import { BigintType } from './bigint.js'
-import { DnumDecimalType, StringDecimalType } from './decimals.js'
+import { DecimalsType, DnumDecimalsType, DnumDecimalType, StringDecimalType } from './decimals.js'
 import { StringType } from './strings.js'
-import { UuidType } from './uuids.js'
-import { LocalDateTimeType, LocalDateType, LocalTimeType } from './localDates.js'
-import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
-import { PlainMonthDayType, PlainYearMonthType } from './plainYearMonths.js'
-import { DurationType } from './durations.js'
-import { InstantType } from './instants.js'
-import { ZonedDateTimeType } from './zonedDateTimes.js'
-import { ScaledBigIntType } from './scaledBigInts.js'
+import { UuidsType, UuidType } from './uuids.js'
+import { UuidTextType } from './uuidText.js'
+import { LocalDatesType, LocalDateTimesType, LocalDateTimeType, LocalDateType, LocalTimesType, LocalTimeType } from './localDates.js'
+import { PlainDatesType, PlainDateTimesType, PlainDateTimeType, PlainDateType, PlainTimesType, PlainTimeType } from './plainDates.js'
+import { PlainMonthDaysType, PlainMonthDayType, PlainYearMonthsType, PlainYearMonthType } from './plainYearMonths.js'
+import { DurationsType, DurationType } from './durations.js'
+import { InstantsType, InstantType } from './instants.js'
+import { ZonedDateTimesType, ZonedDateTimeType } from './zonedDateTimes.js'
+import { ScaledBigIntsType, ScaledBigIntType } from './scaledBigInts.js'
+import { AggregatedArraysType } from './aggregatedArrays.js'
+import { EnumType } from './enum.js'
 
 // The only module of the library with side effects (README.md, "The registry"): don't add another
+
+registerFamilyClasses({
+    boolean: BooleanType,
+    int: IntType,
+    integers: IntegersType,
+    double: DoubleType,
+    reals: RealsType,
+    decimals: DecimalsType,
+    scaledBigInts: ScaledBigIntsType,
+    enum: EnumType,
+    dnumDecimals: DnumDecimalsType,
+    string: StringType,
+    uuids: UuidsType,
+    localDates: LocalDatesType,
+    localTimes: LocalTimesType,
+    localDateTimes: LocalDateTimesType,
+    plainDates: PlainDatesType,
+    plainTimes: PlainTimesType,
+    plainDateTimes: PlainDateTimesType,
+    plainYearMonths: PlainYearMonthsType,
+    plainMonthDays: PlainMonthDaysType,
+    durations: DurationsType,
+    instants: InstantsType,
+    zonedDateTimes: ZonedDateTimesType,
+    aggregatedArrays: AggregatedArraysType,
+    booleanConditions: BooleanConditionType,
+    uuidTexts: UuidTextType,
+})
 
 registerDataTypeNamed('boolean', BooleanType)
 // The boolean of a condition (only for the run time): what the comparisons give

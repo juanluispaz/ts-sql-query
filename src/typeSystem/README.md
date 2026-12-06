@@ -291,7 +291,7 @@ condition, only for the run time) is kept apart (`internalDataType`), so it is n
 class. It is filled by [`registerDataTypes.ts`](./registerDataTypes.ts), **the only module of the library with side
 effects**: it registers the data types of the library by their type names, as `registerDataType` does, and the scaled
 bigints of every scale by the pattern of their names (`'ScaledBigInt<2>'` is `ScaledBigIntType.of(2)`, made when it is
-first asked for); it is declared in `sideEffects` of `package.json`, and the modules a user always starts from import
+first asked for), and gives `familyQuestions.ts` the class of each family (`registerFamilyClasses`); it is declared in `sideEffects` of `package.json`, and the modules a user always starts from import
 it (`AbstractConnection`, `Table`, `View` and `Values`). The user's own
 registration is a call in the user's code, not a side effect of the library.
 
@@ -486,8 +486,11 @@ extend them.
    (`extendsClass`) and keeps them as the bits of a number on the class itself, under a hidden symbol together with the
    class they were computed for (a subclass inherits the statics of the class it extends, so it must not take its
    parent's); a frozen class computes them on each call. A new family needs its constant (a bit: a number holds 31,
-   25 are used), its line in `computeFamilies`, and its question with `isOf(typeClass, ITS_BIT)`; without its line in
-   `computeFamilies` the question answers no for every class. Asking `prototype instanceof` on each call was a third of
+   25 are used), its class in `FamilyClasses` and in the call of `registerFamilyClasses` in `registerDataTypes.ts`, its
+   line in `computeFamilies`, and its question with `isOf(typeClass, ITS_BIT)`; without its line in `computeFamilies`
+   the question answers no for every class. `familyQuestions.ts` imports no class: the classes of the data types ask
+   their questions (the int and the double of the group number, `isIntTypeClass` and `isDoubleTypeClass`), so the
+   module of a class can import it without a cycle, and the registry gives it the classes of the families. Asking `prototype instanceof` on each call was a third of
    the time to build a query on Node (V8 makes it slow over many classes), which is why it is done once.
 4. Its cases in `test/runners/general/DataTypeOperations.test.ts` (operands and results) and, when its class converts
    its values, in `DataTypeConversions.test.ts`; then its tests in the matrix.
@@ -501,4 +504,4 @@ beyond it is the user's, with SQL fragments.
 
 The casts left in this folder are where the types and the run time differ on purpose:
 
-- `BaseType` (`ValueSourceRuntime`) and `EqualableType.of` (`dataTypeOfName.ts`) extend classes TypeScript knows only as `DataTypeClass` or a family; `familyQuestions.ts` compares a class with an abstract constructor; `exposeFilterOperations` reads the filter operations of a family through its `[filterOperation]` function; the zoned `withPlainTime` calls `startOfDay`, whose `this` is restricted to the databases with the rules of the zones; `asAlwaysIfValueSource` retypes a condition; `getValueSourceOfObject` reads a property of a table by name; `sign` checks the int and the double of the registry with `instanceof`.
+- `BaseType` (`ValueSourceRuntime`) and `EqualableType.of` (`dataTypeOfName.ts`) extend classes TypeScript knows only as `DataTypeClass` or a family; `familyQuestions.ts` compares a class with an abstract constructor; `exposeFilterOperations` reads the filter operations of a family through its `[filterOperation]` function; the zoned `withPlainTime` calls `startOfDay`, whose `this` is restricted to the databases with the rules of the zones; `asAlwaysIfValueSource` retypes a condition; `getValueSourceOfObject` reads a property of a table by name.

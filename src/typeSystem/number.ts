@@ -11,7 +11,8 @@ import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
 import { newNoopValueSource, newSqlOperation1ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
-import { computedClassOf, keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { classOf, computedClassOf, keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { isDoubleTypeClass, isIntTypeClass } from './familyQuestions.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
@@ -36,8 +37,10 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     static [arithmeticOperandClass](value: unknown): DataTypeClass | undefined {
         if (typeof value === 'number') {
-            const valueClass = Number.isInteger(value) ? IntType : DoubleType
-            return isOfClass(this, valueClass) ? undefined : valueClass
+            if (Number.isInteger(value)) {
+                return isIntTypeClass(this) ? undefined : IntType
+            }
+            return isDoubleTypeClass(this) ? undefined : DoubleType
         }
         if (typeof value === 'bigint') {
             return BigintType
@@ -345,11 +348,6 @@ export abstract class DoubleType extends NumberType {
     declare [typeName]: 'type:double:number:'
 }
 
-/** Whether the class is the one given or extends it */
-function isOfClass(typeClass: object, base: abstract new (...args: any) => any): boolean {
-    return typeClass === base || (typeClass as { prototype: unknown }).prototype instanceof base
-}
-
 /** Whether a number given as a value has a fraction; a list (`in`) or the two bounds of `between`, any of them */
 function hasFraction(value: unknown): boolean {
     if (Array.isArray(value)) {
@@ -374,10 +372,10 @@ function promotedNumberOperation(valueSource: AnyType, value: any, operation: ke
     // the maximum of two values are one of them, so they also keep its SQL data type (keptClassOf); a value computed
     // from it doesn't (computedClassOf). An int that becomes a double has neither
     const sameType = operation === '_minimumBetweenTwoValues' || operation === '_maximumBetweenTwoValues' ? keptClassOf : computedClassOf
-    if (vs instanceof DoubleType) {
+    if (isDoubleTypeClass(classOf(vs))) {
         return operation1(vs, operation, value, sameType(vs, DoubleType))
     }
-    if (intOperandIsDouble(value, DoubleType)) {
+    if (intOperandIsDouble(value)) {
         return newSqlOperation1ValueSource(operation, vs, value, DoubleType, getOptionalType2(vs, value))
     }
     return newSqlOperation1ValueSource(operation, vs, value, sameType(vs, IntType), getOptionalType2(vs, value))

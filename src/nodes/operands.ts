@@ -4,6 +4,8 @@ import { type NodeValueSource, asNodeValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { impl } from './impl.js'
+import { classOf } from './adaptedTypeClass.js'
+import { isDoubleTypeClass } from '../typeSystem/familyQuestions.js'
 
 // The optionality of the result of an operation from those of its operands, at run time: the counterpart of
 // CombinedOptionality and MergeRequired of typeSystem/valueSource.ts. A value given as a JavaScript value is never
@@ -91,12 +93,12 @@ export function getOptionalType3(a: AnyType | NodeValueSource, b: any, c: any): 
 
 /**
  * Whether an int with the operand given (of an operation, or the fallback of a null) gives a double: a value source of
- * the double class given, or a number given as a value with a fraction (TypeScript can't tell 2 from 2.5, the value
- * decides). The caller gives the class because the type system can't always import it (see nullable.ts)
+ * the double of the library, or a number given as a value with a fraction (TypeScript can't tell 2 from 2.5, the value
+ * decides)
  */
-export function intOperandIsDouble(value: unknown, doubleClass: abstract new (...args: any) => unknown): boolean {
+export function intOperandIsDouble(value: unknown): boolean {
     if (isValueSource(value)) {
-        return value instanceof doubleClass
+        return isDoubleTypeClass(classOf(value))
     }
     return typeof value === 'number' && !Number.isInteger(value)
 }

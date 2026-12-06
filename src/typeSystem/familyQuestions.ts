@@ -1,21 +1,5 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { fitsInANumberSql } from './sqlFamilyQuestions.js'
-import { BooleanConditionType, BooleanType } from './logical.js'
-import { DoubleType, IntType } from './number.js'
-import { IntegersType, RealsType } from './numeric.js'
-import { DecimalsType, DnumDecimalsType } from './decimals.js'
-import { ScaledBigIntsType } from './scaledBigInts.js'
-import { StringType } from './strings.js'
-import { UuidsType } from './uuids.js'
-import { UuidTextType } from './uuidText.js'
-import { LocalDatesType, LocalDateTimesType, LocalTimesType } from './localDates.js'
-import { PlainDatesType, PlainDateTimesType, PlainTimesType } from './plainDates.js'
-import { DurationsType } from './durations.js'
-import { InstantsType } from './instants.js'
-import { ZonedDateTimesType } from './zonedDateTimes.js'
-import { PlainMonthDaysType, PlainYearMonthsType } from './plainYearMonths.js'
-import { AggregatedArraysType } from './aggregatedArrays.js'
-import { EnumType } from './enum.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { classOf } from '../nodes/adaptedTypeClass.js'
 import { isSelectColumnReference } from '../nodes/selectColumnReference.js'
@@ -47,6 +31,47 @@ const AGGREGATED_ARRAYS = 1 << 22
 const BOOLEAN_CONDITIONS = 1 << 23
 const UUID_TEXTS = 1 << 24
 
+type FamilyClass = abstract new (...args: any) => any
+
+/** The class of each family, the one a class of it extends */
+export interface FamilyClasses {
+    readonly boolean: FamilyClass
+    readonly int: FamilyClass
+    readonly integers: FamilyClass
+    readonly double: FamilyClass
+    readonly reals: FamilyClass
+    readonly decimals: FamilyClass
+    readonly scaledBigInts: FamilyClass
+    readonly enum: FamilyClass
+    readonly dnumDecimals: FamilyClass
+    readonly string: FamilyClass
+    readonly uuids: FamilyClass
+    readonly localDates: FamilyClass
+    readonly localTimes: FamilyClass
+    readonly localDateTimes: FamilyClass
+    readonly plainDates: FamilyClass
+    readonly plainTimes: FamilyClass
+    readonly plainDateTimes: FamilyClass
+    readonly plainYearMonths: FamilyClass
+    readonly plainMonthDays: FamilyClass
+    readonly durations: FamilyClass
+    readonly instants: FamilyClass
+    readonly zonedDateTimes: FamilyClass
+    readonly aggregatedArrays: FamilyClass
+    readonly booleanConditions: FamilyClass
+    readonly uuidTexts: FamilyClass
+}
+
+let familyClasses: FamilyClasses | undefined
+
+/**
+ * Gives the class of each family; registerDataTypes.ts calls it once, when it is loaded. The classes import this module,
+ * so it can't import them
+ */
+export function registerFamilyClasses(classes: FamilyClasses): void {
+    familyClasses = classes
+}
+
 /** Where a class keeps its families; the class it was computed for, since a class inherits the statics of the class it extends */
 const familiesKey: unique symbol = Symbol('ts-sql-query.familiesKey')
 
@@ -56,85 +81,85 @@ interface ClassFamilies {
 }
 
 /** Whether the class is the one given or extends it */
-function extendsClass(typeClass: DataTypeClass, base: abstract new (...args: any) => any): boolean {
+function extendsClass(typeClass: DataTypeClass, base: FamilyClass): boolean {
     return typeClass === (base as unknown as DataTypeClass) || (typeClass as unknown as { prototype: unknown }).prototype instanceof base
 }
 
-function computeFamilies(typeClass: DataTypeClass): number {
+function computeFamilies(typeClass: DataTypeClass, classes: FamilyClasses): number {
     let families = 0
-    if (extendsClass(typeClass, BooleanType)) {
+    if (extendsClass(typeClass, classes.boolean)) {
         families |= BOOLEAN
     }
-    if (extendsClass(typeClass, IntType)) {
+    if (extendsClass(typeClass, classes.int)) {
         families |= INT
     }
-    if (extendsClass(typeClass, IntegersType)) {
+    if (extendsClass(typeClass, classes.integers)) {
         families |= INTEGERS
     }
-    if (extendsClass(typeClass, DoubleType)) {
+    if (extendsClass(typeClass, classes.double)) {
         families |= DOUBLE
     }
-    if (extendsClass(typeClass, RealsType)) {
+    if (extendsClass(typeClass, classes.reals)) {
         families |= REALS
     }
-    if (extendsClass(typeClass, DecimalsType)) {
+    if (extendsClass(typeClass, classes.decimals)) {
         families |= DECIMALS
     }
-    if (extendsClass(typeClass, ScaledBigIntsType)) {
+    if (extendsClass(typeClass, classes.scaledBigInts)) {
         families |= SCALED_BIG_INTS
     }
-    if (extendsClass(typeClass, EnumType)) {
+    if (extendsClass(typeClass, classes.enum)) {
         families |= ENUM
     }
-    if (extendsClass(typeClass, DnumDecimalsType)) {
+    if (extendsClass(typeClass, classes.dnumDecimals)) {
         families |= DNUM_DECIMALS
     }
-    if (extendsClass(typeClass, StringType)) {
+    if (extendsClass(typeClass, classes.string)) {
         families |= STRING
     }
-    if (extendsClass(typeClass, UuidsType)) {
+    if (extendsClass(typeClass, classes.uuids)) {
         families |= UUIDS
     }
-    if (extendsClass(typeClass, LocalDatesType)) {
+    if (extendsClass(typeClass, classes.localDates)) {
         families |= LOCAL_DATES
     }
-    if (extendsClass(typeClass, LocalTimesType)) {
+    if (extendsClass(typeClass, classes.localTimes)) {
         families |= LOCAL_TIMES
     }
-    if (extendsClass(typeClass, LocalDateTimesType)) {
+    if (extendsClass(typeClass, classes.localDateTimes)) {
         families |= LOCAL_DATE_TIMES
     }
-    if (extendsClass(typeClass, PlainDatesType)) {
+    if (extendsClass(typeClass, classes.plainDates)) {
         families |= PLAIN_DATES
     }
-    if (extendsClass(typeClass, PlainTimesType)) {
+    if (extendsClass(typeClass, classes.plainTimes)) {
         families |= PLAIN_TIMES
     }
-    if (extendsClass(typeClass, PlainDateTimesType)) {
+    if (extendsClass(typeClass, classes.plainDateTimes)) {
         families |= PLAIN_DATE_TIMES
     }
-    if (extendsClass(typeClass, PlainYearMonthsType)) {
+    if (extendsClass(typeClass, classes.plainYearMonths)) {
         families |= PLAIN_YEAR_MONTHS
     }
-    if (extendsClass(typeClass, PlainMonthDaysType)) {
+    if (extendsClass(typeClass, classes.plainMonthDays)) {
         families |= PLAIN_MONTH_DAYS
     }
-    if (extendsClass(typeClass, DurationsType)) {
+    if (extendsClass(typeClass, classes.durations)) {
         families |= DURATIONS
     }
-    if (extendsClass(typeClass, InstantsType)) {
+    if (extendsClass(typeClass, classes.instants)) {
         families |= INSTANTS
     }
-    if (extendsClass(typeClass, ZonedDateTimesType)) {
+    if (extendsClass(typeClass, classes.zonedDateTimes)) {
         families |= ZONED_DATE_TIMES
     }
-    if (extendsClass(typeClass, AggregatedArraysType)) {
+    if (extendsClass(typeClass, classes.aggregatedArrays)) {
         families |= AGGREGATED_ARRAYS
     }
-    if (extendsClass(typeClass, BooleanConditionType)) {
+    if (extendsClass(typeClass, classes.booleanConditions)) {
         families |= BOOLEAN_CONDITIONS
     }
-    if (extendsClass(typeClass, UuidTextType)) {
+    if (extendsClass(typeClass, classes.uuidTexts)) {
         families |= UUID_TEXTS
     }
     return families
@@ -146,7 +171,10 @@ function isOf(typeClass: DataTypeClass, family: number): boolean {
     if (kept !== undefined && kept.typeClass === typeClass) {
         return (kept.families & family) !== 0
     }
-    const families = computeFamilies(typeClass)
+    if (familyClasses === undefined) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'The families of the data types are not registered: registerDataTypes.ts was not loaded')
+    }
+    const families = computeFamilies(typeClass, familyClasses)
     // A class that can't take a property (frozen by the user) computes them on each call
     if (Object.isExtensible(typeClass)) {
         const value: ClassFamilies = { typeClass, families }
@@ -176,6 +204,10 @@ export function isCondition(valueSource: object): boolean {
 export function isIntClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, INT) || (isOf(typeClass, INTEGERS) && fitsInANumberSql(typeClass))
 }
+/** The int of the library: IntType, or a class that adapts it; not an integer of the user */
+export function isIntTypeClass(typeClass: DataTypeClass): boolean {
+    return isOf(typeClass, INT)
+}
 /**
  * A bigint of JavaScript: an integer (IntegersType, also BigintType) whose SQL data type doesn't fit in a number (8
  * bytes, more than 15 digits, a precision without limit): what its values are says how they are kept in JavaScript
@@ -186,6 +218,10 @@ export function isBigintClass(typeClass: DataTypeClass): boolean {
 /** A double: a DoubleType, or a floating point number of the user (RealsType) */
 export function isDoubleClass(typeClass: DataTypeClass): boolean {
     return isOf(typeClass, DOUBLE) || isOf(typeClass, REALS)
+}
+/** The double of the library: DoubleType, or a class that adapts it; not a floating point number of the user */
+export function isDoubleTypeClass(typeClass: DataTypeClass): boolean {
+    return isOf(typeClass, DOUBLE)
 }
 /**
  * An exact decimal: a stringDecimal, a dnumDecimal, a decimal of the user or a scaled bigint; its value is its text, a

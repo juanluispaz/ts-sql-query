@@ -20,6 +20,7 @@ import { newNoopValueSource, newSqlOperation1ValueSource, newSqlOperationIsNullV
 import { asRequiredInOptionalObjectOf, ignoreWhenAsNullOf, onlyWhenOrNullOf, isValueSource } from '../nodes/valueSourceRoot.js'
 import { adaptedTypeClassOf, keptClassOf, sqlDataTypeOf, classOf, computedClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { isIntTypeClass } from './familyQuestions.js'
 
 /**
  * The data type of the value of a null replaced by a fallback: the data type of the value source, but a number widens
@@ -164,11 +165,8 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         // from 2.5, so a number given as the fallback decides here, by its value: with a fraction it is a double, and it
         // is sent as one. Only an int widens: a double, a bigint or a number of the user is already its own data type,
         // and the types accept only a fallback of it.
-        if (vs instanceof (registeredDataType('int') as unknown as abstract new () => unknown)) {
-            const doubleClass = registeredDataType('double')
-            if (intOperandIsDouble(value, doubleClass as unknown as abstract new () => unknown)) {
-                typeClass = doubleClass
-            }
+        if (isIntTypeClass(classOf(vs)) && intOperandIsDouble(value)) {
+            typeClass = registeredDataType('double')
         }
         // The value is the one of the receiver or of the fallback: the receiver's type adapter, when the data type
         // stays the one of the receiver (an int that becomes a double has none)

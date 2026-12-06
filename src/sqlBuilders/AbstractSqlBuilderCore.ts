@@ -326,8 +326,8 @@ export abstract class AbstractSqlBuilderCore {
         }
         return escaped
     }
-    protected _needParenthesis(value: unknown): boolean {
-        const operation = value instanceof SqlPart ? value.operationName() : undefined
+    protected _needParenthesis(value: SqlPart): boolean {
+        const operation = value.operationName()
         if (!operation) {
             return false
         }
@@ -336,8 +336,8 @@ export abstract class AbstractSqlBuilderCore {
         }
         return false
     }
-    protected _needParenthesisExcluding(value: unknown, excluding: keyof SqlOperation): boolean {
-        const operation = value instanceof SqlPart ? value.operationName() : undefined
+    protected _needParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
+        const operation = value.operationName()
         if (!operation) {
             return false
         }
@@ -525,16 +525,18 @@ export abstract class AbstractSqlBuilderCore {
         return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected _appendValueParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (this._needParenthesis(value)) {
-            return '(' + this._appendValue(value, context, typeClass, forceTypeCast) + ')'
+        if (value instanceof SqlPart) {
+            return this._appendSqlParenthesis(value, context, forceTypeCast)
         }
-        return this._appendValue(value, context, typeClass, forceTypeCast)
+        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected _appendValueParenthesisExcluding(value: any, context: SqlBuildContext, typeClass: DataTypeClass, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
-        if (this._needParenthesisExcluding(value, excluding)) {
-            return '(' + this._appendValue(value, context, typeClass, forceTypeCast) + ')'
+        if (value instanceof SqlPart) {
+            return this._appendSqlParenthesisExcluding(value, context, excluding, forceTypeCast)
         }
-        return this._appendValue(value, context, typeClass, forceTypeCast)
+        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         return value.toSqlForCondition(this as unknown as SqlBuilder, context, forceTypeCast)
@@ -553,10 +555,11 @@ export abstract class AbstractSqlBuilderCore {
         return this._appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected _appendConditionValueParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (this._needParenthesis(value)) {
-            return '(' + this._appendConditionValue(value, context, typeClass, forceTypeCast) + ')'
+        if (value instanceof SqlPart) {
+            return this._appendConditionSqlParenthesis(value, context, forceTypeCast)
         }
-        return this._appendConditionValue(value, context, typeClass, forceTypeCast)
+        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this._appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     /**
      * The value as it is sent to the database (the transformValueToDB of its type adapter, or of the connection). With

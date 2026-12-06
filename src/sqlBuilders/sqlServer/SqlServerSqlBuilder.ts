@@ -24,7 +24,7 @@ import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/ad
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isCondition, isUuidTextClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
-import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { impl } from '../../nodes/impl.js'
 import { SqlPart } from '../../nodes/queryPart.js'
@@ -593,9 +593,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         result += ', '
         if (isUuidText(value)) {
-            result += this._uuidAsText(this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
+            result += this._uuidAsText(this._appendValueOperand(value, context, typeClass))
         } else {
-            result += this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+            result += this._appendValueOperand(value, context, typeClass)
         }
         result += ')'
         return result
@@ -615,9 +615,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         result += ', '
         if (valueIsUuidText) {
-            result += this._uuidAsText(this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)))
+            result += this._uuidAsText(this._appendValueOperand(value, context, typeClass))
         } else {
-            result += this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+            result += this._appendValueOperand(value, context, typeClass)
         }
         result += ')'
         return result

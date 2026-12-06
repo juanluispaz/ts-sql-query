@@ -31,13 +31,12 @@ import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isCondition, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
-import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
-import { SqlOperation1Node, SqlOperation1BaseNode } from '../../nodes/operations.js'
+import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
-import { SqlOperation1IfValueNode } from '../../nodes/ifValue.js'
 import type { database } from '../../vocabulary/marks.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
@@ -110,14 +109,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return strategy === 'custom-functions' || strategy === 'built-in'
     }
     // `concat` and null: README.md, "Oracle: `concat` and null"
-    protected override _needParenthesis(value: any): boolean {
-        if (this._oracleConcatFunction() && value instanceof SqlPart && value.operationName() === '_concat') {
+    protected override _needParenthesis(value: SqlPart): boolean {
+        if (this._oracleConcatFunction() && value.operationName() === '_concat') {
             return false
         }
         return super._needParenthesis(value)
     }
-    protected override _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
-        if (this._oracleConcatFunction() && value instanceof SqlPart && value.operationName() === '_concat') {
+    protected override _needParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
+        if (this._oracleConcatFunction() && value.operationName() === '_concat') {
             return false
         }
         return super._needParenthesisExcluding(value, excluding)
@@ -152,7 +151,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return 'case when ' + nullCheck + ' then null else ' + (this._concatChainSql(context, valueSource, value, false) || "''") + ' end'
     }
     private _concatChainIsNull(valueSource: any, value: any, dropValue: boolean): boolean {
-        if (this._isConcatChainNode(valueSource)) {
+        if (this._isConcatOfOneOperand(valueSource)) {
             if (this._concatChainIsNull(valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource))) {
                 return true
             }
@@ -162,14 +161,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (dropValue) {
             return false
         }
-        if (this._isConcatChainNode(value)) {
+        if (this._isConcatOfOneOperand(value)) {
             return this._concatChainIsNull(value.receiver, value.value, this._concatChainDropsValue(value))
         }
         return this._isNullValue(value)
     }
     private _appendConcatNullCheck(context: SqlBuildContext, valueSource: any, value: any, dropValue: boolean): string {
         let left: string
-        if (this._isConcatChainNode(valueSource)) {
+        if (this._isConcatOfOneOperand(valueSource)) {
             left = this._appendConcatNullCheck(context, valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource))
         } else if (this._canBeNullWhenTheQueryRuns(valueSource)) {
             left = this._isNull(context, valueSource)
@@ -180,7 +179,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return left
         }
         let right: string
-        if (this._isConcatChainNode(value)) {
+        if (this._isConcatOfOneOperand(value)) {
             right = this._appendConcatNullCheck(context, value.receiver, value.value, this._concatChainDropsValue(value))
         } else if (this._canBeNullWhenTheQueryRuns(value)) {
             right = this._isNull(context, value)
@@ -197,7 +196,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     private _concatChainSql(context: SqlBuildContext, valueSource: SqlPart, value: any, dropValue: boolean): string {
         let left: string
-        if (this._isConcatChainNode(valueSource)) {
+        if (this._isConcatOfOneOperand(valueSource)) {
             left = this._concatChainSql(context, valueSource.receiver, valueSource.value, this._concatChainDropsValue(valueSource))
         } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
             left = ''
@@ -208,7 +207,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return left
         }
         let right: string
-        if (this._isConcatChainNode(value)) {
+        if (this._isConcatOfOneOperand(value)) {
             right = this._concatChainSql(context, value.receiver, value.value, this._concatChainDropsValue(value))
         } else {
             right = this._appendValueParenthesisExcluding(value, context, classOf((valueSource as ValueSourceNode).valueSource), '_concat', false)
@@ -221,15 +220,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         return this._concatSql(left, right)
     }
-    private _isConcatChainNode(node: unknown): node is SqlOperation1BaseNode {
-        if (!(node instanceof SqlOperation1Node) && !(node instanceof SqlOperation1IfValueNode && node.receiverWhenNoValue)) {
-            return false
-        }
-        return node.operation === '_concat'
-    }
-    // A `.concatIfValue()` without a value is its receiver: its operand would push a param for the ignored value
     private _concatChainDropsValue(node: SqlOperation1BaseNode): boolean {
-        return (node instanceof SqlOperation1IfValueNode && node.receiverWhenNoValue && !this._isValue(node.value)) || this._isEmptyTextKnownWhenTheQueryIsBuilt(node.value)
+        return this._concatIgnoresItsOperand(node) || this._isEmptyTextKnownWhenTheQueryIsBuilt(node.value)
     }
     /**
      * Oracle's `||` already ignores a null operand: the base form without its `coalesce` ('' is null here anyway)
@@ -883,16 +875,18 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return this._isNullValue(value) || this._isEmptyTextKnownWhenTheQueryIsBuilt(value)
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return 'decode(' + this._appendRawColumnName(valueSource.column(), context) + ', ' + this._appendRawColumnName(value.column(), context) + ', 1, 0 ) = 1'
+        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, 'decode(', ', ', ', 1, 0 ) = 1')
+        if (sameBooleanColumns !== undefined) {
+            return sameBooleanColumns
         }
-        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', 1, 0 ) = 1'
+        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueOperandParenthesis(value, context, typeClass) + ', 1, 0 ) = 1'
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return 'decode(' + this._appendRawColumnName(valueSource.column(), context) + ', ' + this._appendRawColumnName(value.column(), context) + ', 1, 0 ) = 0'
+        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, 'decode(', ', ', ', 1, 0 ) = 0')
+        if (sameBooleanColumns !== undefined) {
+            return sameBooleanColumns
         }
-        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ', 1, 0 ) = 0'
+        return 'decode(' + this._appendSqlParenthesis(valueSource, context, false) + ', ' + this._appendValueOperandParenthesis(value, context, typeClass) + ', 1, 0 ) = 0'
     }
     override _random(_context: SqlBuildContext): string {
         return '(select dbms_random.value from dual)'
@@ -931,9 +925,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             // nvl has the type of its first operand: a DATE read as a timestamp with something else makes it a
             // TIMESTAMP, so the result needs nothing more (it doesn't keep the adapter). A first operand of another
             // type already decides it, and two of them stay a DATE that keeps the adapter
-            return 'nvl(cast(' + this._appendSql(valueSource, context, false) + ' as timestamp), ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+            return 'nvl(cast(' + this._appendSql(valueSource, context, false) + ' as timestamp), ' + this._appendValueOperand(value, context, typeClass) + ')'
         }
-        return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
     }
     override _divide(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         // Oracle divides in NUMBER, exact to 38 significant digits, more than a double: a cast to float would lose them

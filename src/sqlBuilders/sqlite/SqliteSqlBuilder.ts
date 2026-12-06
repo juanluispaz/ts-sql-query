@@ -21,7 +21,7 @@ import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { sqliteOperationsThatNeedParenthesis } from './sqliteOperationsThatNeedParenthesis.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
-import { arithmeticOperandClassOf, valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
+import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { TableOrViewRawFragmentNode } from '../../nodes/tableOrViewRawFragment.js'
 import { FragmentNode } from '../../nodes/fragments.js'
 import { InlineSelectNode } from '../../nodes/inlineSelect.js'
@@ -387,16 +387,15 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             }
             return result + ')'
         }
-        if (value instanceof SqlPart && this._isCanonicalDecimalText()) {
-            // The select list of the query gives the canonical texts
-            return this._decimalComparableText(valueSource, this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(' + this._appendSql(value, context, false) + ')'
-        }
-        if (value instanceof SqlPart && this._usesDecimalKeyFunctions()) {
-            const alias = 'q_' + context.generateUnique() + '_'
-            return this._decimalKeySql(this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(with ' + alias + '(v) as (' + this._appendSql(value, context, false) + ') select ' + this._decimalKeySql(alias + '.v') + ' from ' + alias + ')'
-        }
         if (value instanceof SqlPart) {
+            if (this._isCanonicalDecimalText()) {
+                // The select list of the query gives the canonical texts
+                return this._decimalComparableText(valueSource, this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(' + this._appendSql(value, context, false) + ')'
+            }
             const alias = 'q_' + context.generateUnique() + '_'
+            if (this._usesDecimalKeyFunctions()) {
+                return this._decimalKeySql(this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(with ' + alias + '(v) as (' + this._appendSql(value, context, false) + ') select ' + this._decimalKeySql(alias + '.v') + ' from ' + alias + ')'
+            }
             return this._decimalNormalForm(this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(with ' + alias + '(v) as (' + this._appendSql(value, context, false) + ') select ' + this._decimalNormalForm(alias + '.v') + ' from ' + alias + ')'
         }
         return undefined
@@ -1051,10 +1050,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (isExactDecimalSql(typeClass)) {
             return this._decimalIs(context, valueSource, value, typeClass)
         }
-        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return this._appendRawColumnName(valueSource.column(), context) + ' is ' + this._appendRawColumnName(value.column(), context)
+        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' is ', '')
+        if (sameBooleanColumns !== undefined) {
+            return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' is ' + this._appendValueOperandParenthesis(value, context, typeClass)
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (this._isZonedTextComparison(typeClass)) {
@@ -1063,10 +1063,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (isExactDecimalSql(typeClass)) {
             return 'not ' + this._decimalIs(context, valueSource, value, typeClass)
         }
-        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return this._appendRawColumnName(valueSource.column(), context) + ' is not ' + this._appendRawColumnName(value.column(), context)
+        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' is not ', '')
+        if (sameBooleanColumns !== undefined) {
+            return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is not ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+        return this._appendSqlParenthesis(valueSource, context, false) + ' is not ' + this._appendValueOperandParenthesis(value, context, typeClass)
     }
     override _currentDate(_context: SqlBuildContext): string {
         const dateTimeFormat = this._getDateTimeFormat('date')
@@ -1167,7 +1168,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
+        return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
     }
     override _random(_context: SqlBuildContext): string {
         // SQLite's `random()` returns a uniform 64-bit signed integer

@@ -116,7 +116,7 @@ PostgreSQL has a native `uuid` data type (available since PostgreSQL 8.3, presen
 
 The text of a uuid, `asString()`, is a text: `tRecord.id.asString().equals(text)` compares texts, so it follows the collation, as any other text does. With the default collation, case-sensitive, `'0A8F…'` is different from `'0a8f…'`, the text PostgreSQL gives. To compare a uuid, compare the uuid column: `tRecord.id.equals('0A8F…')` compares the uuids, finds the row whatever the case of the text, and can use the index of the column.
 
-A uuid read, and its text, are in lower case, but the text of a uuid constant written in upper case comes back as it was sent: `connection.const('A0EEBC99-…', 'uuid').asString()` is written `$1::text`, which doesn't go through the `uuid` type of PostgreSQL. PostgreSQL generates uuids in lower case (`gen_random_uuid()`, and `uuidv7()` from PostgreSQL 18), as MariaDB does (`UUID()`) and JavaScript does (`crypto.randomUUID()`), so this only happens with a uuid that comes in upper case from outside, like one of SQL Server, whose `NEWID()` gives it in upper case. To have it in lower case, give the column or the constant a type adapter that lowers it when it is sent:
+A uuid read, and its text, are in lower case, but the text of a uuid constant written in upper case comes back as it was sent: `connection.const('A0EEBC99-…', 'uuid').asString()` is written `$1::text`, which doesn't go through the `uuid` type of PostgreSQL. PostgreSQL generates uuids in lower case (`gen_random_uuid()`, and `uuidv7()` from PostgreSQL 18), as MariaDB does (`UUID()`) and JavaScript does (`crypto.randomUUID()`), so this only happens with a uuid that comes in upper case from outside, like one of SQL Server, whose `NEWID()` gives it in upper case. To have it in lower case, give the constant a type adapter that lowers it when it is sent:
 
 ```ts
 import type { DefaultTypeAdapter, TypeAdapter, TypeAdapterValueToDBContext } from "ts-sql-query"
@@ -143,7 +143,7 @@ The result type is:
 const result: Promise<string>
 ```
 
-In a column it is `this.column('external_ref', 'uuid', lowerCaseUuid)`.
+A column of type `uuid` doesn't need it: its value is read in lower case, whatever the case it was sent in, and the type adapter only changes the text sent.
 
 !!! tip "Generating UUIDs"
 

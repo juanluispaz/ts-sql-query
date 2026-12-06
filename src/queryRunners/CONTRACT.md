@@ -230,7 +230,6 @@ or a polyfill's), never when a module is loaded; without it a value of `plainDat
 | `MySql2QueryRunner`, `MySql2PoolQueryRunner`, `MariaDBQueryRunner`, `MariaDBPoolQueryRunner`, `BunSqlMySqlQueryRunner`; a mock on MySQL or MariaDB | `?`, or `cast(? as decimal(p, s))` for a decimal outside the value of a column; `BunSqlMySqlQueryRunner` also for a bigint beyond 64 bits, which it sends as text | a decimal with precision > 65 or scale > 30 |
 | `MssqlPoolQueryRunner`, `MssqlPoolPromiseQueryRunner`; a mock on SQL Server | `@N` (0-based), or `cast(@N as decimal(p, s))` for a decimal outside the value of a column | a decimal with precision > 38 |
 | `OracleDBQueryRunner`, `OracleDBPoolQueryRunner`, `OracleDBPoolPromiseQueryRunner`; a mock on Oracle | `:N` (0-based); with a database outside UTC, the casts of §7.3; a Temporal value without zone, its conversion with a format of its own (`to_date(:N, …)`, `to_timestamp(:N, …)`, §2.5) | a decimal with > 38 significant digits |
-| a mock on `noopDB` | `$N` (0-based) | — |
 
 A rejected decimal is `INVALID_VALUE_TO_SEND_TO_DATABASE` with its `paramIndex`. The digits of a decimal: `-0012.50`
 is `decimal(4, 2)`, `0.0120` has 2 significant digits.

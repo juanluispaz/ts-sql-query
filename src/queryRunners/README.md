@@ -127,8 +127,6 @@ QueryRunner (interface)
             └── ConsoleLogQueryRunner<T>
 ```
 
-`NoopInterceptQueryRunner` of [`NoopDBConnection.ts`](../connections/NoopDBConnection.ts) is a `ChainedQueryRunner` too.
-
 ### What each base gives
 
 **`AbstractQueryRunner`.** What every runner does the same way:

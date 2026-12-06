@@ -169,7 +169,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
  * each with its own values. Extend it, with your connection and a unique name of yours, declare each column with
  * `column` or `optionalColumn`, and create it with `Values.create`
  */
-export class Values<CONNECTION extends ConnectionLike<NDBWithType<'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle' | 'mariaDB' | 'mySql' | 'noopDB'>>, NAME extends string> extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
+export class Values<CONNECTION extends ConnectionLike<NDBWithType<'postgreSql' | 'sqlite' | 'sqlServer' | 'oracle' | 'mariaDB' | 'mySql'>>, NAME extends string> extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
     constructor(name: NAME, values: OpaqueValues) {
         super(name, values as any)
     }

@@ -40,7 +40,10 @@ export function noopQueryExecutor(type: QueryType, query: string, params: any[])
 
 /** The options of MockQueryRunner */
 export interface MockQueryRunnerConfig {
-    /** The database; with queryRunner, the default one of that query runner when omitted */
+    /**
+     * The database; with queryRunner, the default one of that query runner when omitted. Without either, the connection
+     * that receives the mock tells it
+     */
     database?: DatabaseType | undefined
     /**
      * The query runner of the library whose parameters the mock imitates: it adds each parameter as that query runner
@@ -84,7 +87,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
     readonly queryExecutor: MockQueryExecutor
     private count = 0
     private transactionDepth = 0
-    private currentDatabase: DatabaseType
+    private currentDatabase: DatabaseType | undefined
     private readonly allowNestedTransactions: boolean
     private readonly paramBinding: ParamBinding | undefined
     private readonly queryRunnerName: QueryRunnerName | undefined
@@ -117,7 +120,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
             }
             this.paramBinding = binding
         } else {
-            this.currentDatabase = config.database || 'noopDB'
+            this.currentDatabase = config.database
             // The placeholders of the database, found when a parameter is added: an unknown database fails there
             this.paramBinding = undefined
         }
@@ -128,7 +131,11 @@ export class MockQueryRunner extends AbstractQueryRunner {
     }
 
     get database(): DatabaseType {
-        return this.currentDatabase
+        const database = this.currentDatabase
+        if (!database) {
+            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'database', value: database }, 'The mock has no database: give it to a connection, or set database in its configuration')
+        }
+        return database
     }
 
     /**
@@ -219,7 +226,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
         if (paramBinding) {
             return paramBinding(params, value, type)
         }
-        return databaseParamBinding(this.currentDatabase)(params, value, type)
+        return databaseParamBinding(this.database)(params, value, type)
     }
     /** An out parameter, as oracledb receives it: only on Oracle */
     override addOutParam(params: any[], name: string, type: DataTypeName | DataTypeClass | undefined): string {

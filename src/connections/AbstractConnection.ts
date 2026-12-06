@@ -66,7 +66,7 @@ import '../typeSystem/registerDataTypes.js'
 import { adaptedTypeClassOf, keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { NextTypeAdapter } from '../sqlBuilders/TypeAdapterContextImpl.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { ConnectionImpl, type ConnectionImplClass, connectionImplOf } from './ConnectionImpl.js'
+import { type ConnectionImplClass, connectionImplOf } from './ConnectionImpl.js'
 import { impl } from '../nodes/impl.js'
 import { bigintFromDB, booleanFromDB, doubleFromDB, durationFromDB, enumValueReceived, exactDecimalFromDB, instantFromDB, intFromDB, localDateFromDB, localDateTimeFromDB, localTimeFromDB, plainDateFromDB, plainDateTimeFromDB, plainTimeFromDB, plainYearMonthOrMonthDayFromDB, scaledBigIntFromDB, scaleOfScaledBigInt, stringFromDB, zonedDateTimeFromDB } from './valuesFromDB.js'
 import { bigintToDB, booleanToDB, dnumDecimalToDB, doubleToDB, enumToDB, exactDecimalToDB, instantToDB, intToDB, localDateTimeToDB, localDateToDB, localTimeToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB, scaledBigIntToDB, stringToDB, zonedDateTimeToDB } from './valuesToDB.js'
@@ -169,7 +169,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * A connection that sends its queries through the query runner given, written by the SQL builder given; its state is
      * an instance of the class of impl given (see README.md, "The state of a connection")
      */
-    constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder, implClass: ConnectionImplClass = ConnectionImpl) {
+    constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder, implClass: ConnectionImplClass) {
         this.defaultTypeAdapter = this as any
         sqlBuilder.defaultTypeAdapter = this.defaultTypeAdapter
         sqlBuilder.nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)

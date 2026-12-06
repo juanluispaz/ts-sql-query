@@ -143,7 +143,7 @@ type WhereFirst<TABLE extends HasSource<any>, WHERE extends DeleteWhereState, WH
 type CloseJoin<FROM extends DeleteFromState> = FROM extends 'join open' ? 'joins' : FROM
 
 type UsingFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'mariaDB' | 'mySql' | 'oracle'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'mariaDB' | 'mySql' | 'oracle'>
     ? (
         FROM extends 'join open' | 'joins'
         ? CompileError<'using after a join is not available: write the tables of using before the joins'>
@@ -158,7 +158,7 @@ type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE ex
     ? (
         // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
         // database with using does
-        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        TABLE extends OfDB<'mariaDB' | 'mySql'>
         ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
         : DeleteJoinNotAvailable<TABLE>
     )
@@ -171,7 +171,7 @@ type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHER
     ? (
         // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
         // database with using does
-        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        TABLE extends OfDB<'mariaDB' | 'mySql'>
         ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
         : DeleteJoinNotAvailable<TABLE>
     )
@@ -231,14 +231,14 @@ export interface CustomizableExecutableDeleteProjectableAsNullable<TABLE extends
 }
 
 type ReturningFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'mariaDB' | 'oracle'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'mariaDB' | 'oracle'>
     ? <COLUMNS extends DeleteReturningColumns<USING[typeof source]>>(columns: COLUMNS) => CustomizableExecutableDeleteProjectableAsNullable<TABLE, USING, COLUMNS>
     : TABLE extends OfDB<'sqlite'>
     ? <COLUMNS extends DeleteReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableDeleteProjectableAsNullable<TABLE, USING, COLUMNS>
     : NotOnThisDatabase<TABLE, 'returning in a delete', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'mariaDB' | 'oracle'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'mariaDB' | 'oracle'>
     ? <COLUMN extends ValueSourceOf<USING[typeof source]>>(column: COLUMN) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
     : TABLE  extends OfDB<'sqlite'>
     ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(column: COLUMN) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>

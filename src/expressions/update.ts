@@ -380,7 +380,7 @@ type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, W
     ? (
         // Right after the table of the update, only MariaDB and MySQL write a join; after a table of from, every
         // database does
-        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        TABLE extends OfDB<'mariaDB' | 'mySql'>
         ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
         : UpdateJoinNotAvailable<TABLE>
     )
@@ -391,7 +391,7 @@ type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAP
     ? CompileError<'a join after several tables of from is not available: it would bind only to the last one; write the condition in the where'>
     : FROM extends 'no from or join'
     ? (
-        TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+        TABLE extends OfDB<'mariaDB' | 'mySql'>
         ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
         : UpdateJoinNotAvailable<TABLE>
     )
@@ -443,7 +443,7 @@ export type UpdateValues<CONTAINER, SHAPE> =
     )
 
 export type UpdateShape<TABLE extends HasSource<any>, USING extends HasSource<any>> = 
-    TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
+    TABLE extends OfDB<'mariaDB' | 'mySql'>
     ? ShapeOfColumns<ValueSourceOf<USING[typeof source]> & WritableDBColumn | ColumnPathsOf<TABLE>>
     : ShapeOfColumns<ValueSourceOf<TABLE[typeof source]> & WritableDBColumn | ColumnPathsOf<TABLE>>
 
@@ -516,14 +516,14 @@ export interface CustomizableExecutableUpdateProjectableAsNullable<TABLE extends
 }
 
 type ReturningFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
     ? <COLUMNS extends UpdateReturningColumns<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
     : TABLE extends OfDB<'sqlite'>
     ? <COLUMNS extends UpdateReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(columns: COLUMNS) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
     : NotOnThisDatabase<TABLE, 'returning in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'noopDB' | 'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
     ? <COLUMN extends ValueSourceOf<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
     : TABLE  extends OfDB<'sqlite'>
     ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>> | NOldValuesFrom<TABLE[typeof source]>>(column: COLUMN) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>

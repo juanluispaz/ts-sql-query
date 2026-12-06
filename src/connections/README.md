@@ -29,7 +29,6 @@ this file links to it and doesn't repeat it.
 | [`Connection.ts`](./Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
 | [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors; `isPromise` (see [`isPromise` and synchronous promises](#ispromise-and-synchronous-promises)) |
 | [`postgreSql/PostgreSqlConnection.ts`](./postgreSql/PostgreSqlConnection.ts), [`mySqlMariaDB/MariaDBConnection.ts`](./mySqlMariaDB/MariaDBConnection.ts), [`mySqlMariaDB/MySqlConnection.ts`](./mySqlMariaDB/MySqlConnection.ts), [`oracle/OracleConnection.ts`](./oracle/OracleConnection.ts), [`sqlServer/SqlServerConnection.ts`](./sqlServer/SqlServerConnection.ts), [`sqlite/SqliteConnection.ts`](./sqlite/SqliteConnection.ts) | The connection of each database, in the folder of its database: its options, the members only it offers, its overrides of the conversions, the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class), and the subclass of `ConnectionImpl` of the database, not exported |
-| [`NoopDBConnection.ts`](./NoopDBConnection.ts) | A connection to no database, with `NoopDBSqlBuilder`, that keeps the last query and its params (`NoopInterceptQueryRunner`) |
 | [`mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts`](./mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts) | The SQL data type of a name of a type, and the name of a SQL data type, for MariaDB and MySQL, which share them (the other databases read and write theirs in their connection) |
 | [`oracle/oracleSqlMacros.ts`](./oracle/oracleSqlMacros.ts) | Whether the SQL macros of the library are in the database |
 | [`sqlite/SqliteConfiguration.ts`](./sqlite/SqliteConfiguration.ts) | The public types of the options of SQLite: `SqliteDateTimeFormat`, `SqliteDateTimeFormatType`, `SqliteDecimalStrategy`, `SqliteFunctionsOptions` |
@@ -53,7 +52,6 @@ AbstractConnection<DB>                       queries, values, transactions, conv
 ├── MariaDBConnection<NAME>                  + sequence
 ├── OracleConnection<NAME>                   + sequence
 ├── SqlServerConnection<NAME>                + sequence
-├── NoopDBConnection<NAME>                   + sequence
 ├── MySqlConnection<NAME>                    no sequences
 └── SqliteConnection<NAME>                   no sequences
 ```
@@ -80,9 +78,7 @@ the class of the connection (`Table<DBConnection, 'TCustomer'>`). They read the 
 
 Each public connection is exported by the path of its database (`ts-sql-query/postgresql`, ...; see
 [`src/exports/v2/`](../exports/v2/)). `AbstractConnection` isn't exported:
-`Connection<DB>` of [`Connection.ts`](./Connection.ts) names any connection of a database. No path of version 2
-exports `NoopDBConnection`: it is reachable only through `ts-sql-query/__UNSUPPORTED__/connections/NoopDBConnection`,
-and no test creates one.
+`Connection<DB>` of [`Connection.ts`](./Connection.ts) names any connection of a database.
 
 ### The name of the connection, for TypeScript
 
@@ -106,7 +102,7 @@ describes, and exposes the protected conversions as the public `defaultTypeAdapt
 A connection is a class the user extends, so what the library keeps on it goes under one key, `[impl]`
 ([`CONVENTIONS.md` §2](../CONVENTIONS.md#2-internal-state)): an instance of `ConnectionImpl`, created by the
 constructor of `AbstractConnection` from the class the connection of each database gives it as its third argument
-(`PostgreSqlConnectionImpl`, ..., the base for `NoopDBConnection`), and set non-enumerable, so a log of the connection
+(`PostgreSqlConnectionImpl`, ...), and set non-enumerable, so a log of the connection
 shows only its own properties. No name of a member of the user's connection collides with the library's, and the
 public types of the connections don't declare `[impl]`: the code of the library reads it with `connectionImplOf`.
 
@@ -116,10 +112,6 @@ hooks of the conversions a database overrides in its subclass (see [The base](#t
 methods the user overrides (`insensitiveCollation`, `getDurationFractionDigits`, `transformValueToDB`, `escape`, ...)
 are API and stay members of the connection; the subclass of the impl of a database reads an option the user sets
 through `configuration`, when it is used, never copied.
-
-`NoopDBConnection` wraps the query runner given (a `NoopQueryRunner` by default) in `NoopInterceptQueryRunner`, a
-`ChainedQueryRunner` that keeps in `lastQuery` and `lastParams` the last query, or `'begin transaction'`, `'commit'`
-or `'rollback'` and their options.
 
 ## The members only some databases offer
 
@@ -131,10 +123,10 @@ database. The body is the same on every database: one call to a function of
 
 | Member | Declared on | Body |
 |---|---|---|
-| `sequence` (protected) | PostgreSQL, MariaDB, Oracle, SQL Server, NoopDB | `sequenceOf` (`new SequenceQueryBuilder(...)`) |
-| `aggregateAsArrayDistinct`, `aggregateAsArrayOfOneColumnDistinct` | PostgreSQL, MariaDB, SQLite, NoopDB | `aggregateAsArrayDistinctOf`, `aggregateAsArrayOfOneColumnDistinctOf` |
-| `stringConcatDistinct` | PostgreSQL, MariaDB, MySQL, Oracle, SQLite (without a separator), NoopDB | `stringConcatDistinctOf` |
-| `anyValue` | PostgreSQL, MySQL, Oracle, SQLite, NoopDB | `anyValueOf` |
+| `sequence` (protected) | PostgreSQL, MariaDB, Oracle, SQL Server | `sequenceOf` (`new SequenceQueryBuilder(...)`) |
+| `aggregateAsArrayDistinct`, `aggregateAsArrayOfOneColumnDistinct` | PostgreSQL, MariaDB, SQLite | `aggregateAsArrayDistinctOf`, `aggregateAsArrayOfOneColumnDistinctOf` |
+| `stringConcatDistinct` | PostgreSQL, MariaDB, MySQL, Oracle, SQLite (without a separator) | `stringConcatDistinctOf` |
+| `anyValue` | PostgreSQL, MySQL, Oracle, SQLite | `anyValueOf` |
 | `default` | every connection but SQLite | its own (`new DefaultImpl()`) |
 | `isolationLevel` | every connection but SQLite, each with the levels its database offers | `beginTransactionOptsOf` |
 
@@ -372,8 +364,8 @@ of each field. What each one touches in the code:
 | `getDurationFractionDigits()` | every connection | the text of a duration sent |
 | `uuidStrategy` | MariaDB, MySQL, Oracle, SQLite | `normalizeUuidText` of the impl, the SQL builder, the native name of a uuid |
 | `useUpperCaseUuid` | SQL Server | `normalizeUuidText` of the impl, the SQL builder |
-| `libraryFunctions` | every database but NoopDB | the SQL builder, and Oracle's `transformProjection`: whether they call the functions of the library (`tsq_...`) |
-| `usePlatformDependentRound` | every database but NoopDB | the SQL builder |
+| `libraryFunctions` | every connection | the SQL builder, and Oracle's `transformProjection`: whether they call the functions of the library (`tsq_...`) |
+| `usePlatformDependentRound` | every connection | the SQL builder |
 | `ignoreNullInMinAndMaxValue` | PostgreSQL, SQL Server | the SQL builder |
 | `useLikeInsteadOfIlike` | PostgreSQL | the SQL builder |
 | `useSimultaneousAssignment` | MariaDB | the SQL builder |

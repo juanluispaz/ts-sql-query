@@ -105,8 +105,8 @@ export interface QueryRunner {
     isSqlError(error: unknown): boolean
 }
 
-/** The databases of the library; 'noopDB' is the one of a connection that writes SQL for no database in particular */
-export type DatabaseType = 'mariaDB' | 'mySql' | 'noopDB' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
+/** The databases of the library */
+export type DatabaseType = 'mariaDB' | 'mySql' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
 
 /** The types of query and statement a query runner executes, the shape of their result included (see executeQuery) */
 export type QueryType = 'selectOneRow' | 'selectManyRows' | 'selectOneColumnOneRow' | 'selectOneColumnManyRows' |

@@ -881,7 +881,7 @@ type HierarchicalQueryHint = 'For a hierarchical query, use a recursive union: r
 
 type StartWithFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'startWith'>, 'connect by' extends CLAUSES ? 'startWith goes right before its connectBy: startWith(...).connectBy(...)' : never>,
-        [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
+        [REQUIRED] extends [OfDB<'oracle'>]
         ? (condition: LogicalValueSourceLike<ScopeOf<FROM, REQUIRED>, any>) => ConnectByExpression<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
         : NotOnThisDatabase<REQUIRED, 'startWith', 'Oracle', HierarchicalQueryHint>
     >
@@ -902,14 +902,14 @@ export interface ConnectByExpression<FROM extends HasSource<any>, REQUIRED exten
 
 type ConnectByFn<WHAT extends string, FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, WHAT>, Once<CLAUSES, 'connect by', WHAT>>,
-        [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
+        [REQUIRED] extends [OfDB<'oracle'>]
         ? (condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => ValueSourceLike<ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
         : NotOnThisDatabase<REQUIRED, WHAT, 'Oracle', HierarchicalQueryHint>
     >
 
 type OrderingSiblingsOnlyFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES, never,
-        [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
+        [REQUIRED] extends [OfDB<'oracle'>]
         ? (
             'connect by' extends CLAUSES
             ? (
@@ -938,7 +938,7 @@ type CompoundFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, R
     <SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, select: SELECT & SelectGroupByCheck<SELECT>) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
 
 type CompoundAllFn<WHAT extends string, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
-    [REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle'>]
+    [REQUIRED] extends [OfDB<'mariaDB' | 'mySql' | 'postgreSql' | 'oracle'>]
     ? CompoundFn<REQUIRED, CLAUSES, RESULT, COLUMNS>
     : NotOnThisDatabase<REQUIRED, WHAT, 'MariaDB, MySQL, Oracle and PostgreSQL'>
 
@@ -948,7 +948,7 @@ type CompoundAllFn<WHAT extends string, REQUIRED extends HasSource<any>, CLAUSES
  * The databases that accept `UNION` as the compound operator between the anchor and recursive members of a recursive
  * CTE. Oracle and SQL Server only allow `UNION ALL` there (ORA-32040 / "Incorrect syntax near 'UNION'").
  */
-type RECURSIVE_UNION_DBS = 'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite'
+type RECURSIVE_UNION_DBS = 'mariaDB' | 'mySql' | 'postgreSql' | 'sqlite'
 
 // A select has one recursive part: a second one would make its first part recursive too
 type RecursiveMessage<CLAUSES, WHAT extends string> =
@@ -966,9 +966,9 @@ type RecursivePartCheck<SELECT, REQUIRED extends HasSource<any>> =
     : SELECT extends { [recursivePartShape]: { clauses: infer C } }
     ? (
         'group by' extends C
-        ? ([REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'postgreSql'>] ? unknown : NotOnThisDatabase<REQUIRED, 'a group by in the recursive part of a recursive select', 'MariaDB and PostgreSQL'>)
+        ? ([REQUIRED] extends [OfDB<'mariaDB' | 'postgreSql'>] ? unknown : NotOnThisDatabase<REQUIRED, 'a group by in the recursive part of a recursive select', 'MariaDB and PostgreSQL'>)
         : 'distinct' extends C
-        ? ([REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'postgreSql' | 'sqlite'>] ? unknown : NotOnThisDatabase<REQUIRED, 'a select distinct as the recursive part of a recursive select', 'MariaDB, PostgreSQL and SQLite'>)
+        ? ([REQUIRED] extends [OfDB<'mariaDB' | 'postgreSql' | 'sqlite'>] ? unknown : NotOnThisDatabase<REQUIRED, 'a select distinct as the recursive part of a recursive select', 'MariaDB, PostgreSQL and SQLite'>)
         : unknown
     )
     : unknown

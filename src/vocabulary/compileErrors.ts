@@ -17,7 +17,6 @@ export type CompileError<MESSAGE extends string> = [MESSAGE] extends [infer M ex
 interface DatabaseNames {
     mariaDB: 'MariaDB'
     mySql: 'MySQL'
-    noopDB: 'NoopDB'
     oracle: 'Oracle'
     postgreSql: 'PostgreSQL'
     sqlite: 'SQLite'

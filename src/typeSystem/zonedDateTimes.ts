@@ -40,7 +40,7 @@ import { LocalDateTimeType } from './localDates.js'
  * (taking a value to a zone, the arithmetic of a zoned date and time) is offered only there. MariaDB, MySQL, SQLite and SQL
  * Server keep a zoned date and time as its text, which gives its parts and its instant without them
  */
-export type OfDatabaseWithZoneRules = HasSource<NDBWithType<'oracle' | 'postgreSql' | 'noopDB'>>
+export type OfDatabaseWithZoneRules = HasSource<NDBWithType<'oracle' | 'postgreSql'>>
 
 const zonedDateTimeSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp', timeZone: 'kept' }
 

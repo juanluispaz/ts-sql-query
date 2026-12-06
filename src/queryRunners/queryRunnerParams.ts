@@ -125,12 +125,6 @@ const oracle: ParamBinding = (params, value, type) => {
     return placeholder
 }
 
-/** A database without a driver (NoopQueryRunner without a database): `$` and the index of the parameter */
-const noopDB: ParamBinding = (params, value, type) => {
-    paramContextWithType(params, params.length, type)
-    return '$' + add(params, value)
-}
-
 /**
  * Adds an out parameter of Oracle (a RETURNING ... INTO), as its query runners and MockQueryRunner imitating them do in
  * addOutParam: an OUT bind (oracledb's BIND_OUT, 3003) named after the property it fills, and its placeholder; its type
@@ -207,8 +201,6 @@ export function databaseParamBinding(database: DatabaseType): ParamBinding {
         case 'mariaDB':
         case 'mySql':
             return mySql
-        case 'noopDB':
-            return noopDB
         case 'oracle':
             return oracle
         case 'postgreSql':

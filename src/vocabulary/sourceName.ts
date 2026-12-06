@@ -44,7 +44,7 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * Customized tables or views:
  * The original $NAME will be extended with +customizedAs~$CUSTOMIZATION_NAME
  */
-export type NDBType ='mariaDB' | 'mySql' | 'noopDB' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
+export type NDBType ='mariaDB' | 'mySql' | 'oracle' | 'postgreSql' | 'sqlite' | 'sqlServer'
 export type NGetDBTypeFrom<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${any}` ? DB_TYPE : never
 export type NConnection<DB_TYPE extends NDBType, DB_NAME extends string> = `${DB_TYPE}:${DB_NAME}/`
 export type NDBWithType<DB_TYPE extends NDBType> = `${DB_TYPE}:${any}`
@@ -73,8 +73,8 @@ export type NCompoundable<DB extends string /* IDB */> = `${DB}compoundable/`
 export type NAggregate<DB extends string /* IDB */> = `${DB}aggregate/`
 export type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURCE>>
 /**
- * The argument of an aggregate function, when it is an aggregate itself (a nested aggregate): only Oracle accepts it
- * (and NoopDB, which accepts what any database does); everywhere else it doesn't compile.
+ * The argument of an aggregate function, when it is an aggregate itself (a nested aggregate): only Oracle accepts it;
+ * everywhere else it doesn't compile.
  * A nested aggregate is rejected by asking it to have only sources that aren't an aggregate, instead of never: with a
  * source still generic (a column of a reference received as TableOrViewOf without an alias) this type stays
  * unresolved and TS requires both of its results, which that argument meets through the constraint of its source,
@@ -82,7 +82,7 @@ export type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURC
  */
 export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> =
     string extends SOURCE ? unknown
-    : NGetDBTypeFrom<DB> extends 'oracle' | 'noopDB' ? unknown
+    : NGetDBTypeFrom<DB> extends 'oracle' ? unknown
     : NAggregate<DB> extends SOURCE ? HasSource<NNotAggregate<DB>> | DataToProject<NNotAggregate<DB>> : unknown
 /** Any source of the database that isn't an aggregate */
 export type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB>

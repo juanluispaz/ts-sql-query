@@ -31,7 +31,7 @@ see [The run-time twins](#the-run-time-twins). For the rest of the library see t
 
 Who uses them: [`expressions/select.ts`](../expressions/select.ts), `insert.ts`, `update.ts` and `delete.ts` (the
 `select` and the `returning`), [`AbstractConnection.ts`](../connections/AbstractConnection.ts),
-`MariaDBConnection.ts`, `PostgreSqlConnection.ts`, `SqliteConnection.ts` and `NoopDBConnection.ts` (`aggregateAsArray`
+`MariaDBConnection.ts`, `PostgreSqlConnection.ts` and `SqliteConnection.ts` (`aggregateAsArray`
 and `aggregateAsArrayDistinct`), [`dynamic/pick.ts`](../dynamic/pick.ts), [`extras/rowTypes.ts`](../extras/rowTypes.ts),
 [`tables/tableOrViewTypes.ts`](../tables/tableOrViewTypes.ts) (the alias, the left join and the groups of a table),
 `vocabulary/sourceName.ts` and

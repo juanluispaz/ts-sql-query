@@ -35,8 +35,7 @@ layer, named with both (`mySqlMariaDB…`); what serves only one carries its own
   ([expressions, "Per database: `OfDB`"](./expressions/README.md#per-database-ofdb)), in `src/expressions/*.ts`,
   [`Table.ts`](./tables/Table.ts) and [`Values.ts`](./tables/Values.ts). Each list is a decision for the new database, and the text
   of its `NotOnThisDatabase` message names the databases that have it (`'MariaDB, MySQL, PostgreSQL and SQLite'`):
-  both change together. `'noopDB'` is in the lists of what is offered (`NoopDBConnection` writes the SQL of every
-  database), not in the lists of what is lacking.
+  both change together.
 - **Rule.** A list is a fact about the engine: offer a member only where the SQL builder writes it and the engine
   accepts it ("what compiles is a valid query").
 - **Checked by.** `bun run validate`: the tables typed `{ [db in DatabaseType]: … }` (the isolation levels) fail to
@@ -277,7 +276,7 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
 
 1. **The interfaces.** The member in the interface of each state that offers it, with `Gate` (select) or the state
    parameters (update, delete), or in the interfaces of the states of the insert; a `CompileError` message where it
-   can't be called, an `OfDB<…>` conditional with `'noopDB'` and a `NotOnThisDatabase` message where a database lacks
+   can't be called, an `OfDB<…>` conditional and a `NotOnThisDatabase` message where a database lacks
    it. Each conditional keeps its `any` branch, or the class stops implementing the interface. See
    [expressions, "Extending"](./expressions/README.md#extending) and its invariants.
 2. **The class.** The method in the query builder, starting with `derive()` of its data and replacing (never changing

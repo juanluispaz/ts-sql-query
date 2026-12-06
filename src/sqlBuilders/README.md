@@ -35,7 +35,6 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 | `<db>/<db>ReservedWords.ts` (`mySqlReservedWords.ts` and `mariaDBReservedWords.ts` in `mySqlMariaDB/`), `<db>/<db>OperationsThatNeedParenthesis.ts` (all but PostgreSQL) | The reserved words of each database, built with `reservedWordsOf`; its list of the operations wrapped in parenthesis, spread from the base one |
 | [`oracle/OracleDateAsTimestampTypeAdapter.ts`](./oracle/OracleDateAsTimestampTypeAdapter.ts) | The public type adapter of a `localDateTime` or a `localTime` Oracle keeps in a `DATE`: it marks its parameters (`oracleDateParam`) and answers `keptByValueWhenNull` of [`typeAdapters/adapterQuestions.ts`](../typeAdapters/adapterQuestions.ts); `OracleSqlBuilder` recognises it (`_isDateReadAsTimestamp`) |
 | [`oracle/oracleInstantSql.ts`](./oracle/oracleInstantSql.ts) | The date and time in UTC that the SQL of an instant written as `from_tz(<it>, '+00:00')` starts from, read back from that SQL (the connection of Oracle uses it too) |
-| [`NoopDBSqlBuilder.ts`](./NoopDBSqlBuilder.ts) | The builder of `NoopDBConnection`: the base, with the type of each parameter written after its placeholder |
 | [`temporalSql.ts`](./temporalSql.ts) | Pure helpers and types of the SQL of the temporal operations, shared by the base and the dialects |
 | [`uuidTextSql.ts`](./uuidTextSql.ts) | The operand `UuidTextAsTextOperand` and the questions of a comparison with the text of a uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)) |
 
@@ -55,8 +54,7 @@ AbstractSqlBuilder
 ├── OracleSqlBuilder
 ├── PostgreSqlSqlBuilder
 ├── SqlServerSqlBuilder
-├── SqliteSqlBuilder
-└── NoopDBSqlBuilder
+└── SqliteSqlBuilder
 ```
 
 Each connection class takes its builder as the second argument of its constructor, with a new instance of its own
@@ -255,7 +253,7 @@ A builder keeps no constant of its class in the instance:
 - A constant read from the class itself is `static readonly` (as the data types of [`src/typeSystem/`](../typeSystem/)
   do).
 - A field that exists only for TypeScript is `declare`: the mark `[database]` (`'mySql'`, `'mariaDB'`,
-  `'postgreSql'`, `'sqlite'`, `'sqlServer'`, `'oracle'` or `'noopDB'`, the names of `NDBType`) makes each builder a
+  `'postgreSql'`, `'sqlite'`, `'sqlServer'` or `'oracle'`, the names of `NDBType`) makes each builder a
   distinct type, so a connection doesn't accept the builder of another database, and nothing reads it at run time.
 - State is a field created in the constructor, always in the same order: with its initial value, or with `!` when
   another object assigns it right after (the connection wires `queryRunner`, `connectionConfiguration` and the

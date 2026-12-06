@@ -23,13 +23,6 @@ const isolationLevelByDatabase: { [db in DatabaseType]: { [level in IsolationLev
         'snapshot': 'repeatable read',
         'serializable': 'serializable',
     },
-    noopDB: {
-        'read uncommitted': 'read uncommitted',
-        'read committed': 'read committed',
-        'repeatable read': 'repeatable read',
-        'snapshot': 'snapshot',
-        'serializable': 'serializable',
-    },
     oracle: {
         'read committed': 'read committed',
         'snapshot': 'serializable',

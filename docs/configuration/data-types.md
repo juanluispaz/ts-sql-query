@@ -65,15 +65,15 @@ A `uuid` column is a `string` in your code, the text of the uuid, like `'0a8f6b1
 | Database | By default | Other strategies |
 |---|---|---|
 | MariaDB | The native `UUID` type, from MariaDB 10.7 | `'string'` and `'string as sent'`, a text column |
-| MySQL | `BINARY(16)`, with `UUID_TO_BIN` and `BIN_TO_UUID` | `'string'` and `'string as sent'`, a text column |
+| MySQL | `BINARY(16)`, with `UUID_TO_BIN` and `BIN_TO_UUID`, built in from MySQL 8 (on MySQL 5.7 you define them, or choose `'string'`) | `'string'` and `'string as sent'`, a text column |
 | Oracle | `RAW(16)`, with `UUID_TO_RAW` and `RAW_TO_UUID` of Oracle 23.9, for version 4 uuids only | `'custom-functions'`, the same `RAW(16)` for any version; `'string'` and `'string as sent'`, a text column |
 | PostgreSQL | The native `uuid` type | None |
-| SQLite | A `blob` of 16 bytes, with the functions of the uuid extension | `string` and `string as sent`, a text column |
+| SQLite | A `blob` of 16 bytes, with the functions of the uuid extension | `'string'` and `'string as sent'`, a text column |
 | SQL Server | The `uniqueidentifier` type | None |
 
 The case of the text: PostgreSQL and the `UUID` type of MariaDB give a uuid in lower case. With the `'string'` strategy the library sends and reads the text in lower case, so a uuid sent in upper case is found by an equality with it; `'string as sent'` keeps the case it was sent in, for a column that other applications fill in upper case. SQL Server gives a `uniqueidentifier` in upper case, and the library lowers it unless you set `useUpperCaseUuid` in the connection.
 
-To compare a uuid, compare the uuid column, `tRecord.id.equals(value)`, and not its text, `tRecord.id.asString().equals(value)`: the text is compared as any other text, following the collation of the database. The page of each database has the details: [MariaDB](../databases/mariadb/index.md#uuid-strategies), [MySQL](../databases/mysql/index.md#uuid-strategies), [Oracle](../databases/oracle/index.md#uuid-strategies), [PostgreSQL](../databases/postgresql/index.md#uuid-handling), [SQLite](../databases/sqlite/index.md#uuid-strategies) and [SQL Server](../databases/sqlserver/index.md#uuid-management).
+To compare a uuid, compare the uuid column, `tRecord.id.equals(value)`, and not its text, `tRecord.id.asString().equals(value)`. The text is compared as any other text, following the collation of the database, except where the database compares a text in the form of a uuid as a uuid: SQL Server, and MariaDB with its `UUID` type, where `'0A8F…'` equals `'0a8f…'` whatever the collation. The page of each database has the details: [MariaDB](../databases/mariadb/index.md#uuid-strategies), [MySQL](../databases/mysql/index.md#uuid-strategies), [Oracle](../databases/oracle/index.md#uuid-strategies), [PostgreSQL](../databases/postgresql/index.md#uuid-handling), [SQLite](../databases/sqlite/index.md#uuid-strategies) and [SQL Server](../databases/sqlserver/index.md#uuid-management).
 
 !!! tip "Generating UUIDs"
 
@@ -81,7 +81,7 @@ To compare a uuid, compare the uuid column, `tRecord.id.equals(value)`, and not 
 
     **Where to generate it**: whichever UUID version you choose, prefer letting the database produce the value as a column `DEFAULT` over generating it in application code. The database is a single authoritative source (which also fixes the timestamp authority for v7), removes the application's runtime dependency on a UUID library, and produces the same shape regardless of which caller issues the `INSERT`. Generate it in the application only when the value must be known before the `INSERT` — for example to reference it in related records inserted in the same transaction or to return it eagerly to a caller. With the `uuid` package the application-side path for v7 is `import { v7 as uuidv7 } from 'uuid'`.
 
-    The generators of each database are on its page: [MariaDB](../databases/mariadb/index.md#uuid-strategies), [MySQL](../databases/mysql/index.md#uuid-strategies), [Oracle](../databases/oracle/index.md#uuid-strategies), [PostgreSQL](../databases/postgresql/index.md#uuid-handling), [SQLite](../databases/sqlite/index.md#uuid-strategies) and [SQL Server](../databases/sqlserver/index.md#uuid-management).
+    The generators of each database are on its page, linked above.
 
 ## Which type to choose
 

@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs'
 import type * as ts from 'typescript/ast'
 import type { API } from 'typescript/async'
-import { openTsApi, parseSourceFiles } from '../tsApi.js'
+import { closeSharedTsApi, openTsApi, parseSourceFiles } from '../tsApi.js'
+import { pendingSyncRewrites } from '../authoring/syncTransform.js'
 
 import { runSymmetryCheck } from './symmetry.js'
 import { cellTestFiles, outsideMatrixTestFiles, supportFiles, typesNegativeTestFiles } from './walk.js'
@@ -230,11 +231,20 @@ async function main(): Promise<number> {
         symFindings = symFindings.filter(f => scoped.has(f.file))
     }
 
+    // A file of a -sync cell that `tests:sync-transform` would still rewrite (an `await` copied from an
+    // asynchronous cell passes there without running the query synchronously): `sync-pending`.
+    const syncFindings: Finding[] = []
+    if (!args.only || args.only === 'sync-pending') {
+        for (const p of await pendingSyncRewrites(files).finally(closeSharedTsApi)) {
+            syncFindings.push({ rule: 'sync-pending', file: p.file, line: 1, message: `${p.rewrites} rewrite(s) of the asynchronous form pending: run tests:sync-transform ${p.file}` })
+        }
+    }
+
     console.log('')
-    console.log('Audit findings (symmetry + anti-cheat)')
+    console.log('Audit findings (symmetry + sync form + anti-cheat)')
     const api = await openTsApi()
     const content = await runContentChecks(api, args.only, files, negFiles, outsideFiles, support, args.coords.length === 0).finally(() => api.close())
-    const findings = [...symFindings, ...content]
+    const findings = [...symFindings, ...syncFindings, ...content]
     const { errors } = reportFindings(findings, args)
 
     const ok = errors === 0

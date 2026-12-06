@@ -17,6 +17,8 @@ export const RULE_SEVERITY: Record<string, Severity> = {
     // backlog (files/tests not yet mirrored to every cell) has been worked down
     // and the matrix is symmetric.
     'symmetry':               'error',
+    // structural — a file of a -sync cell still in the asynchronous form (`tests:sync-transform --check`)
+    'sync-pending':           'error',
     // anti-cheat content rules — all `error` (the warn→error ramp is complete)
     'mock-only':              'error',   // most severe: never executes against the real engine (skip/swallow), or an unjustified ctx.mockOnlyConnection()
     'mirror-image':           'error',
@@ -58,6 +60,8 @@ export const RULE_SEVERITY: Record<string, Severity> = {
 export const RULE_HINT: Record<string, string> = {
     'symmetry':
         'EVERY cell of the WHOLE matrix (all databases × versions × connectors) must declare the same `.test.ts` files with the same test names in the same order. A test that does not apply to a dialect is COMMENTED OUT (kept for symmetry) with a `// NOT-APPLICABLE: <reason>` marker (or a `// NOT-SUPPORTED:` / `// TODO[BUG]:` / `// TODO[LIMITATION]:`), never deleted. Exempt files: `config.*` (connection-config-specific), `*.generated.test.ts`, and any whose name embeds a database name as a `.`/`-`-delimited token (e.g. `select.postgres-const-force-type-cast.test.ts`) — those are inherently dialect-specific.',
+    'sync-pending':
+        'A file of a `-sync` cell keeps a form of the asynchronous cells that `tests:sync-transform` rewrites (`await q.execute…()` → `sync(q.execute…())`, `await expect(p).rejects.toThrow(e)` → `expect(() => sync(p)).toThrow(e)`): on a synchronous runner the copied `await` passes without checking that the query runs synchronously. Run `tests:sync-transform <file>` (or `tests:sync-transform --check` to list them); `tests:propagate` already writes the sync form into a -sync cell.',
     'mock-only':
         'The test must execute against the real engine — skipping it (`if (ctx.realDbEnabled) return`) or swallowing the real error (`catch { if (!ctx.realDbEnabled) throw e }`) lets a real failure pass as green, and drops the SQL/param/type assertions on real cells too. Drive the case on real: synthesise an off-shape input with `fragmentWithType` / `rawFragment` if the engine cannot produce it naturally; use `toBeCloseTo` for float precision. When the SCENARIO genuinely needs the mock as its input device (a value no real driver returns, an injected fault), do NOT skip: call `ctx.mockOnlyConnection()` — the body then still runs and asserts in every mode — and license it with a `// MOCK-ONLY: <reason>` marker naming what the real engine cannot supply (`// NOT-APPLICABLE:` / `// TODO[BUG]:` license it too). This rule also flags such a call with NO marker. A genuinely-irreducible case (extremely rare) carries `// tests-audit-disable-next-line mock-only -- <reason>`.',
     'mirror-image':

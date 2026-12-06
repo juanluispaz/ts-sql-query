@@ -240,7 +240,8 @@ re-validate" loop benefits the most. Full flag reference in
    others (snapshots emptied, markers kept, `-sync` cells rewritten) and prints
    what to bake; `bun run tests:mark <coord> --not-applicable '<reason>' --test
    '<name>'` comments a test out under its marker (`--unmark` brings it back);
-   `bun run tests:sync-transform <coord>` rewrites `await` into `sync()` in `-sync` cells.
+   `bun run tests:sync-transform <coord>` rewrites `await` into `sync()` in `-sync` cells
+   (`tests:audit` fails on a `-sync` file it would still rewrite: rule `sync-pending`).
 
 8. **If the test is the suite's counterpart of a documentation example, prefix
    `docs:`** and mark that part with `// doc-start` / `// doc-end`. See

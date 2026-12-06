@@ -1276,6 +1276,20 @@ different again is probing the DB's equivalents [as mock data]."*
 is mock data (68: 34 direct in `mockNext`, 34 via a variable passed to it); a
 clean preventive gate against a non-deterministic input.
 
+### `sync-pending` — a `-sync` cell file still in the asynchronous form
+
+A file of a `-sync` cell (`sqlite/*/<connector>-sync`) that `tests:sync-transform` would still
+rewrite: an `await q.execute…()` or an `await expect(p).rejects.toThrow(e)` copied from the
+asynchronous twin. On a synchronous runner the copied `await` passes (a `SynchronousPromise` is a
+thenable), so the test no longer checks that the query runs synchronously. `main.ts` asks
+`pendingSyncRewrites` of [`../authoring/syncTransform.ts`](../authoring/syncTransform.ts) (the same
+code as `tests:sync-transform --check`) for the scoped cell files, so the gate and the tool can't
+disagree. A file-level finding, like `symmetry`: no `tests-audit-disable` applies; the fix is
+`tests:sync-transform <file>`.
+
+**Status**: **built** (`error`). Anchor: 2180 files of the -sync cells carried 11,220 such rewrites
+when it landed (all rewritten in the same change).
+
 ## Folder layout
 
 Mirrors the `codeIndexer` / `codeSearcher` convention: the design doc anchors,

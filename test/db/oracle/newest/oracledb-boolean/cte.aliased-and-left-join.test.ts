@@ -1,22 +1,18 @@
 // CTE shape variants the existing `cte.chained.test.ts` and
-// `select.cte.test.ts` do not exercise. Specifically targets the
-// `WithViewImpl` branches
-// not reached by current coverage:
+// `select.cte.test.ts` do not exercise:
 //
-// `as(alias)` and the `__originalWith` bookkeeping it
+// `as(alias)` and the reference to the source it
 // populates — exposed by calling `.as('alias')` on a CTE,
-//     which constructs a new WithViewImpl whose `__originalWith` points
-//     back to the source. The recursive `__addWiths` walks the
-//     `__originalWith` chain rather than re-registering the alias
+//     which creates a new `with` that points
+//     back to the source. The walk of the `with`s follows the
+//     reference to the source rather than registering the alias
 //     itself.
 // `forUseInLeftJoin` / `forUseInLeftJoinAs(alias)`
-// same WithViewImpl constructor path, but with
-//     `__forUseInLeftJoin = true` and `setColumnsForLeftJoin`
-//     marking every CTE column optional. The outer SELECT then emits
+// the same path, but the new `with` is left-joinable, with every
+//     CTE column optional. The outer SELECT then emits
 //     `left join cte on …` (or `left join cte alias on …`).
-// `__addWiths` dedup branch — a CTE joined against its own
-//     alias must appear exactly once in the `WITH` clause; the
-//     `if (!withs.includes(this))` short-circuit makes that happen.
+// deduplication of the `with`s — a CTE joined against its own
+//     alias must appear exactly once in the `WITH` clause.
 //
 // A CTE built with `subSelectUsing(outerTable)...forUseInQueryAs(name)`
 //     references a column of the outer query, so it can't go in the
@@ -40,10 +36,10 @@ describe(ctx.label, () => {
 
     test('cte-aliased-via-as-keeps-original-with-name-in-with-clause', async () => {
         // `openIssues.as('oi')` creates a renamed reference whose
-        // `__originalWith` chain points back at the source. The outer
+        // reference points back at the source. The outer
         // SELECT must use `oi` everywhere it references the CTE, but
         // the `WITH` declaration MUST keep the source name —
-        // `__addWiths` walks `__originalWith` and never registers the
+        // the walk of the `with`s follows it to the source and never registers the
         // alias itself.
         ctx.mockNext([{ id: 1, projectId: 10 }, { id: 2, projectId: 10 }])
         const connection = ctx.conn
@@ -72,7 +68,7 @@ describe(ctx.label, () => {
     })
 
     test('cte-forUseInLeftJoin-emits-left-join-and-marks-columns-optional', async () => {
-        // `openIssues.forUseInLeftJoin()` flips `__forUseInLeftJoin =
+        // `openIssues.forUseInLeftJoin()` makes it left-joinable
         // true` and `setColumnsForLeftJoin` widens every
         // CTE column to `optional`. The outer SELECT must emit
         // `left join open_issues on …` and the projected `openId`
@@ -110,8 +106,7 @@ describe(ctx.label, () => {
     test('cte-forUseInLeftJoinAs-uses-alias-in-on-and-projection', async () => {
         // `forUseInLeftJoinAs('alias')` combines the two previous
         // paths: alias + left-join. The ON clause references the
-        // alias; the `WITH` declaration keeps the source name. Pins
-        // WithViewImpl.
+        // alias; the `WITH` declaration keeps the source name.
         ctx.mockNext([
             { projectName: 'Marketing site', openId: 1 },
             { projectName: 'Internal tools', openId: undefined },
@@ -144,12 +139,12 @@ describe(ctx.label, () => {
 
     test('cte-aliased-then-joined-against-same-cte-emits-with-once', async () => {
         // `openIssues` is registered as a CTE; the outer query joins
-        // it once unaliased and once via `.as('oi2')`. The `__addWiths`
+        // it once unaliased and once via `.as('oi2')`. The walk of the `with`s
         // bookkeeping must dedupe — the aliased reference's
-        // `__originalWith` points at the same WithViewImpl,
+        // reference points at the same `with`,
         // so the WITH clause lists the CTE exactly once even though
         // two references appear in FROM/JOIN. Combines
-        // (`as`) with the dedup branch of `__addWiths`.
+        // (`as`) with the deduplication of the `with`s.
         ctx.mockNext([{ projectId: 10, leftId: 1, rightId: 2 }])
         const connection = ctx.conn
 

@@ -92,7 +92,7 @@ describe(ctx.label, () => {
     test('update-from-cte-source', async () => {
         // FROM target is a `.forUseInQueryAs(...)` view (a CTE). The
         // emitted SQL must lead with `with verified_orgs as (...)`
-        // bubbled up from the FROM clause through `__addWiths`.
+        // bubbled up from the FROM clause through the walk of the `with`s.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const verifiedOrgs = ctx.conn.selectFrom(tOrganization)

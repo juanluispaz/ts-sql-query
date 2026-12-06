@@ -1,7 +1,7 @@
-// Coverage of the `__hasAggregation` introspection walker (exposed to tests via
+// Coverage of the walker that finds an aggregation (exposed to tests via
 // `queryHasAggregation`) in positions where an aggregate is SQL-INVALID and the
 // engine would reject it. The walker is non-destructive scaffolding for a
-// planned `query.isAllowed()`-style public API: it mirrors `__toSql` without
+// planned `query.isAllowed()`-style public API: it walks the query as the SQL does, without
 // rendering SQL and is never entered by any `execute*` path. An aggregate can be
 // smuggled into these slots — where the fluent type-gate normally forbids one —
 // by wrapping it in a self-contained scalar subquery promoted with

@@ -10,7 +10,7 @@
 // for the SELECT/COMPOUND-SELECT paths).
 //
 // Hooks also accept fragments that interpolate columns and bound
-// values, which exercises the `__registerRequiredColumn`/`__addWiths`
+// values, which exercises the walk of the columns and `with`s
 // forwarding through the SELECT builder
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -387,7 +387,7 @@ describe(ctx.label, () => {
 
     test('customize-select-hook-fragment-with-column-reference', async () => {
         // A fragment that references a column drives
-        // `__registerRequiredColumn` on the customization
+        // the walk of the columns the customization needs
         // Inline column reference rendered as `issue.priority`.
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
@@ -579,7 +579,7 @@ describe(ctx.label, () => {
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
 //     test('customize-select-plain-page-projection-hooks-render-in-count-wrap', async () => {
 //         // The count-wrap now fires for ANY customizeQuery hook
-//         // (`|| this.__customization`), so a plain (non-distinct, non-grouped)
+//         // (a customization alone forces it), so a plain (non-distinct, non-grouped)
 //         // executeSelectPage carrying the clause-internal hooks (afterSelectKeyword /
 //         // beforeColumns / customWindow / beforeOrderByItems / afterOrderByItems)
 //         // renders every one of them inside the `result_for_count` CTE's inner query,
@@ -632,7 +632,7 @@ describe(ctx.label, () => {
 //     })
 
     test('customize-select-distinct-page-hooks-ride-count-wrap', async () => {
-        // Crossing __distinct with __customization on executeSelectPage. A
+        // Crossing a distinct with a customization on executeSelectPage. A
         // DISTINCT select already forces the count-wrap even without customization;
         // adding customizeQuery makes the beforeQuery/afterQuery hooks ride the
         // wrapped inner count query too. Distinct ids of projects 1..3 → 3 rows.
@@ -674,7 +674,7 @@ describe(ctx.label, () => {
     })
 
     test('customize-select-group-by-page-hooks-ride-count-wrap', async () => {
-        // Crossing __groupBy with __customization on executeSelectPage. GROUP
+        // Crossing a group by with a customization on executeSelectPage. GROUP
         // BY already forces the count-wrap (the outer count totals the groups);
         // adding customizeQuery makes the beforeQuery/afterQuery hooks ride the
         // wrapped inner count query. Issues grouped by status: closed(1),
@@ -949,7 +949,7 @@ describe(ctx.label, () => {
         // ENTIRE ORDER BY (there is no explicit `.orderBy(...)`). The data query renders
         // the hooks as its `order by`; the count query must NOT. Load-bearing:
         // `_buildSelectOrderBy` re-emits an ORDER BY from those hooks whenever the
-        // query's `__orderBy` is absent, so it is `__dropPaginationForCount` stripping
+        // query has no order by of its own, so it is the count query dropping
         // the hooks from the count's customization copy that keeps the `result_for_count`
         // wrap orderless — otherwise the count would carry an ORDER BY built purely from
         // the hooks. All seeded issues leave `parent_id` NULL, so the recursion adds

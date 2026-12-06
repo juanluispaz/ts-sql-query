@@ -1,7 +1,7 @@
 // Coverage of `connection.noValueBoolean()`
 // the neutral boolean mark the `ifValue` family returns when there is
 // no value. Combined into an AND/OR chain it collapses away (the
-// `__isAllowed === false` short-circuit in the boolean operators); used
+// short-circuit of a value that isn't allowed in the boolean operators); used
 // as the sole WHERE it produces no WHERE clause at all. Documented at
 // docs/api/connection.md (`noValueBoolean(): BooleanValueSource`).
 

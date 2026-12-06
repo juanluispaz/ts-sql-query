@@ -1,7 +1,7 @@
 // `tTable.oldValues()` combined with an `UPDATE ... FROM other-table`
 // or `... JOIN other-table` clause stresses the dialect-specific
 // "extract additional required columns" path
-// (`_extractAdditionalRequiredColumnsForUpdate` + the `requiredColumns`
+// (the additional columns the update needs + the `requiredColumns`
 // branch of `_buildUpdateFrom`). The shallow case (only the target
 // table referenced in RETURNING) is covered by
 // `update.with-old-values-in-returning.test.ts`; this file targets the

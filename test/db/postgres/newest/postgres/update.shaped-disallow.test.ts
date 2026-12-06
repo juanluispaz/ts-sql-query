@@ -2,7 +2,7 @@
 // active shape, the whole set-manipulation surface — `set`/`setIfValue`/…, the
 // `ignore*`/`keepOnly` family AND the `disallow*` guards — operates on the
 // RENAMED shape keys (`projectName` → name, `projectSlug` → slug,
-// `archived` → archivedAt), because `__sets` is keyed by the renamed key. Each
+// `archived` → archivedAt), because the sets are keyed by the renamed key. Each
 // test stages renamed keys, then references those same renamed keys in the
 // guard. Two arcs per guard: the rule passes (the UPDATE runs untouched) and the
 // rule is violated (the guard throws before any SQL runs). Dialect-independent

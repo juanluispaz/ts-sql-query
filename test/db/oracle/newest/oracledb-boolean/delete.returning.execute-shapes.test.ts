@@ -1,6 +1,6 @@
 // Extra coverage for the RETURNING execute-shapes on `DELETE`. The
 // existing `delete.execute-variants.test.ts` exercises `executeDelete`
-// (count-only) and the `__oneColumn` branches of
+// (count-only) and the one-column branches of
 // `executeDeleteNoneOrOne`; the existing `delete.returning.test.ts`
 // covers `executeDeleteMany` returning a full row shape. The shapes
 // still uncovered are walked here:
@@ -10,11 +10,11 @@
 //      `executeDeleteNoneOrOne`, mock-asserted so the null inhabitant is
 //      realized under the default mocked run.
 //   2. `returningOneColumn(col) + executeDeleteOne()` — non-empty path
-//      of `executeDeleteOne` on the `__oneColumn` branch.
+//      of `executeDeleteOne` on the one-column branch.
 //   3. `returning({ ... }) + executeDeleteOne()` on no-match — fires
 //      `executeDeleteOne`'s NO_RESULT throw on the row branch.
 //   3b. `returningOneColumn(col) + executeDeleteOne()` on no-match — fires
-//      `executeDeleteOne`'s NO_RESULT throw on the `__oneColumn` branch
+//      `executeDeleteOne`'s NO_RESULT throw on the one-column branch
 //      (distinct executor from the row branch in 3).
 //   4. `returningOneColumn(col) + executeDeleteMany()` — pins the
 //      one-column-many path of `executeDeleteMany`.
@@ -150,7 +150,7 @@ describe(ctx.label, () => {
 
     test('delete-returning-one-column-throws-no-result-on-empty', async () => {
         // `returningOneColumn(col)` + `executeDeleteOne()` with a no-match
-        // filter fires the NO_RESULT throw on the `__oneColumn` branch of
+        // filter fires the NO_RESULT throw on the one-column branch of
         // `executeDeleteOne` (distinct executor from the row-shape branch in
         // `delete-returning-row-shape-throws-no-result-on-empty`). Same
         // rejection contract in both modes — the real DB deletes no row and
@@ -219,7 +219,7 @@ describe(ctx.label, () => {
         // The DELETE consumes a `.forUseInQueryAs(...)` CTE inside a
         // WHERE-in-subquery (not in USING — that case is exercised by
         // `delete.using.variants.test.ts` test 3). The CTE must bubble
-        // up through `__addWiths` on the subquery's source and emerge
+        // up through the walk of the `with`s of the subquery's source and emerge
         // as a top-level `with ... delete from ... returning ...`.
         ctx.mockNext([])
         await ctx.withRollback(async () => {

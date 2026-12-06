@@ -109,7 +109,7 @@ function _typeNegatives() {
 
     // Rule: under an active shape, the `disallow*` guards accept only the
     // renamed shape keys — never the real columns (same contract as the shaped
-    // set / `ignore*` / `keepOnly` family, since `__sets` is keyed by the
+    // set / `ignore*` / `keepOnly` family, since the sets are keyed by the
     // renamed key). The real column is rejected by the positive-match guards
     // (`disallowIfSet`), by `disallowAnyOtherSet`, and by the conditional
     // `*When` arms.

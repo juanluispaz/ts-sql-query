@@ -5,7 +5,7 @@
 // Specifically:
 //
 // `.as(alias)`: clones the values view under a new
-//     alias, copying `__values` and `__source` so the WITH clause
+//     alias, keeping its rows and its source so the WITH clause
 //     keeps emitting the original name once.
 // `.forUseInLeftJoin` / `.forUseInLeftJoinAs(alias)`:
 //     marks the cloned values view as left-joinable; columns become

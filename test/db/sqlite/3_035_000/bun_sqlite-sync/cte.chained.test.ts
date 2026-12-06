@@ -69,7 +69,7 @@ describe(ctx.label, () => {
         // The CTE is used twice in the same outer query: once in
         // `selectFrom(cte)` and once as an inline aggregated
         // sub-select on the same `cte`. The WITH clause must list
-        // the CTE exactly once even though `__addWiths` is walked
+        // the CTE exactly once even though the `with`s are walked
         // through multiple paths.
         ctx.mockNext([{ id: 1, name: 'Marketing site', totalOpen: 7 }])
         const connection = ctx.conn

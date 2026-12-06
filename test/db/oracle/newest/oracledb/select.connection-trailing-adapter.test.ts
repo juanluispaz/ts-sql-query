@@ -10,7 +10,7 @@
 // an adapter whose `transformValueFromDB` performs an OBSERVABLE value transform
 // (numeric `* 10`, uuid lowercase-bracket).
 //
-// How the adapter is observed: `__transformValueFromDB` runs the adapter's
+// How the adapter is observed: reading the value runs the adapter's
 // `transformValueFromDB(value, type, '', next)` on the value coming from the
 // DB. In mock mode that value is exactly what `ctx.mockNext(...)` queues —
 // so each test queues the RAW value and asserts the TRANSFORMED value; the

@@ -11,12 +11,12 @@
 //     that dispatches through
 //     `queryRunner.executeInsertReturningMultipleLastInsertedId`.
 //   - `executeInsertNoneOrOne()` + `returningOneColumn(...)` — the
-//     `__oneColumn` branch
+//     one-column branch
 //     plus its `value === undefined → null` coercion path.
 //   - `executeInsertOne()` + `returningOneColumn(...)` — same shape, but
 //     throws `NO_RESULT` when the engine returns nothing
 //   - `executeInsertMany(min, max)` with `returningOneColumn(...)` and
-//     with `returning({...})` — covers both `__oneColumn` and row-shape
+//     with `returning({...})` — covers both the one-column and row-shape
 //     branches of the many-returning path.
 //
 // The empty-result coercion is reached on the real engine via a 0-row
@@ -162,7 +162,7 @@ describe(ctx.label, () => {
 
     test('execute-insert-none-or-one-with-returning-one-column', async () => {
         // `executeInsertNoneOrOne()` + `returningOneColumn(col)` lands
-        // on the `__oneColumn` branch and returns the single value.
+        // on the one-column branch and returns the single value.
         // The inserted row always exists, so the result is the
         // engine-assigned id (never null on the real DB).
         ctx.mockNext(500)
@@ -189,7 +189,7 @@ describe(ctx.label, () => {
     test('execute-insert-none-or-one-with-returning-one-column-empty-result', async () => {
         // A 0-row `INSERT ... SELECT` (the source select matches no row) inserts
         // nothing, so `RETURNING` yields no row and `executeInsertNoneOrOne()`'s
-        // `__oneColumn` branch coerces the missing value to `null`. Driving it
+        // one-column branch coerces the missing value to `null`. Driving it
         // through a never-matching select reaches that coercion on the REAL
         // engine, not only the mock.
         await ctx.withRollback(async () => {
@@ -240,7 +240,7 @@ describe(ctx.label, () => {
 
     test('execute-insert-one-with-returning-one-column-empty-result-throws-no-result', async () => {
         // A 0-row `INSERT ... SELECT` inserts nothing, so RETURNING yields no
-        // row and the `__oneColumn` branch of `executeInsertOne()` throws
+        // row and the one-column branch of `executeInsertOne()` throws
         // NO_RESULT (where `executeInsertNoneOrOne()` coerces to `null`).
         // Driving it through a never-matching select reaches the throw on the
         // REAL engine, not only the mock; the SQL is captured before the throw
@@ -271,7 +271,7 @@ describe(ctx.label, () => {
 
     test('execute-insert-one-with-returning-one-column', async () => {
         // `executeInsertOne()` + `returningOneColumn(col)` covers the
-        // value branch of the `__oneColumn` shape. The inserted row
+        // value branch of the one-column shape. The inserted row
         // always exists, so the result is the engine-assigned id.
         ctx.mockNext(777)
         await ctx.withRollback(async () => {
@@ -315,7 +315,7 @@ describe(ctx.label, () => {
 
     test('execute-insert-many-with-returning-one-column', async () => {
         // `executeInsertMany()` + `returningOneColumn(col)` lands on
-        // the `__oneColumn` branch of the many-returning path
+        // the one-column branch of the many-returning path
         // and returns an array of the projected column. Real DB
         // returns engine-assigned ids; the value assertion is
         // length-based to avoid pinning specific id values.

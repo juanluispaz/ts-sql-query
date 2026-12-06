@@ -7,7 +7,7 @@
 //     name, not a user alias), and
 //   - cloning (`.as(alias)` / `forUseInLeftJoinAs(alias)`) a Values that
 //     carries a VIRTUAL column — the clone re-walks column names through
-//     `__setColumnsName`, whose `isValueSource` `continue` branch skips the
+//     the names of its columns, which skips the
 //     virtual column (a Values↔View divergence: View doesn't re-walk on
 //     clone). Reading the virtual field inlines its fragment SQL instead of
 //     qualifying it with the alias.

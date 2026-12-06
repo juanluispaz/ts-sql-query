@@ -506,7 +506,7 @@ describe(ctx.label, () => {
 //     test('values-self-joined-with-two-aliased-clones-neither-is-the-source', async () => {
 //         // Both the FROM and the JOIN side are `.as(alias)` clones (`a`, `b`); the
 //         // original `nodes` never appears in FROM. The dedup guard must still hoist the
-//         // single WITH when neither reference is the canonical __source.
+//         // single WITH when neither reference is the original values view.
 //         const expected = [
 //             { id: 1, ancName: 'b' },
 //             { id: 2, ancName: 'a' },

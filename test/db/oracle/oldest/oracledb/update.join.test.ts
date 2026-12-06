@@ -878,7 +878,7 @@ describe(ctx.label, () => {
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     /*
     test('update-from-table-then-two-inner-joins-on-from-tables', async () => {
-        // Two joins after `.from(...)`: the SECOND `.on(...)` finds `__joins` already
+        // Two joins after `.from(...)`: the SECOND `.on(...)` finds the joins already
         // populated by the first join's `on` and takes its FALSE arm — the branch a
         // single-join `UPDATE … FROM` never reaches. Both joins must appear in the
         // emitted SQL. app_user links to issue's assignee; project_review links to

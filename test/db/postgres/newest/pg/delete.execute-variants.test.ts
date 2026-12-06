@@ -3,7 +3,7 @@
 //
 //   - `executeDelete(min, max)` — min-/max-row guards
 //   - `executeDeleteNoneOrOne()` with `returningOneColumn(...)` — the
-//     `__oneColumn` branch
+//     one-column branch
 //     plus its `value === undefined → null` coercion path.
 //   - `executeDeleteMany(min, max)` — the same min/max guards on the
 //     RETURNING-many path.
@@ -99,7 +99,7 @@ describe(ctx.label, () => {
     })
 
     test('execute-delete-none-or-one-with-returning-one-column-empty-result', async () => {
-        // Same path but no row returned -> the `__oneColumn` branch
+        // Same path but no row returned -> the one-column branch
         // coerces missing to `null`
         // Filter on a non-existing id so real-DB also yields no row
         // from RETURNING.

@@ -825,7 +825,7 @@ describe(ctx.label, () => {
 
     test('compound-query-and-params-accessors', async () => {
         // `.query()` / `.params()` on a COMPOUND select — the CompoundSelectQueryBuilder
-        // `__asSelectData` accessor path, distinct from the plain-select accessors
+        // path of its accessors, distinct from the plain-select accessors
         // (`executable-select-query-and-params-accessors` in select.basic). Both
         // arms carry a bound param, so `params()` returns them in order; executing
         // the same builder emits the identical SQL + params.

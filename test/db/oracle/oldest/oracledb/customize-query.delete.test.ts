@@ -2,7 +2,7 @@
 // The docs page exercises `afterDeleteKeyword` + `afterQuery`; this
 // file fills the gap with `beforeQuery` plus variants where the
 // fragment interpolates bound values and column references - which
-// drives `__registerRequiredColumn`/`__addWiths` on the DELETE
+// drives the walk of the columns and `with`s of the DELETE
 // builder.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -40,7 +40,7 @@ describe(ctx.label, () => {
 
     test('customize-delete-hook-fragment-with-column-reference', async () => {
         // Column reference inside the hook fragment - drives
-        // `__registerRequiredColumn` on the DELETE builder.
+        // the walk of the columns the DELETE needs.
         ctx.mockNext(0)
         const connection = ctx.conn
         await ctx.withRollback(async () => {

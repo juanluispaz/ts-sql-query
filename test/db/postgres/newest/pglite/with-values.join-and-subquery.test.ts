@@ -11,7 +11,7 @@
 //   - a `Values` fed to `forUseAsInlineQueryValue()` nested inside an
 //        inner SELECT: the values view feeds an inline scalar subquery, so
 //        its `WITH name(cols) AS (values ...)` clause must bubble up
-//        (`__addWiths` / `__registerTableOrView`) to the OUTER query.
+//        (the walks of the `with`s and of the tables of the query) to the OUTER query.
 //   - the same WITH-hoisting for a `View` fed to
 //        `forUseAsInlineQueryValue()` nested inside an inner SELECT.
 //
@@ -105,7 +105,7 @@ describe(ctx.label, () => {
         // A `Values` feeding an inline scalar subquery nested inside an
         // outer SELECT. The `WITH projectCode(...) AS (values ...)` clause
         // produced by the inner subquery must bubble up to the OUTER query
-        // (`__addWiths` / `__registerTableOrView`). The subquery picks the
+        // (the walks of the `with`s and of the tables of the query). The subquery picks the
         // single code row, so the inline value is 'MKTG'.
         const expected = [{ pickedCode: 'MKTG' }]
         ctx.mockNext(expected)
@@ -138,7 +138,7 @@ describe(ctx.label, () => {
 
     test('view-as-inline-query-value-hoists-source-to-outer', async () => {
         // A `View` feeding an inline scalar subquery nested inside an outer
-        // SELECT — pins the View `__registerTableOrView` hoisting through the
+        // SELECT — pins the hoisting of the View's `with` through the
         // inline-query-value path. The subquery picks release 1's version.
         const expected = [{ firstVersion: '1.2.0' }]
         ctx.mockNext(expected)

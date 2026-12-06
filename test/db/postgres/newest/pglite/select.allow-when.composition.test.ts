@@ -1,10 +1,10 @@
 // `allowWhen` / `disallowWhen` propagation through SELECT-side compositions.
-// The leaf `AllowWhenValueSource.__toSql`
+// The gated value source itself
 // is the *only* enforcement point — it throws during SQL construction when
 // the gate is closed. Every composite shape that renders SQL recursively
 // (subquery-as-value via `_inlineSelectAsValue`, CTE via `_buildSelect`,
-// join.on / having / groupBy / orderBy via the usual `__toSql` recursion)
-// inherits the throw automatically because each composite's own `__toSql`
+// join.on / having / groupBy / orderBy via the usual recursion of the SQL)
+// inherits the throw automatically because each composite's own SQL
 // recurses into the gated leaf when it has to render it.
 //
 // These tests pin the user-visible defense-in-depth contract:
@@ -50,7 +50,7 @@ describe(ctx.label, () => {
     test('subquery-as-value-allow-when-true-passes', async () => {
         // Subquery used as the RHS of `IN(...)` — the inner SELECT
         // renders via `_inlineSelectAsValue` → `_buildSelect`, which
-        // recurses into every projected column's `__toSql`. The gated
+        // recurses into every projected column's SQL. The gated
         // `tProject.id.allowWhen(true, ...)` rides through that path
         // unchanged: open gate ⇒ transparent wrapper.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
@@ -103,7 +103,7 @@ describe(ctx.label, () => {
     test('correlated-subquery-exists-allow-when-false-throws', async () => {
         // `connection.exists(subSelectUsing(...).from(...))` renders the
         // correlated subquery inline. The gated column sits inside the
-        // correlated body; its `__toSql` is reached during the outer
+        // correlated body; its SQL is written during the outer
         // `_buildSelect`'s walk over the WHERE expression.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
@@ -128,8 +128,8 @@ describe(ctx.label, () => {
     })
 
     test('cte-using-gated-column-allow-when-true-passes', async () => {
-        // A CTE built with `.forUseInQueryAs('open_issues')` renders via
-        // `WithViewImpl` + `_buildSelect` of the inner select. The
+        // A CTE built with `.forUseInQueryAs('open_issues')` renders the
+        // inner select inside the `with`. The
         // gated `tIssue.id.allowWhen(true, ...)` rides through the
         // CTE body unchanged.
         const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]

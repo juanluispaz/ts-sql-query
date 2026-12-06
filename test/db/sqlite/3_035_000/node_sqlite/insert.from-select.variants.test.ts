@@ -5,14 +5,14 @@
 // `_buildInsertFromSelect`:
 //
 //   1. `.executeInsert()` (no returning) — exercises the count-only
-//      branch of `InsertQueryBuilder.executeInsert` when `__from` is
+//      branch of `executeInsert` when the select source is
 //      set. Distinct from the single-row VALUES path that calls
 //      `executeInsertReturningLastInsertedId`.
 //   2. `.returning({ ...full row })` on `from(select)` — pins the
 //      multi-column projection of the RETURNING clause when the source
 //      is a select (mock returns the row shape).
 //   3. Source carries its own `WITH cte AS (...)` — exercises the
-//      `__addWiths` walk through the select source so the CTE bubbles
+//      walk of the `with`s through the select source so the CTE bubbles
 //      up to the outer INSERT statement.
 //   4. `.from(select).onConflictDoNothing()` — exercises
 //      `CustomizableExecutableInsertFromSelectOnConflictOptional` on
@@ -65,8 +65,8 @@ describe(ctx.label, () => {
 
     test('insert-from-select-returning-full-row', async () => {
         // Multi-column RETURNING on a from-select. Pins the projection
-        // shape coming out of `_buildInsertReturning` when paired with
-        // `__from`. Project 3 has exactly one seeded issue (id=4,
+        // shape of the RETURNING when paired with
+        // a select source. Project 3 has exactly one seeded issue (id=4,
         // 'Document /v2/users', number=1, priority=2), cloned with
         // status='draft' onto project 4 — every column except the
         // engine-assigned `id` is deterministic, so the unconditional
@@ -125,7 +125,7 @@ describe(ctx.label, () => {
     test('insert-from-select-source-with-cte', async () => {
         // The source SELECT exposes a CTE via `.forUseInQueryAs(...)`.
         // The expected SQL starts with `with active_projects as (...)`
-        // because `__addWiths` walks through the select source and the
+        // because the walk of the `with`s goes through the select source and the
         // INSERT statement bubbles it up to the top level.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
@@ -166,7 +166,7 @@ describe(ctx.label, () => {
     test('insert-from-select-with-on-conflict-do-nothing', async () => {
         // `CustomizableExecutableInsertFromSelectOnConflictOptional` —
         // ON CONFLICT chained off `from(select)`. Here the row source is
-        // a select, so the builder uses the `__from` rendering branch and
+        // a select, so the builder writes the select source and
         // *then* appends the ON CONFLICT suffix. Commented out where the
         // dialect has no ON CONFLICT clause.
         ctx.mockNext(0)

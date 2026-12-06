@@ -1,9 +1,7 @@
 // `allowWhen` / `disallowWhen` defense-in-depth on mutations
-// (INSERT / UPDATE / DELETE). Same enforcement leaf as SELECT (the
-// `AllowWhenValueSource.__toSql`
-// mutations reach it through the SqlBuilder's `_buildInsert*` /
-// `_buildUpdate` / `_buildDelete` walks over the SET values, the WHERE
-// expression, and the RETURNING projection.
+// (INSERT / UPDATE / DELETE). Same enforcement point as SELECT (the
+// gated value source itself): mutations reach it when their SQL is written,
+// over the SET values, the WHERE expression, and the RETURNING projection.
 //
 // Each test wraps the mutation in `ctx.withRollback(...)` so real-DB
 // cells stay clean even when the favorable path executes the
@@ -285,13 +283,12 @@ describe(ctx.label, () => {
     })
 
     test('update-returning-with-gated-column-reports-disallowed', async () => {
-        // The UpdateQueryBuilder `__isAllowed` walks the RETURNING
-        // projection (`__columns` → `isAllowedQueryColumns`,
-        // a gated column in
-        // `.returning({...})` must surface through that branch. Cast to
+        // The walk of the gates of an update covers the RETURNING
+        // projection: a gated column in `.returning({...})` must
+        // surface through it. Cast to
         // `any` for cells where `.returning(...)` is typed `never` on
         // UPDATE (MySQL): the introspection walker traverses the
-        // configured `__columns` regardless of dialect typing.
+        // configured columns regardless of dialect typing.
         const connection = ctx.conn
         const query = (connection.update(tIssue).set({ status: 'archived' }).where(tIssue.id.equals(1)) as any)
             .returning({ id: tIssue.id.allowWhen(false, 'update-returning gate blocks') })
@@ -310,7 +307,7 @@ describe(ctx.label, () => {
     })
 
     test('update-customize-query-with-gated-fragment-throws', async () => {
-        // `__isAllowed` walks the `__customization` raw fragments
+        // The walk of the gates covers the raw fragments of the customization
         // (: beforeQuery,
         // afterUpdateKeyword, afterQuery). A gated value source embedded
         // in any of them must trip the walker AND fire the protection
@@ -338,7 +335,7 @@ describe(ctx.label, () => {
     })
 
     test('delete-customize-query-with-gated-fragment-throws', async () => {
-        // Same `__customization` walk on the DeleteQueryBuilder
+        // Same walk of the customization on the delete
         // The protection throws when
         // the raw fragment renders the gated value source.
         const connection = ctx.conn

@@ -2,7 +2,7 @@
 // The docs page exercises `afterInsertKeyword` + `afterQuery`; this
 // file covers the remaining RawFragment slot - `beforeQuery` -
 // plus variants where the fragment interpolates bound values and
-// columns, which drives `__registerRequiredColumn`/`__addWiths` on
+// columns, which drives the walk of the columns and `with`s of
 // the INSERT builder.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -43,7 +43,7 @@ describe(ctx.label, () => {
 
     test('customize-insert-hook-fragment-with-column-reference', async () => {
         // Column reference inside the hook fragment - drives
-        // `__registerRequiredColumn` on the INSERT builder.
+        // the walk of the columns the INSERT needs.
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {

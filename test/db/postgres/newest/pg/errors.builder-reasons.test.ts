@@ -30,8 +30,8 @@ const tMisconfiguredMembership = new class TMisconfiguredMembership extends Tabl
 // A `virtualColumnFromFragment` whose builder callback returns a NON-value-source
 // (reachable only via a cast — the typer requires the callback to return a value
 // source). The stub carries no-op private hooks so the column survives the
-// table/column registration walk and reaches `__toSql`, where `hasToSql` rejects
-// it (no `__toSql` method) and the INVALID_SQL_FRAGMENT_RETURN_TYPE guard fires.
+// table/column registration walk and reaches the writing of the SQL, which rejects
+// it (it isn't a value source) and the INVALID_SQL_FRAGMENT_RETURN_TYPE guard fires.
 // No schema/seed is needed: the throw precedes any execution.
 const notAValueSource = {
     __addWiths() {},
@@ -125,8 +125,8 @@ describe(ctx.label, () => {
 
     test('selecting a virtual column whose builder returns a non-value-source throws INVALID_SQL_FRAGMENT_RETURN_TYPE', async () => {
         // `tBadVirtualColumn.bad` is a virtualColumnFromFragment whose builder
-        // callback returns a non-value-source object (no __toSql). The guard fires
-        // when the column is rendered to SQL (`__toSql`), so the SELECT never
+        // callback returns a non-value-source object (not a value source). The guard fires
+        // when the column is rendered to SQL, so the SELECT never
         // reaches the driver — the throw is identical on every dialect.
         let caught: unknown
         try {

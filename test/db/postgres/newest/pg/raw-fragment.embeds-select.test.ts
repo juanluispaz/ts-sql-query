@@ -1,8 +1,7 @@
-// `RawFragmentImpl`
-// forwards `__addWiths`, `__registerTableOrView`,
-// `__registerRequiredColumn`, `__getOldValues`,
-// `__getValuesForInsert` and `__isAllowed` over every entry in its
-// `__params` array. The forwarders are exercised when one of those
+// A raw fragment passes the walks of the `with`s, of the tables,
+// the columns it needs, the search of `oldValues()`,
+// the search of `valuesForInsert()` and the walk of the gates over every
+// param. The walks are exercised when one of those
 // params is a full sub-query (`ExecutableSelectQueryLike`) instead of
 // a plain value source.
 //
@@ -81,7 +80,7 @@ describe(ctx.label, () => {
 
     test('rawfragment-hook-embeds-multiple-subqueries-in-single-fragment', async () => {
         // One fragment, two embedded sub-queries. The forwarder has
-        // to visit both `__params` entries; the snapshot pins the
+        // to visit both params; the snapshot pins the
         // emitted param order (inner sub-query #1 first, then #2).
         ctx.mockNext([{ openCount: 3, closedCount: 1, id: 1 }])
         const connection = ctx.conn
@@ -147,7 +146,7 @@ describe(ctx.label, () => {
     })
 
     test('rawfragment-hook-embeds-three-subqueries-in-single-fragment', async () => {
-        // One fragment, three embedded sub-queries — the `__params` forwarder
+        // One fragment, three embedded sub-queries — the walk over its params
         // has to visit all three entries. The snapshot pins the emitted param
         // order (inner sub-query #1, #2, #3, then the outer WHERE param).
         ctx.mockNext([{ id: 1 }])
@@ -277,8 +276,8 @@ describe(ctx.label, () => {
     })
 
     test('rawfragment-hook-embeds-seven-subqueries-in-single-fragment', async () => {
-        // Seven embedded sub-queries in one fragment — the widest `__params`
-        // forwarder fan-out asserted.
+        // Seven embedded sub-queries in one fragment — the widest walk
+        // over the params asserted.
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
         const c1 = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).selectOneColumn(connection.count(tIssue.id))
@@ -314,9 +313,9 @@ describe(ctx.label, () => {
         expect(result).toEqual([{ id: 1 }])
     })
 
-    // The embedded-SELECT tests above exercise the `__params` forwarder over
+    // The embedded-SELECT tests above exercise the walk over the params of the fragment over
     // `ExecutableSelectQueryLike` entries. These drive the SAME forwarder loop over
-    // PLAIN value-source (`const`) entries — a distinct `__params` element type —
+    // PLAIN value-source (`const`) entries — a distinct type of param —
     // at interpolation arities 1/2/3/4/6, each spliced as extra projections via a
     // `beforeColumns` hook so the bound placeholders sit in real SQL and the real
     // DB cell executes them. The extra raw projections are not part of the typed

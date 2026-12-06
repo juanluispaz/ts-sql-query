@@ -134,7 +134,7 @@ describe(ctx.label, () => {
 
     test('allow-when/compound-second-member-gated-closed-reports-disallowed', () => {
         // A gated column in the SECOND member of a UNION: the compound
-        // builder's own `__isAllowed` must recurse into both members.
+        // walk of the gates must recurse into both members.
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })

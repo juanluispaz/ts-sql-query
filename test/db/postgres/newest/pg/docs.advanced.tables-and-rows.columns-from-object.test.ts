@@ -270,9 +270,9 @@ describe(ctx.label, () => {
     })
 
     test('docs-extra:columns-from-object/writable-and-id-helpers-exclude-view-columns', () => {
-        // Every writable/id `extract*From` helper filters on `__writable` — the
+        // Every writable/id `extract*From` helper keeps only the writable columns — the
         // runtime mirror of the `WritableDBColumn` marker — so a View, whose
-        // columns are read-only (`__writable === false`), yields an empty
+        // columns are read-only (not writable), yields an empty
         // result. `vReleaseOverview` is a View; a plain `extractColumnNamesFrom`
         // (which has no writability filter) still sees its columns, proving the
         // View itself carries columns.
@@ -294,7 +294,7 @@ describe(ctx.label, () => {
         // supplied in the rows passed to `Values.create`, so those columns are
         // writable and the writable helpers extract them — while a
         // `virtualColumnFromFragment` column (computed, never part of the VALUES
-        // tuple) is not writable and is dropped. Same `__writable` filter the
+        // tuple) is not writable and is dropped. Same writability filter the
         // table cases above rely on.
         class VPatch extends Values<DBConnection, 'patch'> {
             id      = this.column('int')

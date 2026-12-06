@@ -183,7 +183,7 @@ describe(ctx.label, () => {
     test('multi-level-cte-bubble-up-with-join', async () => {
         // Two CTEs in the same outer query, where the second selects
         // FROM the first. The outer SELECT then JOINs the second CTE
-        // to a base table. Pins the multi-level `__addWiths` bubble
+        // to a base table. Pins the multi-level bubbling of the `with`s
         // (each CTE's WITHs propagate up through the join) plus the
         // CTE-as-FROM-source handling.
         //

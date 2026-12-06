@@ -1,7 +1,7 @@
 // Coverage of `.customizeQuery({...})` on **compound** queries
 // (UNION / UNION ALL / INTERSECT / EXCEPT). Compound queries land on a
 // different code path in `AbstractSqlBuilder._buildSelectWithColumnsInfo`
-// (the `query.__type === 'compound'` branch around
+// (the branch of a compound select)
 // than ordinary SELECTs, and accept a narrower
 // — only `beforeQuery`, `afterQuery`, `beforeWithQuery`, `afterWithQuery`,
 // plus `queryExecutionName` / `queryExecutionMetadata` (separately
@@ -331,7 +331,7 @@ describe(ctx.label, () => {
     test('customize-compound-as-cte-with-query-hooks-render-around-cte-parens', async () => {
         // A CUSTOMIZED compound consumed as a CTE via forUseInQueryAs, carrying ALL
         // FOUR hooks. When the compound is materialised as a with-view, `_buildWith`
-        // reads the with-view's own __customization, so beforeWithQuery / afterWithQuery
+        // reads the with-view's own customization, so beforeWithQuery / afterWithQuery
         // DO render — bracketing the CTE definition (`with combined as /* with-head */
         // (...) /* with-tail */`); beforeQuery / afterQuery bracket the union INSIDE the
         // CTE parens. (At the root of a compound the with-hooks have no attachment point

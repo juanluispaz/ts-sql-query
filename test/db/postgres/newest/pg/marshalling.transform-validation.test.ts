@@ -399,7 +399,7 @@ describe(ctx.label, () => {
     })
 
     // `aggregateAsArray(...)` produces a JSON-aggregated column that
-    // `__transformAggregatedArray` parses. A real driver hands back a valid
+    // the library parses. A real driver hands back a valid
     // JSON array (or an already-parsed array), so the malformed / non-array
     // shapes that trip the two INVALID_JSON throw-sites can only be injected
     // through `mockNext` — mock-only by construction.

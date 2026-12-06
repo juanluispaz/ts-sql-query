@@ -13,7 +13,7 @@
 // when the caller passed an `Error` object.
 //
 // These tests cover the gate firing AND the gate passing — both
-// branches of `__toSql` (allowed: delegate; disallowed: throw). The
+// branches of its SQL (allowed: the SQL of the value; disallowed: a throw). The
 // SQL emitted in the allowed branch is identical to a non-gated
 // expression — the wrapper is transparent when the condition holds.
 

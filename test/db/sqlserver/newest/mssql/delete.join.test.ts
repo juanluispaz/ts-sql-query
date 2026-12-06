@@ -645,7 +645,7 @@ describe(ctx.label, () => {
     })
 
     test('delete-using-table-then-two-inner-joins-on-using-tables', async () => {
-        // Two joins after `.using(...)`: the SECOND `.on(...)` finds `__joins` already
+        // Two joins after `.using(...)`: the SECOND `.on(...)` finds the joins already
         // populated by the first join's `on` and takes its FALSE arm — the branch a
         // single-join `DELETE … USING` never reaches. Both joins must appear in the
         // emitted SQL. Filter by an issue id no seed row carries, so nothing is

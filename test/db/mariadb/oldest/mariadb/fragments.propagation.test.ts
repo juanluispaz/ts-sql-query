@@ -64,10 +64,9 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
         // ON CONFLICT … DO UPDATE … SET <col> = <fragment(excluded.col)>
         // is the documented place to reach the EXCLUDED row. A typed
         // fragment that interpolates `tProject.valuesForInsert().name`
-        // must propagate the "valuesForInsert" marker through
-        // FragmentValueSource.__getValuesForInsert so
-        // InsertQueryBuilder's set() path
-        // (and for the dynamic-set sibling) marks the statement
+        // must propagate the use of `valuesForInsert()` through the
+        // fragment, so the set of the insert (and of the dynamic-set
+        // sibling) marks the statement
         // as needing the EXCLUDED alias. Without the propagation the
         // EXCLUDED alias would not be emitted and PG would fail to
         // resolve `excluded.name`.
@@ -107,9 +106,9 @@ test('fragment-from-joined-table-registers-required-column-in-update-from-old-va
         // fragment referencing a joined-in table column. The fragment
         // sits inside RETURNING and references `tOrganization.name`
         // via interpolation. The dialect's
-        // `_extractAdditionalRequiredColumnsForUpdate`
+        // search of the additional columns the update needs
         // walks every RETURNING column and asks each for its
-        // `__registerRequiredColumn` set. FragmentValueSource's
+        // columns it needs. The fragment
         // override forwards to the interpolated params,
         // so `organization.name` must end up in the synthetic _old_
         // subquery as `organization__name`. On PG ≥ 18 (this cell)

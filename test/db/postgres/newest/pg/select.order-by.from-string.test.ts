@@ -74,7 +74,7 @@ describe(ctx.label, () => {
     test('order-by-from-string-ifvalue-null-is-noop', async () => {
         // `orderByFromStringIfValue` with `null` / `undefined` / `''`
         // skips emission entirely — no ORDER BY clause ends up in the
-        // SQL. We exercise the three falsy variants the `__isValue`
+        // SQL. We exercise the three falsy variants the library
         // helper accepts as "no value".
         const cases: Array<string | null | undefined> = [null, undefined, '']
         for (const v of cases) {

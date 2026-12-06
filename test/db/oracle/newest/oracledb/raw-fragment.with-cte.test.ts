@@ -1,7 +1,7 @@
-// Drives `RawFragmentImpl.__addWiths`
+// Drives the walk of the `with`s of a raw fragment
 // by embedding sub-queries that themselves select from a CTE built
 // via `.forUseInQueryAs(...)`. The CTE must bubble up through the
-// rawFragment's `__params` traversal to the OUTER query's WITH
+// rawFragment's walk over its params to the OUTER query's WITH
 // clause - otherwise the rendered SQL would reference an
 // undeclared CTE name.
 //
@@ -23,7 +23,7 @@ describe(ctx.label, () => {
         // The embedded sub-query selects from a `.forUseInQueryAs`
         // CTE view. The outer query has no other reference to the
         // view - it discovers it only by walking the rawFragment's
-        // params via `__addWiths`. If the forwarder dropped the
+        // params in the walk of the `with`s. If the walk dropped the
         // CTE, the snapshot would render `from open_issues` without
         // a preceding `with open_issues as (...)`.
         // Projects 1 and 2 have one open issue each, 3 and 4 none.
@@ -58,7 +58,7 @@ describe(ctx.label, () => {
     test('rawfragment-with-multiple-ctes-from-embedded-subqueries', async () => {
         // Two independent embedded sub-queries each reference a
         // distinct CTE; both CTEs must show up in the outer `WITH`
-        // clause, comma-separated, in the order `__addWiths`
+        // clause, comma-separated, in the order the walk of the `with`s
         // visits them.
         // Closed minus open issues: project 3 = 1, projects 1 and 2 = -1.
         ctx.mockNext([{ id: 3 }, { id: 1 }, { id: 2 }])
@@ -106,7 +106,7 @@ describe(ctx.label, () => {
     test('rawfragment-with-cte-and-outer-with-coexist', async () => {
         // The OUTER query already has its own WITH clause (because
         // it joins a CTE), and the rawFragment contributes another
-        // CTE through `__addWiths`. The combined `WITH` should list
+        // CTE through the walk of the `with`s. The combined `WITH` should list
         // both, comma-separated, ahead of the outer SELECT.
         // Project 1 has one issue in progress, project 2 none.
         ctx.mockNext([{ id: 2, openCount: 1 }, { id: 1, openCount: 1 }])

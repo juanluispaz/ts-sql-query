@@ -8,7 +8,7 @@
 //
 //   - `BooleanValueWhenNoValueValueSource` — `.trueWhenNoValue()` /
 //     `.falseWhenNoValue()` on an IfValue predicate. When the IfValue
-//     elides (its `__toSql` returns ''), the wrapper substitutes the
+//     elides (it writes no SQL), the wrapper substitutes the
 //     `_true`/`_false` literal of the dialect.
 //   - `ValueWhenNoValueValueSource` — `.valueWhenNoValue(other)` on an
 //     IfValue predicate where the default is itself another IfValue /
@@ -57,7 +57,7 @@ describe(ctx.label, () => {
 
     test('equals-if-value-true-when-no-value-fires-uses-if-value-sql', async () => {
         // Same wrapper as above, but the IfValue does fire (defined
-        // probe). The wrapper's `__toSql` falls through to the
+        // probe). The wrapper's SQL falls through to the
         // underlying IfValue's SQL — `status = ?` — and the TRUE
         // fallback is unused.
         const expected = [{ id: 1 }, { id: 3 }]
@@ -127,7 +127,7 @@ describe(ctx.label, () => {
     test('value-when-no-value-other-boolean-source-substitutes-on-elide', async () => {
         // `valueWhenNoValue(otherCondition)` where the default is
         // itself another boolean value source — pins
-        // `ValueWhenNoValueValueSource.__toSql` (returns the alternate
+        // `valueWhenNoValue` (it writes the alternate
         // value source's SQL when the primary elides). Here primary
         // elides (undefined), so the fallback `priority > ?` is what
         // ends up in the WHERE clause. Seed: issue 2 has priority 1
@@ -155,7 +155,7 @@ describe(ctx.label, () => {
 
     test('value-when-no-value-other-boolean-source-fires-keeps-primary', async () => {
         // Twin: primary IfValue fires (defined probe). The wrapper's
-        // `__toSql` returns the primary SQL and the fallback is
+        // SQL is the primary SQL and the fallback is
         // unused — the SQL never references the priority comparison.
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
@@ -182,8 +182,8 @@ describe(ctx.label, () => {
         // Boolean IfValue with `valueWhenNoValue(false)` selected as a
         // projected column (not used in WHERE).
         // → `falseWhenNoValue()` → `BooleanValueWhenNoValueValueSource`,
-        // and the SELECT path hits the class's `__toSql`,
-        // distinct from the `__toSqlForCondition` path the WHERE tests
+        // and the SELECT path writes the wrapper as a value,
+        // distinct from the condition path the WHERE tests
         // above cover. With the IfValue elided, the column emits the
         // dialect's FALSE literal.
         const expected = [{ id: 1, statusMatches: false }]
@@ -211,7 +211,7 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
     test('value-when-no-value-false-as-selected-column-fires-uses-primary-sql', async () => {
-        // Twin: when the IfValue does fire, the wrapper's `__toSql`
+        // Twin: when the IfValue does fire, the wrapper's SQL
         // returns the primary SQL (`if (sql) return sql`)
         // and the FALSE fallback is unused. Issue 1's status is
         // `'open'`, matching the probe.

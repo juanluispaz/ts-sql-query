@@ -9,7 +9,7 @@
 //     update-set on the from-select upsert (drops `undefined` fields).
 //   - `onConflictOn(cols).doUpdateDynamicSet({...})` + chained set helpers
 //     (`setIfValue` / `ignoreIfHasNoValue`) — the dynamic update-set on the
-//     from-select upsert, routing into `__onConflictUpdateSets`.
+//     from-select upsert, routing into the update-set of the conflict.
 //
 // The conflict source re-selects project 1's (organization_id, slug), which
 // collides with the UNIQUE (organization_id, slug), so the targeted DO UPDATE
@@ -67,7 +67,7 @@ describe(ctx.label, () => {
         // `from(select).onConflictOn(cols).doUpdateDynamicSet({name})` opens the
         // conflict update-set, then a chained `.setIfValue({slug: undefined})` is
         // dropped via `_isValue` — the dynamic update-set routing
-        // (`__onConflictUpdateSets`) on the from-select upsert.
+        // (the update-set of the conflict) on the from-select upsert.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const source = ctx.conn.selectFrom(tProject)

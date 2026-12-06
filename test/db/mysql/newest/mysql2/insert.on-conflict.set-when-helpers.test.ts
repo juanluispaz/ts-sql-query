@@ -2,7 +2,7 @@
 // ON CONFLICT update-set node reached via
 // `.onConflictDoUpdateDynamicSet({…})`. Each helper is a thin
 // dispatcher that routes to its non-`When` sibling on the opened conflict
-// update-set (`__onConflictUpdateSets`) when the boolean is true, or
+// update-set of the conflict when the boolean is true, or
 // returns `this` unchanged when false.
 //
 // The behaviour of the underlying non-`When` methods (`setIfSet`,

@@ -83,7 +83,7 @@ describe(ctx.label, () => {
     test('delete-using-cte-source', async () => {
         // USING target is a `.forUseInQueryAs(...)` view (a CTE). The
         // emitted SQL must lead with `with active_projects as (...)`
-        // bubbled up from the USING clause through `__addWiths`.
+        // bubbled up from the USING clause through the walk of the `with`s.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const activeProjects = ctx.conn.selectFrom(tProject)

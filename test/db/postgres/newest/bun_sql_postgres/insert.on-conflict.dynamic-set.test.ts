@@ -2,8 +2,8 @@
 //
 //   - `.onConflictOn(col).doUpdateDynamicSet({…?})` opens an empty (or
 //     pre-populated) update-set; subsequent `.set(...)` / `.setIfValue(...)`
-//     calls route into `__onConflictUpdateSets` instead of the regular
-//     `__sets`.
+//     calls go to the update-set of the conflict instead of the regular
+//     regular sets.
 //   - `.onConflictOn(col).doUpdateSetIfValue({...})` is the one-shot
 //     value-gated variant — properties whose values fail `_isValue` are
 //     dropped before the SET clause is emitted.
@@ -142,7 +142,7 @@ describe(ctx.label, () => {
 
     test('ignore-if-has-no-value-prunes-the-on-conflict-update-set', async () => {
         // `ignoreIfHasNoValue(...)` chained after `doUpdateDynamicSet({...})`
-        // operates on the ON CONFLICT update-set (`__onConflictUpdateSets`),
+        // operates on the ON CONFLICT update-set of the conflict,
         // not the INSERT sets — the distinct routing branch that the
         // single-row / multi-row INSERT cases don't reach. The staged
         // `archivedAt` is null so it is pruned from the SET clause; the
@@ -173,8 +173,8 @@ describe(ctx.label, () => {
 
     // ── On-conflict update-set manipulation family ──────────────────────
     // Each helper below, when chained after `doUpdateDynamicSet({...})`,
-    // routes into the ON CONFLICT update-set (`__onConflictUpdateSets`)
-    // instead of the regular INSERT `__sets` — the distinct branch the
+    // routes into the ON CONFLICT update-set of the conflict
+    // instead of the regular INSERT sets — the distinct branch the
     // single-row / multi-row INSERT cases don't reach. The seed already
     // holds (org 1, 'mktg-site'), so the conflict fires and the existing
     // row is updated.
@@ -545,7 +545,7 @@ describe(ctx.label, () => {
 
     test('disallow-guards-allow-the-on-conflict-update-when-no-rule-is-violated', async () => {
         // The `disallow*` guards route into the ON CONFLICT update-set
-        // (`__onConflictUpdateSets`) when chained after `doUpdateDynamicSet(...)`,
+        // (the update-set of the conflict) when chained after `doUpdateDynamicSet(...)`,
         // the same distinct branch the set-manipulation family above exercises.
         // Each guard's condition is unmet, so none throws and the upsert
         // proceeds: only `name` is in the conflict update-set, so

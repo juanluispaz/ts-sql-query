@@ -10,8 +10,8 @@
 //   - `.selectCountAll().executeSelectOne()`             → emits `count(*)`
 //
 // The branch that flips the projection to a single column lives in
-// `__executeSelectOne` / `__executeSelectMany` / `__executeSelectNoneOrOne`
-// (`this.__oneColumn === true`). Hitting both the `one-row` and
+// the execution of `executeSelectOne` / `executeSelectMany` / `executeSelectNoneOrOne`
+// (a query of one column). Hitting both the `one-row` and
 // `many-rows` runner overloads is what these tests aim for.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'

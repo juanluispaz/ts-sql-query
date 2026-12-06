@@ -2,7 +2,7 @@
 // intersect / except). The plain-SELECT path is covered by
 // [docs.select-page.test.ts](./docs.select-page.test.ts); a compound
 // SELECT goes through a different builder:
-// `CompoundSelectQueryBuilder.__buildSelectCount`. That branch wraps
+// the count of a compound. It wraps
 // the whole compound query in `WITH result_for_count AS (...)` and
 // emits `SELECT count(*) FROM result_for_count` so the count is
 // computed once on the materialised compound — instead of trying to
@@ -22,7 +22,7 @@ describe(ctx.label, () => {
     test('union-all-execute-select-page-emits-data-then-count', async () => {
         // 4 issues + 4 projects = 8 rows under UNION ALL. The page
         // (LIMIT 5) returns the first 5 of the ordered result; the
-        // count query, wrapped via `__buildSelectCount`, materialises
+        // count query, wrapped as the count of a compound, materialises
         // the compound and counts 8.
         const dataRows = [
             { label: 'Document /v2/users' },
@@ -65,7 +65,7 @@ describe(ctx.label, () => {
         // UNION (not UNION ALL) collapses duplicates. The count query
         // executes the compound — so duplicates are removed BEFORE
         // counting, which is exactly the semantic difference that
-        // makes the dedicated `__buildSelectCount` necessary
+        // makes the dedicated count of a compound necessary
         // (a naive `count(*)` on each branch summed together would
         // double-count duplicates).
         const dataRows = [
@@ -100,7 +100,7 @@ describe(ctx.label, () => {
         // When the user supplies `count` via the extras argument, the
         // wrapper count query is NOT executed — the supplied value is
         // returned. Pins the short-circuit branch of
-        // `__buildSelectCount` (the count query is built but never
+        // the count of the compound (the count query is built but never
         // sent because the data path returns the supplied count).
         const dataRows = [
             { label: 'closed' },
@@ -183,7 +183,7 @@ describe(ctx.label, () => {
     test('union-execute-select-page-with-extras-data-skips-data-query', async () => {
         // When the EXTRAS argument supplies `data`, the compound data query is NOT
         // executed — the supplied array is returned and only the wrapper count
-        // query runs (the `__buildSelectCount` CTE over the compound). The mock
+        // query runs (the `result_for_count` CTE over the compound). The mock
         // primes the count; on a real engine the count query still runs and yields
         // the actual compound count.
         ctx.mockNext(8)

@@ -74,7 +74,7 @@ describe(ctx.label, () => {
         // and the `SqlOperationInValueSourceIfValueOrNoop` node fires
         // the array-iteration arms of every propagation method (the
         // `Array.isArray(values)` branches) plus
-        // its own `__getOldValues` / `__getValuesForInsert` calls.
+        // its own searches of `oldValues()` and `valuesForInsert()`.
         // Three placeholders land in the WHERE for the array
         // contents.
         ctx.mockNext(2)
@@ -108,8 +108,8 @@ describe(ctx.label, () => {
         // `SqlOperation2ValueSource`. No IfValue early-return — the
         // propagation methods always walk the LHS and
         // both values. We exercise the path inside an UPDATE WHERE
-        // so UpdateQueryBuilder also calls `__getOldValues` /
-        // `__getValuesForInsert` (both returning undefined for plain
+        // so UpdateQueryBuilder also searches `oldValues()` /
+        // the search of `valuesForInsert()` (both finding nothing for a plain
         // column / literal values).
         ctx.mockNext(2)
         const connection = ctx.conn

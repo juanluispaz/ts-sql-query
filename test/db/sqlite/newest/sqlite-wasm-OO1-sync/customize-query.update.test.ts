@@ -2,7 +2,7 @@
 // The docs page exercises `afterUpdateKeyword` + `afterQuery`; this
 // file fills the gap with `beforeQuery` plus variants where the
 // fragment interpolates bound values and column references - which
-// drives `__registerRequiredColumn`/`__addWiths` on the UPDATE
+// drives the walk of the columns and `with`s of the UPDATE
 // builder.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -43,7 +43,7 @@ describe(ctx.label, () => {
 
     test('customize-update-hook-fragment-with-column-reference', async () => {
         // Column reference inside the hook fragment - drives
-        // `__registerRequiredColumn` on the UPDATE builder.
+        // the walk of the columns the UPDATE needs.
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {

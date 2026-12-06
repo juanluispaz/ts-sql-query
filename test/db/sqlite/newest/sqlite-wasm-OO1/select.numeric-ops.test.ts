@@ -605,7 +605,7 @@ describe(ctx.label, () => {
         // (`tIssue.estimatedHours`). Every other numeric test in this file
         // uses the REQUIRED int `priority`; here the receiver is optional, so
         // each result flows through the fixed-double branch that threads the
-        // `__optionalType` and the projected keys are `?: number` (optional),
+        // optionality and the projected keys are `?: number` (optional),
         // not `number`. The seed leaves `estimated_hours` NULL, so we set a
         // clean value (16) inside `withRollback` to make the arithmetic
         // concrete: divide(2)=8, power(2)=256, sqrt()=4, round()=16 — all

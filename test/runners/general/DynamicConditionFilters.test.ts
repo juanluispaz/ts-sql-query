@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { IntegersType, NoopQueryRunner, Table, exposeFilterOperations, filterOperation, type DataTypeOf, type DynamicCondition, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type IntType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type FilterOf } from '#ts-sql-query'
+import { IntegersType, NoopQueryRunner, Table, exposeFilterOperations, filterOperation, type DataTypeOf, type DynamicCondition, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type IntType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type FilterOf, type Dnum } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import type {
     BigintFilter, BooleanFilter, ComparableFilter, DateFilter, DateTimeFilter, EqualableFilter, Filter, NullableFilter,
@@ -171,6 +171,76 @@ type FromValueSources = [
     Assert<Equal<NonNullable<OfValueSources['number']>, ExpectedNumberFilter>>,
 ]
 
+// The filter of each data type given by its name in the definition of a dynamic condition
+type ByName = DynamicCondition<{ boolean: 'boolean', int: 'int', bigint: 'bigint', double: 'double', string: 'string', uuid: 'uuid', stringDecimal: 'stringDecimal', dnumDecimal: 'dnumDecimal', localDate: 'localDate', localTime: 'localTime', localDateTime: 'localDateTime', plainDate: 'plainDate', plainTime: 'plainTime', plainDateTime: 'plainDateTime', plainYearMonth: 'plainYearMonth', plainMonthDay: 'plainMonthDay', duration: 'duration', instant: 'instant', zonedDateTime: 'zonedDateTime' }>
+type IdenticalByName = [
+    Assert<Equal<NonNullable<ByName['boolean']>, ExpectedBooleanFilter>>,
+    Assert<Equal<NonNullable<ByName['int']>, ExpectedNumberFilter>>,
+    Assert<Equal<NonNullable<ByName['bigint']>, ExpectedBigintFilter>>,
+    Assert<Equal<NonNullable<ByName['double']>, ExpectedNumberFilter>>,
+    Assert<Equal<NonNullable<ByName['string']>, ExpectedStringFilter>>,
+    Assert<Equal<NonNullable<ByName['uuid']>, ExpectedUuidsFilter<string>>>,
+    Assert<Equal<NonNullable<ByName['stringDecimal']>, ExpectedStringDecimalFilter>>,
+    Assert<Equal<NonNullable<ByName['dnumDecimal']>, ExpectedComparableFilter<Dnum>>>,
+    Assert<Equal<NonNullable<ByName['localDate']>, ExpectedDateFilter>>,
+    Assert<Equal<NonNullable<ByName['localTime']>, ExpectedTimeFilter>>,
+    Assert<Equal<NonNullable<ByName['localDateTime']>, ExpectedDateTimeFilter>>,
+    Assert<Equal<NonNullable<ByName['plainDate']>, ExpectedComparableFilter<Temporal.PlainDate>>>,
+    Assert<Equal<NonNullable<ByName['plainTime']>, ExpectedComparableFilter<Temporal.PlainTime>>>,
+    Assert<Equal<NonNullable<ByName['plainDateTime']>, ExpectedComparableFilter<Temporal.PlainDateTime>>>,
+    Assert<Equal<NonNullable<ByName['plainYearMonth']>, ExpectedComparableFilter<Temporal.PlainYearMonth>>>,
+    Assert<Equal<NonNullable<ByName['plainMonthDay']>, ExpectedEqualableFilter<Temporal.PlainMonthDay>>>,
+    Assert<Equal<NonNullable<ByName['duration']>, ExpectedEqualableFilter<Temporal.Duration>>>,
+    Assert<Equal<NonNullable<ByName['instant']>, ExpectedComparableFilter<Temporal.Instant>>>,
+    Assert<Equal<NonNullable<ByName['zonedDateTime']>, ExpectedComparableFilter<Temporal.ZonedDateTime>>>,
+]
+
+// The filter of a column of each data type in the definition of a dynamic condition
+const tAllTypes = new class TAllTypes extends Table<DBConnection, 'TAllTypes'> {
+    boolean = this.column('boolean', 'boolean')
+    int = this.column('int', 'int')
+    bigint = this.column('bigint', 'bigint')
+    double = this.column('double', 'double')
+    string = this.column('string', 'string')
+    uuid = this.column('uuid', 'uuid')
+    stringDecimal = this.column('stringDecimal', 'stringDecimal')
+    dnumDecimal = this.column('dnumDecimal', 'dnumDecimal')
+    localDate = this.column('localDate', 'localDate')
+    localTime = this.column('localTime', 'localTime')
+    localDateTime = this.column('localDateTime', 'localDateTime')
+    plainDate = this.column('plainDate', 'plainDate')
+    plainTime = this.column('plainTime', 'plainTime')
+    plainDateTime = this.column('plainDateTime', 'plainDateTime')
+    plainYearMonth = this.column('plainYearMonth', 'plainYearMonth')
+    plainMonthDay = this.column('plainMonthDay', 'plainMonthDay')
+    duration = this.column('duration', 'duration')
+    instant = this.column('instant', 'instant')
+    zonedDateTime = this.column('zonedDateTime', 'zonedDateTime')
+    constructor() { super('all_types') }
+}()
+type ByColumn = DynamicCondition<{ boolean: typeof tAllTypes.boolean, int: typeof tAllTypes.int, bigint: typeof tAllTypes.bigint, double: typeof tAllTypes.double, string: typeof tAllTypes.string, uuid: typeof tAllTypes.uuid, stringDecimal: typeof tAllTypes.stringDecimal, dnumDecimal: typeof tAllTypes.dnumDecimal, localDate: typeof tAllTypes.localDate, localTime: typeof tAllTypes.localTime, localDateTime: typeof tAllTypes.localDateTime, plainDate: typeof tAllTypes.plainDate, plainTime: typeof tAllTypes.plainTime, plainDateTime: typeof tAllTypes.plainDateTime, plainYearMonth: typeof tAllTypes.plainYearMonth, plainMonthDay: typeof tAllTypes.plainMonthDay, duration: typeof tAllTypes.duration, instant: typeof tAllTypes.instant, zonedDateTime: typeof tAllTypes.zonedDateTime }>
+type IdenticalByColumn = [
+    Assert<Equal<NonNullable<ByColumn['boolean']>, ExpectedBooleanFilter>>,
+    Assert<Equal<NonNullable<ByColumn['int']>, ExpectedNumberFilter>>,
+    Assert<Equal<NonNullable<ByColumn['bigint']>, ExpectedBigintFilter>>,
+    Assert<Equal<NonNullable<ByColumn['double']>, ExpectedNumberFilter>>,
+    Assert<Equal<NonNullable<ByColumn['string']>, ExpectedStringFilter>>,
+    Assert<Equal<NonNullable<ByColumn['uuid']>, ExpectedUuidsFilter<string>>>,
+    Assert<Equal<NonNullable<ByColumn['stringDecimal']>, ExpectedStringDecimalFilter>>,
+    Assert<Equal<NonNullable<ByColumn['dnumDecimal']>, ExpectedComparableFilter<Dnum>>>,
+    Assert<Equal<NonNullable<ByColumn['localDate']>, ExpectedDateFilter>>,
+    Assert<Equal<NonNullable<ByColumn['localTime']>, ExpectedTimeFilter>>,
+    Assert<Equal<NonNullable<ByColumn['localDateTime']>, ExpectedDateTimeFilter>>,
+    Assert<Equal<NonNullable<ByColumn['plainDate']>, ExpectedComparableFilter<Temporal.PlainDate>>>,
+    Assert<Equal<NonNullable<ByColumn['plainTime']>, ExpectedComparableFilter<Temporal.PlainTime>>>,
+    Assert<Equal<NonNullable<ByColumn['plainDateTime']>, ExpectedComparableFilter<Temporal.PlainDateTime>>>,
+    Assert<Equal<NonNullable<ByColumn['plainYearMonth']>, ExpectedComparableFilter<Temporal.PlainYearMonth>>>,
+    Assert<Equal<NonNullable<ByColumn['plainMonthDay']>, ExpectedEqualableFilter<Temporal.PlainMonthDay>>>,
+    Assert<Equal<NonNullable<ByColumn['duration']>, ExpectedEqualableFilter<Temporal.Duration>>>,
+    Assert<Equal<NonNullable<ByColumn['instant']>, ExpectedComparableFilter<Temporal.Instant>>>,
+    Assert<Equal<NonNullable<ByColumn['zonedDateTime']>, ExpectedComparableFilter<Temporal.ZonedDateTime>>>,
+]
+
 // ---- The known differences, accepted as corrections -----------------------------------------------------------------
 
 // 1. A uuid of the user: the text operators take a text (they apply to asString()), not the value of the uuid
@@ -238,7 +308,7 @@ describe('The filters of the data types', () => {
     })
 
     test('each-filter-is-the-one-written-by-hand-before-except-the-corrections', () => {
-        type Checked = [IdenticalOfTheUser, IdenticalPublicNames, FromValueSources, UuidOfTheUser, AggregatedArray]
+        type Checked = [IdenticalByName, IdenticalByColumn, IdenticalOfTheUser, IdenticalPublicNames, FromValueSources, UuidOfTheUser, AggregatedArray]
         assertType<Checked extends unknown[] ? true : false>()
         expect(true).toBe(true)
     })

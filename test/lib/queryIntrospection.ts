@@ -56,7 +56,7 @@
  * etc. from inside `test/db/**`.
  */
 
-import { impl } from '#testing'
+import { impl } from '#testing/infra'
 
 // Every concrete query builder keeps its data, with its `sqlBuilder`, under
 // `[impl]`, and both walkers take its `discovery` as their

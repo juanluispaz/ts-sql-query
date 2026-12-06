@@ -7,7 +7,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import { type QueryRunner, QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
-import { queryContextOf } from '#testing'
+import { queryContextOf } from '#testing/infra'
 import { PassThroughQueryRunner } from '../../lib/PassThroughQueryRunner.js'
 import type { RunnerDialect } from './dialects.js'
 import { CONNECTION_FAILURES, ERROR_SCENARIOS } from './errorScenarios.js'

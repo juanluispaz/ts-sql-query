@@ -5,8 +5,7 @@
 // its name.
 
 import type { QueryRunner, DataTypeClass } from '#ts-sql-query'
-import { queryParamContextOf, __registeredDataType } from '#testing'
-import '../../../src/typeSystem/registerDataTypes.js'
+import { queryParamContextOf, __registeredDataType } from '#testing/infra'
 
 // The class of the type, as the library gives it
 function classOf(type: string | DataTypeClass): DataTypeClass {

@@ -851,7 +851,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         if (!Array.isArray(columns)) {
             return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
         }
-        if (columns.length == 1) {
+        if (columns.length === 1) {
             const result = this[impl].setColumns(columns[0], 0)
             result.isMultiple = true
             return new InsertQueryBuilderOf(result)

@@ -270,7 +270,7 @@ One way per question; never two spellings for the same question.
 | Is it our error? | `instanceof TsSqlError` (and its subclasses) | The docs promise it to the user |
 | Is it an `Error`? | `instanceof Error` | Node 22, supported, has no `Error.isError` |
 | Which error of a driver? | The fields the driver documents (`sqlState`, `code`, `number`, `errno`, `name`); `instanceof` of a driver's class only for classes of the runtime (Bun) | A program can have two copies of a driver |
-| Is it a plain object? | The one helper, which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
+| Is it a plain object? | The one helper, `isPlainObject` (`values/plainObjects.ts`), which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
 
 `instanceof` of a data type class appears only where the family bits are computed (once per class) and in the public
 `static is`.

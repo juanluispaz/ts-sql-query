@@ -6,6 +6,7 @@ import { plainTemporalText } from '../plainTemporalValues.js'
 import { instantUtcDateTime } from '../../values/temporal/instantValues.js'
 import { existingParamContextOf } from '../QueryContextImpl.js'
 import { isUnconvertedValueOfUser } from '../queryRunnerParams.js'
+import { isPlainObject } from '../../values/plainObjects.js'
 
 /**
  * The placeholder of a parameter on MySQL and MariaDB, for every query runner of them. An exact number sent as its
@@ -65,14 +66,8 @@ function mySqlMariaDBParamValue(value: unknown, requestedType: DataTypeClass | u
  * a list is the way of these drivers to write the values of an `in (?)`
  */
 function isSentAsJson(params: any[], index: number, value: unknown): value is object {
-    if (value === null || typeof value !== 'object') {
+    if (!Array.isArray(value) && !isPlainObject(value)) {
         return false
-    }
-    if (!Array.isArray(value)) {
-        const prototype = Object.getPrototypeOf(value)
-        if (prototype !== Object.prototype && prototype !== null) {
-            return false
-        }
     }
     return isUnconvertedValueOfUser(params, index)
 }

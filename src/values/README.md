@@ -1,7 +1,7 @@
 # The values of JavaScript
 
 This folder has what the library knows of the values of JavaScript it sends and reads, without a query: the ISO
-calendar and the texts of a date and a time, the forms of an exact decimal, and Temporal (`temporal/`): how the library
+calendar and the texts of a date and a time, the forms of an exact decimal, what a plain object is, and Temporal (`temporal/`): how the library
 reaches it, the text it sends of each value and what it accepts reading. It sits low in the order of the layers
 ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)): at run time it imports only the errors, and
 the connections, the SQL builders, the query runners and the type system read it. Read the
@@ -15,6 +15,7 @@ methods of the Temporal data types are in [`typeSystem/temporalOptions/`](../typ
 |---|---|---|
 | [`calendar.ts`](./calendar.ts) | The ISO calendar: `pad`, `yearText`, `isLeapYear`, `daysInMonth`, the patterns of a text of a date and time (`dateTimeTextPattern`, `dateTimeTextWithEraPattern`, which accepts PostgreSQL's era `BC`), and `setTheHourOfALocalDate` | the connections, the text of a date, Temporal, the Oracle parameter types, the SQLite functions |
 | [`utcDateTimeText.ts`](./utcDateTimeText.ts) | The text of a `Date` from its UTC getters (`utcDateText`, `utcTimeText`), its reading back (`parseUtcDateTimeText`), and `isDateTimeTextOutOfCalendar` | the connections, the parameter types |
+| [`plainObjects.ts`](./plainObjects.ts) | Whether a value is a plain object (`isPlainObject`): `{}` or `Object.create(null)`, read by its prototype only | the projections and the columns of a query, `MockQueryRunner`, the parameter types of MySQL/MariaDB |
 | [`exactDecimalValues.ts`](./exactDecimalValues.ts) | The forms of an exact decimal (its text, a dnum, a scaled bigint) and the conversions between them | `AbstractConnection`, `OracleDBQueryRunner` |
 | [`exactDecimalParams.ts`](./exactDecimalParams.ts) | The precision and scale of the text of a decimal sent (`exactDecimalDigitsOf`), and its rejection (`rejectExactDecimalParam`) | the parameter types of MySQL/MariaDB, SQL Server and Oracle |
 | [`temporal/temporal.ts`](./temporal/temporal.ts) | The Temporal object read from the global object at run time (`temporalFor`, `temporalIfAvailable`); its types are in [`vocabulary/temporalTypes.ts`](../vocabulary/temporalTypes.ts) | every module that converts a Temporal value |

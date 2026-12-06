@@ -1,6 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, ExecutableQueryType, PromiseProvider, QueryType, RollbackOpts } from './QueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
+import { isPlainObject } from '../values/plainObjects.js'
 import { getQueryContext } from './QueryContext.js'
 import { databaseParamBinding, oracleOutParam, queryRunnerDatabases, queryRunnerParamBindings, type ParamBinding } from './queryRunnerParams.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -310,15 +311,6 @@ function checkedResult(queryType: QueryType, result: any, index: number): any {
 /** The error of a value of the function of the mock that hasn't the shape its type of query asks for */
 function invalidResult(queryType: QueryType, value: any, index: number, expected: string): TsSqlProcessingError {
     return new TsSqlProcessingError({ reason: 'INVALID_MOCKED_VALUE', value, index, queryType }, 'Invalid result of the mock for the query ' + queryType + ' with index ' + index + ': the function of the MockQueryRunner must return ' + expected)
-}
-
-/** Whether the value is a plain object, like a row: an object whose prototype is Object.prototype or null */
-function isPlainObject(value: any): boolean {
-    if (!value || typeof value !== 'object') {
-        return false
-    }
-    const prototype = Object.getPrototypeOf(value)
-    return prototype === null || prototype === Object.prototype
 }
 
 /** Whether the value is a plain object, null or undefined: what a query of one row may give */

@@ -1,9 +1,9 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'
-import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
+import type { AnyType, LogicalOperand } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
 import { impl } from './impl.js'
 import { type Discovery, SqlPart } from './queryPart.js'
@@ -100,7 +100,7 @@ export abstract class ReceiverNode extends ValueSourceNode {
         this.receiver = receiver[impl]
     }
 
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.receiver.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -123,12 +123,12 @@ export abstract class ReceiverNode extends ValueSourceNode {
     }
 }
 
-export function asNodeValueSource(valueSource: AnyValueSource | ILogicalValue | AnyType): NodeValueSource {
+export function asNodeValueSource(valueSource: AnyValueSource | LogicalOperand | AnyType): NodeValueSource {
     return valueSource as unknown as NodeValueSource
 }
 
 /** The node of a value source of the public types, of a condition or of `this` in a method of a class */
-export function nodeOf(valueSource: AnyValueSource | ILogicalValue | AnyType | NodeValueSource): ValueSourceNode {
+export function nodeOf(valueSource: AnyValueSource | LogicalOperand | AnyType | NodeValueSource): ValueSourceNode {
     return (valueSource as unknown as NodeValueSource)[impl]
 }
 

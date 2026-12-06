@@ -4,7 +4,7 @@ import { newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.j
 import { typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { AnyType, ILogicalValue, AnyTypeClass } from '../typeSystem/base.js'
+import type { AnyType, LogicalOperand, AnyTypeClass } from '../typeSystem/base.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
@@ -17,7 +17,7 @@ import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregat
  * The body of `stringConcatDistinct`: a text made of texts, so its data type is the one of the value without its type
  * adapter, as `stringConcat`
  */
-export function stringConcatDistinctOf(value: AnyValueSource | ILogicalValue | AnyType, separator: string | undefined): any {
+export function stringConcatDistinctOf(value: AnyValueSource | LogicalOperand | AnyType, separator: string | undefined): any {
     return newAggregateFunctions1or2ValueSource('_stringConcatDistinct', separator, value, typeClassOf(asNodeValueSource(value)), 'optional')
 }
 
@@ -32,7 +32,7 @@ export function aggregateAsArrayOfOneColumnDistinctOf(value: AnyValueSource): an
 }
 
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */
-export function anyValueOf(value: AnyValueSource | ILogicalValue | AnyType): any {
+export function anyValueOf(value: AnyValueSource | LogicalOperand | AnyType): any {
     const nodeValue = asNodeValueSource(value)
     return newAggregateFunctions1ValueSource('_anyValue', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
 }

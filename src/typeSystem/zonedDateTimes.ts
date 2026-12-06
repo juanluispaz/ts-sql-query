@@ -3,7 +3,7 @@ import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import { temporalFor, type TemporalDateUnit, type TemporalDifferenceOptions, type TemporalDisambiguation, type TemporalDuration, type TemporalDurationLike, type TemporalOffsetOption, type TemporalOverflowOptions, type TemporalPlainDateFields, type TemporalPlainTime, type TemporalPlainTimeFields, type TemporalRoundingOptions, type TemporalTimeUnit, type TemporalZonedDateTime, type TemporalDurationLikeOfQuery, type TemporalPlainDateFieldsOfQuery, type TemporalPlainTimeFieldsOfQuery } from '../values/temporal/temporal.js'
 import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
-import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
+import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource, NDBWithType } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
@@ -239,7 +239,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The same instant in the zone given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone(this: OfDatabaseWithZoneRules, timeZone: string): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The same instant in the zone of the string given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
-    withTimeZone<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    withTimeZone<VALUE extends OperandOfType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withTimeZone(timeZone: unknown): any {
         return zonedOfInstant(this.toInstant(), timeZone, computedTypeClassOf(this))
     }
@@ -253,7 +253,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     add(this: OfDatabaseWithZoneRules, duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The zoned date and time plus the duration given, as Temporal's `add`, a duration value source */
-    add<VALUE extends IValueWithType<'type:duration:'>>(this: OfDatabaseWithZoneRules, duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(this: OfDatabaseWithZoneRules, duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(this: OfDatabaseWithZoneRules, duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): any {
@@ -262,7 +262,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The zoned date and time minus the duration given, as Temporal's `subtract`: `add` of the duration negated */
     subtract(this: OfDatabaseWithZoneRules, duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The zoned date and time minus the duration given, as Temporal's `subtract`, a duration value source */
-    subtract<VALUE extends IValueWithType<'type:duration:'>>(this: OfDatabaseWithZoneRules, duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(this: OfDatabaseWithZoneRules, duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`). The query fails, as Temporal throws, when the fields have different signs */
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(this: OfDatabaseWithZoneRules, duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): any {
@@ -302,7 +302,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     withPlainTime(this: OfDatabaseWithZoneRules, time?: TemporalPlainTime): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The zoned date and time at the time of the day of the plainTime given, as Temporal's `withPlainTime` */
-    withPlainTime<VALUE extends IValueWithType<'type:plainTime:'>>(this: OfDatabaseWithZoneRules, time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    withPlainTime<VALUE extends OperandOfType<'type:plainTime:'>>(this: OfDatabaseWithZoneRules, time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withPlainTime(time?: unknown): any {
         if (time === undefined) {
             // Offered on the databases that compute with the rules of the zones, as this method (see OfDatabaseWithZoneRules)

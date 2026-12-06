@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation, AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2 } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
@@ -51,7 +51,7 @@ class AggregateFunctions1Node extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -101,7 +101,7 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {

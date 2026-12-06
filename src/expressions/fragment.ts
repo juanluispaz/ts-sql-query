@@ -3,7 +3,7 @@ import type { NSource } from '../vocabulary/sourceName.js'
 import type { CombinedOptionalityOfUnion, OptionalType, OptionalTypeOfValue, TypedValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
 import type { ArgBaseTypeForFn, ArgForBuilderIfValue, ArgForFn, MapArgumentToValueSource, TypeOfArgument } from '../typeSystem/arguments.js'
-import type { ILogicalValueSource, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
+import type { LogicalValueSourceLike, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { IfValueSource } from '../typeSystem/logical.js'
 
 
@@ -389,7 +389,7 @@ export interface FragmentBuilder0IfValue<NO_SOURCE extends NSource, EXTRA_SOURCE
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: () => RESULT): () => IfValueSource<NO_SOURCE | EXTRA_SOURCE, RESULT[typeof optionalType]>
+    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(impl: () => RESULT): () => IfValueSource<NO_SOURCE | EXTRA_SOURCE, RESULT[typeof optionalType]>
 }
 
 export interface FragmentBuilder1IfValue<NO_SOURCE extends NSource, A1, EXTRA_SOURCE extends NSource = never> {
@@ -397,7 +397,7 @@ export interface FragmentBuilder1IfValue<NO_SOURCE extends NSource, A1, EXTRA_SO
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>) => RESULT): FragmentFunctionIfValue1<NO_SOURCE, A1, RESULT[typeof optionalType], EXTRA_SOURCE>
+    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>) => RESULT): FragmentFunctionIfValue1<NO_SOURCE, A1, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder2IfValue<NO_SOURCE extends NSource, A1, A2, EXTRA_SOURCE extends NSource = never> {
@@ -405,7 +405,7 @@ export interface FragmentBuilder2IfValue<NO_SOURCE extends NSource, A1, A2, EXTR
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>) => RESULT): FragmentFunctionIfValue2<NO_SOURCE, A1, A2, RESULT[typeof optionalType], EXTRA_SOURCE>
+    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>) => RESULT): FragmentFunctionIfValue2<NO_SOURCE, A1, A2, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder3IfValue<NO_SOURCE extends NSource, A1, A2, A3, EXTRA_SOURCE extends NSource = never> {
@@ -413,7 +413,7 @@ export interface FragmentBuilder3IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>) => RESULT): FragmentFunctionIfValue3<NO_SOURCE, A1, A2, A3, RESULT[typeof optionalType], EXTRA_SOURCE>
+    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>) => RESULT): FragmentFunctionIfValue3<NO_SOURCE, A1, A2, A3, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder4IfValue<NO_SOURCE extends NSource, A1, A2, A3, A4, EXTRA_SOURCE extends NSource = never> {
@@ -421,7 +421,7 @@ export interface FragmentBuilder4IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>, a4: ArgForBuilderIfValue<NO_SOURCE, A4>) => RESULT): FragmentFunctionIfValue4<NO_SOURCE, A1, A2, A3, A4, RESULT[typeof optionalType], EXTRA_SOURCE>
+    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>, a4: ArgForBuilderIfValue<NO_SOURCE, A4>) => RESULT): FragmentFunctionIfValue4<NO_SOURCE, A1, A2, A3, A4, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder5IfValue<NO_SOURCE extends NSource, A1, A2, A3, A4, A5, EXTRA_SOURCE extends NSource = never> {
@@ -429,7 +429,7 @@ export interface FragmentBuilder5IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ILogicalValueSource<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>, a4: ArgForBuilderIfValue<NO_SOURCE, A4>, a5: ArgForBuilderIfValue<NO_SOURCE, A5>) => RESULT): FragmentFunctionIfValue5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT[typeof optionalType], EXTRA_SOURCE>
+    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>, a4: ArgForBuilderIfValue<NO_SOURCE, A4>, a5: ArgForBuilderIfValue<NO_SOURCE, A5>) => RESULT): FragmentFunctionIfValue5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT[typeof optionalType], EXTRA_SOURCE>
 }
 
 export interface FragmentFunctionIfValue1<NO_SOURCE extends NSource, A1, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {

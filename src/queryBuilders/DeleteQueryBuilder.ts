@@ -1,14 +1,14 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, JoinData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/ITableOrView.js'
 import type { DeleteExpression, ExecutableDelete, DeleteCustomization, ComposableCustomizableExecutableDelete, ExecutableDeleteReturning, CustomizableExecutableDeleteProjectableAsNullable } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../vocabulary/symbols.js'
 import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractMutationQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -17,17 +17,17 @@ import { impl } from '../nodes/impl.js'
 
 /** The data of a delete */
 export class DeleteData extends MutationData {
-    table: ITable<any>
+    table: TableLike<any>
     where?: AlwaysIfValueSource<any, any> | undefined
     allowNoWhere: boolean
-    withs: Array<IWithView<any>> = []
+    withs: Array<WithViewLike<any>> = []
     customization?: DeleteCustomization<any, any> | undefined
     using?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined
 
     oneColumn?: boolean | undefined
 
-    constructor(sqlBuilder: SqlBuilder, table: ITable<any>, allowNoWhere: boolean) {
+    constructor(sqlBuilder: SqlBuilder, table: TableLike<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
         this.table = table
         this.allowNoWhere = allowNoWhere
@@ -236,7 +236,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         }
     }
 
-    where(condition: ILogicalValueSource<any, any>): any {
+    where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
         const where = asAlwaysIfValueSource(condition)
         result.where = result.where ? result.where.and(where) : where
@@ -262,7 +262,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
         return new DeleteQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', source as any))
     }
-    on(condition: ILogicalValueSource<any, any>): any {
+    on(condition: LogicalValueSourceLike<any, any>): any {
         return new DeleteQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 }

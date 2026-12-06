@@ -17,7 +17,7 @@ import type { RawFragment } from '../nodes/RawFragment.js'
 import { TsSqlError } from '../errors/TsSqlError.js'
 import { isJsonDocumentSql, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import { type AnyValueSource, type AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { Discovery, SqlPart } from '../nodes/queryPart.js'
@@ -480,7 +480,7 @@ export abstract class AbstractSqlBuilderCore {
         return (rawFragment as unknown as RawFragmentImpl)[impl].toSql(this as unknown as SqlBuilder, context, false)
     }
     /** The condition the user gave (a where, an on, a having), written as a condition */
-    protected _appendCondition(condition: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
+    protected _appendCondition(condition: LogicalValueSourceLike<any, any>, context: SqlBuildContext): string {
         return this._appendConditionSql(nodeOf(condition), context, false)
     }
     _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {

@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { FragmentQueryBuilder } from './fragmentBuilders.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -29,7 +29,7 @@ export class FragmentNode extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return '_fragment'
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             const value = sqlParams[i]!
@@ -162,7 +162,7 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
         }
         return part.toSql(sqlBuilder, context, forceTypeCast)
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         queryPartOf(this.output())?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {

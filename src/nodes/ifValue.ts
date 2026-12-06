@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation, SqlOperation1, SqlOperation2 } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
@@ -38,7 +38,7 @@ export class SqlOperation1IfValueNode extends SqlOperation1BaseNode {
         }
         return this.receiverWhenNoValue ? this.receiver.toSql(sqlBuilder, context, forceTypeCast) : ''
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         if (this.hasValue(discovery)) {
             super.addWiths(discovery, withs)
         } else if (this.receiverWhenNoValue) {
@@ -106,7 +106,7 @@ class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
         }
         return ''
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         if (this.hasValue(discovery)) {
             super.addWiths(discovery, withs)
         }
@@ -162,7 +162,7 @@ class SqlOperation2IfValueNode extends SqlOperation2BaseNode {
         }
         return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         if (this.hasValue(discovery)) {
             super.addWiths(discovery, withs)
         } else {
@@ -278,7 +278,7 @@ class ValueWhenNoValueNode extends ReceiverNode {
         // No value
         return this.valueWhenNoValueNode.toSqlForCondition(sqlBuilder, context, forceTypeCast)
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.receiver.addWiths(discovery, withs)
         this.valueWhenNoValueNode.addWiths(discovery, withs)
     }

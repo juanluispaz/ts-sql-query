@@ -13,7 +13,7 @@ import type { DurationType } from './durations.js'
 import type { InstantType } from './instants.js'
 import type { ZonedDateTimeType } from './zonedDateTimes.js'
 import type { ScaledBigInt, ScaledBigIntsType, ScaledBigIntType } from './scaledBigInts.js'
-import type { AnyType, IValueSource, ValueSource, ValueTypeOf } from './base.js'
+import type { AnyType, ValueSourceLike, ValueSource, ValueTypeOf } from './base.js'
 import type { FragmentExpression } from './fragments.js'
 
 /**
@@ -93,7 +93,7 @@ type DataTypeValueSources<SOURCE extends NSource, OPTIONAL_TYPE extends Optional
 
 /** What a position that takes a value of each type name accepts */
 type DataTypeInputs<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> = {
-    [TYPE in DataTypeName]: IValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
+    [TYPE in DataTypeName]: ValueSourceLike<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE>
 }
 
 /** The fragment expression of each type name */
@@ -111,4 +111,4 @@ export type DataTypeFragmentOfName<TYPE extends DataTypeName, NO_SOURCE extends 
 
 /** What a position that takes a value of a type name accepts (see the maps above): DataTypeInputs<...>[TYPE] */
 export type DataTypeInputOfName<TYPE extends DataTypeName, SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> =
-    TYPE extends ScaledBigIntName ? IValueSource<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE> : DataTypeInputs<SOURCE, OPTIONAL_TYPE>[TYPE]
+    TYPE extends ScaledBigIntName ? ValueSourceLike<SOURCE, DataTypeOfName<TYPE>, OPTIONAL_TYPE> : DataTypeInputs<SOURCE, OPTIONAL_TYPE>[TYPE]

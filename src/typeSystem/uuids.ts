@@ -1,7 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import type { OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
-import type { IStringValue, StringType } from './strings.js'
+import type { StringOperand, StringType } from './strings.js'
 import type { BooleanType, IfValueSource } from './logical.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
@@ -69,7 +69,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation>`; with `insensitiveCollation` set to `''` it writes the plain comparison and trusts the
      * collation of the database; without it, it compares the `lower(...)` of both sides.
      */
-    equalsInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    equalsInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     equalsInsensitive(value: any): any {
         return this.asString().equalsInsensitive(value)
     }
@@ -96,7 +96,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation>`; with `insensitiveCollation` set to `''` it writes the plain comparison and trusts the
      * collation of the database; without it, it compares the `lower(...)` of both sides.
      */
-    notEqualsInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notEqualsInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEqualsInsensitive(value: any): any {
         return this.asString().notEqualsInsensitive(value)
     }
@@ -117,7 +117,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * Whether the text of the uuid matches the pattern: `<this> like <pattern>`, where `%` matches any sequence
      * of characters and `_` one character.
      */
-    like<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    like<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     like(value: any): any {
         return this.asString().like(value)
     }
@@ -138,7 +138,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * Whether the text of the uuid doesn't match the pattern: `<this> not like <pattern>`, where `%` matches any
      * sequence of characters and `_` one character.
      */
-    notLike<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notLike<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notLike(value: any): any {
         return this.asString().notLike(value)
     }
@@ -169,7 +169,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    likeInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    likeInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     likeInsensitive(value: any): any {
         return this.asString().likeInsensitive(value)
     }
@@ -200,7 +200,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    notLikeInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notLikeInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notLikeInsensitive(value: any): any {
         return this.asString().notLikeInsensitive(value)
     }
@@ -223,7 +223,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      *
      * The `%` and `_` in the value match themselves: they are escaped, not wildcards.
      */
-    startsWith<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    startsWith<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     startsWith(value: any): any {
         return this.asString().startsWith(value)
     }
@@ -246,7 +246,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      *
      * The `%` and `_` in the value match themselves: they are escaped, not wildcards.
      */
-    notStartsWith<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notStartsWith<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notStartsWith(value: any): any {
         return this.asString().notStartsWith(value)
     }
@@ -269,7 +269,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      *
      * The `%` and `_` in the value match themselves: they are escaped, not wildcards.
      */
-    endsWith<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    endsWith<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     endsWith(value: any): any {
         return this.asString().endsWith(value)
     }
@@ -292,7 +292,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      *
      * The `%` and `_` in the value match themselves: they are escaped, not wildcards.
      */
-    notEndsWith<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notEndsWith<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEndsWith(value: any): any {
         return this.asString().notEndsWith(value)
     }
@@ -323,7 +323,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    startsWithInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    startsWithInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     startsWithInsensitive(value: any): any {
         return this.asString().startsWithInsensitive(value)
     }
@@ -354,7 +354,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    notStartsWithInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notStartsWithInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notStartsWithInsensitive(value: any): any {
         return this.asString().notStartsWithInsensitive(value)
     }
@@ -385,7 +385,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    endsWithInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    endsWithInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     endsWithInsensitive(value: any): any {
         return this.asString().endsWithInsensitive(value)
     }
@@ -416,7 +416,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    notEndsWithInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notEndsWithInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEndsWithInsensitive(value: any): any {
         return this.asString().notEndsWithInsensitive(value)
     }
@@ -439,7 +439,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      *
      * The `%` and `_` in the value match themselves: they are escaped, not wildcards.
      */
-    contains<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    contains<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     contains(value: any): any {
         return this.asString().contains(value)
     }
@@ -462,7 +462,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      *
      * The `%` and `_` in the value match themselves: they are escaped, not wildcards.
      */
-    notContains<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notContains<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notContains(value: any): any {
         return this.asString().notContains(value)
     }
@@ -493,7 +493,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    containsInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    containsInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     containsInsensitive(value: any): any {
         return this.asString().containsInsensitive(value)
     }
@@ -524,7 +524,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      * collation of the database; without it, it compares the `lower(...)` of both sides. On PostgreSQL it writes
      * `ilike` instead of `like` (unless the connection sets `useLikeInsteadOfIlike`).
      */
-    notContainsInsensitive<VALUE extends IStringValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    notContainsInsensitive<VALUE extends StringOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notContainsInsensitive(value: any): any {
         return this.asString().notContainsInsensitive(value)
     }

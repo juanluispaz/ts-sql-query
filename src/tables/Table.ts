@@ -1,5 +1,5 @@
 import type { HasSource, OfDB } from '../vocabulary/sources.js'
-import type { ITable, IConnection } from './ITableOrView.js'
+import type { TableLike, ConnectionLike } from './ITableOrView.js'
 import type { NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
 import { impl } from '../nodes/impl.js'
@@ -12,14 +12,14 @@ import type { connection, isTableOrViewObject, source, type } from '../vocabular
 import type { NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NTable } from '../vocabulary/sourceName.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
-import type { AnyTypeClass, IValueSource, TypeClass, ValueSource } from '../typeSystem/base.js'
+import type { AnyTypeClass, ValueSourceLike, TypeClass, ValueSource } from '../typeSystem/base.js'
 import type { AnyNullableType } from '../typeSystem/nullable.js'
 import type { FragmentExpression } from '../typeSystem/fragments.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
 
 /** A table: at run time a TableOrViewRoot, which TypeScript doesn't see */
-class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implements ITable<SOURCE> {
+class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implements TableLike<SOURCE> {
     /** For TypeScript only: what the table is, its source and its kind */
     declare readonly [isTableOrViewObject]: true
     declare [source]: SOURCE
@@ -278,7 +278,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
+    protected virtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'required'>
     protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
@@ -294,7 +294,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
      * given by its name, like `'int'`, or its class and returns the computation, written in the query each time the
      * column is used. It can be read, but not set
      */
-    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => IValueSource<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
+    protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, fn: (fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }
@@ -305,7 +305,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
  * property with `column`, `optionalColumn`, `primaryKey`, ..., and call `super` with the name of the table in the
  * database
  */
-export class Table<CONNECTION extends IConnection<any>, NAME extends string> extends TableOf<NTable<CONNECTION[typeof connection], NAME>> {
+export class Table<CONNECTION extends ConnectionLike<any>, NAME extends string> extends TableOf<NTable<CONNECTION[typeof connection], NAME>> {
     constructor(name: string) {
         super(name)
     }

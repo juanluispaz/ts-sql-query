@@ -3,7 +3,7 @@ import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ArithmeticType } from './numeric.js'
 import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
 import { BigintType } from './bigint.js'
-import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, AnyType } from './base.js'
+import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, AnyType } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass, operandTypeName, typeName, valueOperandClass } from '../vocabulary/symbols.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
@@ -163,7 +163,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     /** The number raised to the power given, `power(x, value)`, as a double; null when either is null */
     power(value: number): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     /** The number raised to the power given, `power(x, value)`, as a double; null when either is null */
-    power<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    power<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     power(value: any): any {
         return operation1(this, '_power', value, DoubleType)
     }
@@ -176,7 +176,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * The logarithm of the number in the base given, `log(base, x)` (`log(x, base)` on SQL Server), as a double; null
      * when either is null
      */
-    logn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    logn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     logn(value: any): any {
         return operation1(this, '_logn', value, DoubleType)
     }
@@ -191,7 +191,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * -2.5 gives -3), unless the connection sets `usePlatformDependentRound`. A number of decimals given with a
      * fraction is rounded to an integer; null when either is null
      */
-    roundn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    roundn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
         return operation1(this, '_roundn', value, DoubleType)
     }
@@ -206,7 +206,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * either is null. An int with a double gives a double; a number given as a value is an int when it is an integer
      * and a double otherwise
      */
-    minValue<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    minValue<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     minValue(value: any): any {
         return promotedNumberOperation(this, value, '_maximumBetweenTwoValues')
     }
@@ -221,7 +221,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * either is null. An int with a double gives a double; a number given as a value is an int when it is an integer
      * and a double otherwise
      */
-    maxValue<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    maxValue<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     maxValue(value: any): any {
         return promotedNumberOperation(this, value, '_minimumBetweenTwoValues')
     }
@@ -234,7 +234,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * The sum of the number and the one given, `x + value`; null when either is null. An int with a double gives a
      * double; a number given as a value is an int when it is an integer and a double otherwise
      */
-    add<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     add(value: any): any {
         return promotedNumberOperation(this, value, '_add')
     }
@@ -247,7 +247,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * The number minus the one given, `x - value`; null when either is null. An int with a double gives a double; a
      * number given as a value is an int when it is an integer and a double otherwise
      */
-    subtract<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     subtract(value: any): any {
         return promotedNumberOperation(this, value, '_subtract')
     }
@@ -260,7 +260,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * The product of the number and the one given, `x * value`; null when either is null. An int with a double gives a
      * double; a number given as a value is an int when it is an integer and a double otherwise
      */
-    multiply<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    multiply<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     multiply(value: any): any {
         return promotedNumberOperation(this, value, '_multiply')
     }
@@ -273,7 +273,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * The number divided by the one given, `x / value`, always a double, as `/` in JavaScript: there is no integer
      * division (`5 / 2` gives 2.5); null when either is null
      */
-    divide<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    divide<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     divide(value: any): any {
         return operation1(this, '_divide', value, DoubleType)
     }
@@ -288,7 +288,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * the number, as `%` in JavaScript; null when either is null. An int with a double gives a double; a number given
      * as a value is an int when it is an integer and a double otherwise
      */
-    modulo<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    modulo<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PromotedNumberType<DataTypeOf<this>, DataTypeOf<VALUE>>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     modulo(value: any): any {
         return promotedNumberOperation(this, value, '_modulo')
     }
@@ -301,7 +301,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      * The arc tangent of the number divided by the one given, `atan2(x, value)` (`atn2` on SQL Server), in radians and
      * in the quadrant of the signs of both, as a double; null when either is null
      */
-    atan2<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    atan2<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     atan2(value: any): any {
         return operation1(this, '_atan2', value, DoubleType)
     }

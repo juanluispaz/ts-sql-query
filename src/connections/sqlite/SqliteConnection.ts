@@ -22,7 +22,7 @@ import { isExactDecimalSql, sqlDataTypeDescribes, typeSqlDataTypeOf } from '../.
 import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import type { TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
-import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
+import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
 
 export abstract class SqliteConnection<NAME extends string> extends AbstractConnection<NConnection<'sqlite', NAME>> {
@@ -166,8 +166,8 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * rejects `distinct` with a separator, so there is no separator to give (`stringConcat(value, separator)` takes one,
      * with the repeated texts). Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
-    stringConcatDistinct(value: IValueSource<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
+    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'sqlite', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'sqlite', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'sqlite', NAME>>, StringType, 'optional'>
+    stringConcatDistinct(value: ValueSourceLike<any, StringType, any>): ValueSource<any, StringType, 'optional'> {
         return stringConcatDistinctOf(value, undefined)
     }
 

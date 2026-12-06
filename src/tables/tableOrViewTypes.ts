@@ -1,5 +1,5 @@
 import type { ColumnNamesOf, ColumnsGroupKeyOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, RequiredColumnPathsOf, ResolveShapeContent, ShapeValuesOf } from '../complexProjections/columnGroups.js'
-import type { ITable, ITableOrView, IView, IWithView, IValues, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, ITableOrViewAlias } from './ITableOrView.js'
+import type { TableLike, TableOrViewLike, ViewLike, WithViewLike, ValuesLike, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, TableOrViewAliasLike } from './ITableOrView.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { source } from '../vocabulary/symbols.js'
 import type { WritableDBPrimaryKeyColumnWithDefaultValue } from './Column.js'
@@ -34,38 +34,38 @@ export type RequiredKeysCoveredByShape<TABLE, SHAPE> = RequiredKeysCoveredByName
 
 type ValueSourcesKeyOf<T> = ({ [K in keyof T]-?: T[K] extends AnyValueSource ? K : never })[keyof T]
 
-export type AsOldValues<T extends ITableOrView<any>> = ColumnsForAlias<NOldValues<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>, T> & OldValues<NOldValues<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>>
-export type AsValuesForInsert<T extends ITableOrView<any>> = ColumnsForAlias<NValuesForInsert<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>, T> & ValuesForInsert<NValuesForInsert<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>>
-export type AliasedTableOrView<T extends ITableOrView<any>, ALIAS extends string> = ColumnsForAlias<NAlias<T[typeof source], ALIAS>, T> & ITableOrViewAlias< NAlias<T[typeof source], ALIAS>>
+export type AsOldValues<T extends TableOrViewLike<any>> = ColumnsForAlias<NOldValues<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>, T> & OldValues<NOldValues<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>>
+export type AsValuesForInsert<T extends TableOrViewLike<any>> = ColumnsForAlias<NValuesForInsert<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>, T> & ValuesForInsert<NValuesForInsert<NGetDBFrom<T[typeof source]>, NGetNameFrom<T[typeof source]>>>
+export type AliasedTableOrView<T extends TableOrViewLike<any>, ALIAS extends string> = ColumnsForAlias<NAlias<T[typeof source], ALIAS>, T> & TableOrViewAliasLike< NAlias<T[typeof source], ALIAS>>
 
-export type AsForUseInLeftJoin<T extends ITableOrView<any>> = ColumnsForLeftJoin<NAsLeftJoin<T[typeof source]>, T> & ForUseInLeftJoin<NAsLeftJoin<T[typeof source]>>
-export type AsAliasedForUseInLeftJoin<T extends ITableOrView<any>, ALIAS extends string> = ColumnsForLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>, T> & ForUseInLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>>
+export type AsForUseInLeftJoin<T extends TableOrViewLike<any>> = ColumnsForLeftJoin<NAsLeftJoin<T[typeof source]>, T> & ForUseInLeftJoin<NAsLeftJoin<T[typeof source]>>
+export type AsAliasedForUseInLeftJoin<T extends TableOrViewLike<any>, ALIAS extends string> = ColumnsForLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>, T> & ForUseInLeftJoin<NAlias<NAsLeftJoin<T[typeof source]>, ALIAS>>
 
 // The source is the type parameter `S` inferred at the call of `fromRef`, never `REF[source]`: `NGetDBFrom` can't
 // resolve that indexed access on a generic ref, and a table or a view taken as a parameter wouldn't compile.
-export type FromRefBySource<T extends ITableOrView<any>, S extends NSource> = { [K in ValueSourcesKeyOf<T>]: RemapValueSourceType<S, T[K]> } & ColumnsForAlias<S, Pick<T, ColumnsGroupKeyOf<T>>> & ITableOrView<S>
-export type FromRefBySourceLeftJoin<T extends ITableOrView<any>, S extends NSource> = ColumnsForLeftJoin<S, Pick<T, ValueSourcesKeyOf<T> | ColumnsGroupKeyOf<T>>> & ForUseInLeftJoin<S>
+export type FromRefBySource<T extends TableOrViewLike<any>, S extends NSource> = { [K in ValueSourcesKeyOf<T>]: RemapValueSourceType<S, T[K]> } & ColumnsForAlias<S, Pick<T, ColumnsGroupKeyOf<T>>> & TableOrViewLike<S>
+export type FromRefBySourceLeftJoin<T extends TableOrViewLike<any>, S extends NSource> = ColumnsForLeftJoin<S, Pick<T, ValueSourcesKeyOf<T> | ColumnsGroupKeyOf<T>>> & ForUseInLeftJoin<S>
 
-type AddAliasMethods<T extends ITableOrView<any>> = T & {
+type AddAliasMethods<T extends TableOrViewLike<any>> = T & {
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<T, ALIAS>
     forUseInLeftJoin(): AsForUseInLeftJoin<T>
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<T, ALIAS>
 }
 
 // COLUMNS already remapped using ColumnsForWithView before call WithView in order to make the type readable
-export type WithView<SOURCE extends NSource, COLUMNS> = AddAliasMethods<COLUMNS & IWithView<SOURCE>>
+export type WithView<SOURCE extends NSource, COLUMNS> = AddAliasMethods<COLUMNS & WithViewLike<SOURCE>>
 
-type CustomizedTableOrViewType<T extends ITableOrView<any>, SOURCE extends NSource> = 
-    T extends ITableOrViewAlias<any> ? ITableOrViewAlias<SOURCE>
-    : T extends ITable<any> ? ITable<SOURCE>
-    : T extends IView<any> ? IView<SOURCE>
-    : T extends IWithView<any> ? IWithView<SOURCE>
-    : T extends IValues<any> ? IValues<SOURCE>
+type CustomizedTableOrViewType<T extends TableOrViewLike<any>, SOURCE extends NSource> = 
+    T extends TableOrViewAliasLike<any> ? TableOrViewAliasLike<SOURCE>
+    : T extends TableLike<any> ? TableLike<SOURCE>
+    : T extends ViewLike<any> ? ViewLike<SOURCE>
+    : T extends WithViewLike<any> ? WithViewLike<SOURCE>
+    : T extends ValuesLike<any> ? ValuesLike<SOURCE>
     : never
 
-type CustomizedTableOrViewNoAliasable<T extends ITableOrView<any>, SOURCE extends string> = ColumnsForAlias<SOURCE, T> & CustomizedTableOrViewType<T, SOURCE>
+type CustomizedTableOrViewNoAliasable<T extends TableOrViewLike<any>, SOURCE extends string> = ColumnsForAlias<SOURCE, T> & CustomizedTableOrViewType<T, SOURCE>
 
-export type CustomizedTableOrView<T extends ITableOrView<any>, CUSTOMIZATION_NAME extends string> =
+export type CustomizedTableOrView<T extends TableOrViewLike<any>, CUSTOMIZATION_NAME extends string> =
     (T extends {as(as: any): any}
     ? AddAliasMethods<CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>>
     : CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>

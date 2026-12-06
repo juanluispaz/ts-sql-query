@@ -11,7 +11,7 @@ import { anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf } from '../c
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
-import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
+import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
 
 export abstract class MySqlConnection<NAME extends string> extends AbstractConnection<NConnection<'mySql', NAME>> {
@@ -101,12 +101,12 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'mySql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'mySql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'mySql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         return stringConcatDistinctOf(value, separator)
     }

@@ -17,7 +17,7 @@ import { type Default, defaultObject } from '../../nodes/Default.js'
 import { postgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamMetadata.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
-import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
+import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
 import { sqlDataTypeDescribes } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { Sequence } from '../../expressions/sequence.js'
@@ -216,12 +216,12 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
     /**
      * As `stringConcat`, with each different text once: the texts of the group joined in one, with the separator given
      * (`','` by default; `''` joins them with nothing between), in any order. Optional: no value without rows
      */
-    stringConcatDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
+    stringConcatDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<NConnection<'postgreSql', NAME>> & NNotNestedAggregate<SOURCE, NConnection<'postgreSql', NAME>>, separator: string): ValueSource<SOURCE | NAggregate<NConnection<'postgreSql', NAME>>, StringType, 'optional'>
     stringConcatDistinct(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         return stringConcatDistinctOf(value, separator)
     }

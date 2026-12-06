@@ -38,7 +38,7 @@ Code of the connections that lives elsewhere:
 
 | File | What it has |
 |---|---|
-| `IConnection` in [`src/tables/ITableOrView.ts`](../tables/ITableOrView.ts) | `IConnection<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
+| `ConnectionLike` in [`src/tables/ITableOrView.ts`](../tables/ITableOrView.ts) | `ConnectionLike<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
 | [`src/vocabulary/sourceName.ts`](../vocabulary/sourceName.ts) | `NDBType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
 | [`src/queryRunners/transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts) | The isolation levels each database offers, and their words in its SQL |
 | [`src/values/calendar.ts`](../values/calendar.ts) | `setTheHourOfALocalDate`, and the patterns of a temporal text |
@@ -76,7 +76,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 
 The tables and views are not members of the connection: they are classes of their own whose first type argument is
 the class of the connection (`Table<DBConnection, 'TCustomer'>`). They read the name of its database from its
-`[connection]` (`IConnection`), so a table of one connection can't be used in a query of another.
+`[connection]` (`ConnectionLike`), so a table of one connection can't be used in a query of another.
 
 Each public connection is exported by the path of its database (`ts-sql-query/postgresql`, ...; see
 [`src/exports/v2/`](../exports/v2/)). `AbstractConnection` isn't exported:
@@ -480,4 +480,4 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - `AbstractConnection` hands itself as the `DefaultTypeAdapter` and the `ConnectionConfiguration` of its SQL builder and of its impl: those members are protected in the connection, so TypeScript doesn't take it for those interfaces.
 - The public factories (`insertInto`, `selectFrom`, the `with`s, ...) return their query builder `as any`: it spares the compiler the comparison of the builder with the huge interfaces of `src/expressions/`; measure `validate:tests` before removing one.
-- `(tableOrView as any).as(as)` in `createTableOrViewCustomization`: the runtime type `ITableOrView` has no `as`, which only the public types of a table, a view or a values have.
+- `(tableOrView as any).as(as)` in `createTableOrViewCustomization`: the runtime type `TableOrViewLike` has no `as`, which only the public types of a table, a view or a values have.

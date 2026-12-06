@@ -6,30 +6,30 @@ export interface AnyTableOrView {
     [isTableOrViewObject]: true
 }
 
-export interface ITableOrView<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
+export interface TableOrViewLike<SOURCE extends NSource> extends AnyTableOrView, HasSource<SOURCE> {
 }
 
-export interface ITable<SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface TableLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
     [type]: 'table'
 }
 
-export interface IView<SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface ViewLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
     [type]: 'view'
 }
 
-export interface IValues<SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface ValuesLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
     [type]: 'values'
 }
 
-export interface IWithView<SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface WithViewLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
     [type]: 'with'
 }
 
-export interface ITableOrViewAlias<SOURCE extends NSource> extends ITableOrView<SOURCE> {
+export interface TableOrViewAliasLike<SOURCE extends NSource> extends TableOrViewLike<SOURCE> {
     [type]: 'tableOrViewAlias'
 }
 
-export interface NoTableOrViewRequired<DB extends NDB> extends IView<NNoTableOrViewRequired<DB>> {
+export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTableOrViewRequired<DB>> {
 }
 
 export type NoTableOrViewRequiredOfSameDB<SOURCE extends HasSource<any>> = NoTableOrViewRequired<NGetDBFrom<SOURCE[typeof source]>>
@@ -54,6 +54,6 @@ export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE>
 }
 
 /** What a table, a view or values reads of its connection */
-export interface IConnection<DB extends NDB> {
+export interface ConnectionLike<DB extends NDB> {
     [connection]: DB
 }

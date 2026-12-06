@@ -1,4 +1,4 @@
-import type { IWithView } from '../tables/ITableOrView.js'
+import type { WithViewLike } from '../tables/ITableOrView.js'
 import type { WithData, WithValuesData } from './SqlBuilder.js'
 import { impl } from '../nodes/impl.js'
 import { TableOrViewRoot } from '../tables/TableOrViewRoot.js'
@@ -20,6 +20,6 @@ export function isWithValuesData(withData: WithData): withData is WithValuesData
     return withData instanceof ValuesImpl
 }
 
-export function getWithData(withView: IWithView<any>): WithData {
+export function getWithData(withView: WithViewLike<any>): WithData {
     return (withView as unknown as TableOrViewRoot)[impl] as WithSelectImpl | ValuesImpl
 }

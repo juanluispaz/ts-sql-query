@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -31,7 +31,7 @@ export class InlineSelectNode extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return '_inlineSelectAsValue'
     }
-    override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
+    override addWiths(discovery: Discovery, withs: WithViewLike<any>[]): void {
         addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -71,8 +71,8 @@ export function newInlineSelectValueSource(selectData: InlineSelectData, require
  * the outer query (subSelectUsing), the ones already there, and the ones that depend on the outer query
  * (hasExternalDependencies of its `[impl]`), which stay inside the select
  */
-export function addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
-    const withViews: IWithView<any>[] = []
+export function addInlineQueryWiths(discovery: Discovery, withs: WithViewLike<any>[], selectData: InlineSelectData): void {
+    const withViews: WithViewLike<any>[] = []
     const subSelectUsing = selectData.subSelectUsing || []
     selectData.addWiths(discovery, withViews)
     for (let i = 0, length = withViews.length; i < length; i++) {

@@ -1,4 +1,4 @@
-import type { ForUseInLeftJoin, ITableOrView } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, TableOrViewLike } from '../tables/ITableOrView.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { NNoTableOrViewRequiredFrom, NSource } from '../vocabulary/sourceName.js'
@@ -6,8 +6,8 @@ import type { source, from, using, type, resultType } from '../vocabulary/symbol
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
-import type { AnyValueSource, IExecutableDeleteQuery, ValueSourceOf, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { AnyValueSource, ExecutableDeleteQueryLike, ValueSourceOf, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
 export interface DeleteCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
@@ -34,7 +34,7 @@ export interface DeleteExpressionBase<TABLE extends HasSource<any>, USING extend
     [using]: USING
 }
 
-export interface ExecutableDelete<TABLE extends HasSource<any>, USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableDelete<TABLE extends HasSource<any>, USING extends HasSource<any>> extends DeleteExpressionBase<TABLE, USING>, ExecutableDeleteQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the delete and gives the number of deleted rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -108,7 +108,7 @@ export interface DeleteExpression<TABLE extends HasSource<any>, USING extends Ha
      * Adds a condition to the `where` of the delete. Called several times, the conditions are joined with `and`. A
      * condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
      */
-    where(condition: ILogicalValueSource<USING[typeof source], any>): DeleteExpression<TABLE, USING, 'where given', CloseJoin<FROM>>
+    where(condition: LogicalValueSourceLike<USING[typeof source], any>): DeleteExpression<TABLE, USING, 'where given', CloseJoin<FROM>>
 
     /**
      * Executes the delete and gives the number of deleted rows. With `min` or `max`, the promise is rejected when the
@@ -147,7 +147,7 @@ type UsingFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE e
     ? (
         FROM extends 'join open' | 'joins'
         ? CompileError<'using after a join is not available: write the tables of using before the joins'>
-        : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, FROM extends 'no using or join' ? 'one using' : 'several using'>
+        : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, FROM extends 'no using or join' ? 'one using' : 'several using'>
     )
     : NotOnThisDatabase<TABLE, 'using in a delete', 'MariaDB, MySQL, Oracle, PostgreSQL and SQL Server', 'Refer to the other table with a subquery in the where'>
 
@@ -159,10 +159,10 @@ type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE ex
         // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
         // database with using does
         TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-        ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+        ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
         : DeleteJoinNotAvailable<TABLE>
     )
-    : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+    : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
 
 type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
     FROM extends 'several using'
@@ -179,7 +179,7 @@ type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHER
 
 type OnFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> =
     FROM extends 'join open'
-    ? (condition: ILogicalValueSource<USING[typeof source], any>) => DeleteExpression<TABLE, USING, WHERE, 'join open'>
+    ? (condition: LogicalValueSourceLike<USING[typeof source], any>) => DeleteExpression<TABLE, USING, WHERE, 'join open'>
     : CompileError<'on goes right after its join: join(...).on(...)'>
 
 // Only MariaDB and MySQL write a join right after the table of the delete; the others take the other tables with
@@ -189,7 +189,7 @@ type DeleteJoinNotAvailable<TABLE extends HasSource<any>> =
     ? NotOnThisDatabase<TABLE, 'join in a delete', 'MariaDB and MySQL', 'Refer to the other table with a subquery in the where'>
     : NotOnThisDatabase<TABLE, 'join right after the table of a delete', 'MariaDB and MySQL', 'Add the other table with using(...), and join after it if needed'>
 
-export interface ExecutableDeleteReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends DeleteExpressionBase<TABLE, USING>, IExecutableDeleteQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableDeleteReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends DeleteExpressionBase<TABLE, USING>, ExecutableDeleteQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the delete and gives the returned row, or `null` when no row was deleted. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has deleted them

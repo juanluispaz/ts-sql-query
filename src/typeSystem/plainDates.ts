@@ -6,7 +6,7 @@ import { LocalDateTimeType, LocalDateType, LocalTimeType } from './localDates.js
 import type { TemporalDateUnit, TemporalDifferenceOptions, TemporalDisambiguationOptions, TemporalDuration, TemporalDurationLike, TemporalPlainDate, TemporalPlainDateFields, TemporalPlainDateTime, TemporalPlainTime, TemporalPlainTimeFields, TemporalOverflowOptions, TemporalRoundingOptions, TemporalTimeUnit, TemporalDurationLikeOfQuery, TemporalPlainDateFieldsOfQuery, TemporalPlainTimeFieldsOfQuery } from '../values/temporal/temporal.js'
 import type { IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
+import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
@@ -152,7 +152,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** This date at the time of the day given, a plainDateTime: Temporal's `toPlainDateTime(time)` */
     toPlainDateTime(time: TemporalPlainTime): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
     /** This date at the time of the day of the plainTime given, a plainDateTime: Temporal's `toPlainDateTime(time)` */
-    toPlainDateTime<VALUE extends IValueWithType<'type:plainTime:'>>(time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PlainDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    toPlainDateTime<VALUE extends OperandOfType<'type:plainTime:'>>(time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PlainDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     toPlainDateTime(time?: unknown): any {
         if (time === undefined) {
             return operation0(this, '_toPlainDateTime', PlainDateTimeType)
@@ -187,7 +187,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * The date plus the duration given, with the semantics of Temporal's `add`: the years and months first, keeping the day in the month (Jan 31 plus a month is Feb 29), then the days, and the whole days of the time (`PT36H` is one day). The duration is a
      * Temporal.Duration, its fields (`{ days: 3 }`), or a value of the type duration
      */
-    add<VALUE extends IValueWithType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): any {
@@ -196,7 +196,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** The date minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
     subtract(duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The date minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
-    subtract<VALUE extends IValueWithType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`). The query fails, as Temporal throws, when the fields have different signs */
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): any {
@@ -299,7 +299,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      * The time plus the duration given, with the semantics of Temporal's `add`: only its time, going round at midnight (23:30 plus an hour is 00:30). The duration is a
      * Temporal.Duration, its fields (`{ days: 3 }`), or a value of the type duration
      */
-    add<VALUE extends IValueWithType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): any {
@@ -308,7 +308,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** The time minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
     subtract(duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The time minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
-    subtract<VALUE extends IValueWithType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`). The query fails, as Temporal throws, when the fields have different signs */
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): any {
@@ -487,7 +487,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toZonedDateTime(this: OfDatabaseWithZoneRules, timeZone: string, options?: TemporalDisambiguationOptions): ValueSource<SourceOf<this>, ZonedDateTimeType, OptionalityOf<this>>
     /** This date and time as a wall clock of the zone of the string given, a zonedDateTime: Temporal's `toZonedDateTime` */
-    toZonedDateTime<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE, options?: TemporalDisambiguationOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    toZonedDateTime<VALUE extends OperandOfType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE, options?: TemporalDisambiguationOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, ZonedDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     toZonedDateTime(timeZone: unknown, options?: unknown): any {
         return zonedOfWallClock(this, timeZone, options)
     }
@@ -501,7 +501,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      * The date and time plus the duration given, with the semantics of Temporal's `add`: the years and months first, keeping the day in the month (Jan 31 plus a month is Feb 29), then the days and the time. The duration is a
      * Temporal.Duration, its fields (`{ days: 3 }`), or a value of the type duration
      */
-    add<VALUE extends IValueWithType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value plus the duration of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`): the database knows its value. The query fails, as Temporal throws, when the fields have different signs */
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): any {
@@ -510,7 +510,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date and time minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
     subtract(duration: TemporalDuration | TemporalDurationLike, options?: TemporalOverflowOptions): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The date and time minus the duration given, with the semantics of Temporal's `subtract`: the duration negated, added. With `{ overflow: 'reject' }` a day the month hasn't is rejected, as an error of the query */
-    subtract<VALUE extends IValueWithType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(duration: VALUE, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The value minus the duration of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column (`{ days: tInvoice.graceDays }`). The query fails, as Temporal throws, when the fields have different signs */
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(duration: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>, options?: TemporalOverflowOptions): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): any {
@@ -530,7 +530,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date of this date and time at the time of the day given, as Temporal's `withPlainTime(time)` */
     withPlainTime(time: TemporalPlainTime): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The date of this date and time at the time of the day of the plainTime given, as Temporal's `withPlainTime(time)` */
-    withPlainTime<VALUE extends IValueWithType<'type:plainTime:'>>(time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    withPlainTime<VALUE extends OperandOfType<'type:plainTime:'>>(time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withPlainTime(time?: unknown): any {
         const date = operation0(this, '_toPlainDate', PlainDateType)
         const sameClass = computedTypeClassOf(this)

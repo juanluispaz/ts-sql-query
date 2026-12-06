@@ -107,7 +107,7 @@ abstract equals<VALUE extends OperandOf<this>>(value: VALUE):
     ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
 ```
 
-An operand of the data type of the value source is `OperandOf<this>` (`IValueWithType<this[typeof operandTypeName]>`),
+An operand of the data type of the value source is `OperandOf<this>` (`OperandOfType<this[typeof operandTypeName]>`),
 the public type a class of the user writes its methods with: the library's own classes use it too.
 
 **A family is named in plural, its data types in singular.** A class in plural is a family: the base that its data
@@ -232,12 +232,12 @@ what each one saves, measured: [`COMPILER.md`](../COMPILER.md#light-shapes-a-pos
 
 | Gate | Accepts |
 |---|---|
-| `IValueWithType<OPERAND_NTYPE>` | a value source whose NType matches (the operand of `equals`, `add`, ...) |
-| `IValueSource<SOURCE, TYPE, OPTIONAL_TYPE>` = `IValueSourceOfOperand<SOURCE, TYPE[operandTypeName], OPTIONAL_TYPE>` | a value source of the data type, with a source and an optionality |
-| `INumberValue`, `IStringValue`, `IBooleanValue` | an int or double, a text, a boolean value |
-| `ILogicalValueSource<S, O>`, `ILogicalValue` (= `ILogicalValueSource<any, any>`) | a boolean or a condition (`and`, `or`) |
-| `IAnyComparableValueSource<S>` | a value source of any data type with an order (`max`, `min`) |
-| `IAnyAdditiveValueSource<S>` | a value source of any number that works only with itself (`sum`, `average`) |
+| `OperandOfType<OPERAND_NTYPE>` | a value source whose NType matches (the operand of `equals`, `add`, ...) |
+| `ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE>` = `ValueSourceOfOperandLike<SOURCE, TYPE[operandTypeName], OPTIONAL_TYPE>` | a value source of the data type, with a source and an optionality |
+| `NumberOperand`, `StringOperand`, `BooleanOperand` | an int or double, a text, a boolean value |
+| `LogicalValueSourceLike<S, O>`, `LogicalOperand` (= `LogicalValueSourceLike<any, any>`) | a boolean or a condition (`and`, `or`) |
+| `ComparableValueSourceLike<S>` | a value source of any data type with an order (`max`, `min`) |
+| `AdditiveValueSourceLike<S>` | a value source of any number that works only with itself (`sum`, `average`) |
 | `AnyNullableType` (on a data type, not a value source) | a data type whose value can be null, not a condition (`column`, `const`, `fragmentWithType`, `sequence`, ...): the mark `[nullableType]` of `NullableType`, not its methods |
 
 - **The operand NType** (`[operandTypeName]`) is the NType itself, or the pattern of the group for a number
@@ -245,7 +245,7 @@ what each one saves, measured: [`COMPILER.md`](../COMPILER.md#light-shapes-a-pos
 - **The payload is not compared**: a gate matches the NType, not the type of the value. Two data types of the user with the
   same type name and different payloads are a user error; comparing the payload would cost the compiler on every
   operand.
-- **`IValueSource` is generic in the operand NType, not in the data type.** TypeScript compares two instances of the
+- **`ValueSourceLike` is generic in the operand NType, not in the data type.** TypeScript compares two instances of the
   same generic interface by the variance of its type arguments, not by their content: an interface generic in `TYPE`
   would see `IntType` and `NumberType` as different inputs even though both give the same operand NType, and the arms
   of a compound select (`union`, a recursive `with`) would stop matching.
@@ -311,7 +311,7 @@ The other numbers (`bigint`, `stringDecimal`, the ones of the user) work only wi
 classes adds what its numbers can do: an integer and an exact decimal have no `divide`, which wouldn't give an exact
 value; only the numbers with decimals are rounded (`ceil`, `floor`, `round`, `roundn`); an
 exact decimal gives a `double` for the computations that can't be exact. `sum` and `average` take any of them, by the
-mark of `AdditiveType` (`IAnyAdditiveValueSource`).
+mark of `AdditiveType` (`AdditiveValueSourceLike`).
 
 ## The class of a value given to an operation
 
@@ -416,7 +416,7 @@ extend them.
 
 | File | What it has |
 |---|---|
-| [`base.ts`](./base.ts) | `BaseType`, the root of every data type (the NType, `static type`, `static sqlDataType`, the conversions); `ValueSource` and what a value source adds to its data type; the readers (`SourceOf`, `OptionalityOf`, `DataTypeOf`, `ValueTypeOf`); the gates (`IValueWithType`, `IValueSource`, ...); `RemapValueSourceType` and its forms, the same data type with another source (a column of an alias, a `with`, a left join) |
+| [`base.ts`](./base.ts) | `BaseType`, the root of every data type (the NType, `static type`, `static sqlDataType`, the conversions); `ValueSource` and what a value source adds to its data type; the readers (`SourceOf`, `OptionalityOf`, `DataTypeOf`, `ValueTypeOf`); the gates (`OperandOfType`, `ValueSourceLike`, ...); `RemapValueSourceType` and its forms, the same data type with another source (a column of an alias, a `with`, a left join) |
 | [`valueSourceBase.ts`](./valueSourceBase.ts) | `ValueSourceBaseType`: what every value source has (`isConstValue`, `allowWhen`, ...) and the type guard `is` |
 | [`nullable.ts`](./nullable.ts) | `NullableType`, the root of the data types whose value can be null: `isNull`, `valueWhenNull` (`CoalesceTypeOf`), `asOptional`, ...; and `fragmentWithType`, `const` and `optionalConst`, with which a class of the user writes its own methods |
 | [`equalable.ts`](./equalable.ts) | `EqualableType`: equality, `is`, `in` and their `*IfValue` forms |

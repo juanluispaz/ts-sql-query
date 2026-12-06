@@ -1,4 +1,4 @@
-import type { ForUseInLeftJoin, ITableOrView, NoTableOrViewRequired } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, TableOrViewLike, NoTableOrViewRequired } from '../tables/ITableOrView.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { WithView } from '../tables/tableOrViewTypes.js'
@@ -9,9 +9,9 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ColumnsForCompound } from '../complexProjections/compound.js'
 import type { ColumnsForWithView } from '../complexProjections/asWithView.js'
-import type { ValueSource, ILogicalValueSource, IValueSource, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
+import type { ValueSource, LogicalValueSourceLike, ValueSourceLike, RemapIValueSourceType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { IntType } from '../typeSystem/number.js'
-import type { AnyValueSource, IExecutableSelectQuery, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, ExecutableSelectQueryLike, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { CompileError, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
@@ -168,8 +168,8 @@ type ExecutableSelectColumns<COLUMNS> =
 
 
 /** A select that can be another arm of a union, intersect, except or minus of a select of SOURCE */
-export interface ICompoundableSelect<SOURCE extends NSource, COLUMNS, RESULT> extends IExecutableSelectQuery<SOURCE, ExecutableSelectColumns<COLUMNS>, RESULT> {
-    // A mapped type in place, not the alias: see README.md, "ICompoundableSelect and the mark of the columns"
+export interface CompoundableSelectLike<SOURCE extends NSource, COLUMNS, RESULT> extends ExecutableSelectQueryLike<SOURCE, ExecutableSelectColumns<COLUMNS>, RESULT> {
+    // A mapped type in place, not the alias: see README.md, "CompoundableSelectLike and the mark of the columns"
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 }
 
@@ -190,7 +190,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
     [recursivePartShape]: RecursivePartShape<CLAUSES, COLUMNS>
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
-    // A mapped type in place, not the alias: see README.md, "ICompoundableSelect and the mark of the columns"
+    // A mapped type in place, not the alias: see README.md, "CompoundableSelectLike and the mark of the columns"
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 
     /**
@@ -253,7 +253,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
      * joined with `and`. A condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
      */
     where: Gate<CLAUSES, NotAfterRecursive<CLAUSES, 'where'>,
-        (condition: ILogicalValueSource<ScopeOf<FROM, REQUIRED>, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'where', RESULT, COLUMNS>>
+        (condition: LogicalValueSourceLike<ScopeOf<FROM, REQUIRED>, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'where', RESULT, COLUMNS>>
     /**
      * Oracle's hierarchical query: the condition of the starting rows, `start with ...`, before its `connectBy`.
      * Without it, every row is a starting row
@@ -485,7 +485,7 @@ export interface SubSelectExpression<REQUIRED extends HasSource<any>, CLAUSES ex
      * The table or view of the `from` of this select, which can also refer to the tables of the outer query given to
      * `subSelectUsing`
      */
-    from<T extends ITableOrView<any>>(table: T & OfSameDB<REQUIRED>): SelectExpression<T, REQUIRED, CLAUSES, undefined, undefined>
+    from<T extends TableOrViewLike<any>>(table: T & OfSameDB<REQUIRED>): SelectExpression<T, REQUIRED, CLAUSES, undefined, undefined>
 }
 
 /**
@@ -502,7 +502,7 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
     [recursivePartShape]: { aggregates: false, clauses: CLAUSES }
     [resultType]: RESULT
     [columnsType]: ExecutableSelectColumns<COLUMNS>
-    // A mapped type in place, not the alias: see README.md, "ICompoundableSelect and the mark of the columns"
+    // A mapped type in place, not the alias: see README.md, "CompoundableSelectLike and the mark of the columns"
     [compoundableColumns]: (input: { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }) => { [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any, COLUMNS>[K] }
 
     /**
@@ -714,7 +714,7 @@ type NoTableMessage<FROM extends HasSource<any>, WHAT extends string> = [FROM] e
 type FromFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES,
         First<NoTableMessage<FROM, 'from'>, First<NotAfterRecursive<CLAUSES, 'from'>, First<'join' extends CLAUSES ? 'from after a join is not available: write the tables of from before the joins' : never, TablesFirst<CLAUSES, 'from'>>>>,
-        <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<REQUIRED>) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'several from', RESULT, COLUMNS>
+        <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<REQUIRED>) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'several from', RESULT, COLUMNS>
     >
 
 type JoinMessage<FROM extends HasSource<any>, CLAUSES, WHAT extends string> =
@@ -722,7 +722,7 @@ type JoinMessage<FROM extends HasSource<any>, CLAUSES, WHAT extends string> =
 
 type JoinFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS, WHAT extends string> =
     Gate<CLAUSES, JoinMessage<FROM, CLAUSES, WHAT>,
-        <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<REQUIRED>) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'join' | 'join open', RESULT, COLUMNS>
+        <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<REQUIRED>) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'join' | 'join open', RESULT, COLUMNS>
     >
 
 type LeftJoinFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS, WHAT extends string> =
@@ -732,7 +732,7 @@ type LeftJoinFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CL
 
 type OnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES, 'join open' extends CLAUSES ? never : 'on goes right after its join: join(...).on(...)',
-        (condition: ILogicalValueSource<ScopeOf<FROM, REQUIRED>, any>) => SelectExpression<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
+        (condition: LogicalValueSourceLike<ScopeOf<FROM, REQUIRED>, any>) => SelectExpression<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
     >
 
 // --- Group by, having and order by
@@ -763,15 +763,15 @@ type HavingFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAU
          * `groupBy`. Called several times, the conditions are joined with `and`. A condition without a value (of an
          * `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
          */
-        (condition: ILogicalValueSource<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
+        (condition: LogicalValueSourceLike<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
         /**
          * Adds a condition to the `having`: it chooses the rows after grouping, so it can use aggregates. After a
          * `groupBy`. Called several times, the conditions are joined with `and`. A condition without a value (of an
          * `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
          */
-        (condition: (columns: COLUMNS) => ILogicalValueSource<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
+        (condition: (columns: COLUMNS) => LogicalValueSourceLike<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
     }
-    : (condition: ILogicalValueSource<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
+    : (condition: LogicalValueSourceLike<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'having', RESULT, COLUMNS>
 
 /*
  * A recursive-union result is a `select ... from <cte>`: its ORDER BY runs against the CTE output, and the anchor
@@ -866,7 +866,7 @@ type HierarchicalQueryHint = 'For a hierarchical query, use a recursive union: r
 type StartWithFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, 'startWith'>, 'connect by' extends CLAUSES ? 'startWith goes right before its connectBy: startWith(...).connectBy(...)' : never>,
         [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
-        ? (condition: ILogicalValueSource<ScopeOf<FROM, REQUIRED>, any>) => ConnectByExpression<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
+        ? (condition: LogicalValueSourceLike<ScopeOf<FROM, REQUIRED>, any>) => ConnectByExpression<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
         : NotOnThisDatabase<REQUIRED, 'startWith', 'Oracle', HierarchicalQueryHint>
     >
 
@@ -876,18 +876,18 @@ export interface ConnectByExpression<FROM extends HasSource<any>, REQUIRED exten
      * Oracle's hierarchical query: the condition that links a row with the previous level, `connect by ...`. The
      * function receives `prior`, which gives the column of the row of the previous level
      */
-    connectBy(condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => IValueSource<ScopeOf<FROM, REQUIRED>, BooleanType, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
+    connectBy(condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => ValueSourceLike<ScopeOf<FROM, REQUIRED>, BooleanType, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
     /**
      * As `connectBy`, `connect by nocycle ...`, for data that can have a cycle: it doesn't follow the row that closes
      * the cycle, where `connectBy` makes Oracle raise an error
      */
-    connectByNoCycle(condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => IValueSource<ScopeOf<FROM, REQUIRED>, BooleanType, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
+    connectByNoCycle(condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => ValueSourceLike<ScopeOf<FROM, REQUIRED>, BooleanType, any>): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
 }
 
 type ConnectByFn<WHAT extends string, FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     Gate<CLAUSES, First<NotAfterRecursive<CLAUSES, WHAT>, Once<CLAUSES, 'connect by', WHAT>>,
         [REQUIRED] extends [OfDB<'noopDB' | 'oracle'>]
-        ? (condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => IValueSource<ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
+        ? (condition: (prior: <COLUMN extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>>(column: COLUMN) => COLUMN) => ValueSourceLike<ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'connect by', RESULT, COLUMNS>
         : NotOnThisDatabase<REQUIRED, WHAT, 'Oracle', HierarchicalQueryHint>
     >
 
@@ -919,7 +919,7 @@ type CompoundClauses<CLAUSES> = Extract<CLAUSES, 'required result' | 'recursive'
 
 type CompoundFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     // The first select is checked here (a compound select keeps nothing of its group by); the next ones aren't
-    <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, select: SELECT & SelectGroupByCheck<SELECT>) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
+    <SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>>(this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>, select: SELECT & SelectGroupByCheck<SELECT>) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
 
 type CompoundAllFn<WHAT extends string, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     [REQUIRED] extends [OfDB<'noopDB' | 'mariaDB' | 'mySql' | 'postgreSql' | 'oracle'>]
@@ -966,19 +966,19 @@ type RecursiveView<REQUIRED extends HasSource<any>, COLUMNS> = WithView<NRecursi
 
 type RecursiveUnionFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     [REQUIRED] extends [OfDB<RECURSIVE_UNION_DBS>]
-    ? <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+    ? <SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
     : NotOnThisDatabase<REQUIRED, 'recursiveUnion', 'MariaDB, MySQL, PostgreSQL and SQLite', 'Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAll(...)'>
 
 type RecursiveUnionOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
     [REQUIRED] extends [OfDB<RECURSIVE_UNION_DBS>]
-    ? (fn: (view: RecursiveView<REQUIRED, COLUMNS>) => IValueSource<NRecursiveFrom<REQUIRED[typeof source]> | ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+    ? (fn: (view: RecursiveView<REQUIRED, COLUMNS>) => ValueSourceLike<NRecursiveFrom<REQUIRED[typeof source]> | ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
     : NotOnThisDatabase<REQUIRED, 'recursiveUnionOn', 'MariaDB, MySQL, PostgreSQL and SQLite', 'Oracle and SQL Server take only union all in a recursive query: use recursiveUnionAllOn(...)'>
 
 type RecursiveUnionAllFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
-    <SELECT extends ICompoundableSelect<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+    <SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>>(fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
 
 type RecursiveUnionAllOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
-    (fn: (view: RecursiveView<REQUIRED, COLUMNS>) => IValueSource<NRecursiveFrom<REQUIRED[typeof source]> | ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+    (fn: (view: RecursiveView<REQUIRED, COLUMNS>) => ValueSourceLike<NRecursiveFrom<REQUIRED[typeof source]> | ScopeOf<FROM, REQUIRED>, BooleanType, any>) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
 
 // --- Using a select inside another query
 

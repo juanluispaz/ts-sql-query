@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import { impl, type HasImpl } from './impl.js'
 
@@ -26,7 +26,7 @@ export class Discovery {
  * README.md, "The protocol of the parts of a query"
  */
 export abstract class QueryPart {
-    addWiths(_discovery: Discovery, _withs: Array<IWithView<any>>): void {}
+    addWiths(_discovery: Discovery, _withs: Array<WithViewLike<any>>): void {}
     registerTableOrView(_discovery: Discovery, _requiredTablesOrViews: Set<AnyTableOrView>): void {}
     registerRequiredColumn(_discovery: Discovery, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {}
     getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
@@ -117,7 +117,7 @@ export function operandsOf(values: readonly unknown[]): unknown[] {
 // through a name on the object: a table can have a column with that name), a part answers itself (the data of a
 // query a compound select or a `with` keeps), a value reaches nothing
 
-export function addWithsOf(value: unknown, discovery: Discovery, withs: Array<IWithView<any>>): void {
+export function addWithsOf(value: unknown, discovery: Discovery, withs: Array<WithViewLike<any>>): void {
     queryPartOf(value)?.addWiths(discovery, withs)
 }
 

@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'
@@ -100,7 +100,7 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
     override operationName(): keyof SqlOperation {
         return '_inlineSelectAsValue'
     }
-    override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
+    override addWiths(discovery: Discovery, withs: WithViewLike<any>[]): void {
         addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -129,7 +129,7 @@ export function newAggregateSelectValueSource(typeClass: DataTypeClass, selectDa
 }
 
 /** What the aggregated columns of an aggregate function reach, each of them */
-function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[], aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): void {
+function aggregatedColumnsAddWiths(discovery: Discovery, withs: WithViewLike<any>[], aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
@@ -237,7 +237,7 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
     override operationName(): keyof SqlOperation {
         return '_aggregateValueAsArray' as keyof SqlOperation
     }
-    override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
+    override addWiths(discovery: Discovery, withs: WithViewLike<any>[]): void {
         aggregatedColumnsAddWiths(discovery, withs, this.aggregatedArray!.columns)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {

@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { ITable, IWithView, AnyTableOrView } from '../tables/ITableOrView.js'
+import type { TableLike, WithViewLike, AnyTableOrView } from '../tables/ITableOrView.js'
 import type { DefaultTypeAdapter, ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OrderByMode, SelectCustomization } from '../expressions/select.js'
@@ -49,7 +49,7 @@ export interface JoinData {
 }
 
 export interface WithQueryData {
-    withs: Array<IWithView<any>>
+    withs: Array<WithViewLike<any>>
     customization?: SelectCustomization<any> | undefined
     subSelectUsing?: Array<AnyTableOrView> | undefined
 }
@@ -103,7 +103,7 @@ export interface CompoundSelectData extends WithQueryData {
 }
 
 export interface InsertData extends WithQueryData {
-    table: ITable<any>
+    table: TableLike<any>
     shape?: { [property: string] : string } | undefined
     sets: { [property: string]: any }
     multiple?: { [property: string]: any }[] | undefined
@@ -123,7 +123,7 @@ export interface InsertData extends WithQueryData {
 }
 
 export interface UpdateData extends WithQueryData {
-    table: ITable<any>
+    table: TableLike<any>
     shape?: { [property: string] : DBColumn | string } | undefined
     sets: { [property: string] : any}
     where?: AlwaysIfValueSource<any, any> | undefined
@@ -137,7 +137,7 @@ export interface UpdateData extends WithQueryData {
 }
 
 export interface DeleteData extends WithQueryData {
-    table: ITable<any>,
+    table: TableLike<any>,
     where?: AlwaysIfValueSource<any, any> | undefined
     allowNoWhere: boolean
     customization?: DeleteCustomization<any, any> | undefined

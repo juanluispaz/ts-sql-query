@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, QueryColumns, FlatQueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ITable } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, TableLike } from '../tables/ITableOrView.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -250,7 +250,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * The columns with a sequence that an insert doesn't set (it sets the ones in setColumns), separated by commas:
      * their names, or the next values of their sequences when nextValues is true
      */
-    private _appendInsertSequenceColumns(table: ITable<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
+    private _appendInsertSequenceColumns(table: TableLike<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
         let result = ''
         const columnPaths = columnPathsOf(table)
         for (let i = 0, length = columnPaths.length; i < length; i++) {

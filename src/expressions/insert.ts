@@ -10,8 +10,8 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { SelectGroupByCheck } from './select.js'
-import type { AnyValueSource, IExecutableInsertQuery, IExecutableSelectQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { AnyValueSource, ExecutableInsertQueryLike, ExecutableSelectQueryLike, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import type { CompileError, NeedsRequiredColumns, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
 export interface InsertCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
@@ -38,7 +38,7 @@ export interface InsertExpressionBase<TABLE extends HasSource<any>, USING extend
     [using]: USING
 }
 
-export interface ExecutableInsert<TABLE extends HasSource<any>, USING extends HasSource<any>> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableInsert<TABLE extends HasSource<any>, USING extends HasSource<any>> extends InsertExpressionBase<TABLE, USING>, ExecutableInsertQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the insert and gives the number of inserted rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -51,7 +51,7 @@ export interface ExecutableInsert<TABLE extends HasSource<any>, USING extends Ha
     params(): any[]
 }
 
-export interface ExecutableInsertReturningLastInsertedId<TABLE extends HasSource<any>, USING extends HasSource<any>, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableInsertReturningLastInsertedId<TABLE extends HasSource<any>, USING extends HasSource<any>, RESULT> extends InsertExpressionBase<TABLE, USING>, ExecutableInsertQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the insert and gives the id the database generated for the row, or an array with the ids when it inserts
      * several rows. With `min` or `max`, the promise is rejected when the number of rows is lower
@@ -540,7 +540,7 @@ export interface InsertExpression<TABLE extends HasSource<any>, USING extends Ha
      */
     from: 0 extends (1 & SHAPE) ? any : [SHAPE] extends [ResolvedShape<any>]
         ? CompileError<'an insert from a select takes the columns of the select by their names: it has no use for a shape'>
-        : <SELECT extends IExecutableSelectQuery<USING[typeof source], SelectForInsertColumns<TABLE, USING>, SelectForInsertResultType<TABLE, USING>>>(select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE> & SelectGroupByCheck<SELECT>) => CustomizableExecutableInsertFromSelect<TABLE, USING, undefined>
+        : <SELECT extends ExecutableSelectQueryLike<USING[typeof source], SelectForInsertColumns<TABLE, USING>, SelectForInsertResultType<TABLE, USING>>>(select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE> & SelectGroupByCheck<SELECT>) => CustomizableExecutableInsertFromSelect<TABLE, USING, undefined>
 }
 
 // The helpers of the column names, with a shape or without one (SHAPE undefined)
@@ -1100,7 +1100,7 @@ export interface InsertRowsExpression<TABLE extends HasSource<any>, USING extend
 }
 
 
-export interface ExecutableInsertReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableInsertReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends InsertExpressionBase<TABLE, USING>, ExecutableInsertQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the insert and gives the returned row, or `null` when no row was inserted. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has inserted them
@@ -1141,7 +1141,7 @@ export interface ComposableCustomizableExecutableInsertProjectableAsNullable<TAB
 }
 
 
-export interface ExecutableInsertReturningOptional<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends InsertExpressionBase<TABLE, USING>, IExecutableInsertQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableInsertReturningOptional<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends InsertExpressionBase<TABLE, USING>, ExecutableInsertQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the insert and gives the returned row, or `null` when no row was inserted. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has inserted them
@@ -1679,7 +1679,7 @@ export interface OnConflictOnColumnWhere<TABLE extends HasSource<any>, USING ext
      * database can choose the index; it doesn't decide which rows are updated. Called several times, the conditions are
      * joined with `and`
      */
-    where(condition: ILogicalValueSource<USING[typeof source], any>): OnConflictOnColumnWhere<TABLE, USING, NEXT> & NEXT
+    where(condition: LogicalValueSourceLike<USING[typeof source], any>): OnConflictOnColumnWhere<TABLE, USING, NEXT> & NEXT
 }
 
 // The condition of the update of the conflict, which can read the values to insert and can be called several times: the
@@ -1792,7 +1792,7 @@ type OnConflictDoUpdateWhereFnType<TABLE extends HasSource<any>, USING extends H
     : NotOnThisDatabase<TABLE, 'where in the update of an on conflict', 'PostgreSQL and SQLite'>
 
 interface OnConflictDoUpdateWhereFnTypeInterface<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT> {
-    (condition: ILogicalValueSource<USING[typeof source] | NValuesForInsertFrom<TABLE[typeof source]>, any>): OnConflictDoUpdateWhere<TABLE, USING, NEXT> & NEXT
+    (condition: LogicalValueSourceLike<USING[typeof source] | NValuesForInsertFrom<TABLE[typeof source]>, any>): OnConflictDoUpdateWhere<TABLE, USING, NEXT> & NEXT
 }
 
 type OnConflictOnColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>, NEXT> =

@@ -10,7 +10,7 @@ import { getOptionalType2, getOptionalType3 } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, newSqlOperation2ValueSource } from '../nodes/operations.js'
 
 /** What a position that takes a value source of any data type with an order accepts (max, min) */
-export interface IAnyComparableValueSource<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
+export interface ComparableValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
     [comparableValueSource]: 'ComparableValueSource'
 }
 

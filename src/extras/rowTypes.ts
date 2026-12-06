@@ -2,7 +2,7 @@ import type { IsColumnsGroupCandidate } from '../complexProjections/columnGroups
 import type { FromRefBySource, FromRefBySourceLeftJoin, ResolveShape } from '../tables/tableOrViewTypes.js'
 import type { InsertShapeContent, MandatoryInsertSetsContent, MandatoryInsertValues, OnConflictUpdateSetsContent, OnConflictUpdateValues } from '../expressions/insert.js'
 import type { UpdateValues, UpdateShape, UpdateSetsContent } from '../expressions/update.js'
-import type { ForUseInLeftJoin, ITable, ITableOrView } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, TableLike, TableOrViewLike } from '../tables/ITableOrView.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { WritableDBColumn, WritableDBPrimaryKeyColumn, WritableDBPrimaryKeyColumnWithDefaultValue, WritableDBPrimaryKeyColumnWithoutDefaultValue } from '../tables/Column.js'
 import type { source } from '../vocabulary/symbols.js'
@@ -21,7 +21,7 @@ type Selectable = DataToProjectOfAny
  * `projectingOptionalValuesAsNullable()`, use `SelectedRowProjectedAsNullable`
  */
 export type SelectedRow<TABLE> = 
-    TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
+    TABLE extends TableOrViewLike<any> // It can have anything else: only its columns are selected
     ? ResultObjectValues<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
     : TABLE extends Selectable
     ? ResultObjectValues<TABLE>
@@ -32,7 +32,7 @@ export type SelectedRow<TABLE> =
  * optional property. With `projectingOptionalValuesAsNullable()`, use `SelectedValuesProjectedAsNullable`
  */
 export type SelectedValues<TABLE> = 
-    TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
+    TABLE extends TableOrViewLike<any> // It can have anything else: only its columns are selected
     ? ResultObjectValues<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
     : TABLE extends Selectable
     ? ResultObjectValues<TABLE>
@@ -43,7 +43,7 @@ export type SelectedValues<TABLE> =
  * that can be `null`, instead of an optional property
  */
 export type SelectedRowProjectedAsNullable<TABLE> = 
-    TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
+    TABLE extends TableOrViewLike<any> // It can have anything else: only its columns are selected
     ? ResultObjectValuesProjectedAsNullable<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
     : TABLE extends Selectable
     ? ResultObjectValuesProjectedAsNullable<TABLE>
@@ -53,7 +53,7 @@ export type SelectedRowProjectedAsNullable<TABLE> =
  * property that can be `null`, instead of an optional property
  */
 export type SelectedValuesProjectedAsNullable<TABLE> = 
-    TABLE extends ITableOrView<any> // It can have anything else: only its columns are selected
+    TABLE extends TableOrViewLike<any> // It can have anything else: only its columns are selected
     ? ResultObjectValuesProjectedAsNullable<ColumnsAtPaths<TABLE, ColumnKeys<TABLE>>>
     : TABLE extends Selectable
     ? ResultObjectValuesProjectedAsNullable<TABLE>
@@ -64,7 +64,7 @@ export type SelectedValuesProjectedAsNullable<TABLE> =
  * rest are optional. Unlike `InsertableValues`, each value can also be an expression that needs no table or view of the
  * query
  */
-export type InsertableRow<TABLE> = TABLE extends ITable<any>
+export type InsertableRow<TABLE> = TABLE extends TableLike<any>
     ? MakeTypeVisible<MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<TABLE[typeof source]>, undefined>>
     : MakeTypeVisible<MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<InferSourceFrom<TABLE>>, undefined>>
 /**
@@ -78,7 +78,7 @@ export type InsertableValues<TABLE> = MakeTypeVisible<MandatoryInsertValues<TABL
  * `UpdatableOnInsertConflictValues`, each value can also be an expression, which can use the columns of the row that
  * exists and of `valuesForInsert()`, the row that couldn't be inserted
  */
-export type UpdatableOnInsertConflictRow<TABLE> = TABLE extends ITable<any>
+export type UpdatableOnInsertConflictRow<TABLE> = TABLE extends TableLike<any>
     ? MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, undefined>>
     : MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<InferSourceFrom<TABLE>>, undefined>>
 /**
@@ -91,33 +91,33 @@ export type UpdatableOnInsertConflictValues<TABLE> = MakeTypeVisible<OnConflictU
  * Like `InsertableRow`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type InsertableRowShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> = 
+export type InsertableRowShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = 
     MakeTypeVisible<MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>>
 /**
  * Like `InsertableValues`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type InsertableValuesShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> = 
+export type InsertableValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = 
     MakeTypeVisible<MandatoryInsertValues<TABLE, ResolveShape<TABLE, SHAPE>>>
 
 /**
  * Like `UpdatableOnInsertConflictRow`, with a shape: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type UpdatableOnInsertConflictRowShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> =
+export type UpdatableOnInsertConflictRowShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> =
     MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>>
 /**
  * Like `UpdatableOnInsertConflictValues`, with a shape: the properties are those of the shape, which maps each one to
  * its column, like `{ newFirstName: 'firstName' }`
  */
-export type UpdatableOnInsertConflictValuesShapedAs<TABLE extends ITable<any>, SHAPE extends InsertShapeContent<TABLE>> = 
+export type UpdatableOnInsertConflictValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = 
     MakeTypeVisible<OnConflictUpdateValues<TABLE, ResolveShape<TABLE, SHAPE>>>
 
 /**
  * What `set` of an update of the table expects, every property optional. Unlike `UpdatableValues`, each value can also
  * be an expression, which can use the columns of the table, like `tCustomer.firstName.toUpperCase()`
  */
-export type UpdatableRow<TABLE> = TABLE extends ITable<any>
+export type UpdatableRow<TABLE> = TABLE extends TableLike<any>
     ? MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]>, undefined>>
     : MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<InferSourceFrom<TABLE>>, undefined>>
 /**
@@ -130,13 +130,13 @@ export type UpdatableValues<TABLE> = MakeTypeVisible<UpdateValues<TABLE, undefin
  * Like `UpdatableRow`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type UpdatableRowShapedAs<TABLE extends ITable<any>, SHAPE extends UpdateShape<TABLE, any>> = 
+export type UpdatableRowShapedAs<TABLE extends TableLike<any>, SHAPE extends UpdateShape<TABLE, any>> = 
     MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>>
 /**
  * Like `UpdatableValues`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type UpdatableValuesShapedAs<TABLE extends ITable<any>, SHAPE extends UpdateShape<TABLE, any>> = 
+export type UpdatableValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends UpdateShape<TABLE, any>> = 
     MakeTypeVisible<UpdateValues<TABLE, ResolveShape<TABLE, SHAPE>>>
 
 /**
@@ -246,12 +246,12 @@ type ShapeAtPaths5<O, PATHS, PREFIX extends string> = { [K in FirstOfPath<PATHS>
  * second argument, that alias (`tCompany.as('company')`); without it, the table or view or any alias of it. It has no
  * columns: `fromRef` turns it into the table or view with them
  */
-export type TableOrViewOf<T extends ITableOrView<any>, ALIAS extends string = ''> = 
+export type TableOrViewOf<T extends TableOrViewLike<any>, ALIAS extends string = ''> = 
     ALIAS extends false /*ALIAS is any*/ 
-    ? ITableOrView<NMaybyAliased<T[typeof source]>>
+    ? TableOrViewLike<NMaybyAliased<T[typeof source]>>
     : ALIAS extends '' 
-    ? ITableOrView<NMaybyAliased<T[typeof source]>> 
-    : ITableOrView<NAlias<T[typeof source], ALIAS>>
+    ? TableOrViewLike<NMaybyAliased<T[typeof source]>> 
+    : TableOrViewLike<NAlias<T[typeof source], ALIAS>>
 
 /**
  * The type of a parameter that receives the table or view prepared for a left join, as a reference: with the alias
@@ -259,7 +259,7 @@ export type TableOrViewOf<T extends ITableOrView<any>, ALIAS extends string = ''
  * `forUseInLeftJoin()` or any alias of it. It has no columns: `fromRef` turns it into the table or view with them, all
  * optional
  */
-export type TableOrViewLeftJoinOf<T extends ITableOrView<any>, ALIAS extends string = ''> =  
+export type TableOrViewLeftJoinOf<T extends TableOrViewLike<any>, ALIAS extends string = ''> =  
     ALIAS extends false /*ALIAS is any*/ 
     ? ForUseInLeftJoin<NMaybyAliased<NAsLeftJoin<T[typeof source]>>>
     : ALIAS extends '' 
@@ -271,13 +271,13 @@ export type TableOrViewLeftJoinOf<T extends ITableOrView<any>, ALIAS extends str
  * a query: the first argument is the table or view (or its class) and the second one the reference, which must be of
  * it. At run time it returns the reference as it is
  */
-export function fromRef<T extends ITableOrView<any>, S extends NMaybyAliased<T[typeof source]>, REF extends ITableOrView<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & ITableOrView<S>): FromRefBySource<T, SourceOfRef<S, REF>>
+export function fromRef<T extends TableOrViewLike<any>, S extends NMaybyAliased<T[typeof source]>, REF extends TableOrViewLike<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & TableOrViewLike<S>): FromRefBySource<T, SourceOfRef<S, REF>>
 /**
  * The table or view of a reference received as `TableOrViewOf` or `TableOrViewLeftJoinOf`, with its columns, to use in
  * a query: the first argument is the table or view (or its class) and the second one the reference, which must be of
  * it. At run time it returns the reference as it is
  */
-export function fromRef<T extends ITableOrView<any>, S extends NMaybyAliased<NAsLeftJoin<T[typeof source]>>, REF extends ForUseInLeftJoin<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & ForUseInLeftJoin<S>): FromRefBySourceLeftJoin<T, SourceOfRef<S, REF>>
+export function fromRef<T extends TableOrViewLike<any>, S extends NMaybyAliased<NAsLeftJoin<T[typeof source]>>, REF extends ForUseInLeftJoin<S>>(_tableOrView: T | (new (...params: any[]) => T), ref: REF & ForUseInLeftJoin<S>): FromRefBySourceLeftJoin<T, SourceOfRef<S, REF>>
 export function fromRef(_tableOrView: any, ref: any): any {
     return ref
 }

@@ -107,12 +107,12 @@ export type ValueSource<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_T
  * methods. Generic in the NType and not in the data type, so two data types of the same operand NType (int and double)
  * are the same input for TypeScript
  */
-export interface IValueSourceOfOperand<SOURCE extends NSource, OPERAND_TYPE_NAME extends string, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, any, OPTIONAL_TYPE> {
+export interface ValueSourceOfOperandLike<SOURCE extends NSource, OPERAND_TYPE_NAME extends string, OPTIONAL_TYPE extends OptionalType> extends TypedValueSource<SOURCE, any, OPTIONAL_TYPE> {
     [typeName]: OPERAND_TYPE_NAME
 }
 
 /** What a position that takes a value source of the data type accepts (an int position takes a double) */
-export type IValueSource<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> = IValueSourceOfOperand<SOURCE, TYPE[typeof operandTypeName], OPTIONAL_TYPE>
+export type ValueSourceLike<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> = ValueSourceOfOperandLike<SOURCE, TYPE[typeof operandTypeName], OPTIONAL_TYPE>
 
 /** The value source of the same data type and optionality with another source (a column of an alias, of a with, ...) */
 export type RemapValueSourceType<SOURCE extends NSource, VALUE_SOURCE> =
@@ -124,34 +124,34 @@ export type RemapValueSourceTypeWithOptionalType<SOURCE extends NSource, VALUE_S
 
 /** What a position that takes a value source of the same data type and optionality with another source accepts */
 export type RemapIValueSourceType<SOURCE extends NSource, VALUE_SOURCE> =
-    VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, infer OPTIONAL_TYPE> ? IValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never
+    VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, infer OPTIONAL_TYPE> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /** What a position that takes a value source of the same data type with another source and optionality accepts */
 export type RemapIValueSourceTypeWithOptionalType<SOURCE extends NSource, VALUE_SOURCE, OPTIONAL_TYPE extends OptionalType> =
-    VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, any> ? IValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never
+    VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, any> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /**
  * A value source that can be an operand of the data type: of the same data type, or of the group it works with (an int
  * and a double); in a class of a data type, `OperandOf<this>`
  */
-export type OperandOf<DATA_TYPE extends { [operandTypeName]: string }> = IValueWithType<DATA_TYPE[typeof operandTypeName]>
+export type OperandOf<DATA_TYPE extends { [operandTypeName]: string }> = OperandOfType<DATA_TYPE[typeof operandTypeName]>
 
 /** What a position that takes a value source with the given operand NType accepts */
-export interface IValueWithType<OPERAND_TYPE_NAME extends string> extends TypedValueSource<any, any, any> {
+export interface OperandOfType<OPERAND_TYPE_NAME extends string> extends TypedValueSource<any, any, any> {
     [typeName]: OPERAND_TYPE_NAME
 }
 
 /** What a position that takes a condition or a boolean value, of the source and optionality given, accepts */
-export interface ILogicalValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {
+export interface LogicalValueSourceLike<SOURCE extends NSource, OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {
     [typeName]: `type:${string}:logical:`
     [optionalType]: OPTIONAL_TYPE
 }
 
 /** What a position that takes a condition or a boolean value accepts (and, or) */
-export type ILogicalValue = ILogicalValueSource<any, any>
+export type LogicalOperand = LogicalValueSourceLike<any, any>
 
 /** What a position that takes an int or a double accepts */
-export type INumberValue = IValueWithType<`type:${string}:number:`>
+export type NumberOperand = OperandOfType<`type:${string}:number:`>
 
 /** What a condition adds to its data type: its source and its optionality */
 export interface ConditionOfType<SOURCE extends NSource, TYPE extends AnyType, OPTIONAL_TYPE extends OptionalType> extends HasSource<SOURCE> {

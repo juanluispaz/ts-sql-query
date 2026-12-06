@@ -1,7 +1,7 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getValuesForInsertOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ITable, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, TableLike, WithViewLike } from '../tables/ITableOrView.js'
 import type { InsertCustomization, InsertExpression, ExecutableInsert, ExecutableInsertReturning, CustomizableExecutableMultipleInsert, CustomizableExecutableInsertFromSelect, CustomizableExecutableInsertReturningLastInsertedId, CustomizableExecutableSimpleInsert, ComposableCustomizableExecutableInsert, ExecutableInsertReturningLastInsertedId, CustomizableExecutableInsert, OnConflictDoMultipleInsert, InsertOnConflictSetsExpression, OnConflictOnColumnWhere, CustomizableExecutableInsertFromSelectOnConflict, CustomizableExecutableSimpleInsertOnConflict, CustomizableExecutableInsertDefaultValues, OnConflictDoSimpleInsert, CustomizableExecutableMultipleInsertOnConflict, CustomizableExecutableInsertFromSelectOnConflictOptional, CustomizableExecutableSimpleInsertOnConflictOptional, CustomizableExecutableMultipleInsertOnConflictOptional, ShapedInsertOnConflictSetsExpression, ComposableCustomizableExecutableInsertProjectableAsNullable, ComposableCustomizableExecutableInsertOptionalProjectableAsNullable, OnConflictDoInsertFromSelect, InsertValuesExpression, InsertRowsExpression, OnConflictDoUpdateWhere } from '../expressions/insert.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
@@ -11,8 +11,8 @@ import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, unnamedR
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { applySets, applySetsForAll, copySets, disallowOtherSets, disallowSets, ignoreSets, keepOnlySets, listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { asDBColumnValueSource } from '../nodes/column.js'
@@ -24,14 +24,14 @@ import { type HasImpl, impl } from '../nodes/impl.js'
 
 /** The data of an insert */
 export class InsertData extends MutationData {
-    table: ITable<any>
+    table: TableLike<any>
     shape?: { [property: string] : string } | undefined
     sets: { [property: string]: any } = {}
     multiple?: { [property: string]: any }[] | undefined
     isMultiple: boolean = false
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
-    withs: Array<IWithView<any>> = []
+    withs: Array<WithViewLike<any>> = []
     customization?: InsertCustomization<any, any> | undefined
     onConflictOnConstraint?: RawFragment<any> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
@@ -44,7 +44,7 @@ export class InsertData extends MutationData {
 
     oneColumn?: boolean | undefined
 
-    constructor(sqlBuilder: SqlBuilder, table: ITable<any>) {
+    constructor(sqlBuilder: SqlBuilder, table: TableLike<any>) {
         super(sqlBuilder)
         this.table = table
     }
@@ -852,7 +852,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     dynamicValues(columns: any): any {
         return this.values(columns)
     }
-    from(select: IExecutableSelectQuery<any, any, any>): any {
+    from(select: ExecutableSelectQueryLike<any, any, any>): any {
         const result = this[impl].derive()
         result.from = (select as unknown as HasImpl<SelectData>)[impl]
         return new InsertQueryBuilderOf(result)
@@ -936,7 +936,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     }
 
 
-    where(condition: ILogicalValueSource<any, any>): any {
+    where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
         const where = asAlwaysIfValueSource(condition)
         if (result.onConflictUpdateSets) {

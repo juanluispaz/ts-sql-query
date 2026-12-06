@@ -1,5 +1,5 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { IWithView } from '../tables/ITableOrView.js'
+import type { WithViewLike } from '../tables/ITableOrView.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
@@ -9,7 +9,7 @@ import { impl } from '../nodes/impl.js'
 
 /** The data of an insert, an update or a delete */
 export abstract class MutationData extends QueryData {
-    abstract withs: Array<IWithView<any>>
+    abstract withs: Array<WithViewLike<any>>
     abstract customization?: object | undefined
     abstract oneColumn?: boolean | undefined
 
@@ -17,7 +17,7 @@ export abstract class MutationData extends QueryData {
     abstract buildQuery(): string
     protected abstract generateWiths(): void
 
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.generateWiths()
         const withViews = this.withs
         for (let i = 0, length = withViews.length; i < length; i++) {

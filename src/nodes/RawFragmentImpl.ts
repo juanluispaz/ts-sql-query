@@ -1,14 +1,14 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { RawFragment } from './RawFragment.js'
 import { source, type } from '../vocabulary/symbols.js'
-import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
+import type { AnyValueSource, ExecutableDeleteQueryLike, ExecutableInsertQueryLike, ExecutableSelectQueryLike, ExecutableUpdateQueryLike } from '../typeSystem/valueSource.js'
 import { impl } from './impl.js'
 import { type Discovery, LibraryObject, SqlPart, operandOf } from './queryPart.js'
 
-export type RawFragmentParam = AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>
+export type RawFragmentParam = AnyValueSource | ExecutableSelectQueryLike<any, any, any> | ExecutableInsertQueryLike<any, any> | ExecutableUpdateQueryLike<any, any> | ExecutableDeleteQueryLike<any, any>
 
 /** The `[impl]` of a raw fragment: its template and its parameters, which the SQL builder writes */
 export class RawFragmentPart extends SqlPart {
@@ -29,7 +29,7 @@ export class RawFragmentPart extends SqlPart {
         return sqlBuilder._rawFragment(context, this.template, this.params)
     }
 
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             params[i]!.addWiths(discovery, withs)

@@ -69,7 +69,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
 column<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): …   // not NullableType<any>
 
 // a connection: only the member that is read
-export interface IConnection<DB extends NDB> { [connection]: DB }
+export interface ConnectionLike<DB extends NDB> { [connection]: DB }
 ```
 
 **When a light shape is created.** When the position would compare a type with methods (above all methods over
@@ -86,11 +86,10 @@ generic in what must match: the operand NType, not the data type; the NSource, n
 | `Any<X>` | only the mark, no parameters | `AnyValueSource`, `AnyTableOrView`, `AnyNullableType` |
 | `<Group>Operand` | an alias of an operand with a fixed NType | `NumberOperand`, `StringOperand`, `LogicalOperand` |
 
-Of the examples, only the `Any<X>` ones exist today: the other light shapes still carry an `I` prefix (`IValueSource`,
-`ITable`, `IConnection`, `INumberValue`…, as in the measurements below), and the `Like` and `Operand` names are the
-ones they take when they are renamed. A protocol that classes implement is not a light shape and has a plain name.
-There is one light shape per heavy type: one that is only extended without adding anything is merged into it, and an
-empty interface that only extends another is an alias of it.
+`OperandOfType<NTYPE>` is the operand of any data type with that NType, the one the `<Group>Operand` aliases fix. A
+protocol that classes implement is not a light shape and has a plain name. There is one light shape per heavy type: one
+that is only extended without adding anything is merged into it, and an empty interface that only extends another is an
+alias of it.
 
 **How it is shown to pay.** Measure with the light shape and with the heavy type in its place (or without it):
 `src`, one `newest` cell per database and `postgres/types.negative`, before and after, and count the errors that valid
@@ -105,24 +104,24 @@ code gets without the light shape, per newest cell:
 | Light shape | Δ instantiations | Valid code rejected without it | Verdict |
 |---|---|---|---|
 | `AnyNullableType` (in the 37 constraints that took `NullableType<any>`) | **−12.72 %** pg, −12.40 % mysql2, −12.17 % mariadb, −12.31 % bun_sqlite, −12.51 % mssql, −12.43 % oracledb; neg **−21.03 %**; memory −7 to −8.6 % | none; a condition is still rejected as the data type of a column | added |
-| `IValueSource` / `IValueSourceOfOperand` | +44.1 % (neg +91.5 %) | 12–18 errors: the arms of `recursiveUnion` stop matching | stays |
-| `ILogicalValueSource` | +25.4 % | the library itself: a boolean value source stops being logical | stays |
-| `ITable`, `IView`, `IValues` | +48.8 % | 3 676–5 125 errors: `Values`, customized and aliased tables rejected; and it hides the run-time class | stay |
-| `ICompoundableSelect` | +5.73 % | one in `src` and one per cell | stays |
-| `IConnection` | +5.03 % (neg +61.4 %) | 69–75 errors: `DBConnection` doesn't meet the constraint (variance) | stays |
-| `IAnyComparableValueSource` | +2.04 % | none | stays |
-| `IAnyAdditiveValueSource` | +1.58 % | none | stays |
-| `IExecutableSelectQuery` | +0.33 % | 26–29 errors: several classes must meet it | stays |
-| `IExecutableInsertQuery`, `…Update…`, `…Delete…` | +0.02 % | none | stay: the common base of the 8 executable interfaces of insert, update and delete |
-| `ITableOrView`, `IWithView`, `ITableOrViewAlias` | — | no heavy type to put in their place: a `with`, an alias or a customized table has no class | stay |
-| `IValueWithType` | +0.58 % | 74–82 errors: it accepts by NType, not by class | stays |
-| `INumberValue`, `IStringValue`, `IBooleanValue` | +0.03 % | none | aliases of `IValueWithType` with a fixed NType, not shapes of their own |
+| `ValueSourceLike` / `ValueSourceOfOperandLike` | +44.1 % (neg +91.5 %) | 12–18 errors: the arms of `recursiveUnion` stop matching | stays |
+| `LogicalValueSourceLike` | +25.4 % | the library itself: a boolean value source stops being logical | stays |
+| `TableLike`, `ViewLike`, `ValuesLike` | +48.8 % | 3 676–5 125 errors: `Values`, customized and aliased tables rejected; and it hides the run-time class | stay |
+| `CompoundableSelectLike` | +5.73 % | one in `src` and one per cell | stays |
+| `ConnectionLike` | +5.03 % (neg +61.4 %) | 69–75 errors: `DBConnection` doesn't meet the constraint (variance) | stays |
+| `ComparableValueSourceLike` | +2.04 % | none | stays |
+| `AdditiveValueSourceLike` | +1.58 % | none | stays |
+| `ExecutableSelectQueryLike` | +0.33 % | 26–29 errors: several classes must meet it | stays |
+| `ExecutableInsertQueryLike`, `…Update…`, `…Delete…` | +0.02 % | none | stay: the common base of the 8 executable interfaces of insert, update and delete |
+| `TableOrViewLike`, `WithViewLike`, `TableOrViewAliasLike` | — | no heavy type to put in their place: a `with`, an alias or a customized table has no class | stay |
+| `OperandOfType` | +0.58 % | 74–82 errors: it accepts by NType, not by class | stays |
+| `NumberOperand`, `StringOperand`, `BooleanOperand` | +0.03 % | none | aliases of `OperandOfType` with a fixed NType, not shapes of their own |
 | `IRawFragment` | 0 % | none | merged into `RawFragment` |
-| `ILogicalValue` (an empty interface) | 0 % | none | an alias of `ILogicalValueSource<any, any>` |
+| `LogicalOperand` (then an empty interface) | 0 % | none | an alias of `LogicalValueSourceLike<any, any>` |
 
 The reading: the heavy type costs where it is generic and has methods over `this`. A data type that is fixed (the
-value source of `StringType`) is instantiated once, so making `IStringValue` heavy costs almost nothing; making the
-generic `IValueSource` heavy costs 44 %.
+value source of `StringType`) is instantiated once, so making `StringOperand` heavy costs almost nothing; making the
+generic `ValueSourceLike` heavy costs 44 %.
 
 ## Numbered levels, not recursion
 
@@ -205,10 +204,10 @@ the connection): a typed return there reaches TS2589. The comment on each says s
 When TypeScript compares two instantiations of the same generic interface or alias, it compares their type arguments
 by the variance it measured for each parameter, not their structure. That is fast, and it decides two things here.
 
-**Be generic in what must match.** `IValueSourceOfOperand<SOURCE, OPERAND_NTYPE, OPTIONAL>` is generic in the operand
+**Be generic in what must match.** `ValueSourceOfOperandLike<SOURCE, OPERAND_NTYPE, OPTIONAL>` is generic in the operand
 NType, not in the data type: generic in `TYPE`, `IntType` and `DoubleType` would be different inputs although both give
 the same operand, and the arms of a compound select (a `union`, a recursive `with`) would stop matching (the 12–18
-errors of the table above). `IConnection<DB>` reads only `[connection]`; `AbstractConnection` is invariant in `DB`, and
+errors of the table above). `ConnectionLike<DB>` reads only `[connection]`; `AbstractConnection` is invariant in `DB`, and
 in its place the connection class of the user doesn't meet `Table`'s constraint (69–75 errors).
 
 **Avoid the shortcut where it is wrong.** The mark that compares the columns of the arms of a compound select,
@@ -237,8 +236,8 @@ its share at about 1.2 % of the types.
 ## Interface or intersection alias
 
 The belief that an `interface` is cheaper than an alias of an intersection doesn't hold here. Rewriting
-`IValueWithType`, `IValueSourceOfOperand` and `ILogicalValueSource` as aliases of intersections with the same content
-gave −0.1 % instantiations, −1.7 % types and −2.9 % memory; the same with `ITable`, `IView`… gave +0.3 % instantiations
+`OperandOfType`, `ValueSourceOfOperandLike` and `LogicalValueSourceLike` as aliases of intersections with the same content
+gave −0.1 % instantiations, −1.7 % types and −2.9 % memory; the same with `TableLike`, `ViewLike`… gave +0.3 % instantiations
 and −0.3 % types (measured on 7595f3460). They stay interfaces because an interface shows up by its name in the hover
 and in an error, while an alias of an intersection may show up expanded. Turning them into aliases for those 3 % of
 memory would first need a comparison of the errors and hovers it gives.
@@ -278,7 +277,7 @@ It is a heavy job: alone, never next to another `tsc`, a test run, the audit, th
 
 **What it measures.** Without coordinates: `src`, one `newest` cell per database and `postgres/types.negative`.
 `src` alone says little; the cells are where the user's cost shows, and `types.negative` often reacts more than a cell
-(`IConnection` made heavy: +5 % in a cell, +61 % there).
+(`ConnectionLike` made heavy: +5 % in a cell, +61 % there).
 
 **Which figures to read.**
 

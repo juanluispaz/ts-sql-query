@@ -1,7 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import type { IntType } from './number.js'
-import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
+import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality, TypedValueSource } from './valueSource.js'
 import type { additiveValueSource } from '../vocabulary/symbols.js'
 import type { NSource } from '../vocabulary/sourceName.js'
@@ -12,7 +12,7 @@ import { keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
 
 /** What a position that takes a value source of any number that works only with itself accepts (sum, average) */
-export interface IAnyAdditiveValueSource<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
+export interface AdditiveValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
     [additiveValueSource]: 'AdditiveValueSource'
 }
 
@@ -188,7 +188,7 @@ export abstract class RealsType<VALUE_TYPE, TYPE_NAME extends string> extends Di
      * (2.5 gives 3, -2.5 gives -3), unless the connection sets `usePlatformDependentRound`. A number of decimals given
      * with a fraction is rounded to an integer; null when either is null
      */
-    roundn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    roundn<VALUE extends NumberOperand>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
         return operation1(this, '_roundn', value, computedTypeClassOf(this))
     }

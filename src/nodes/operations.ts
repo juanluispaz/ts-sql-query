@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation, SqlOperation1, SqlOperation2, SqlFunction0, SqlComparator0, SqlBoolean0 } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
@@ -122,7 +122,7 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.receiver.addWiths(discovery, withs)
         this.valuePart?.addWiths(discovery, withs)
     }
@@ -174,7 +174,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.receiver.addWiths(discovery, withs)
         const values = this.value
         if (Array.isArray(values)) {
@@ -313,7 +313,7 @@ export abstract class SqlOperation2BaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         this.receiver.addWiths(discovery, withs)
         this.valuePart?.addWiths(discovery, withs)
         this.value2Part?.addWiths(discovery, withs)

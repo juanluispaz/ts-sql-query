@@ -1,4 +1,4 @@
-import type { AnyType, IValueSource, ValueSource, ValueTypeOf } from './base.js'
+import type { AnyType, ValueSourceLike, ValueSource, ValueTypeOf } from './base.js'
 import type { OptionalValueType } from './valueSource.js'
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
@@ -43,11 +43,11 @@ export type MapArgumentToValueSource<SOURCE extends NSource, ARG> =
 
 /** What an argument accepts as a value source */
 type MapArgumentToIValueSource<SOURCE extends NSource, ARG> =
-    ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? IValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never
+    ARG extends Argument<infer TYPE, infer OPTIONAL_TYPE, any> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
 
 /** What an optional argument accepts as a value source: one of any optionality */
 type MapArgumentToIValueSourceAsAnyOptionalType<SOURCE extends NSource, ARG> =
-    ARG extends Argument<infer TYPE, any, any> ? IValueSource<SOURCE, TYPE, any> : never
+    ARG extends Argument<infer TYPE, any, any> ? ValueSourceLike<SOURCE, TYPE, any> : never
 
 /** What the function of a fragment takes for an argument as a value source; an argument that takes only a value, none */
 export type ArgForFn<SOURCE extends NSource, ARG> =

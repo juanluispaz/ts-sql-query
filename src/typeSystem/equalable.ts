@@ -1,7 +1,7 @@
 import type { OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import { NullableType } from './nullable.js'
 import type { BooleanType, IfValueSource } from './logical.js'
-import type { IExecutableSelectQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
+import type { ExecutableSelectQueryLike, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { type optionalType, type source, type operandTypeName, type typeName, ofStatics } from '../vocabulary/symbols.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -165,12 +165,12 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
      */
-    in<SOURCE2 extends NSource>(select: IExecutableSelectQuery<SOURCE2, OperandOf<this>, VALUE_TYPE>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
+    in<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
     /**
      * Whether this value is one of the given ones, SQL `in`: a list of values, a value of the same data
      * type, or the rows of a select of one column. An empty list is always false
      */
-    in<SOURCE2 extends NSource>(select: IExecutableSelectQuery<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
+    in<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
     in(value: any): any {
         return newSqlOperationInValueSource('_in', this, value, internalDataType('condition'), getOptionalTypeOfIn(this, value))
     }
@@ -200,13 +200,13 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * data type, or the rows of a select of one column. An empty list is always true. If the select
      * returns a null, no row matches: take the nulls out of it
      */
-    notIn<SOURCE2 extends NSource>(select: IExecutableSelectQuery<SOURCE2, OperandOf<this>, VALUE_TYPE>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
+    notIn<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, OptionalityOf<this>>
     /**
      * Whether this value is none of the given ones, SQL `not in`: a list of values, a value of the same
      * data type, or the rows of a select of one column. An empty list is always true. If the select
      * returns a null, no row matches: take the nulls out of it
      */
-    notIn<SOURCE2 extends NSource>(select: IExecutableSelectQuery<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
+    notIn<SOURCE2 extends NSource>(select: ExecutableSelectQueryLike<SOURCE2, OperandOf<this>, VALUE_TYPE | null | undefined>): ValueSource<SourceOf<this> | SOURCE2, BooleanType, 'optional'>
     notIn(value: any): any {
         return newSqlOperationInValueSource('_notIn', this, value, internalDataType('condition'), getOptionalTypeOfIn(this, value))
     }

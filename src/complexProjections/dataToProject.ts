@@ -1,29 +1,29 @@
-import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, ITableOrView } from '../tables/ITableOrView.js'
+import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, TableOrViewLike } from '../tables/ITableOrView.js'
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { source } from '../vocabulary/symbols.js'
 import type { AnyValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
 // [source]?: SOURCE improves the error messages of TypeScript
-export type DataToProject<SOURCE extends NSource> = DataToProject1<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
+export type DataToProject<SOURCE extends NSource> = DataToProject1<SOURCE> | TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>
 
 type DataToProject1<SOURCE extends NSource> = {
-    [P: string]: ValueSourceOf<SOURCE> | DataToProject2<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
+    [P: string]: ValueSourceOf<SOURCE> | DataToProject2<SOURCE> | TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>
     [source]?: SOURCE
 }
 
 type DataToProject2<SOURCE extends NSource> = {
-    [P: string]: ValueSourceOf<SOURCE> | DataToProject3<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
+    [P: string]: ValueSourceOf<SOURCE> | DataToProject3<SOURCE> | TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>
     [source]?: SOURCE
 }
 
 type DataToProject3<SOURCE extends NSource> = {
-    [P: string]: ValueSourceOf<SOURCE> | DataToProject4<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
+    [P: string]: ValueSourceOf<SOURCE> | DataToProject4<SOURCE> | TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>
     [source]?: SOURCE
 }
 
 type DataToProject4<SOURCE extends NSource> = {
-    [P: string]: ValueSourceOf<SOURCE> | DataToProject5<SOURCE> | ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>
+    [P: string]: ValueSourceOf<SOURCE> | DataToProject5<SOURCE> | TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>
     [source]?: SOURCE
 }
 

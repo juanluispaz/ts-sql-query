@@ -12,7 +12,7 @@ reads when a method can't be called, and which database offers it. For the place
 
 | File | What it has |
 |---|---|
-| [`select.ts`](./select.ts) | `SelectExpression` (a select as it is built), `CompoundSelectExpression`, `SubSelectExpression`, `ConnectByExpression`, `ICompoundableSelect`, `SelectClause`, the customizations, `OrderByMode`, the check of the group by and the uses of a select inside another query |
+| [`select.ts`](./select.ts) | `SelectExpression` (a select as it is built), `CompoundSelectExpression`, `SubSelectExpression`, `ConnectByExpression`, `CompoundableSelectLike`, `SelectClause`, the customizations, `OrderByMode`, the check of the group by and the uses of a select inside another query |
 | [`insert.ts`](./insert.ts) | `InsertExpression` (before the values), `InsertValuesExpression` and `InsertRowsExpression` (one row, several rows), the executable states, the on conflict and the returning, the types of the values to insert |
 | [`update.ts`](./update.ts) | `UpdateExpression` with its states, the executable update, the returning, the types of the values to set (`UpdateSets`, `UpdateValues`, `UpdateShape`) |
 | [`delete.ts`](./delete.ts) | `DeleteExpression` with its states, the executable delete, the returning |
@@ -127,10 +127,10 @@ after the table, `using` (not SQLite).
 The `types.negative/dialect-surface.test.ts` cell of each database pins the members it must not offer, with the
 exact message (`assertType<Exact<typeof member, { '<message>': never }>>`).
 
-## `ICompoundableSelect` and the mark of the columns
+## `CompoundableSelectLike` and the mark of the columns
 
 A compound select needs both selects to have the same columns, with the same data types and the same optionality.
-The first select's `union(select)` takes `SELECT extends ICompoundableSelect<SOURCE, COLUMNS, RESULT>` with the
+The first select's `union(select)` takes `SELECT extends CompoundableSelectLike<SOURCE, COLUMNS, RESULT>` with the
 columns of the first one. What is compared is the member `[compoundableColumns]`, built from `ColumnsForCompound` of
 [`complexProjections/compound.ts`](../complexProjections/compound.ts) (it keeps `required` and makes any other
 optionality `any`, and maps nested objects so they are compared column by column).
@@ -140,7 +140,7 @@ COLUMNS>[K] }`, not as `ColumnsForCompound<any, COLUMNS>`. Two instantiations of
 TypeScript through the variance it measured for its type arguments, not by their structure, and that took an arm with
 an extra column as compatible. The mapped type forces the comparison of the properties. The mark is both the
 parameter and the result of a function, `(input: X) => X`; that form came with the fix of an arm that omitted a column
-with an optional value. The same member is in `ICompoundableSelect`, `SelectExpression` and `CompoundSelectExpression`,
+with an optional value. The same member is in `CompoundableSelectLike`, `SelectExpression` and `CompoundSelectExpression`,
 written the same way; a change to one is a change to the three. `types.negative/select-construction.test.ts` has the cases (another name, another data type,
 an extra column also over the same table and in a nested object, another optionality).
 

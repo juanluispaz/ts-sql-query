@@ -2,7 +2,7 @@ import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/ITableOrView.js'
 import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../vocabulary/symbols.js'
@@ -12,7 +12,7 @@ import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAg
 import { applySets, copySets, disallowOtherSets, disallowSets, ignoreSets, keepOnlySets, listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
 import { expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
@@ -22,12 +22,12 @@ import { impl } from '../nodes/impl.js'
 
 /** The data of an update */
 export class UpdateData extends MutationData {
-    table: ITable<any>
+    table: TableLike<any>
     shape?: { [property: string] : DBColumn | string } | undefined
     sets: { [property: string] : any} = {}
     where?: AlwaysIfValueSource<any, any> | undefined
     allowNoWhere: boolean
-    withs: Array<IWithView<any>> = []
+    withs: Array<WithViewLike<any>> = []
     customization?: UpdateCustomization<any, any> | undefined
     oldValues?: AnyTableOrView | undefined
     froms?: Array<AnyTableOrView> | undefined
@@ -35,7 +35,7 @@ export class UpdateData extends MutationData {
 
     oneColumn?: boolean | undefined
 
-    constructor(sqlBuilder: SqlBuilder, table: ITable<any>, allowNoWhere: boolean) {
+    constructor(sqlBuilder: SqlBuilder, table: TableLike<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
         this.table = table
         this.allowNoWhere = allowNoWhere
@@ -433,7 +433,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         return this
     }
 
-    where(condition: ILogicalValueSource<any, any>): any {
+    where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
         const where = asAlwaysIfValueSource(condition)
         result.where = result.where ? result.where.and(where) : where
@@ -459,7 +459,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
     leftOuterJoin(source: ForUseInLeftJoin<any>): any {
         return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', source as any))
     }
-    on(condition: ILogicalValueSource<any, any>): any {
+    on(condition: LogicalValueSourceLike<any, any>): any {
         return new UpdateQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 

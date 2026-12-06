@@ -18,7 +18,7 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
 | [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`) and their optionality; `allValuesFromSameLeftJoin`, which the reading of a result shares |
 | [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed (see [The columns of a query](#the-columns-of-a-query)) |
-| [`ITableOrView.ts`](./ITableOrView.ts) | `ITableOrView` and its kinds by `[type]` (`ITable`, `IView`, `IValues`, `IWithView`, `ITableOrViewAlias`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`), and `IConnection<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
+| [`ITableOrView.ts`](./ITableOrView.ts) | `TableOrViewLike` and its kinds by `[type]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
 | [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `getColumnOfObject`, a column of a table by its name or its path |
 | [`tableOrViewTypes.ts`](./tableOrViewTypes.ts) | The types that derive a table or a view: aliased (`AliasedTableOrView`), for a left join (`AsForUseInLeftJoin`), the old values (`AsOldValues`), customized (`CustomizedTableOrView`), a `with` (`WithView`), from a reference (`FromRefBySource`), and the required and optional columns of a set, with or without a shape |
 | [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `columnPathsOf`, `tableWithColumnPaths`, `flattenSets`, `expandColumnNames`, `flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
@@ -85,13 +85,13 @@ answer: the rules and why are in [complexProjections, "The run-time twins"](../c
 [`ITableOrView.ts`](./ITableOrView.ts) has the interfaces that tell, for TypeScript, what a source is, by `[type]`:
 `'table'`, `'view'`, `'values'`, `'with'`, `'tableOrViewAlias'`, and the special ones, `'oldValues'`,
 `'valuesForInsert'`, `'forUseInLeftJoin'`, `'resolvedShape'`, `'rawFragment'`. What the query builders accept is
-written with these (an `insertInto` takes an `ITable`, never an `IView`).
+written with these (an `insertInto` takes an `TableLike`, never an `ViewLike`).
 
 [`Column.ts`](./Column.ts) answers two separate questions with two marks: whether a value source is a column of a
 source (`DBColumn`, `[type]: 'column'`), and whether the user gives it a value in an insert, an update or a row of
 `Values` (`WritableDBColumn`, `[writable]: true`). A column of a view or of a `with` carries neither mark; a computed
 column and a virtual column carry neither. Whether a source accepts an insert, an update or a delete is decided by the
-type of the source (`ITable`), never by these marks: the columns of `Values` are writable, and `Values` can't be
+type of the source (`TableLike`), never by these marks: the columns of `Values` are writable, and `Values` can't be
 updated. At run time its node, a `ColumnNode`, has `writable`, `isComputed`, `hasDefault` and
 `isPrimaryKey` ([`nodes/column.ts`](../nodes/column.ts)); `writable` must agree with the mark on every source, because
 [`extras/extractColumns.ts`](../extras/extractColumns.ts) filters by it: the `as…Column` that each method of `Table` and `Values` calls
@@ -153,7 +153,7 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - `Values.ts` declares its class over a runtime base TypeScript doesn't see (`ValuesRuntime`, like `TableOrViewRuntime`), so it reaches the members of `ValuesRoot`, and gives its columns and rows to them, through casts.
 - `forUseInLeftJoin()` of `Table`, `View` and `Values` returns `forUseInLeftJoinAs('')`, whose public type (`AsAliasedForUseInLeftJoin<this, ''>`) TypeScript doesn't take for `AsForUseInLeftJoin<this>`.
-- `WithViewImpl` is its own columns object for `createColumnsFrom` and `setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `hasAggregation` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `IWithView`.
+- `WithViewImpl` is its own columns object for `createColumnsFrom` and `setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `hasAggregation` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `WithViewLike`.
 - `tableOrViewImplOf` reads the `[impl]` of a table of the public types, which don't declare it.
 - `TableOrViewRuntime` is the runtime base of `Table` and `View`; `leftJoinCopy` passes the copy as its columns object.
 - `getColumnOfObject` walks a path of groups of columns by name (`Column.ts`).

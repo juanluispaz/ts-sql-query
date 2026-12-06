@@ -1,4 +1,4 @@
-import type { IWithView } from './ITableOrView.js'
+import type { WithViewLike } from './ITableOrView.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { QueryPart } from '../nodes/queryPart.js'
@@ -10,7 +10,7 @@ import { WithSelectImpl } from './TableOrViewImpl.js'
 import { impl } from '../nodes/impl.js'
 
 /** A `with` of a select (`forUseInQueryAs`): a TableOrViewRoot with the select it writes */
-export class WithViewImpl extends TableOrViewRoot implements IWithView<any> {
+export class WithViewImpl extends TableOrViewRoot implements WithViewLike<any> {
     /** For TypeScript only */
     declare [source]: any
     declare [type]: 'with'

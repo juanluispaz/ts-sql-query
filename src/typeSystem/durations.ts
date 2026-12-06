@@ -2,7 +2,7 @@ import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { EqualableType } from './equalable.js'
 import type { IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { TemporalDurationLikeOfQuery, TemporalDayOrTimeUnit, TemporalDuration, TemporalDurationLike, TemporalPlainDate, TemporalPlainDateTime, TemporalRelativeTotalOptions, TemporalTotalOptions } from '../values/temporal/temporal.js'
-import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
+import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import { DoubleType, IntType } from './number.js'
@@ -182,7 +182,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
      * (`relativeTo`, a plainDate or the date of a plainDateTime): Temporal's `total` with `relativeTo`. The duration is
      * added to the date, and a month or a year counts the days of the calendar there
      */
-    total<RELATIVE_TO extends IValueWithType<'type:plainDate:'> | IValueWithType<'type:plainDateTime:'>>(options: TemporalRelativeTotalOptions<RELATIVE_TO>): ValueSource<SourceOf<this> | SourceOf<RELATIVE_TO>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<RELATIVE_TO>>>
+    total<RELATIVE_TO extends OperandOfType<'type:plainDate:'> | OperandOfType<'type:plainDateTime:'>>(options: TemporalRelativeTotalOptions<RELATIVE_TO>): ValueSource<SourceOf<this> | SourceOf<RELATIVE_TO>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<RELATIVE_TO>>>
     total(options: unknown): any {
         return totalOf(this, options)
     }
@@ -196,7 +196,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
      * The duration plus the one given, as Temporal's `add`: a day is 24 hours, and the sum is balanced up to the largest
      * field of the two. A duration with years, months or weeks fails the query, as Temporal throws
      */
-    add<VALUE extends IValueWithType<'type:duration:'>>(other: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    add<VALUE extends OperandOfType<'type:duration:'>>(other: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The duration plus the one of the fields given, as Temporal's `add`, where a field is an integer or an int of the query, like a column (`{ hours: tShift.extraHours }`). A duration with years, months or weeks fails the query, as Temporal throws */
     add<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(other: unknown): any {
@@ -208,7 +208,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
      */
     subtract(other: TemporalDuration | TemporalDurationLike): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The duration minus the one given, as Temporal's `subtract`: the other one negated, added */
-    subtract<VALUE extends IValueWithType<'type:duration:'>>(other: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    subtract<VALUE extends OperandOfType<'type:duration:'>>(other: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     /** The duration minus the one of the fields given, as Temporal's `subtract`, where a field is an integer or an int of the query, like a column */
     subtract<SOURCE2 extends NSource, OPTIONAL_TYPE2 extends OptionalType>(other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(other: unknown): any {

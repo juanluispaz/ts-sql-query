@@ -1,6 +1,6 @@
 import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
@@ -28,7 +28,7 @@ export function addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['
     return result
 }
 
-export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: ILogicalValueSource<any, any>): T {
+export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: LogicalValueSourceLike<any, any>): T {
     const joins = query.joins
     const last = joins ? joins.length - 1 : -1
     const join = joins ? joins[last] : undefined
@@ -80,7 +80,7 @@ export function joinsHaveAggregation(joins: Array<JoinData> | undefined, discove
     return false
 }
 
-export function addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<IWithView<any>>): void {
+export function addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<WithViewLike<any>>): void {
     if (!joins) {
         return
     }

@@ -4,7 +4,7 @@ import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } fro
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'
-import type { NoTableOrViewRequired, ITableOrView, ITable, ForUseInLeftJoin, AnyTableOrView, IConnection } from '../tables/ITableOrView.js'
+import type { NoTableOrViewRequired, TableOrViewLike, TableLike, ForUseInLeftJoin, AnyTableOrView, ConnectionLike } from '../tables/ITableOrView.js'
 import type { SameDB, HasSource } from '../vocabulary/sources.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectGroupByCheck, SubSelectExpression } from '../expressions/select.js'
 import type { TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
@@ -39,14 +39,14 @@ import type { ResultObjectValuesForAggregatedArray } from '../complexProjections
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { isAggregatedArrayClass, isBigintClass, isBooleanClass, isDoubleClass, isDnumDecimalClass, isEnumClass, isExactDecimalClass, isScaledBigIntClass, isIntClass, isLocalDateClass, isLocalDateTimeClass, isLocalTimeClass, isPlainDateClass, isPlainMonthDayClass, isPlainYearMonthClass, isPlainDateTimeClass, isPlainTimeClass, isStringClass, isDurationClass, isInstantClass, isUuidClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { durationSqlDataTypeOf } from '../typeSystem/sqlFamilyQuestions.js'
-import type { CombinedOptionalityOfUnion, OptionalType, AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery, ValueSourceOf, TypedValueSource, IntOfQuery } from '../typeSystem/valueSource.js'
+import type { CombinedOptionalityOfUnion, OptionalType, AnyValueSource, ExecutableDeleteQueryLike, ExecutableInsertQueryLike, ExecutableSelectQueryLike, ExecutableUpdateQueryLike, ValueSourceOf, TypedValueSource, IntOfQuery } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import { DoubleType, IntType, type NumberType } from '../typeSystem/number.js'
-import type { IAnyAdditiveValueSource } from '../typeSystem/numeric.js'
-import type { IAnyComparableValueSource } from '../typeSystem/comparable.js'
+import type { AdditiveValueSourceLike } from '../typeSystem/numeric.js'
+import type { ComparableValueSourceLike } from '../typeSystem/comparable.js'
 import { AggregatedArrayProjectableAsNullableType, type AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import { Argument } from '../typeSystem/arguments.js'
-import type { AnyTypeClass, IValueSource, IValueWithType, OptionalityOf, RemapValueSourceTypeWithOptionalType, SourceOf, TypeClass, ValueSource, ValueTypeOf } from '../typeSystem/base.js'
+import type { AnyTypeClass, ValueSourceLike, OperandOfType, OptionalityOf, RemapValueSourceTypeWithOptionalType, SourceOf, TypeClass, ValueSource, ValueTypeOf } from '../typeSystem/base.js'
 import type { AnyNullableType } from '../typeSystem/nullable.js'
 import { type AlwaysIfValueSource, type IfValueSource, BooleanConditionType, BooleanType } from '../typeSystem/logical.js'
 import type { FragmentExpression } from '../typeSystem/fragments.js'
@@ -71,7 +71,7 @@ import { impl } from '../nodes/impl.js'
 import { bigintFromDB, booleanFromDB, doubleFromDB, durationFromDB, enumValueReceived, exactDecimalFromDB, instantFromDB, intFromDB, localDateFromDB, localDateTimeFromDB, localTimeFromDB, plainDateFromDB, plainDateTimeFromDB, plainTimeFromDB, plainYearMonthOrMonthDayFromDB, scaledBigIntFromDB, scaleOfScaledBigInt, stringFromDB, zonedDateTimeFromDB } from './valuesFromDB.js'
 import { bigintToDB, booleanToDB, dnumDecimalToDB, doubleToDB, enumToDB, exactDecimalToDB, instantToDB, intToDB, localDateTimeToDB, localDateToDB, localTimeToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB, scaledBigIntToDB, stringToDB, zonedDateTimeToDB } from './valuesToDB.js'
 
-export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
+export abstract class AbstractConnection<DB extends NDB> implements ConnectionLike<DB> {
     declare [connection]: DB
 
     /**
@@ -296,7 +296,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     }
 
     /** Starts an insert into the table. Each method of the query returns a new query */
-    insertInto<T extends ITable<any>>(table: T & SameDB<DB>): InsertExpression<T, NoTableOrViewRequired<DB> | T> {
+    insertInto<T extends TableLike<any>>(table: T & SameDB<DB>): InsertExpression<T, NoTableOrViewRequired<DB> | T> {
         return new InsertQueryBuilderOf(new InsertData(connectionImplOf(this).sqlBuilder, table)) as any
     }
     /**
@@ -304,14 +304,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * empty (its conditions had no value) rejects when executed (`MISSING_WHERE`); `updateAllowingNoWhere` changes
      * every row. Each method of the query returns a new query
      */
-    update<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where required', 'no sets', 'no from or join'> {
+    update<T extends TableLike<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where required', 'no sets', 'no from or join'> {
         return new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, false)) as any
     }
     /**
      * Starts an update of the table that may have no `where`: without one, it changes every row. Each method of the
      * query returns a new query
      */
-    updateAllowingNoWhere<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where optional', 'no sets', 'no from or join'> {
+    updateAllowingNoWhere<T extends TableLike<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where optional', 'no sets', 'no from or join'> {
         return new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, true)) as any
     }
     /**
@@ -319,25 +319,25 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * empty (its conditions had no value) rejects when executed (`MISSING_WHERE`); `deleteAllowingNoWhereFrom` deletes
      * every row. Each method of the query returns a new query
      */
-    deleteFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {
+    deleteFrom<T extends TableLike<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {
         return new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, false)) as any
     }
     /**
      * Starts a delete from the table that may have no `where`: without one, it deletes every row. Each method of the
      * query returns a new query
      */
-    deleteAllowingNoWhereFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where optional', 'no using or join'> {
+    deleteAllowingNoWhereFrom<T extends TableLike<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where optional', 'no using or join'> {
         return new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, true)) as any
     }
     /** Starts a select from the table or view; the joins add more. Each method of the query returns a new query */
-    selectFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {
+    selectFrom<T extends TableOrViewLike<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {
         return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], false)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a `select distinct` from the table or view: the rows of the result without duplicates. Each method of the
      * query returns a new query
      */
-    selectDistinctFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, 'distinct', undefined, undefined> {
+    selectDistinctFrom<T extends TableOrViewLike<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, 'distinct', undefined, undefined> {
         return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], true)) as any // cast to any to improve typescript performace
     }
     /**
@@ -352,31 +352,31 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * five; also a table prepared with `forUseInLeftJoin`, or a CTE): they don't go to its `from`, which `from` writes.
      * It compiles only inside a query that has those tables, and it can't be executed on its own
      */
-    subSelectUsing<T extends ITableOrView<any> | ForUseInLeftJoin<any>>(table: T & SameDB<DB>): SubSelectExpression<T | NoTableOrViewRequired<DB>, never>
+    subSelectUsing<T extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table: T & SameDB<DB>): SubSelectExpression<T | NoTableOrViewRequired<DB>, never>
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
      * five; also a table prepared with `forUseInLeftJoin`, or a CTE): they don't go to its `from`, which `from` writes.
      * It compiles only inside a query that has those tables, and it can't be executed on its own
      */
-    subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>): SubSelectExpression<T1 | T2 | NoTableOrViewRequired<DB>, never>
+    subSelectUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>): SubSelectExpression<T1 | T2 | NoTableOrViewRequired<DB>, never>
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
      * five; also a table prepared with `forUseInLeftJoin`, or a CTE): they don't go to its `from`, which `from` writes.
      * It compiles only inside a query that has those tables, and it can't be executed on its own
      */
-    subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | NoTableOrViewRequired<DB>, never>
+    subSelectUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T3 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | NoTableOrViewRequired<DB>, never>
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
      * five; also a table prepared with `forUseInLeftJoin`, or a CTE): they don't go to its `from`, which `from` writes.
      * It compiles only inside a query that has those tables, and it can't be executed on its own
      */
-    subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | NoTableOrViewRequired<DB>, never>
+    subSelectUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T3 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T4 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | NoTableOrViewRequired<DB>, never>
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
      * five; also a table prepared with `forUseInLeftJoin`, or a CTE): they don't go to its `from`, which `from` writes.
      * It compiles only inside a query that has those tables, and it can't be executed on its own
      */
-    subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
+    subSelectUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T3 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T4 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T5 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
     subSelectUsing(...tables: any[]): SubSelectExpression<any, never> {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)
         data.subSelectUsing = tables
@@ -386,27 +386,27 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
      * views of the outer query given (up to five), without duplicated rows
      */
-    subSelectDistinctUsing<T extends ITableOrView<any> | ForUseInLeftJoin<any>>(table: T & SameDB<DB>): SubSelectExpression<T | NoTableOrViewRequired<DB>, 'distinct'>
+    subSelectDistinctUsing<T extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table: T & SameDB<DB>): SubSelectExpression<T | NoTableOrViewRequired<DB>, 'distinct'>
     /**
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
      * views of the outer query given (up to five), without duplicated rows
      */
-    subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>): SubSelectExpression<T1 | T2 | NoTableOrViewRequired<DB>, 'distinct'>
+    subSelectDistinctUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>): SubSelectExpression<T1 | T2 | NoTableOrViewRequired<DB>, 'distinct'>
     /**
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
      * views of the outer query given (up to five), without duplicated rows
      */
-    subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | NoTableOrViewRequired<DB>, 'distinct'>
+    subSelectDistinctUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T3 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | NoTableOrViewRequired<DB>, 'distinct'>
     /**
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
      * views of the outer query given (up to five), without duplicated rows
      */
-    subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | NoTableOrViewRequired<DB>, 'distinct'>
+    subSelectDistinctUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T3 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T4 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | NoTableOrViewRequired<DB>, 'distinct'>
     /**
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
      * views of the outer query given (up to five), without duplicated rows
      */
-    subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
+    subSelectDistinctUsing<T1 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T2 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T3 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T4 extends TableOrViewLike<any> | ForUseInLeftJoin<any>, T5 extends TableOrViewLike<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
     subSelectDistinctUsing(...tables: any[]): SubSelectExpression<any, 'distinct'> {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], true)
         data.subSelectUsing = tables
@@ -503,7 +503,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * The instant of the milliseconds since 1970-01-01T00:00Z of an int or a bigint, as Temporal's
      * `Temporal.Instant.fromEpochMilliseconds`, computed by the database
      */
-    instantFromEpochMilliseconds<VALUE extends IValueWithType<'type:int:number:'> | IValueWithType<'type:bigint:'>>(epochMilliseconds: VALUE): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
+    instantFromEpochMilliseconds<VALUE extends OperandOfType<'type:int:number:'> | OperandOfType<'type:bigint:'>>(epochMilliseconds: VALUE): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
     instantFromEpochMilliseconds(epochMilliseconds: unknown): any {
         return instantFromEpoch(epochMilliseconds, '_instantFromEpochMilliseconds')
     }
@@ -516,7 +516,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * The instant of the nanoseconds since 1970-01-01T00:00Z of a bigint or an int, as Temporal's
      * `Temporal.Instant.fromEpochNanoseconds`, computed by the database with the digits it keeps
      */
-    instantFromEpochNanoseconds<VALUE extends IValueWithType<'type:bigint:'> | IValueWithType<'type:int:number:'>>(epochNanoseconds: VALUE): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
+    instantFromEpochNanoseconds<VALUE extends OperandOfType<'type:bigint:'> | OperandOfType<'type:int:number:'>>(epochNanoseconds: VALUE): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
     instantFromEpochNanoseconds(epochNanoseconds: unknown): any {
         return instantFromEpoch(epochNanoseconds, '_instantFromEpochNanoseconds')
     }
@@ -561,7 +561,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * Whether the select returns at least one row (`exists`): its columns don't matter. Usually a select started with
      * `subSelectUsing`, which refers to the row of the outer query
      */
-    exists<SELECT extends IExecutableSelectQuery<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
+    exists<SELECT extends ExecutableSelectQueryLike<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
         // `EXISTS(...)` / `NOT EXISTS(...)` are already SQL predicates in
         // every dialect — they don't need the boolean-to-int wrapping that
         // Oracle/SQL Server otherwise apply to boolean value sources
@@ -574,7 +574,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * Whether the select returns no row (`not exists`): its columns don't matter. Usually a select started with
      * `subSelectUsing`, which refers to the row of the outer query
      */
-    notExists<SELECT extends IExecutableSelectQuery<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
+    notExists<SELECT extends ExecutableSelectQueryLike<any, any, any> & SameDB<DB>>(select: SELECT & SelectGroupByCheck<SELECT>): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
         return newSqlOperationStatic1ValueSource('_notExists', select, BooleanConditionType, 'required')
     }
 
@@ -1031,44 +1031,44 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * arguments of yours, and returns the raw fragment to write. The function created receives the table or view, a
      * name for the customization and those arguments
      */
-    protected createTableOrViewCustomization(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME) => CustomizedTableOrView<T, NAME>)
+    protected createTableOrViewCustomization(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME) => CustomizedTableOrView<T, NAME>)
     /**
      * Creates a function that customizes how a table or view is written in the `from`, like the clause of a temporal
      * table: the function given receives the name of the table and its alias, as value sources, and up to five
      * arguments of yours, and returns the raw fragment to write. The function created receives the table or view, a
      * name for the customization and those arguments
      */
-    protected createTableOrViewCustomization<P1>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1) => CustomizedTableOrView<T, NAME>)
+    protected createTableOrViewCustomization<P1>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1) => CustomizedTableOrView<T, NAME>)
     /**
      * Creates a function that customizes how a table or view is written in the `from`, like the clause of a temporal
      * table: the function given receives the name of the table and its alias, as value sources, and up to five
      * arguments of yours, and returns the raw fragment to write. The function created receives the table or view, a
      * name for the customization and those arguments
      */
-    protected createTableOrViewCustomization<P1, P2>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2) => CustomizedTableOrView<T, NAME>)
+    protected createTableOrViewCustomization<P1, P2>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2) => CustomizedTableOrView<T, NAME>)
     /**
      * Creates a function that customizes how a table or view is written in the `from`, like the clause of a temporal
      * table: the function given receives the name of the table and its alias, as value sources, and up to five
      * arguments of yours, and returns the raw fragment to write. The function created receives the table or view, a
      * name for the customization and those arguments
      */
-    protected createTableOrViewCustomization<P1, P2, P3>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2, p3: P3) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2, p3: P3) => CustomizedTableOrView<T, NAME>)
+    protected createTableOrViewCustomization<P1, P2, P3>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2, p3: P3) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2, p3: P3) => CustomizedTableOrView<T, NAME>)
     /**
      * Creates a function that customizes how a table or view is written in the `from`, like the clause of a temporal
      * table: the function given receives the name of the table and its alias, as value sources, and up to five
      * arguments of yours, and returns the raw fragment to write. The function created receives the table or view, a
      * name for the customization and those arguments
      */
-    protected createTableOrViewCustomization<P1, P2, P3, P4>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2, p3: P3, p4: P4) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2, p3: P3, p4: P4) => CustomizedTableOrView<T, NAME>)
+    protected createTableOrViewCustomization<P1, P2, P3, P4>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2, p3: P3, p4: P4) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2, p3: P3, p4: P4) => CustomizedTableOrView<T, NAME>)
     /**
      * Creates a function that customizes how a table or view is written in the `from`, like the clause of a temporal
      * table: the function given receives the name of the table and its alias, as value sources, and up to five
      * arguments of yours, and returns the raw fragment to write. The function created receives the table or view, a
      * name for the customization and those arguments
      */
-    protected createTableOrViewCustomization<P1, P2, P3, P4, P5>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5) => CustomizedTableOrView<T, NAME>)
-    protected createTableOrViewCustomization(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, ...params: any[]) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends ITableOrView<any>, NAME extends string>(tableOrView: T, name: NAME, ...params: any[]) => CustomizedTableOrView<T, NAME>) {
-        return (tableOrView: ITableOrView<any>, name: string, ...params: any[]) => {
+    protected createTableOrViewCustomization<P1, P2, P3, P4, P5>(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T & SameDB<DB>, name: NAME, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5) => CustomizedTableOrView<T, NAME>)
+    protected createTableOrViewCustomization(fn: (table: ValueSourceOf<NNoTableOrViewRequired<DB>>, alias: ValueSourceOf<NNoTableOrViewRequired<DB>>, ...params: any[]) => RawFragment<NNoTableOrViewRequired<DB>>): (<T extends TableOrViewLike<any>, NAME extends string>(tableOrView: T, name: NAME, ...params: any[]) => CustomizedTableOrView<T, NAME>) {
+        return (tableOrView: TableOrViewLike<any>, name: string, ...params: any[]) => {
             // `apply` (re)builds the customization template bound to a specific
             // table/view instance. It is stashed on the result so that when the
             // wrapper is later re-aliased or made left-joinable (`as(...)` /
@@ -1104,31 +1104,31 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * given (up to five): each `and` and `or` gives a new condition of the same type, to assign to the variable. For a
      * `where` or the `on` of a join; it doesn't take aggregates, which `dynamicHavingExpressionUsing` does
      */
-    dynamicBooleanExpressionUsing<SOURCE extends NSource>(table: (ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>) & SameDB<DB>): AlwaysIfValueSource<SOURCE | NNoTableOrViewRequired<DB>, any>
+    dynamicBooleanExpressionUsing<SOURCE extends NSource>(table: (TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>) & SameDB<DB>): AlwaysIfValueSource<SOURCE | NNoTableOrViewRequired<DB>, any>
     /**
      * A neutral boolean (no condition) to build a condition in a variable with your own `if`s, with the tables or views
      * given (up to five): each `and` and `or` gives a new condition of the same type, to assign to the variable. For a
      * `where` or the `on` of a join; it doesn't take aggregates, which `dynamicHavingExpressionUsing` does
      */
-    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | NNoTableOrViewRequired<DB>, any>
+    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | NNoTableOrViewRequired<DB>, any>
     /**
      * A neutral boolean (no condition) to build a condition in a variable with your own `if`s, with the tables or views
      * given (up to five): each `and` and `or` gives a new condition of the same type, to assign to the variable. For a
      * `where` or the `on` of a join; it doesn't take aggregates, which `dynamicHavingExpressionUsing` does
      */
-    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (ITableOrView<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | NNoTableOrViewRequired<DB>, any>
+    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (TableOrViewLike<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | NNoTableOrViewRequired<DB>, any>
     /**
      * A neutral boolean (no condition) to build a condition in a variable with your own `if`s, with the tables or views
      * given (up to five): each `and` and `or` gives a new condition of the same type, to assign to the variable. For a
      * `where` or the `on` of a join; it doesn't take aggregates, which `dynamicHavingExpressionUsing` does
      */
-    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (ITableOrView<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (ITableOrView<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | NNoTableOrViewRequired<DB>, any>
+    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (TableOrViewLike<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (TableOrViewLike<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | NNoTableOrViewRequired<DB>, any>
     /**
      * A neutral boolean (no condition) to build a condition in a variable with your own `if`s, with the tables or views
      * given (up to five): each `and` and `or` gives a new condition of the same type, to assign to the variable. For a
      * `where` or the `on` of a join; it doesn't take aggregates, which `dynamicHavingExpressionUsing` does
      */
-    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource, S5 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (ITableOrView<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (ITableOrView<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>, table5: (ITableOrView<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB>, any>
+    dynamicBooleanExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource, S5 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (TableOrViewLike<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (TableOrViewLike<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>, table5: (TableOrViewLike<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB>, any>
     dynamicBooleanExpressionUsing(..._tables: any[]): AlwaysIfValueSource<any, any> {
         return createIfValueAlwaysNoop('required')
     }
@@ -1139,27 +1139,27 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * As `dynamicBooleanExpressionUsing`, for the condition of a `having`: it also takes aggregates, so it goes only to
      * a `having`
      */
-    dynamicHavingExpressionUsing<SOURCE extends NSource>(table: (ITableOrView<SOURCE> | ForUseInLeftJoin<SOURCE>) & SameDB<DB>): AlwaysIfValueSource<SOURCE | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
+    dynamicHavingExpressionUsing<SOURCE extends NSource>(table: (TableOrViewLike<SOURCE> | ForUseInLeftJoin<SOURCE>) & SameDB<DB>): AlwaysIfValueSource<SOURCE | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
     /**
      * As `dynamicBooleanExpressionUsing`, for the condition of a `having`: it also takes aggregates, so it goes only to
      * a `having`
      */
-    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
+    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
     /**
      * As `dynamicBooleanExpressionUsing`, for the condition of a `having`: it also takes aggregates, so it goes only to
      * a `having`
      */
-    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (ITableOrView<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
+    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (TableOrViewLike<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
     /**
      * As `dynamicBooleanExpressionUsing`, for the condition of a `having`: it also takes aggregates, so it goes only to
      * a `having`
      */
-    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (ITableOrView<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (ITableOrView<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
+    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (TableOrViewLike<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (TableOrViewLike<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
     /**
      * As `dynamicBooleanExpressionUsing`, for the condition of a `having`: it also takes aggregates, so it goes only to
      * a `having`
      */
-    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource, S5 extends NSource>(table1: (ITableOrView<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (ITableOrView<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (ITableOrView<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (ITableOrView<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>, table5: (ITableOrView<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
+    dynamicHavingExpressionUsing<S1 extends NSource, S2 extends NSource, S3 extends NSource, S4 extends NSource, S5 extends NSource>(table1: (TableOrViewLike<S1> | ForUseInLeftJoin<S1>) & SameDB<DB>, table2: (TableOrViewLike<S2> | ForUseInLeftJoin<S2>) & SameDB<DB>, table3: (TableOrViewLike<S3> | ForUseInLeftJoin<S3>) & SameDB<DB>, table4: (TableOrViewLike<S4> | ForUseInLeftJoin<S4>) & SameDB<DB>, table5: (TableOrViewLike<S5> | ForUseInLeftJoin<S5>) & SameDB<DB>): AlwaysIfValueSource<S1 | S2 | S3 | S4 | S5 | NNoTableOrViewRequired<DB> | NAggregate<DB>, any>
     dynamicHavingExpressionUsing(..._tables: any[]): AlwaysIfValueSource<any, any> {
         return createIfValueAlwaysNoop('required')
     }
@@ -1180,14 +1180,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `max(value)`: the highest value, of the data type of the value. Optional: no value without rows or with only
      * nulls
      */
-    max<TYPE extends IAnyComparableValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
+    max<TYPE extends ComparableValueSourceLike<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = asNodeValueSource(value)
         return (newAggregateFunctions1ValueSource('_max', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `min(value)`: the lowest value, of the data type of the value. Optional: no value without rows or with only nulls
      */
-    min<TYPE extends IAnyComparableValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
+    min<TYPE extends ComparableValueSourceLike<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = asNodeValueSource(value)
         return (newAggregateFunctions1ValueSource('_min', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
     }
@@ -1195,22 +1195,22 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
      * and a number of yours its data type. Optional: no value without rows or with only nulls
      */
-    sum<SOURCE extends NSource>(value: IValueSource<SOURCE, NumberType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, NumberType, 'optional'>
+    sum<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, NumberType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, NumberType, 'optional'>
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
      * and a number of yours its data type. Optional: no value without rows or with only nulls
      */
-    sum<SOURCE extends NSource>(value: IValueSource<SOURCE, BigintType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, BigintType, 'optional'>
+    sum<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, BigintType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, BigintType, 'optional'>
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
      * and a number of yours its data type. Optional: no value without rows or with only nulls
      */
-    sum<SOURCE extends NSource>(value: IValueSource<SOURCE, StringDecimalType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, StringDecimalType, 'optional'>
+    sum<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringDecimalType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, StringDecimalType, 'optional'>
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
      * and a number of yours its data type. Optional: no value without rows or with only nulls
      */
-    sum<TYPE extends IAnyAdditiveValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
+    sum<TYPE extends AdditiveValueSourceLike<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sum(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = asNodeValueSource(value)
         return newAggregateFunctions1ValueSource('_sum', value, computedTypeClassOf(nodeValue), 'optional')
@@ -1220,25 +1220,25 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * stringDecimal a stringDecimal, and a number of yours its data type. Optional: no value without rows or with only
      * nulls
      */
-    sumDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, NumberType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, NumberType, 'optional'>
+    sumDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, NumberType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, NumberType, 'optional'>
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
      * stringDecimal a stringDecimal, and a number of yours its data type. Optional: no value without rows or with only
      * nulls
      */
-    sumDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, BigintType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, BigintType, 'optional'>
+    sumDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, BigintType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, BigintType, 'optional'>
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
      * stringDecimal a stringDecimal, and a number of yours its data type. Optional: no value without rows or with only
      * nulls
      */
-    sumDistinct<SOURCE extends NSource>(value: IValueSource<SOURCE, StringDecimalType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, StringDecimalType, 'optional'>
+    sumDistinct<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringDecimalType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, StringDecimalType, 'optional'>
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
      * stringDecimal a stringDecimal, and a number of yours its data type. Optional: no value without rows or with only
      * nulls
      */
-    sumDistinct<TYPE extends IAnyAdditiveValueSource<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
+    sumDistinct<TYPE extends AdditiveValueSourceLike<any>>(value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sumDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
         const nodeValue = asNodeValueSource(value)
         return newAggregateFunctions1ValueSource('_sumDistinct', value, computedTypeClassOf(nodeValue), 'optional')
@@ -1247,7 +1247,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `avg(value)`: the average of the values, the nulls not counted. A double, also for an integer or an exact
      * decimal, which is cast so the average keeps its fraction. Optional: no value without rows or with only nulls
      */
-    average<SOURCE extends NSource>(value: (IValueSource<SOURCE, NumberType, any> | IValueSource<SOURCE, BigintType, any> | IValueSource<SOURCE, StringDecimalType, any> | IAnyAdditiveValueSource<SOURCE>) & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
+    average<SOURCE extends NSource>(value: (ValueSourceLike<SOURCE, NumberType, any> | ValueSourceLike<SOURCE, BigintType, any> | ValueSourceLike<SOURCE, StringDecimalType, any> | AdditiveValueSourceLike<SOURCE>) & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     average(value: ValueSourceOf<any>): ValueSourceOf<any> {
         return newAggregateFunctions1ValueSource('_average', value, DoubleType, 'optional')
     }
@@ -1255,7 +1255,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * `avg(distinct value)`: the average of the different values. A double, also for an integer or an exact decimal,
      * which is cast so the average keeps its fraction. Optional: no value without rows or with only nulls
      */
-    averageDistinct<SOURCE extends NSource>(value: (IValueSource<SOURCE, NumberType, any> | IValueSource<SOURCE, BigintType, any> | IValueSource<SOURCE, StringDecimalType, any> | IAnyAdditiveValueSource<SOURCE>) & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
+    averageDistinct<SOURCE extends NSource>(value: (ValueSourceLike<SOURCE, NumberType, any> | ValueSourceLike<SOURCE, BigintType, any> | ValueSourceLike<SOURCE, StringDecimalType, any> | AdditiveValueSourceLike<SOURCE>) & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     averageDistinct(value: ValueSourceOf<any>): ValueSourceOf<any> {
         return newAggregateFunctions1ValueSource('_averageDistinct', value, DoubleType, 'optional')
     }
@@ -1264,13 +1264,13 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * between), in any order: the `group_concat`, `string_agg` or `listagg` of each database. Optional: no value
      * without rows
      */
-    stringConcat<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
+    stringConcat<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
     /**
      * The texts of the group joined in one, with the separator given (`','` by default; `''` joins them with nothing
      * between), in any order: the `group_concat`, `string_agg` or `listagg` of each database. Optional: no value
      * without rows
      */
-    stringConcat<SOURCE extends NSource>(value: IValueSource<SOURCE, StringType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>, separator: string): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
+    stringConcat<SOURCE extends NSource>(value: ValueSourceLike<SOURCE, StringType, any> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>, separator: string): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
     stringConcat(value: ValueSourceOf<any>, separator?: string): ValueSourceOf<any> {
         const nodeValue = asNodeValueSource(value)
         return newAggregateFunctions1or2ValueSource('_stringConcat', separator, value, typeClassOf(nodeValue), 'optional')
@@ -1564,7 +1564,7 @@ function checkedDurationFractionDigits(digits: number): number {
 }
 
 /** What a `${...}` of `rawFragment` takes: a value source, or a query, of the database of the connection */
-export type RawFragmentArg<T extends NSource, DB extends NDB> = HasSource<T> & SameDB<DB> & (AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>)
+export type RawFragmentArg<T extends NSource, DB extends NDB> = HasSource<T> & SameDB<DB> & (AnyValueSource | ExecutableSelectQueryLike<any, any, any> | ExecutableInsertQueryLike<any, any> | ExecutableUpdateQueryLike<any, any> | ExecutableDeleteQueryLike<any, any>)
 
 /** The properties of the objects of `aggregateAsArray`: value sources, nested objects of them, or tables and views */
 export type AggregatedArrayColumns<DB extends NDB> = DataToProject<NWithDB<DB>>

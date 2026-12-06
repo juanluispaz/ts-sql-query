@@ -11,7 +11,7 @@ import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
-import type { ITable } from '../../tables/ITableOrView.js'
+import type { TableLike } from '../../tables/ITableOrView.js'
 import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
 import { isJsonDocumentSql, sqlDataTypeDescribes, sqlFamilyOf, temporalFieldsOf, isBooleanValueSource, isLocalDateTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../../typeSystem/valueSource.js'
@@ -447,7 +447,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override _buildDeleteOutput(query: DeleteData, context: SqlBuildContext): string {
         return this._buildQueryOutput(query.columns, query.table, 'deleted', context)
     }
-    private _buildQueryOutput(queryColumns: QueryColumns | undefined, table: ITable<any>, alias: string, context: SqlBuildContext): string {
+    private _buildQueryOutput(queryColumns: QueryColumns | undefined, table: TableLike<any>, alias: string, context: SqlBuildContext): string {
         if (!queryColumns) {
             return ''
         }

@@ -1,4 +1,4 @@
-import type { ForUseInLeftJoin, ITableOrView, ResolvedShape } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, TableOrViewLike, ResolvedShape } from '../tables/ITableOrView.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { from, source, using, type, resultType } from '../vocabulary/symbols.js'
@@ -9,8 +9,8 @@ import type { NNoTableOrViewRequiredFrom, NOldValuesFrom, NSource } from '../voc
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
-import type { AnyValueSource, IExecutableUpdateQuery, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource } from '../typeSystem/base.js'
+import type { AnyValueSource, ExecutableUpdateQueryLike, ValueSourceOf, ValueSourceValueType, ValueSourceValueTypeForResult } from '../typeSystem/valueSource.js'
+import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
 export interface UpdateCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
@@ -37,7 +37,7 @@ export interface UpdateExpressionBase<TABLE extends HasSource<any>, USING extend
     [using]: USING
 }
 
-export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
+export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends HasSource<any>> extends UpdateExpressionBase<TABLE, USING>, ExecutableUpdateQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, number> {
     /**
      * Executes the update and gives the number of updated rows. With `min` or `max`, the promise is rejected when the
      * number is lower (`MINIMUM_ROWS_NOT_REACHED`) or greater (`MAXIMUM_ROWS_EXCEEDED`); the database has already
@@ -326,7 +326,7 @@ export interface UpdateExpression<TABLE extends HasSource<any>, USING extends Ha
      * Adds a condition to the `where` of the update. Called several times, the conditions are joined with `and`. A
      * condition without a value (of an `*IfValue` method, `onlyWhen` or `ignoreWhen`) is left out
      */
-    where(condition: ILogicalValueSource<USING[typeof source], any>): UpdateExpression<TABLE, USING, SHAPE, 'where given', SETS, CloseJoin<FROM>>
+    where(condition: LogicalValueSourceLike<USING[typeof source], any>): UpdateExpression<TABLE, USING, SHAPE, 'where given', SETS, CloseJoin<FROM>>
 
     /**
      * Executes the update and gives the number of updated rows. With `min` or `max`, the promise is rejected when the
@@ -371,7 +371,7 @@ type CloseJoin<FROM extends UpdateFromState> = FROM extends 'join open' ? 'joins
 type FromFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
     FROM extends 'join open' | 'joins'
     ? CompileError<'from after a join is not available: write the tables of from before the joins'>
-    : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, FROM extends 'no from or join' ? 'one from' : 'several from'>
+    : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, FROM extends 'no from or join' ? 'one from' : 'several from'>
 
 type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
     FROM extends 'several from'
@@ -381,10 +381,10 @@ type JoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, W
         // Right after the table of the update, only MariaDB and MySQL write a join; after a table of from, every
         // database does
         TABLE extends OfDB<'noopDB' | 'mariaDB' | 'mySql'>
-        ? <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+        ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
         : UpdateJoinNotAvailable<TABLE>
     )
-    : <T2 extends ITableOrView<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+    : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
 type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
     FROM extends 'several from'
@@ -399,7 +399,7 @@ type LeftJoinFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAP
 
 type OnFn<TABLE extends HasSource<any>, USING extends HasSource<any>, SHAPE, WHERE extends UpdateWhereState, SETS extends UpdateSetsState, FROM extends UpdateFromState> =
     FROM extends 'join open'
-    ? (condition: ILogicalValueSource<USING[typeof source], any>) => UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, 'join open'>
+    ? (condition: LogicalValueSourceLike<USING[typeof source], any>) => UpdateExpression<TABLE, USING, SHAPE, WHERE, SETS, 'join open'>
     : CompileError<'on goes right after its join: join(...).on(...)'>
 
 // Only MariaDB and MySQL write a join right after the table of the update; the others take the other tables with
@@ -475,7 +475,7 @@ type InputTypeOfOptionalColumnAllowing<CONTAINER, K extends ColumnsKeyOf<CONTAIN
     : PartialInputOfGroup<CONTAINER[K], ALLOWING, MODE extends 'ifValue' ? null | undefined : never> | null | undefined
 
 
-export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends UpdateExpressionBase<TABLE, USING>, IExecutableUpdateQuery<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
+export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING extends HasSource<any>, COLUMNS, RESULT> extends UpdateExpressionBase<TABLE, USING>, ExecutableUpdateQueryLike<NNoTableOrViewRequiredFrom<TABLE[typeof source]>, RESULT> {
     /**
      * Executes the update and gives the returned row, or `null` when no row was updated. More than one row rejects the
      * promise (`MORE_THAN_ONE_ROW`), after the database has updated them

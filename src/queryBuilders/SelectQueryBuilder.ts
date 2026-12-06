@@ -1,8 +1,8 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, JoinData, SelectData, CompoundOperator, QueryColumns, OrderByEntry, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isAllowedQueryColumns, isUsableValue, registerRequiredColumnOfColumns, registerTableOrViewOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { SelectExpression, SelectColumns, OrderByMode, ICompoundableSelect, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
-import type { AnyTableOrView, ForUseInLeftJoin, IWithView } from '../tables/ITableOrView.js'
+import type { SelectExpression, SelectColumns, OrderByMode, CompoundableSelectLike, SelectCustomization, CompoundSelectExpression, SubSelectExpression, ConnectByExpression } from '../expressions/select.js'
+import type { AnyTableOrView, ForUseInLeftJoin, WithViewLike } from '../tables/ITableOrView.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { newAggregateFunctions0ValueSource } from '../nodes/aggregateFunctions.js'
 import { newAggregateSelectValueSource } from '../nodes/aggregatedArrays.js'
@@ -19,8 +19,8 @@ import { View } from '../tables/View.js'
 import { AbstractQueryBuilder, type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeConstructorOf, executeManyRows, executeOneRow, rejectExecution, transformValueFromDB } from './AbstractQueryBuilder.js'
 import { SelectQueryData } from '../nodes/QueryData.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
-import type { ILogicalValueSource, IValueSource } from '../typeSystem/base.js'
+import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
+import type { LogicalValueSourceLike, ValueSourceLike } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
@@ -37,7 +37,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     orderingSiblingsOnly?: boolean | undefined // Oracle
     limit?: number | undefined
     offset?: number | undefined
-    withs: Array<IWithView<any>> = []
+    withs: Array<WithViewLike<any>> = []
     customization?: SelectCustomization<any> | undefined
 
     oneColumn = false
@@ -218,14 +218,14 @@ export abstract class AbstractSelectData extends SelectQueryData {
     }
 
     /** The data of the compound select of this one with another: the select of the user, or the recursive part of a recursive select */
-    compound(compoundOperator: CompoundOperator, select: ICompoundableSelect<any, any, any> | AbstractSelectData): CompoundSelectData {
+    compound(compoundOperator: CompoundOperator, select: CompoundableSelectLike<any, any, any> | AbstractSelectData): CompoundSelectData {
         const other = select instanceof AbstractSelectData ? select : (select as unknown as HasImpl<AbstractSelectData>)[impl]
         const result = new CompoundSelectData(this.sqlBuilder, this.asSelectData(), compoundOperator, other.asSelectData())
         result.projectOptionalValuesAsNullable = this.projectOptionalValuesAsNullable
         return result
     }
 
-    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         const data = this.asSelectData()
         const withViews = data.withs
         for (let i = 0, length = withViews.length; i < length; i++) {
@@ -315,7 +315,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     }
 }
 
-abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectData> extends AbstractQueryBuilder<DATA> implements IExecutableSelectQuery<any, any, any> {
+abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectData> extends AbstractQueryBuilder<DATA> implements ExecutableSelectQueryLike<any, any, any> {
     declare [source]: any
     declare [from]: any
     declare [using]: any
@@ -434,28 +434,28 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         }
     }
 
-    union(select: ICompoundableSelect<any, any, any>): any {
+    union(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('union', select))
     }
-    unionAll(select: ICompoundableSelect<any, any, any>): any {
+    unionAll(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('unionAll', select))
     }
-    intersect(select: ICompoundableSelect<any, any, any>): any {
+    intersect(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('intersect', select))
     }
-    intersectAll(select: ICompoundableSelect<any, any, any>): any {
+    intersectAll(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('intersectAll', select))
     }
-    except(select: ICompoundableSelect<any, any, any>): any {
+    except(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('except', select))
     }
-    exceptAll(select: ICompoundableSelect<any, any, any>): any {
+    exceptAll(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('exceptAll', select))
     }
-    minus(select: ICompoundableSelect<any, any, any>): any {
+    minus(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('minus', select))
     }
-    minusAll(select: ICompoundableSelect<any, any, any>): any {
+    minusAll(select: CompoundableSelectLike<any, any, any>): any {
         return new CompoundSelectQueryBuilderOf(this[impl].compound('minusAll', select))
     }
 
@@ -618,7 +618,7 @@ export class PlainSelectData extends AbstractSelectData {
             this.dropPaginationForCount(data)
 
             const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data)
-            const withs: Array<IWithView<any>> = []
+            const withs: Array<WithViewLike<any>> = []
             withView[impl].addWiths(this.sqlBuilder.discovery, withs)
 
             const selectCountData = new PlainSelectData(this.sqlBuilder, [withView], false)
@@ -670,7 +670,7 @@ export class PlainSelectData extends AbstractSelectData {
     }
 
     /** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
-    static recursivePartOn(anchor: PlainSelectData, view: WithViewImpl, on: IValueSource<any, BooleanType, any>): any {
+    static recursivePartOn(anchor: PlainSelectData, view: WithViewImpl, on: ValueSourceLike<any, BooleanType, any>): any {
         const result = new PlainSelectData(anchor.sqlBuilder, anchor.tablesOrViews, false)
         result.columns = anchor.columns
         result.joins = anchor.joins.concat({
@@ -855,7 +855,7 @@ export class PlainSelectData extends AbstractSelectData {
 
         return requiredTableOrView
     }
-    generateWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    generateWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         const tablesOrViews = this.tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             addWithsOf(tablesOrViews[i], discovery, withs)
@@ -1150,16 +1150,16 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implemen
     optionalLeftOuterJoin(source: ForUseInLeftJoin<any>): any {
         return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', source as any, true))
     }
-    on(condition: ILogicalValueSource<any, any>): any {
+    on(condition: LogicalValueSourceLike<any, any>): any {
         return new SelectQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
-    where(condition: ILogicalValueSource<any, any>): any {
+    where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
         const where = asAlwaysIfValueSource(condition)
         result.where = this[impl].where ? this[impl].where.and(where) : where
         return new SelectQueryBuilderOf(result)
     }
-    having(condition: ILogicalValueSource<any, any> | ((columns: any) => ILogicalValueSource<any, any>)): any {
+    having(condition: LogicalValueSourceLike<any, any> | ((columns: any) => LogicalValueSourceLike<any, any>)): any {
         const result = this[impl].derive()
         if (typeof condition === 'function') {
             if (this[impl].havingColumnNames) {
@@ -1247,33 +1247,33 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implemen
         result.groupByColumnNames = groupByColumnNames
         return new SelectQueryBuilderOf(result)
     }
-    startWith(condition: ILogicalValueSource<any, any>): any {
+    startWith(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
         result.startWith = asAlwaysIfValueSource(condition)
         return new SelectQueryBuilderOf(result)
     }
-    connectBy(condition: (prior: (column: AnyValueSource) => any) => IValueSource<any, BooleanType, any>): any {
+    connectBy(condition: (prior: (column: AnyValueSource) => any) => ValueSourceLike<any, BooleanType, any>): any {
         const result = this[impl].derive()
         result.connectBy = asAlwaysIfValueSource(condition(priorOf))
         return new SelectQueryBuilderOf(result)
     }
-    connectByNoCycle(condition: (prior: (column: AnyValueSource) => any) => IValueSource<any, BooleanType, any>): any {
+    connectByNoCycle(condition: (prior: (column: AnyValueSource) => any) => ValueSourceLike<any, BooleanType, any>): any {
         const result = this[impl].derive()
         result.connectBy = asAlwaysIfValueSource(condition(priorOf))
         result.connectByNoCycle = true
         return new SelectQueryBuilderOf(result)
     }
 
-    recursiveUnion(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
+    recursiveUnion(fn: (view: any) => CompoundableSelectLike<any, any, any>): any {
         return new SelectQueryBuilderOf(this[impl].recursive(fn, false, false))
     }
-    recursiveUnionAll(fn: (view: any) => ICompoundableSelect<any, any, any>): any {
+    recursiveUnionAll(fn: (view: any) => CompoundableSelectLike<any, any, any>): any {
         return new SelectQueryBuilderOf(this[impl].recursive(fn, false, true))
     }
-    recursiveUnionOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
+    recursiveUnionOn(fn: (view: any) => ValueSourceLike<any, BooleanType, any>): any {
         return new SelectQueryBuilderOf(this[impl].recursive(fn, true, false))
     }
-    recursiveUnionAllOn(fn: (view: any) => IValueSource<any, BooleanType, any>): any {
+    recursiveUnionAllOn(fn: (view: any) => ValueSourceLike<any, BooleanType, any>): any {
         return new SelectQueryBuilderOf(this[impl].recursive(fn, true, true))
     }
 
@@ -1442,7 +1442,7 @@ export class CompoundSelectData extends AbstractSelectData {
         this.dropPaginationForCount(data)
 
         const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data)
-        const withs: Array<IWithView<any>> = []
+        const withs: Array<WithViewLike<any>> = []
         withView[impl].addWiths(this.sqlBuilder.discovery, withs)
 
         const selectCountData = new PlainSelectData(this.sqlBuilder, [withView], false)
@@ -1460,7 +1460,7 @@ export class CompoundSelectData extends AbstractSelectData {
         }
         return this
     }
-    generateWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    generateWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
         const firstQueryWiths = this.firstQuery.withs
         for (let i = 0, length = firstQueryWiths.length; i < length; i++) {
             addWithsOf(firstQueryWiths[i], discovery, withs)

@@ -4,15 +4,15 @@
  *
  * The library carries two parallel webs threaded through every query
  * builder, value source, table/view, CTE, fragment and column —
- * non-destructive walkers that mirror `__toSql` and answer a question
+ * non-destructive walkers that mirror `toSql` and answer a question
  * about the built query without rendering SQL:
  *
- * - `__isAllowed` — "is every `allowWhen` / `disallowWhen` gate in this
+ * - `isAllowed` — "is every `allowWhen` / `disallowWhen` gate in this
  *   query open?" (and therefore without triggering the throw that the
- *   `__toSql` of the `allowWhen` node would raise). See the comment on
- *   `allowWhenValueSourceNode.__toSql` in `src/nodes/allowWhen.ts` for the
+ *   `toSql` of the `allowWhen` node would raise). See the comment on
+ *   `AllowWhenNode.toSql` in `src/nodes/allowWhen.ts` for the
  *   design intent.
- * - `__hasAggregation` — "does this query contain an aggregation?".
+ * - `hasAggregation` — "does this query contain an aggregation?".
  *
  * Both are scaffolding for a planned public introspection API — think
  * `query.isAllowed()` alongside a future `query.resultSchema()` that
@@ -22,7 +22,7 @@
  *
  * The public surface is not exposed yet. These helpers let the test
  * suite exercise the walkers so the scaffolding stays correct (in sync
- * with `__toSql` as new shapes are added) until the public surface
+ * with `toSql` as new shapes are added) until the public surface
  * lands.
  *
  * **Usage shape.** Each helper takes the built (not-yet-executed)
@@ -59,19 +59,19 @@
 import { impl } from '#testing/infra'
 
 // Every concrete query builder keeps its data, with its `sqlBuilder`, under
-// `[impl]`, and both walkers take its `discovery` as their
-// single argument. Cast to `any` deliberately — the signatures are not part
+// `[impl]`; the data answers both walkers, which take its `discovery` as
+// their single argument. Cast to `any` deliberately — the signatures are not part
 // of the public surface yet, and pinning a type here would invite
 // consumers (and other test files) to copy it.
 
 /**
  * Whether every `allowWhen` / `disallowWhen` gate reachable from the
  * built query is open — i.e. whether the query would render instead of
- * throwing. Walks `__isAllowed`.
+ * throwing. Walks `isAllowed`.
  */
 export function isQueryAllowed(query: unknown): boolean {
     const q = query as any
-    return q.__isAllowed(q[impl].sqlBuilder.discovery)
+    return q[impl].isAllowed(q[impl].sqlBuilder.discovery)
 }
 
 /**
@@ -79,7 +79,7 @@ export function isQueryAllowed(query: unknown): boolean {
  * reaches — projected columns (including nested/compound projections),
  * `where` / `having` / `groupBy` / `orderBy`, join `on` conditions,
  * `limit` / `offset`, `customizeQuery` fragments, CTEs, and the arms of
- * a compound (`union`, `intersect`, …). Walks `__hasAggregation`.
+ * a compound (`union`, `intersect`, …). Walks `hasAggregation`.
  *
  * ```ts
  * const query = ctx.conn.selectFrom(tIssue)
@@ -89,7 +89,7 @@ export function isQueryAllowed(query: unknown): boolean {
  */
 export function queryHasAggregation(query: unknown): boolean {
     const q = query as any
-    return q.__hasAggregation(q[impl].sqlBuilder.discovery)
+    return q[impl].hasAggregation(q[impl].sqlBuilder.discovery)
 }
 
 // --- old-values / values-for-insert discovery: two visibilities ---
@@ -103,14 +103,14 @@ export function queryHasAggregation(query: unknown): boolean {
 //     Read from the `oldValues` / `valuesForInsert` FIELD the builder
 //     keeps to shape its own SQL. Implemented below — it is all the campaign
 //     needs, because building the mutation already EXECUTES the value-source
-//     `__get*` recursion and the field pins its accumulated result.
+//     `get*` recursion and the field pins its accumulated result.
 //
 //   * EXTERIOR ("…ExposedBy", NOT YET IMPLEMENTED) — when an OUTER walker
 //     looks at an operand, does IT expose a pseudo-table outward? That is the
-//     `__getOldValues` / `__getValuesForInsert(discovery)` METHOD. A mutation
+//     `getOldValues` / `getValuesForInsert(discovery)` METHOD. A mutation
 //     query builder answers `undefined` on purpose (it does not surface its
 //     internal discovery to an enclosing query); a value source recurses; a
-//     table clone returns itself. Add `oldValuesTableExposedBy(sqlBuilderSource,
+//     table clone returns itself. Add `oldValuesTableExposedBy(query,
 //     operand)` / `valuesForInsertTableExposedBy(...)` here if a test ever
 //     needs to pin the outward-facing method directly.
 //
@@ -121,7 +121,7 @@ export function queryHasAggregation(query: unknown): boolean {
 /**
  * INTERIOR: the `oldValues()` pseudo-table an UPDATE discovered inside its own
  * `returning({...})` / `returningOneColumn(...)` projection, or `undefined`.
- * Reads the `UpdateQueryBuilder.oldValues` field (see the visibility note
+ * Reads the `oldValues` field of the data of the update (see the visibility note
  * above). The builder also uses this to decide whether to emit the `_old_`
  * subquery, so for UPDATE it is additionally observable in the emitted SQL —
  * the seam just lets a test pin the discovery in isolation.

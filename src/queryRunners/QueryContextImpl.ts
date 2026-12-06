@@ -178,7 +178,7 @@ export function queryParamContextOf(params: any[], index: number): QueryParamCon
 /** In a stack, the function and the place of the first frame below the library (the third line) */
 const lineRegex = /^.+?\n.+?\n\s+?at(?: async)? (.+?)(?: (?:\((.+?)\)))?$/m
 /** The file, line and position of a place of a frame of a stack */
-const fileRegex = /^(.+?)(?:\:(\d+?)(?:\:(\d+?))?)?$/
+const fileRegex = /^(.+?)(?::(\d+?)(?::(\d+?))?)?$/
 
 /** The function, file, line and position of the first frame of the stack below the library, or undefined */
 function functionExecutingQueryOf(stack: string | undefined): FunctionExecutingQueryInformation | undefined {

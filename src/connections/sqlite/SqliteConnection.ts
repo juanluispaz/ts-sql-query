@@ -647,7 +647,7 @@ function utcDateOnly(value: Date): Date {
     return new Date(utcDayOf(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()))
 }
 
-const timezoneAtEnd = /(([\+\-]\d\d?(:\d\d?)?)|Z)$/
+const timezoneAtEnd = /(([+\-]\d\d?(:\d\d?)?)|Z)$/
 const dateAtStart = /^\d+-\d\d?-\d\d?(\s|T)/
 const whitespaceAtEnd = /\s$/
 

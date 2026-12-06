@@ -255,7 +255,7 @@ library's compatibility mode against that engine, not an older one.
 ## TL;DR commands
 
 > **One heavy job at a time.** Never run two of these concurrently — the
-> whole matrix peaks roughly 16 GB and a tsc slice roughly 8 GB, so the second one gets
+> whole matrix peaks roughly 16 GB under vitest and the newest typecheck roughly 6 GB, so the second one gets
 > OOM-killed (`EXIT=137`) and the survivor reports bogus contention
 > timeouts. **The engines count too**: under `--docker` the containers hold
 > roughly 7 GB at rest inside a Docker VM provisioned roughly 12 GB, and container

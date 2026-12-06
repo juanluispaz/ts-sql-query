@@ -1,6 +1,6 @@
 {
     // Newest-only slice of the WHOLE test matrix for `validate:tests:newest`, in a
-    // SINGLE tsc program (not the per-connector split that scripts/validate-tests.sh
+    // SINGLE compiler program (not the per-connector split that scripts/validate-tests.sh
     // runs for the full `validate:tests`). It keeps the version set the agent works
     // with day-to-day — every db's `newest/` + `types.negative/` (mirrors the
     // runner's `--run-versions newest`), plus the shared infra (lib, templates,
@@ -9,9 +9,9 @@
     //
     // A single program over the newest set leaves out the older tiers + domain, the
     // bulk a single whole-matrix program adds (the reason the full `validate:tests`
-    // splits per connector). It still peaks ~19 GB with the default 4 checkers, which
-    // are also its fastest (more than any slice of the per-connector split): it doesn't
-    // fit on a 16 GB box. One invocation, one pass/fail: it's the fast inner typecheck loop. The
+    // splits per connector). With tsrs it still peaks ~6.1 GB with the default 4 checkers
+    // (~9.1 GB with tsgo), more than any slice of the per-connector split, so it runs
+    // alone. One invocation, one pass/fail: it's the fast inner typecheck loop. The
     // full `validate:tests` (per-connector split) stays the pre-push / CI gate.
     //
     // The newest set is expressed by INCLUDE, so a newly added version-tier folder

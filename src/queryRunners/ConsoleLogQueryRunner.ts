@@ -41,11 +41,10 @@ export class ConsoleLogQueryRunner<T extends QueryRunner> extends LoggingQueryRu
         const opts = this.opts
         const phase = opts.includeLogPhase ? ' (onQuery)' : ''
         const ts = opts.logTimestamps ? `[${formatDuration(timestamps.startedAt, this.timeGranularity)}] ` : ''
-        const separator = opts.logTimestamps ? ' ' : ''
         if (opts.paramsAsObject) {
-            console.log(`${ts}${separator}${queryType}${phase}`, { query, params })
+            console.log(`${ts}${queryType}${phase}`, { query, params })
         } else {
-            console.log(`${ts}${separator}${queryType}${phase}`, query, params)
+            console.log(`${ts}${queryType}${phase}`, query, params)
         }
     }
     protected override logQueryResult(queryType: QueryType, query: string, params: any[], result: any, timestamps: { startedAt: bigint, endedAt: bigint }): void {

@@ -222,7 +222,7 @@ describe('ConsoleLogQueryRunner', () => {
 
     test('logs-the-end-without-the-result-as-an-object', async () => {
         const lines = await run({ logTimestamps: true, paramsAsObject: true, timeGranularity: 'us' })
-        expect(String(lines[0]![0])).toMatch(/^\[\d+\]  selectOneRow$/)
+        expect(String(lines[0]![0])).toMatch(/^\[\d+\] selectOneRow$/)
         expect(lines[0]![1]).toEqual({ query: 'select 1', params: [7] })
         expect(String(lines[1]![0])).toMatch(/^\[\d+\] selectOneRow$/)
         expect(lines[1]![1]).toEqual({ query: 'select 1', params: [7] })
@@ -230,6 +230,7 @@ describe('ConsoleLogQueryRunner', () => {
 
     test('logs-the-error', async () => {
         const lines = await run({ logDurations: true, logTimestamps: true, timeGranularity: 'ns', includeLogPhase: true }, true)
+        expect(String(lines[0]![0])).toMatch(/^\[\d+\] selectOneRow \(onQuery\)$/)
         expect(String(lines[1]![0])).toMatch(/^\[\d+\]\[Took \d+ns\] selectOneRow \(onQueryError\)$/)
         expect(lines[1]!.slice(1)).toEqual(['select 1', [7], failure])
     })

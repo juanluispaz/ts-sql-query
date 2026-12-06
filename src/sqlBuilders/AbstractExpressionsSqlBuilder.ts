@@ -34,6 +34,14 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     protected _uuidTextKeepsTheUuidType(): boolean {
         return false
     }
+    /** The value is the text of a uuid that keeps the type of the uuid of the database (_uuidTextKeepsTheUuidType) */
+    protected _isUuidTextOfTheUuidType(value: unknown): boolean {
+        return this._uuidTextKeepsTheUuidType() && isUuidText(value)
+    }
+    /** The text of a uuid written as a text where it meets a text that isn't a uuid (_uuidTextKeepsTheUuidType) */
+    _appendUuidTextAsText(sql: string): string {
+        return sql
+    }
     /**
      * A comparison where the text of a uuid in the database meets a text that may not be a uuid, or that orders: the
      * text of the uuid is compared as a text. An equality with another uuid compares the uuids, as the column can be
@@ -1455,11 +1463,19 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(classOf(value.valueSource))) {
             return this._zonedTextMinOrMax('max', context, value)
         }
+        // A uuid doesn't order as its text: its text is compared as a text, as on the other databases
+        if (this._isUuidTextOfTheUuidType(value)) {
+            return 'max(' + this._appendUuidTextAsText(this._appendSql(value, context, false)) + ')'
+        }
         return 'max(' + this._appendSql(value, context, false) + ')'
     }
     _min(context: SqlBuildContext, value: any): string {
         if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(classOf(value.valueSource))) {
             return this._zonedTextMinOrMax('min', context, value)
+        }
+        // A uuid doesn't order as its text: its text is compared as a text, as on the other databases
+        if (this._isUuidTextOfTheUuidType(value)) {
+            return 'min(' + this._appendUuidTextAsText(this._appendSql(value, context, false)) + ')'
         }
         return 'min(' + this._appendSql(value, context, false) + ')'
     }

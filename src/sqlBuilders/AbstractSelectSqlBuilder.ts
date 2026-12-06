@@ -436,10 +436,6 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     _lowerCaseUuidTextReceived(): boolean {
         return false
     }
-    /** The text of a uuid written as a text where it meets a text that isn't a uuid (_uuidTextKeepsTheUuidType) */
-    _appendUuidTextAsText(sql: string): string {
-        return sql
-    }
     /** The uuid texts of the columns of the arms of a compound query where another arm has a text that isn't a uuid */
     private _uuidTextsMixedWithOtherTexts(query: CompoundSelectData): Set<AnyValueSource> | undefined {
         const arms: FlatQueryColumns[] = []

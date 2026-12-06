@@ -1473,21 +1473,6 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         return result
     }
-    // The text of a uuid is compared as a text, as on the other databases, not in the order of a uniqueidentifier
-    override _max(context: SqlBuildContext, value: any): string {
-        const valueSource: SqlPart = value
-        if (isUuidText(valueSource)) {
-            return 'max(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
-        }
-        return super._max(context, value)
-    }
-    override _min(context: SqlBuildContext, value: any): string {
-        const valueSource: SqlPart = value
-        if (isUuidText(valueSource)) {
-            return 'min(' + this._uuidAsText(this._appendSql(valueSource, context, false)) + ')'
-        }
-        return super._min(context, value)
-    }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
         // STRING_AGG rejects an NVARCHAR(MAX) separator, the type mssql sends a string with: the separator is a literal
         if (separator === undefined || separator === null) {

@@ -65,17 +65,8 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         const operand = this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
         return functionStart + (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) + ', ' + (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) + ')'
     }
-    override _max(context: SqlBuildContext, value: any): string {
-        if (this._hasNativeUuid() && this._isUuidText(value)) {
-            return 'max(' + this._appendUuidTextAsChar(this._appendSql(value, context, false)) + ')'
-        }
-        return super._max(context, value)
-    }
-    override _min(context: SqlBuildContext, value: any): string {
-        if (this._hasNativeUuid() && this._isUuidText(value)) {
-            return 'min(' + this._appendUuidTextAsChar(this._appendSql(value, context, false)) + ')'
-        }
-        return super._min(context, value)
+    protected override _isUuidTextOfTheUuidType(value: unknown): boolean {
+        return this._hasNativeUuid() && this._isUuidText(value)
     }
     protected override _uuidTextKeepsTheUuidType(): boolean {
         return this._hasNativeUuid()

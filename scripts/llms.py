@@ -3,8 +3,9 @@
 
 The areas with queries come in one file per database: a query shown for six databases costs a third of what an agent
 reads, and it usually only needs one. They also come with all the databases, for an agent that compares them or moves
-code between them. Used by the website (scripts/mkdocs-llms.py, which adds them to the site) and by the
-package (`python3 scripts/llms.py --package dist`, which writes the pages to docs/ and the files to llms/).
+code between them. Used by the website (`python3 scripts/llms.py --site site <url of the site>` after the build of
+Zensical, which adds them to the site) and by the package (`python3 scripts/llms.py --package dist`, which writes the
+pages to docs/ and the files to llms/).
 
 A page that belongs to no area stops the build, and so does a page with a code fence or an HTML comment left open,
 a link of docs/AGENTS.md to a page that doesn't exist, or an area that docs/AGENTS.md or docs/about/ai-agents.md
@@ -495,13 +496,35 @@ def _agents_for_the_package(text):
     return re.sub(r'\]\((?!https?:|#|mailto:|llms/)([^)\s]+)\)', r'](docs/\1)', text)
 
 
+def _site(root, site_dir, site_url):
+    """The website: the files and the copy of each page go next to the built site"""
+    if not os.path.isfile(os.path.join(site_dir, 'index.html')):
+        sys.exit(f'llms.py: {site_dir} is not a built site, build it first')
+    if not site_url.endswith('/'):
+        site_url += '/'
+    try:
+        generate(
+            root,
+            site_dir,
+            site_dir,
+            site_url,
+            site_url,
+            'Read only the area of the task, and for writing queries only the file of your database. In a project with the package installed, `node_modules/ts-sql-query/AGENTS.md` and `node_modules/ts-sql-query/llms/` are the same documentation for the installed version: prefer them.',
+        )
+    except ValueError as error:
+        sys.exit(str(error))
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if sys.argv[1:] == ['--update-agents']:
         _update_agents(root)
         return
+    if len(sys.argv) == 4 and sys.argv[1] == '--site':
+        _site(root, sys.argv[2], sys.argv[3])
+        return
     if len(sys.argv) != 3 or sys.argv[1] != '--package':
-        sys.exit('usage: llms.py --package <dist folder> | --update-agents')
+        sys.exit('usage: llms.py --site <site folder> <url of the site> | --package <dist folder> | --update-agents')
     dist = sys.argv[2]
     os.makedirs(dist, exist_ok=True)
     with open(os.path.join(root, 'docs', 'AGENTS.md'), encoding='utf-8') as file:

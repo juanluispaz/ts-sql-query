@@ -21,3 +21,6 @@ bun.lock
 scripts/__pycache__/
 # Results, baselines and traces of measure:compiler (scripts/measure-compiler.sh)
 .measure
+# The documentation site and the cache of Zensical (bun run docs:check)
+site/
+.cache/

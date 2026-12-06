@@ -250,9 +250,10 @@ Each entry says what it is, why it waits, and what is already known.
 - **Prisma 8 final:**
   [`docs/configuration/query-runners/combining-with-another-library.md`](../docs/configuration/query-runners/combining-with-another-library.md)
   cites `@prisma/orm-postgres` `8.0.0-rc.22`; re-check it on the final release.
-- **mkdocs-material:** it announces its end of life on 2027-05-05.
-- **mkdocs-redirects 1.2.3:** it warns about `properdocs` when it runs from the
-  `mkdocs` executable.
+- **Zensical 1.0:** the documentation is built with Zensical 0.1.x, pinned in
+  `docs/requirements.txt` because it is still 0.x; it reads `mkdocs.yml` until its
+  module system arrives. Raise the version by hand, and re-check the build when 1.0
+  (or its module system) is released.
 
 ## Geometry types
 

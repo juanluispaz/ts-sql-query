@@ -370,6 +370,5 @@ Validation checklist:
 14. Confirm each `internalErrorType` has its own row.
 15. Confirm `INTERNAL` does not appear in the non-internal library table.
 16. Run Git whitespace diff checking.
-17. Run `./.venv/bin/mkdocs build`.
-18. Remove generated `site/` output after building if it is present.
+17. Run `bun run docs:check`.
 -->

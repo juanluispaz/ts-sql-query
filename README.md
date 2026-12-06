@@ -241,7 +241,7 @@ $ bun install && bun run codegen
 
 - `bun run validate` type-checks the library, and `bun run validate:tests` the tests.
 - `bun run tests` runs the whole matrix of tests against the mock, in seconds. `bun run tests --docker --wasm` runs it against the real databases, which needs Docker.
-- `bun run docs` serves the documentation and `bun run docs:check` builds it in strict mode; both need `mkdocs`, with the packages of `docs/requirements.txt`.
+- `bun run docs` serves the documentation and `bun run docs:check` builds it in strict mode; both need `zensical`, with the packages of `docs/requirements.txt`.
 
 The same scripts work with `npm run`. See [`test/README.md`](https://github.com/juanluispaz/ts-sql-query/blob/master/test/README.md) for how the tests are organized and run, and [`CLAUDE.md`](https://github.com/juanluispaz/ts-sql-query/blob/master/CLAUDE.md) for the conventions of the project.
 

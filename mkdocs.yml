@@ -54,9 +54,6 @@ extra:
       - accept
       - reject
       - manage
-# The documentation for AI agents: llms.txt, llms-*.txt and a Markdown copy of each page
-hooks:
-  - scripts/mkdocs-llms.py
 plugins:
   # https://squidfunk.github.io/mkdocs-material/setup/setting-up-site-search/#+search.separator + ' (escaped as '') + \- moved at the end of group, added +*<>@{}
   - search:

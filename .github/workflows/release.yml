@@ -172,10 +172,14 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Install MkDocs (docs/requirements.txt, as Read the Docs)
+      - name: Install Zensical (docs/requirements.txt, as Read the Docs)
         run: pip install -r docs/requirements.txt
       - name: Build the documentation (strict)
-        run: mkdocs build --strict --site-dir "$RUNNER_TEMP/docs-site"
+        run: zensical build --strict --clean
+      - name: Build the documentation for AI agents (llms.txt)
+        run: python3 scripts/llms.py --site site https://ts-sql-query.readthedocs.io/
+      - name: Check that llms.txt is in the site
+        run: test -s site/llms.txt
 
   publish:
     if: inputs.release_type != 'v1'

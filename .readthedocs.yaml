@@ -1,13 +1,19 @@
 version: 2
 
-mkdocs:
-  configuration: mkdocs.yml
-
+# Zensical, as in https://docs.readthedocs.com/platform/stable/intro/zensical.html. It reads mkdocs.yml, where
+# site_url takes READTHEDOCS_CANONICAL_URL; the documentation for AI agents (llms.txt) is a step of its own after the
+# build.
 build:
-  os: ubuntu-22.04
+  os: ubuntu-24.04
   tools:
     python: "3.12"
-
-python:
-  install:
-    - requirements: docs/requirements.txt
+  jobs:
+    install:
+      - pip install -r docs/requirements.txt
+    build:
+      html:
+        - zensical build --strict --clean
+        - python3 scripts/llms.py --site site "$READTHEDOCS_CANONICAL_URL"
+    post_build:
+      - mkdir -p $READTHEDOCS_OUTPUT/html/
+      - cp --recursive site/* $READTHEDOCS_OUTPUT/html/

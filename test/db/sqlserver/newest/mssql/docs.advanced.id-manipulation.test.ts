@@ -484,6 +484,24 @@ describe(ctx.label, () => {
         expect(isValidEncryptedID(tampered)).toBe(false)
     })
 
+    test('docs-extra:id-manipulation/is-valid-encrypted-id-false-for-wrong-prefix', () => {
+        // A text encrypted with one prefix isn't valid for another
+        const enc = new IDEncrypter('3zTvzr3p67VC61jm', '60iP0h6vJoEaJo8c')
+        const encryptedWithCo = enc.encrypt(1n, 'co')
+        expect(isValidEncryptedID(encryptedWithCo, 'co')).toBe(true)
+        expect(isValidEncryptedID(encryptedWithCo, 'cu')).toBe(false)
+    })
+
+    test('docs-extra:id-manipulation/decrypter-rejects-wrong-key-with-invalid-id', () => {
+        // The public checksum (the last two characters) doesn't depend on the keys, so the text is well formed; the
+        // other keys give another id, whose internal checksum doesn't match
+        const encA = new IDEncrypter('3zTvzr3p67VC61jm', '60iP0h6vJoEaJo8c')
+        const encB = new IDEncrypter('60iP0h6vJoEaJo8c', '3zTvzr3p67VC61jm')
+        const encrypted = encA.encrypt(1n)
+        expect(isValidEncryptedID(encrypted)).toBe(true)
+        expect(() => encB.decrypt(encrypted)).toThrow(/Invalid id/)
+    })
+
     test('docs-extra:id-manipulation/encrypter-unsigned-64-bit-range-round-trip', () => {
         // 2^64 - 1 fits in 16 hex digits, so it still encrypts to the 16 characters (plus the prefix)
         const enc = new IDEncrypter('3zTvzr3p67VC61jm', '60iP0h6vJoEaJo8c')

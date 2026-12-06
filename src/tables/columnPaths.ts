@@ -2,6 +2,7 @@ import { isTableOrView } from './TableOrViewRoot.js'
 import { impl } from '../nodes/impl.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
+import { isTemporalValue } from '../values/temporal/temporal.js'
 
 /*
  * The columns of a table, view or values can be grouped in objects:
@@ -22,7 +23,7 @@ export function isColumnsGroupCandidate(value: any): boolean {
     if (!value || typeof value !== 'object') {
         return false
     }
-    if (isValueSource(value) || isTableOrView(value) || Array.isArray(value) || value instanceof Date) {
+    if (isValueSource(value) || isTableOrView(value) || Array.isArray(value) || value instanceof Date || isTemporalValue(value)) {
         return false
     }
     return true

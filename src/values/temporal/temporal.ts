@@ -20,3 +20,18 @@ export function temporalFor(typeName: string): TemporalObject {
 export function temporalIfAvailable(): TemporalObject | undefined {
     return (globalThis as { Temporal?: TemporalObject }).Temporal
 }
+
+/**
+ * Whether the value is a Temporal value of any of its types (a date, a time, both, a month, a day, an instant, a zoned
+ * date and time, a duration); false when the runtime has no Temporal
+ */
+export function isTemporalValue(value: unknown): boolean {
+    if (value === null || typeof value !== 'object') {
+        return false
+    }
+    const temporal = temporalIfAvailable()
+    return !!temporal && (value instanceof temporal.PlainDate || value instanceof temporal.PlainTime
+        || value instanceof temporal.PlainDateTime || value instanceof temporal.PlainYearMonth
+        || value instanceof temporal.PlainMonthDay || value instanceof temporal.Instant
+        || value instanceof temporal.ZonedDateTime || value instanceof temporal.Duration)
+}

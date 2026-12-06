@@ -6,6 +6,7 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from '../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { isTemporalValue } from '../values/temporal/temporal.js'
 import { isBooleanValueSource, valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
@@ -38,8 +39,8 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         if (filter === null || filter === undefined) {
             return result
         }
-        if (typeof filter !== 'object' || filter instanceof Date) {
-            throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'Invalid dynamic filter condition received; an object is expected. Received value: ' + filter)
+        if (typeof filter !== 'object' || filter instanceof Date || isTemporalValue(filter)) {
+            throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'Invalid dynamic filter condition received; an object is expected. Received value: ' + String(filter))
         }
 
         for (const key in filter) {
@@ -79,8 +80,8 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                if (typeof value !== 'object' || value instanceof Date) {
-                    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value, path: joinPath(prefix, key) }, 'Invalid dynamic filter condition received for the column "' + joinPath(prefix, key) + '"; an object is expected. Received value: ' + value)
+                if (typeof value !== 'object' || value instanceof Date || isTemporalValue(value)) {
+                    throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value, path: joinPath(prefix, key) }, 'Invalid dynamic filter condition received for the column "' + joinPath(prefix, key) + '"; an object is expected. Received value: ' + String(value))
                 }
                 if (isValueSource(column)) {
                     condition = this.processColumnFilter(value, column, extension, joinPath(prefix, key))

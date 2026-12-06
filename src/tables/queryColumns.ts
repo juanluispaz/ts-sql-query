@@ -6,7 +6,7 @@ import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from './ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from './TableOrViewLike.js'
 import type { DBColumn } from './Column.js'
 import { type Discovery } from '../nodes/queryPart.js'
 

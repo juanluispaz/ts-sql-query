@@ -1,5 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'

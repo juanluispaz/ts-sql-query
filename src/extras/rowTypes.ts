@@ -2,7 +2,7 @@ import type { IsColumnsGroupCandidate } from '../complexProjections/columnGroups
 import type { FromRefBySource, FromRefBySourceLeftJoin, ResolveShape } from '../tables/tableOrViewTypes.js'
 import type { InsertShapeContent, MandatoryInsertSetsContent, MandatoryInsertValues, OnConflictUpdateSetsContent, OnConflictUpdateValues } from '../expressions/insert.js'
 import type { UpdateValues, UpdateShape, UpdateSetsContent } from '../expressions/update.js'
-import type { ForUseInLeftJoin, TableLike, TableOrViewLike } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, TableLike, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { WritableDBColumn, WritableDBPrimaryKeyColumn, WritableDBPrimaryKeyColumnWithDefaultValue, WritableDBPrimaryKeyColumnWithoutDefaultValue } from '../tables/Column.js'
 import type { source } from '../vocabulary/symbols.js'

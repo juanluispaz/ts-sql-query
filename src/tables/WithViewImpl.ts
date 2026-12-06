@@ -1,4 +1,4 @@
-import type { WithViewLike } from './ITableOrView.js'
+import type { WithViewLike } from './TableOrViewLike.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { QueryPart } from '../nodes/queryPart.js'

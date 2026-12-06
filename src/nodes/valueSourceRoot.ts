@@ -1,4 +1,4 @@
-import type { AnyTableOrView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { isValueSourceObject } from '../vocabulary/symbols.js'
 import type { AnyType } from '../typeSystem/base.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'

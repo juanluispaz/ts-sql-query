@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation, SqlOperation1, SqlOperation2 } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'

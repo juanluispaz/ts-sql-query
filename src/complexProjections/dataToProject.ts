@@ -1,4 +1,4 @@
-import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, TableOrViewLike } from '../tables/ITableOrView.js'
+import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { source } from '../vocabulary/symbols.js'

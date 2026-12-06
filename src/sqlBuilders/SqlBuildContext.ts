@@ -1,4 +1,4 @@
-import type { AnyTableOrView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { queryContextOf, type QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'

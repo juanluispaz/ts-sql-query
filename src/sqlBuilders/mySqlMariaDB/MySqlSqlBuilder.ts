@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../SqlBuildContext.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
-import type { AnyTableOrView } from '../../tables/ITableOrView.js'
+import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
 import type { InsertData, SelectData, WithQueryData } from '../SqlBuilder.js'
 import { withDataOf, isWithValuesData } from '../queryData.js'

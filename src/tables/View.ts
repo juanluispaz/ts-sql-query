@@ -1,4 +1,4 @@
-import type { ViewLike, ConnectionLike } from './ITableOrView.js'
+import type { ViewLike, ConnectionLike } from './TableOrViewLike.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
 import { newInstanceOf, aliasedCopy, leftJoinCopy, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'

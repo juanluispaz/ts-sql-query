@@ -1,5 +1,5 @@
 import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'

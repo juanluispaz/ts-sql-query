@@ -93,7 +93,7 @@ compound was made. The same walk tells whether the recursive part of a recursive
 The interfaces are the same for every connection; what a database doesn't have is decided by the database the source
 of the query carries. The source of a table or of `REQUIRED` is a string that starts with the type of the database
 (`NDBWithType` in [`vocabulary/sourceName.ts`](../vocabulary/sourceName.ts)), and `OfDB<'postgreSql' | 'sqlite'>` of
-[`tables/ITableOrView.ts`](../tables/ITableOrView.ts) is "a source of one of these databases". A member that only some
+[`tables/TableOrViewLike.ts`](../tables/TableOrViewLike.ts) is "a source of one of these databases". A member that only some
 databases have is a conditional on it:
 
 ```ts

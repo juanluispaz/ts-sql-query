@@ -1,4 +1,4 @@
-import type { AnyTableOrView } from './ITableOrView.js'
+import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'

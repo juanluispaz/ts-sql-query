@@ -1,4 +1,4 @@
-import type { AnyTableOrView, WithViewLike } from './ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from './TableOrViewLike.js'
 import type { DBColumn } from './Column.js'
 import type { TableOrViewRoot } from './TableOrViewRoot.js'
 import type { ColumnsInfo } from './columnPaths.js'

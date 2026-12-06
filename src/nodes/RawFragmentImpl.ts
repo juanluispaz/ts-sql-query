@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { RawFragment } from './RawFragment.js'
 import { source, type } from '../vocabulary/symbols.js'
 import type { AnyValueSource, ExecutableDeleteQueryLike, ExecutableInsertQueryLike, ExecutableSelectQueryLike, ExecutableUpdateQueryLike } from '../typeSystem/valueSource.js'

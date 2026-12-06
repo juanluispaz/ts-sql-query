@@ -59,7 +59,7 @@ library.
 ## Extending it
 
 - **A new kind of source** gets its `N*` form in `sourceName.ts`, its `[type]` interface in
-  [`tables/ITableOrView.ts`](../tables/ITableOrView.ts), and, when it has columns derived from a table, its type in
+  [`tables/TableOrViewLike.ts`](../tables/TableOrViewLike.ts), and, when it has columns derived from a table, its type in
   [`tables/tableOrViewTypes.ts`](../tables/tableOrViewTypes.ts).
 - **A new mark** is a `unique symbol` in `symbols.ts`; it has no value at run time unless it is listed in
   [The marks of the types](#the-marks-of-the-types).

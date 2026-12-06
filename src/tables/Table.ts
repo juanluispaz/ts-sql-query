@@ -1,5 +1,5 @@
 import type { HasSource, OfDB } from '../vocabulary/sources.js'
-import type { TableLike, ConnectionLike } from './ITableOrView.js'
+import type { TableLike, ConnectionLike } from './TableOrViewLike.js'
 import type { NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
 import { impl } from '../nodes/impl.js'

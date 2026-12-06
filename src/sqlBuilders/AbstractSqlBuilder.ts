@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, QueryColumns, FlatQueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, TableLike } from '../tables/ITableOrView.js'
+import type { AnyTableOrView, TableLike } from '../tables/TableOrViewLike.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'

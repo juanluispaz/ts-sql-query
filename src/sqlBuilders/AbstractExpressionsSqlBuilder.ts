@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { AnyTableOrView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'

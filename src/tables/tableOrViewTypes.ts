@@ -1,5 +1,5 @@
 import type { ColumnNamesOf, ColumnsGroupKeyOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf, RequiredColumnPathsOf, ResolveShapeContent, ShapeValuesOf } from '../complexProjections/columnGroups.js'
-import type { TableLike, TableOrViewLike, ViewLike, WithViewLike, ValuesLike, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, TableOrViewAliasLike } from './ITableOrView.js'
+import type { TableLike, TableOrViewLike, ViewLike, WithViewLike, ValuesLike, ResolvedShape, OldValues, ValuesForInsert, ForUseInLeftJoin, TableOrViewAliasLike } from './TableOrViewLike.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { source } from '../vocabulary/symbols.js'
 import type { WritableDBPrimaryKeyColumnWithDefaultValue } from './Column.js'

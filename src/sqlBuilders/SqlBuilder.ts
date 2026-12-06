@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { TableLike, WithViewLike, AnyTableOrView } from '../tables/ITableOrView.js'
+import type { TableLike, WithViewLike, AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DefaultTypeAdapter, ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OrderByMode, SelectCustomization } from '../expressions/select.js'

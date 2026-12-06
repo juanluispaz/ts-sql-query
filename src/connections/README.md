@@ -38,7 +38,7 @@ Code of the connections that lives elsewhere:
 
 | File | What it has |
 |---|---|
-| `ConnectionLike` in [`src/tables/ITableOrView.ts`](../tables/ITableOrView.ts) | `ConnectionLike<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
+| `ConnectionLike` in [`src/tables/TableOrViewLike.ts`](../tables/TableOrViewLike.ts) | `ConnectionLike<DB>`, what a `Table`, a `View` or `Values` reads of a connection: its `[connection]` |
 | [`src/vocabulary/sourceName.ts`](../vocabulary/sourceName.ts) | `NDBType`, `NConnection`, `NDB`: the name of the database of a connection, for TypeScript |
 | [`src/queryRunners/transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts) | The isolation levels each database offers, and their words in its SQL |
 | [`src/values/calendar.ts`](../values/calendar.ts) | `setTheHourOfALocalDate`, and the patterns of a temporal text |

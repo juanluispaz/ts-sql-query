@@ -1,5 +1,5 @@
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import type { AnyTableOrView } from './ITableOrView.js'
+import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { AnyTypeClass } from '../typeSystem/base.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { impl } from '../nodes/impl.js'

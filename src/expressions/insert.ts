@@ -1,5 +1,5 @@
 import type { HasSource, OfDB } from '../vocabulary/sources.js'
-import type { ResolvedShape } from '../tables/ITableOrView.js'
+import type { ResolvedShape } from '../tables/TableOrViewLike.js'
 import type { columnsType, from, source, using, type, resultType } from '../vocabulary/symbols.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { InputOfColumn, InputOfOptionalColumn, InsertInputOfGroup, InsertValuesOfGroup, PartialInputOfGroup, SelectForInsertOfGroup, ShapeOfColumns, UpdateValuesOfGroup, ColumnPathsOf, ColumnsKeyOf, OptionalColumnsForSetOf, RequiredColumnsForSetOf } from '../complexProjections/columnGroups.js'

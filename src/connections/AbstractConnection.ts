@@ -4,7 +4,7 @@ import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } fro
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'
-import type { NoTableOrViewRequired, TableOrViewLike, TableLike, ForUseInLeftJoin, AnyTableOrView, ConnectionLike } from '../tables/ITableOrView.js'
+import type { NoTableOrViewRequired, TableOrViewLike, TableLike, ForUseInLeftJoin, AnyTableOrView, ConnectionLike } from '../tables/TableOrViewLike.js'
 import type { SameDB, HasSource } from '../vocabulary/sources.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectGroupByCheck, SubSelectExpression } from '../expressions/select.js'
 import type { TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'

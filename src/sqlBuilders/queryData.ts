@@ -1,4 +1,4 @@
-import type { WithViewLike } from '../tables/ITableOrView.js'
+import type { WithViewLike } from '../tables/TableOrViewLike.js'
 import type { WithData, WithValuesData } from './SqlBuilder.js'
 import { impl } from '../nodes/impl.js'
 import { TableOrViewRoot } from '../tables/TableOrViewRoot.js'

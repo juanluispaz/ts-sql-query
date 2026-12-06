@@ -1,4 +1,4 @@
-import type { ForUseInLeftJoin, TableOrViewLike } from '../tables/ITableOrView.js'
+import type { ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { NNoTableOrViewRequiredFrom, NSource } from '../vocabulary/sourceName.js'

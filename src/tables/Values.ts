@@ -1,4 +1,4 @@
-import type { ValuesLike, NoTableOrViewRequiredOfSameDB, ConnectionLike } from './ITableOrView.js'
+import type { ValuesLike, NoTableOrViewRequiredOfSameDB, ConnectionLike } from './TableOrViewLike.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { aliasedCopy, leftJoinCopy, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'

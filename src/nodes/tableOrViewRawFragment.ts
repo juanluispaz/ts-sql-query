@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView } from '../tables/ITableOrView.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import type { Discovery } from './queryPart.js'

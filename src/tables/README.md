@@ -18,7 +18,7 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
 | [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`) and their optionality; `allValuesFromSameLeftJoin`, which the reading of a result shares |
 | [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed (see [The columns of a query](#the-columns-of-a-query)) |
-| [`ITableOrView.ts`](./ITableOrView.ts) | `TableOrViewLike` and its kinds by `[type]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
+| [`TableOrViewLike.ts`](./TableOrViewLike.ts) | `TableOrViewLike` and its kinds by `[type]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape`), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
 | [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `getColumnOfObject`, a column of a table by its name or its path |
 | [`tableOrViewTypes.ts`](./tableOrViewTypes.ts) | The types that derive a table or a view: aliased (`AliasedTableOrView`), for a left join (`AsForUseInLeftJoin`), the old values (`AsOldValues`), customized (`CustomizedTableOrView`), a `with` (`WithView`), from a reference (`FromRefBySource`), and the required and optional columns of a set, with or without a shape |
 | [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `columnPathsOf`, `tableWithColumnPaths`, `flattenSets`, `expandColumnNames`, `flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
@@ -82,7 +82,7 @@ answer: the rules and why are in [complexProjections, "The run-time twins"](../c
 
 ## The types of a source and of a column
 
-[`ITableOrView.ts`](./ITableOrView.ts) has the interfaces that tell, for TypeScript, what a source is, by `[type]`:
+[`TableOrViewLike.ts`](./TableOrViewLike.ts) has the interfaces that tell, for TypeScript, what a source is, by `[type]`:
 `'table'`, `'view'`, `'values'`, `'with'`, `'tableOrViewAlias'`, and the special ones, `'oldValues'`,
 `'valuesForInsert'`, `'forUseInLeftJoin'`, `'resolvedShape'`, `'rawFragment'`. What the query builders accept is
 written with these (an `insertInto` takes an `TableLike`, never an `ViewLike`).
@@ -143,7 +143,7 @@ accepts).
 ## Extending it
 
 - **A new kind of source** gets its `N*` form in [`vocabulary/sourceName.ts`](../vocabulary/sourceName.ts), its
-  `[type]` interface in `ITableOrView.ts`, and, when it has columns derived from a table, its type in
+  `[type]` interface in `TableOrViewLike.ts`, and, when it has columns derived from a table, its type in
   `tableOrViewTypes.ts`.
 - **What is computed once per object** is a field of its impl, written as `undefined` by the constructor.
 

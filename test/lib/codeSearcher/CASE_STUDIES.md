@@ -1,5 +1,8 @@
 # `tests:where-is` — the case studies that discovered the requirements
 
+> The names, files and line numbers in these cases are those of their date: the code has moved since (no `__`
+> prefix on the internals, `src/utils/` gone). Read them for the questions and the method, not as a map.
+
 These worked cases, from the **test-writing agent's chair**, are how the searcher's shape was
 discovered and is still refined. Each takes a real coverage gap, failing test, or bug-fixing moment,
 lists the concrete problems the agent hits, and shows the command + the report that solves it (or the

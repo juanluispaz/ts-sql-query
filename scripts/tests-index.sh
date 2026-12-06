@@ -4,74 +4,58 @@
 print_help() {
     cat <<'EOF'
 Usage:
-  tests:index [--newest] [--out <path>] [--no-resolve] [--use-bun] [--sink <true|false>] [--help]
+  tests:index [--newest] [--out <path>] [--no-resolve] [--ts-server <tsrs|tsgo>] [--use-bun] [--sink <true|false>] [--help]
 
   --newest     : index only the NEWEST slice of the matrix — `<db>/newest/` +
                  `<db>/types.negative/` (mirrors the runner's `--run-versions newest`),
-                 plus all src/shared/docs. The older version tiers
-                 (`<db>/oldest/`, `<db>/8_000_000/`, …) and `<db>/domain/` cells are
-                 dropped from the program. Lower RAM / faster (the checker is ~70% of the
-                 peak and grows with the matrix), and it's the slice the agent works with
+                 plus all of src/, docs, test/runners/ and test/environments/. The older
+                 version tiers (`<db>/oldest/`, `<db>/8_000_000/`, …) and `<db>/domain/`
+                 cells are dropped from the program. Lower RAM / faster (the program grows
+                 with the matrix), and it's the slice the agent works with
                  day-to-day, so it's exposed as its own script (`tests:index:newest`). The
                  index records its coverage in `meta.scope` (`newest` vs `full`) so a
                  consumer can tell a reduced index from a full one; a `--newest` build to
                  the default --out overwrites a previous full index at that path (the index
                  is a disposable derived artifact, rebuilt each run). Type-resolved searches
                  still work — only the dropped cells' rows are absent.
-  --no-resolve : skip type resolution → name-based, low-memory/fast build (~3.6 GB / ~15 s
-                 vs ~12 GB / ~2 min). Same schema/rows; resolved_*_id FKs stay NULL, so
-                 name-based searches still work and the type-resolved ones (chain,
+  --no-resolve : skip type resolution → name-based, low-memory/fast build (~3.1 GB / ~8 s
+                 vs ~4.3 GB / ~15 s, newest scope). Same schema/rows; resolved_*_id FKs stay
+                 NULL, so name-based searches still work and the type-resolved ones (chain,
                  ref-by-role, overload pinning) do not.
+  --ts-server <tsrs|tsgo>
+               : the server of the API of TypeScript 7.1 that compiles the program (default
+                 tsrs; tsgo gives the same index, ~250 s / ~11 GB). See test/lib/TS_API.md.
   --use-bun    : force the bun runtime whichever way this script was invoked (npm or bun).
-                 Slower, but has no fixed heap ceiling — see RUNTIME below.
+                 A little faster, a higher peak (it buffers) — see RUNTIME below.
   --sink <true|false>
                : stream each dimension out in batches as it is detected (true), or buffer
                  it in full and write it in one transaction (false). Same rows either way
                  (`tests:index:verify` covers both); the index records which mode built it
                  (`meta.rows`). Defaults PER RUNTIME — node: true, bun: false — because the
                  two engines fail differently, not because one mode is better:
-                   * node streams: V8 dies at a fixed heap ceiling, so a lower peak is what
-                     keeps the build alive. ~12 GB streamed vs ~13-15 GB buffered, for ~20%
-                     wall (one transaction becomes ~15). Measured, consistent across runs.
+                   * node streams: V8 dies at a fixed heap ceiling, so a lower peak keeps
+                     the build away from it.
                    * bun buffers: no ceiling to hit, and bun:sqlite is very syscall-heavy,
-                     which favours fewer, larger transactions. REASONED, NOT MEASURED — see
-                     RUNTIME below. Flip it with `--sink true` if it looks wrong.
+                     which favours fewer, larger transactions.
+                 Measured with the defaults: the RUNTIME table below.
   Run `tests:index:verify` for a fast structural smoke test of the extractors.
 
-RUNTIME — this build is MEMORY-BOUND, so the launcher is not a free choice. It holds ONE
-TypeScript program over `src/` + the whole `test/` matrix (tens of thousands of files); the
-checker alone is ~70% of the peak and grows with the matrix (`--no-resolve`, which skips it,
-peaks at ~3.6 GB against the same rows). Measured on this tree:
+RUNTIME — the program and its checker live in the server of the API of TypeScript 7.1 (tsrs, a
+native process); this process holds the syntax trees it reads and the rows it writes. The
+identical test files of a database are resolved once, so the cost grows with the distinct
+files, not with the matrix. Measured 2026-12-06 on this tree (client + server):
 
-  | runtime            | peak RSS | wall   | ceiling                                |
-  |--------------------|----------|--------|----------------------------------------|
-  | node/tsx (V8)      | ~12 GB   | ~2 min | HARD: dies at --max-old-space-size,    |
-  |                    |          |        | whose default (4 GB) is far too low;   |
-  |                    |          |        | needs >=16 GB — 12 GB still OOMs       |
-  | bun (JSC),         | ~12 GB   | ~3.5m  | none: grows into available RAM         |
-  | --use-bun          |          |        |                                        |
+  | invocation                          | peak RSS | wall  |
+  |-------------------------------------|----------|-------|
+  | npm run tests:index:newest (node)   | ~4.3 GB  | ~15 s |
+  | bun run tests:index:newest          | ~5.2 GB  | ~12 s |
+  | npm run tests:index (full, node)    | ~5.0 GB  | ~29 s |
 
-`npm run` runs it on node; `bun run`, or running the script directly, runs it on bun. Prefer
-`npm run`: same peak, ~1.8x faster. This script raises node's heap for it
-(`--max-old-space-size`, override with TESTS_INDEX_HEAP_MB) — WITHOUT that it dies with a
-bare V8 OOM stack trace that says nothing about why, which is the trap this note exists to
-prevent. V8 also needs headroom well above its live set to GC effectively, hence >=16 GB for
-a ~12 GB peak.
-
-So reach for `--use-bun` when the box cannot give node that headroom: bun has no preset
-ceiling and degrades instead of dying. If even that OOMs, `--no-resolve` (~3.6 GB) still
-gives you every name-based search.
-
-CAVEAT on the bun row: on a 24 GB box these numbers are NOT reproducible. Two identical runs
-came out 219 s / 12.0 GB and 402 s / 13.6 GB, with `sys` at 417 s and 716 s — at this peak it
-is paging, and the variance swamps whatever is being measured. Node's numbers are stable
-(~12 GB streamed across runs; the buffered peak wanders 13.3-15.1 GB because V8 GCs lazily
-under a high ceiling). So: treat the bun row and the bun `--sink false` default as REASONED,
-not measured, and re-measure on a box with real headroom before relying on either.
-
-The same memory shape is why `validate:tests` type-checks the test scope one connector at a
-time instead of as a single tsc program over the whole matrix + `src/` (see CLAUDE.md). Both
-grow with the suite — re-measure before assuming the numbers above still hold.
+`npm run` runs it on node; `bun run`, or running the script directly, runs it on bun. Both
+give the same index; node streams the rows (`--sink true`) and peaks lower. This script raises
+node's heap for it (`--max-old-space-size`, override with TESTS_INDEX_HEAP_MB): without that a
+build that outgrows the default ceiling dies with a bare V8 OOM stack trace that says nothing
+about why.
 
 PURPOSE: build the CODE INDEX — a queryable SQLite database that maps the whole
 project (src + tests + docs) so tooling can ask precise questions

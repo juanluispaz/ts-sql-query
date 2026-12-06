@@ -21,7 +21,7 @@ CREATE TABLE meta (
 CREATE TABLE module (
     id              INTEGER PRIMARY KEY,
     path            TEXT NOT NULL UNIQUE,   -- e.g. 'src/expressions/select.ts'
-    area            TEXT NOT NULL,          -- first path segment under src/ ('root' for src/*.ts)
+    area            TEXT NOT NULL,          -- first path segment under src/ (the folder of the module)
     is_public       INTEGER NOT NULL,       -- module is a public entry point in package.json exports
     export_subpath  TEXT,                   -- './connections/PostgreSqlConnection' or NULL
     zone            TEXT                    -- 'root'|'connections'|'queryRunners'|'extras'|... (public modules)

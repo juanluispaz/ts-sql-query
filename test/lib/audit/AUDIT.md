@@ -123,8 +123,10 @@ The TypeScript compiler API is the motor.
   literal's static type would be separated by *cost of analysis*, not a
   `--quick`/`--deep` split, and would measure/report its wall time.
 
-The TypeScript 6 API (the `typescript6` dev dependency — TypeScript 7 has no stable
-programmatic API yet), same choice the [indexer](../codeIndexer/CODE_INDEXER.md) made.
+The trees come from the API of TypeScript 7.1 through [`test/lib/tsApi.ts`](../tsApi.ts)
+(tsrs as the server, see [`TS_API.md`](../TS_API.md)), like the [indexer](../codeIndexer/CODE_INDEXER.md):
+`main.ts` parses the files a chunk at a time and runs the checks over each tree, which stay
+synchronous.
 
 **Comments come from the parsed tree.** Every check that reads comments takes
 them from `allComments` of [`ast.ts`](ast.ts) (directly or through `markerLines`),

@@ -78,10 +78,10 @@ tests:where-is  <door>  [<section> <level>]…  [<filter>]…  [--for <intent>] 
 ```bash
 bun run tests:where-is --search addOrderBy                                # an exact name
 bun run tests:where-is --search-pattern 'orderBy'                         # regex → full reports
-bun run tests:where-is --search-location src/sqlBuilders/AbstractSqlBuilder.ts:1329               # a source line → enclosing fn
-bun run tests:where-is --search-location …:1329 --location-target produces                        # the TYPE it returns → its def (and more: see --location-target)
-bun run tests:where-is --search-location src/tables/Table.ts:391 --location-target types                  # the indexed TYPES named on that line → each one's def
-bun run tests:where-is --search-location test/db/postgres/newest/pg/select.basic.test.ts:45       # a TEST line → inverse search
+bun run tests:where-is --search-location <src file>:<line>                                        # a source line → enclosing fn
+bun run tests:where-is --search-location <src file>:<line> --location-target produces             # the TYPE it returns → its def (and more: see --location-target)
+bun run tests:where-is --search-location <src file>:<line> --location-target types                # the indexed TYPES named on that line → each one's def
+bun run tests:where-is --search-location test/db/postgres/newest/pg/select.basic.test.ts:<line>   # a TEST line → inverse search
 bun run tests:where-is --emits-keyword 'returning old.'                  # a SQL token → the code that emits it
 bun run tests:where-is --search orderBy --coord postgres --chain full --for coverage-gap          # combine freely
 ```
@@ -146,20 +146,20 @@ to hide it (`--chain none`).
 
 | Section flag | Levels (default **bold**) | What it shows |
 |---|---|---|
-| `--classification` | none · **summary** · full | exists? **public** (importable) / **public-surface** (fluent API, not importable) / **internal** / not found — its **kind**, and for a member which public interfaces expose it |
-| `--declared` | none · **summary** · full | every declaration site: its kind, location and first JSDoc line |
+| `--classification` | none · **summary** · full | exists? **public** (importable — with the path it is imported from: `ts-sql-query/postgresql`, or "only through v1, deprecated" for a name that only a path of version 1 keeps) / **public-surface** (fluent API, not importable) / **internal** / not found — its **kind**, and for a member which public interfaces expose it |
+| `--declared` | none · **summary** · full | every declaration site: its kind, location and first JSDoc line; for a member, one line per owner and file (its overloads counted, not repeated), with its visibility and, when it isn't public, its access (`protected`, `private`) |
 | `--signature` | none · **summary** · public-interface · public-impl · internal · full | signature + JSDoc, prefixed `[public]` / `[public impl]` / `[internal]` + owner kind, **simplified-map form first** |
 | `--chain` | none · **strict** · broad · full | the call-chain: public callers grouped by area + direct callers. `broad` climbs **past** public; `full` = the **whole internal stack** |
 | `--ref-return` | **none** · summary · full | **references by role:** where the element is referenced **as a return type** — members whose return type yields a receiver you can call the member on (the upstream/receiver search) |
-| `--ref-implements` | none · **summary** · full | **references by role:** where the element is referenced **in an implements/extends** clause — each class implementing an interface that declares the member — the implementation **and** the class, or "inherits it" (**non-overriders** shown); + the simplified def(s) it realizes |
+| `--ref-implements` | none · **summary** · full | **references by role:** where the element is referenced **in an implements/extends** clause — every class that has the member through its heritage (extends/implements, closed over classes, interfaces and composing aliases): the class that implements it, each one that overrides it (the SQL builder of each dialect) and each one that inherits it, **from which class** (**non-overriders** shown); a protected method no interface declares starts from the first class that declares it; + the simplified def(s) it realizes |
 | `--ref-type-arg` | **none** · summary · full | **references by role:** where the type is referenced **as a type argument** (`Outer<This>`) — a type alias's blast radius across signatures — each site with its enclosing fn |
 | `--ref-param` | **none** · summary · full | **references by role:** where the type is referenced **as a parameter type** — each site with its enclosing fn |
 | `--ref-field` | **none** · summary · full | **references by role:** where the type is referenced **as a field/property type** — each site with its enclosing fn |
-| `--ref-new` | **none** · summary · full | **references by role:** where the class is referenced **in a construction** (`new This(…)`) — each site with its enclosing fn |
+| `--ref-new` | **none** · summary · full | **references by role:** where the class is referenced **in a construction** (`new This(…)`, and the `new` of a constant that constructs it, like `SelectQueryBuilderOf = facadeConstructorOf(SelectQueryBuilder)`) — each site with its enclosing fn |
 | `--ref-property` | **none** · summary · full | **references by role:** where the member is referenced **via property access** (`x.member`, read/written, NOT a call — calls are `--chain`) — each site with its enclosing fn |
 | `--ref-brand` | **none** · summary · full | **references by role:** where a `unique symbol` is used **as a brand key** — the computed-key declaration `[sym]: T` (the phantom/branded-type markers in `src/vocabulary/marks.ts` the compiler discriminates on). `--search source --ref-brand` → every type branded by `source` — each site with the branded type |
 | `--surface` | **none** · own · all · full | the **members of the declaring type(s)** — seed a **TYPE** (interface/class) → its members; seed a **MEMBER** → its **siblings** (the other members of its owner(s)). The level is the **inheritance scope**: `own` = declared directly (no inheritance); `all` = everything it has — own + inherited (`extends`) + implemented (`implements`), flat; `full` = the same coverage **broken down by the declaring type** (own first, then each inherited/implemented source, incl. interfaces). Fills the gap that searching a type otherwise lists no members |
-| `--version-gates` | **none** · summary · full | compatibility-version branches (`compatibilityVersion <op> <breakpoint>`) + the methods they gate |
+| `--version-gates` | **none** · summary · full | compatibility-version branches (`compatibilityVersion <op> <breakpoint>`) + the methods they gate; when the symbol has no gate of its own it says so and lists every gate |
 | `--docs` | none · **summary** · by-page · full | where it's **explained**: doc page + heading + exact line, per db, with the snippet kind |
 | `--simplified` | none · **summary** · full | when the name IS a simplified def: completeness vs the real API per source + drift; and where the member appears **inside** a simplified-def snippet |
 | `--emitted-sql` | **none** · summary · full | the asserted `toMatchInlineSnapshot` SQL the symbol's **tests + docs** produce, de-duped with the asserting cells + the refresh kind |
@@ -310,8 +310,10 @@ npm run tests:index           # full index (all version tiers + domain) — heav
 
 ### Index scope
 
-An index built with `tests:index:newest` (`meta.scope` = `newest`) holds all of `src/` and `docs/`,
-but of the matrix only `<db>/newest` and `<db>/types.negative`. **The older version
+Every index holds all of `src/` and `docs/`, and the tests of `test/runners/` and `test/environments/`
+(as blocks whose version is `runners` or `environments` and whose db is their folder: `postgres`, or
+`general` for what is of no database). An index built with `tests:index:newest` (`meta.scope` = `newest`)
+holds of the matrix only `<db>/newest` and `<db>/types.negative`. **The older version
 tiers and the `domain` cells are simply absent, and no report says so**: the header does not print the
 scope, so an empty section can mean "no such test" or "not indexed". On such an index, `--tests summary`
 shows a `newest/total` whose `total` leaves the older tiers out; a `--coord` naming an older tier or a domain cell is an
@@ -355,7 +357,7 @@ In a **chain search**, the line shown is the **exact invocation line** (where th
 called), and the labelled range is the body of the calling function:
 
 ```
-- `orderBy` invokes `addOrderBy` at src/queryBuilders/SelectQueryBuilder.ts:390 (caller body lines 384–392)
+- `orderBy` invokes `addOrderBy` at <file>:<line of the call> (caller body lines <start>–<end>)
 ```
 
 **Public surface vs internal.** Only functions **exposed by a public interface** are public.
@@ -363,9 +365,15 @@ The public surface is the fluent API interfaces (`src/expressions/*`, used throu
 connection methods even though not directly importable), the curated simplified map, and the
 directly-exported symbols. So a member is marked:
 - `[public]` — declared on a public interface (the contract).
-- `[public impl]` — a **class** method that implements a public-interface member (it runs when
-  the user calls the public method; public *by implementation*).
-- `[internal]` — declared on no public interface (e.g. `addOrderBy` of the data of a select, a private helper).
+- `[public impl]` — a **class** member, not protected nor private, that the user reaches: a public
+  interface of the class's heritage (or the simplified def the class realizes, or a class that extends
+  it) declares it, or its class is exported, a base of an exported class, or a class of
+  `src/typeSystem/` (a value source is an instance of the class of its data type, so the methods of
+  `IntType`, of `IfType` and of their bases are what the user calls). Decided by heritage, never by
+  the name alone: a member of a node or of the data of a query that shares a name with the API
+  (`query`, `params`, `allowWhen`) stays internal.
+- `[internal]` — the rest (e.g. `addOrderBy` of the data of a select, a private helper). Private and
+  protected members are indexed too, with their access.
 
 `tests:where-is --search orderBy` shows the contract interfaces as `[public]` and
 `AbstractSelect.orderBy` as `[public impl]`; `tests:where-is --search addOrderBy` is
@@ -416,7 +424,8 @@ bug** — the SQL is built then executed, so neither the runtime stack nor the c
 the emission; use `--emits-keyword` instead (and `--for emission-bug` sets `--chain none`).
 
 **The chain is type-precise.** It walks the **checker-resolved** call edges (`resolved_member_id` for
-method calls, `resolved_symbol_id` for plain calls/`new`) and keys visited nodes by the caller's resolved
+method calls, `resolved_symbol_id` for plain calls/`new`; an operation of the SqlBuilder reached through
+its name, `'_concat'`, resolves to the member of the SqlBuilder, so `--search _concat` climbs to `concat`) and keys visited nodes by the caller's resolved
 **identity**, so two distinct methods that happen to share a name never collapse into one node (e.g. the
 dozen-plus distinct `toSql` implementations stay separate). The level (`strict`/`broad`/`full`) is
 orthogonal — it only controls depth/stopping, not precision. (Seeding is still by name: `--search toSql`

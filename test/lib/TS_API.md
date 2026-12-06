@@ -1,0 +1,60 @@
+# The API of TypeScript in the tooling
+
+The tools of `test/` that read TypeScript with the compiler open its API through one module,
+[`tsApi.ts`](./tsApi.ts):
+
+| Tool | What it asks the API |
+|---|---|
+| The audit (`tests:audit`, [`audit/`](./audit/)) | the syntax tree of each file it checks |
+| The authoring tools (`tests:propagate`, `tests:mark`, `tests:sync-transform`, [`authoring/`](./authoring/)) | the syntax of a cell file (its imports, the `await`s to rewrite) |
+| The code indexer (`tests:index*`, [`codeIndexer/`](./codeIndexer/CODE_INDEXER.md)) | one program over `src/` and `test/` and its checker |
+| `test/runners/general/UnusedImports.test.ts`, `PlainTemporalValues.test.ts` | the syntax of each module of `src/` |
+| [`signatureDoc.ts`](./signatureDoc.ts) | the signature a call resolves to and its JSDoc (what the hover shows) |
+
+## How it works
+
+The API of TypeScript 7.1 (`typescript/async`, the `typescript` package) is a client: the compiler runs in a
+process of its own, the server, and the client asks it over a pipe. The syntax trees it sends are plain objects
+of the client (`node.forEachChild`, `getStart`, `getText`, `parent` all work locally); the program, its checker,
+its symbols and its types live in the server and every question is a request.
+
+- **The server is chosen in one place.** `openTsApi()` starts **tsrs** (the port of TypeScript 7 to Rust, the
+  `tsrs` package) by default, and **tsgo** (the `tsc` of `typescript`) with `openTsApi('tsgo')`;
+  `tests:index` takes `--ts-server tsgo`. Both answer the same API from the same compiler version: they gave the
+  same index, row for row. tsrs is 3–4 times faster and holds half the memory.
+- **The asynchronous API, on Bun and Node.** The synchronous one (`typescript/sync`) doesn't start on Bun (it
+  reads an internal of the pipes of Node), and these tools run on both.
+- **The options of a program come from the server.** `openProgram` reads the tsconfig with `parseConfigFile`
+  and passes what it returns: compiler options written by hand as text (`module: 'nodenext'`) make the
+  7.1 RC panic.
+- **A tree outlives its lease.** `parseSourceText` creates the source file in the server, keeps the tree the
+  client received and releases the remote copy; `parseSourceFiles` parses a batch with a few requests in
+  flight.
+- **The checker is asked a batch at a time.** A request costs a round trip, so the indexer asks
+  `getSymbolAtLocation` for every reference of a file at once, and maps each symbol to its row once
+  (`Resolver` in [`codeIndexer/resolve.ts`](./codeIndexer/resolve.ts)): millions of references asked one by
+  one would cost tens of minutes of round trips.
+- **Close what you open.** The server is a child process: a command line closes its API at the end
+  (`api.close()`, or `closeSharedTsApi()` for the one `sharedTsApi()` opens on first use).
+
+Differences of the syntax tree of TypeScript 7 a tool meets (the 6 → 7.1 port changed these and nothing else):
+`node.forEachChild(cb)` and `node.getModifiers()` are methods; `EndOfFileToken` is `EndOfFile`; the guards
+`isGetAccessorDeclaration`, `isSetAccessorDeclaration`, `isMethodSignatureDeclaration`, `isParameterDeclaration`,
+`isPropertySignatureDeclaration`, `isStringLiteralLikeNode` and `isTypeAssertion` have new names; the `?` of a
+member is `postfixToken`; `import type` is `importClause.phaseModifier === SyntaxKind.TypeKeyword`; and an
+`implements X` is a `TypeReferenceNode` (`typeName`), while an `extends X` is an
+`ExpressionWithTypeArguments` (`expression`).
+
+## How it was checked
+
+The port from TypeScript 6 (the `typescript6` alias, removed) kept every output, on the same tree:
+
+- the audit: the raw findings of every check over the whole matrix, before the suppressions (308), the same;
+- the authoring tools: `sync-transform` of a whole async cell, `mark` and `--unmark` over several cells and
+  `propagate seed` + `from` of a new test, the same edits byte for byte;
+- the code indexer: every table the same, row for row with ids replaced by their natural keys, but for 145
+  references to a property of a union (`x.columns` on `PlainSelectData | CompoundSelectData`), which resolve
+  to the same member of the other constituent: TypeScript 7 orders the declarations of a union property
+  differently. The index built with tsgo as the server is the same as with tsrs, row for row.
+
+The times and the memory are in [`test/BENCHMARKS.md`](../BENCHMARKS.md#the-tools-of-the-compiler-api).

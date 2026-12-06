@@ -9,8 +9,8 @@
 //
 // Usage:  npm run tests:index [-- --out <path>] [-- --no-resolve]
 //         (or run the file directly: tsx/bun test/lib/codeIndexer/build.ts). --no-resolve = name-based, low-memory/fast build
-//         (~3.6 GB / ~15 s vs ~12 GB / ~2 min): resolved_*_id FKs stay NULL, everything else same.
-//         This build is memory-bound (one TS program over src/ + the whole matrix, ~70% of the peak).
+//         (~3.1 GB / ~8 s vs ~4.3 GB / ~15 s, newest): resolved_*_id FKs stay NULL, everything else same.
+//         --ts-server tsgo compiles with tsgo instead of tsrs (the same index; see test/lib/TS_API.md).
 //         `npm run tests:index` raises node's heap for it; see scripts/tests-index.sh --help.
 
 import { mkdirSync, rmSync, existsSync } from 'node:fs'
@@ -42,14 +42,11 @@ const BATCH_SIZE = 250_000
  * The default is per runtime because the two engines fail differently, not because one mode
  * is better:
  *   - node (V8): stream. V8 dies at a FIXED ceiling (--max-old-space-size), so a lower peak
- *     is what keeps the build alive at all; ~12 GB streamed vs ~13-15 GB buffered, for ~20%
- *     wall. Measured, and consistent across runs.
- *   - bun (JSC): buffer. No ceiling to hit, so peak is not existential, and bun:sqlite is
- *     very syscall-heavy (sys time dwarfs user), which favours fewer, larger transactions.
- *     NOTE: this default is REASONED, not measured — bun's numbers on a 24 GB box are not
- *     reproducible at this peak (two identical runs came out 219 s and 402 s, sys 417 s and
- *     716 s: it is paging, and the variance swamps the effect). Re-measure on a box with
- *     real headroom before trusting it, and flip it with `--sink true` if it looks wrong.
+ *     keeps the build away from it.
+ *   - bun (JSC): buffer. No ceiling to hit, and bun:sqlite is very syscall-heavy (sys time
+ *     dwarfs user), which favours fewer, larger transactions.
+ * The figures of each (newest: node ~15 s / ~4.3 GB, bun ~12 s / ~5.2 GB) are in
+ * scripts/tests-index.sh --help.
  */
 function parseArgs(argv: string[]): { out: string, resolve: boolean, batch: number, newestOnly: boolean } {
     const i = argv.indexOf('--out')

@@ -29,14 +29,15 @@ npm run tests:index:newest         # preferred day-to-day: newest cells only (lo
 npm run tests:index                # full index: all version tiers + domain (precise, type-resolved; heavier RAM)
 npm run tests:index -- --no-resolve   # name-based, low-memory / fast build
 npm run tests:index:verify         # structural smoke test of the extractors (a few seconds)
-# or, directly (under Node the heap must be raised by hand; the script does it for you):
-bun test/lib/codeIndexer/build.ts [--newest] [--out <path>] [--no-resolve]
-NODE_OPTIONS=--max-old-space-size=28672 npx tsx test/lib/codeIndexer/build.ts [--newest] [--out <path>] [--no-resolve]
+npm run tests:index:newest -- --ts-server tsgo   # the same index, with tsgo as the server of the API
+# or, directly:
+bun test/lib/codeIndexer/build.ts [--newest] [--out <path>] [--no-resolve] [--ts-server tsrs|tsgo]
+npx tsx test/lib/codeIndexer/build.ts [--newest] [--out <path>] [--no-resolve] [--ts-server tsrs|tsgo]
 ```
 
 **`--no-resolve`** (experimental, internal — **not** part of the searcher's documented usage) skips the
-type resolution (`getSymbolAtLocation`), so the checker's type cache never grows: **roughly 4 GB and
-seconds** instead of **roughly 12 GB and a couple of minutes**. Same schema and same rows; the only difference is every
+type resolution (`getSymbolAtLocation`), so the checker's type cache never grows: **about 3 GB and
+8 s** instead of **about 4.3 GB and 15 s** (newest scope). Same schema and same rows; the only difference is every
 `resolved_symbol_id` / `resolved_member_id` is NULL — name-based search (`symbol_name`) still works, but
 you lose binding-level precision and the lib-vs-noise filter (most test-ref name occurrences aren't
 lib API). Use it on RAM-constrained machines or when only name discovery is needed; the precise build is
@@ -52,9 +53,9 @@ nothing). The report header prints `name-based` and the chain section flags the 
 is the precise (resolved) build.
 
 Output (default): **`test/lib/codeIndexer/generated/code-index.sqlite`** — gitignored
-(via the `generated` rule), and rebuilt **from scratch each run** (a couple of minutes: seconds to build
-the unified TypeScript Program, the rest to extract + type-resolve every reference and
-stream it out). It lives in the tool's own `generated/` folder rather than `.test-report/`, which
+(via the `generated` rule), and rebuilt **from scratch each run** (about 15 s for the newest scope and
+30 s for the full one: a second to build the unified program, the rest to extract + type-resolve every
+reference and stream it out). It lives in the tool's own `generated/` folder rather than `.test-report/`, which
 the test harness wipes even when the index is still valid. The run prints the chosen
 backend in brackets and, per ref dimension, the share that type-resolved.
 
@@ -74,28 +75,42 @@ The SQL it runs is plain portable SQLite, so **any** SQLite reader can open the 
 
 ## One unified build + type-resolved references
 
-The indexer builds **a single `ts.Program` over `src/` + `test/` at once** (from
+The indexer builds **a single program over `src/` + `test/` at once** (from
 [`test/tsconfig.json`](../../tsconfig.json), whose `include` is `["**/*.ts",
-"../src/**/*.ts"]`). Every file — the real source, the simplified master, the
-hand-written matrix tests, the generated doc cells — is compiled together (the tests
-reach `src/` through the aliases of the `imports` field of the root `package.json`,
-`#ts-sql-query…` and `#testing…`, which the compiler resolves to the same files); the
-extractors only **read** their complete, compiled source files from that Program (see
+"../src/**/*.ts"]`), in the server of the API of TypeScript 7.1 (tsrs by default, tsgo with
+`--ts-server tsgo`; see [`../TS_API.md`](../TS_API.md)). Every file — the real source, the simplified
+master, the hand-written matrix tests, the tests of `test/runners/` and `test/environments/`, the
+generated doc cells — is compiled together (the tests reach `src/` through the aliases of the `imports`
+field of the root `package.json`, `#ts-sql-query…` and `#testing…`, which the compiler resolves to the
+same files); the extractors only **read** their complete, compiled source files from that program (see
 [`resolve.ts`](resolve.ts)). Nothing is parsed in isolation and no file is sliced in
 memory — whatever TypeScript compiles is the complete file, and `BEGIN/END` regions are
 honoured by **line range** over that complete file.
 
+**Identical test files are resolved once.** The cells are symmetric: of the 8091 test files of the newest
+scope, 4713 have the same text as another file of their database (26,873 in the full scope). The program
+holds one of them, the representative (the first in path order); the other twins stay out of it, and the
+extractors give each twin the rows of its representative (its blocks, refs and emitted SQL; its markers
+are read from the file). The imports of a test (`../../domain/…`, `./setup.js`) resolve within its
+database, so a twin binds as its representative does (checked: the same refs, row for row, as resolving
+every file). `meta.deduplicated_test_files` counts the twins.
+
+**A ref is recorded only when its name exists in the index** (a symbol or a member): a name nothing has
+(`ctx`, `expect`, a local, a column of a table of the tests) can join no query, so it is neither stored
+nor sent to the checker (6.2 M test refs become 1.4 M in the newest scope).
+
 Because one checker spans the whole tree, every reference is **type-resolved**, not just
-name-matched: `getSymbolAtLocation` binds a ref token to its declaration, and a `declMap`
-(declaration node → the row we emitted, by stable node identity) maps it back to a
-`symbol`/`member` row. So `*_ref` and `invocation` rows carry **`resolved_symbol_id`** /
+name-matched: `getSymbolAtLocation` binds a ref token to its declaration (asked for all the tokens of a
+file in one request), and a `declMap` (declaration node → the row we emitted, by stable node identity: a
+declaration handle resolves to the very node the extractor walked) maps it back to a `symbol`/`member`
+row, once per symbol. So `*_ref` and `invocation` rows carry **`resolved_symbol_id`** /
 **`resolved_member_id`** FKs alongside the name — a `.equals()` in a test resolves to the
 exact `EqualableValueSource.equals` member, not every `equals` in the codebase. JOIN on
 the FK for an exact, collision-free link; fall back to `symbol_name` for the references
 that bind outside the indexed surface (test helpers, locals, Bun globals, dynamic-table
 columns — the bulk of test identifiers, which is why a cell's resolved share is well
-under 100%). The one edge the checker can **not** resolve is the `keyof` dispatch (a
-dynamic element access) — that stays the name-only `operation` bridge (pattern §1).
+under 100%). The `keyof` dispatch (a dynamic element access) is bridged from the creation site,
+where the checker resolves the operation name to the member of the SqlBuilder (pattern §1).
 
 **Resolution-scatter caveat (read before counting member coverage).** A fluent call resolves
 to the declaration the checker binds for the *static* receiver type, which for this library is
@@ -108,7 +123,7 @@ not one id — start from `addOrderBy`'s invocation caller name, then the real m
 name. The bare `is_public member with no resolved ref` count is inflated for the same reason —
 treat it as candidates, confirmed by a name-level check.
 
-## What it indexes (22 tables — [`schema.ts`](schema.ts) is authoritative)
+## What it indexes (24 tables — [`schema.ts`](schema.ts) is authoritative)
 
 Built by one extractor per dimension; rows are assembled in [`model.ts`](model.ts) and
 bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table directly).
@@ -129,9 +144,12 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   importable), **`is_public_surface`** (importable OR a fluent-API/simplified interface —
   see the *publics-marking phase* below), **`is_abstract`** (1 for an `abstract class` — the
   shared implementation base), full span, JSDoc.
-- **member** — methods/properties/getters of interfaces & classes (signature **only** —
-  the declaration up to the body/initializer, no implementation — + span + JSDoc; read the
-  body via the span), with **`visibility`** = `public` | `public_impl` | `internal`
+- **member** — methods/properties/getters of interfaces & classes, private ones included
+  (signature **only** — the declaration up to the body/initializer, no implementation — + span +
+  JSDoc; read the body via the span), with **`access`** = `public` | `protected` | `private` |
+  `#private` (its modifier, or a `#` name; a section that hides what can't be called from outside
+  filters on it: `--surface` doesn't inherit private members, `reconcile` compares public ones) and
+  **`visibility`** = `public` | `public_impl` | `internal`
   (the publics-marking phase) and **`is_implementation`** (1 = the declaration has a body — the impl;
   0 = an overload/interface signature). For an OVERLOADED method the impl is the `: any` catch-all (not
   a callable overload); for a NON-overloaded method it is the single visible definition. A search uses
@@ -153,6 +171,13 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   it (an `interface Foo extends AB` / `class C implements AB` reaches A's and B's members).
   Unions, mapped and conditional types carry no statically-knowable base/member set and are left
   alone; edges to TS-lib / unindexed names join nothing downstream (a harmless no-op).
+- **constructs** — `(symbol_id, class_symbol_id)`: a constant whose type has a construct signature
+  that returns an indexed class (`const SelectQueryBuilderOf = facadeConstructorOf(SelectQueryBuilder)`),
+  so `--ref-new` of the class counts the `new` of the constant.
+- **export_path** — `(symbol_id, subpath, version, deprecated)`: every entry of the `exports` map a
+  public symbol is imported from; `version` is `v2` (`src/exports/v2/`) or `v1` (`src/exports/v1/`,
+  `deprecated = 1`). The classification names the path of v2, or says a name is only in a deprecated
+  path of v1.
 - **reconcile** / **reconcile_gap** — the hand-maintained SIMPLIFIED definitions the docs
   render, mapped to the real code with a public-member diff (drift radar). `via`
   (`class`=collapsing query defs via a curated subtree map · `name`=same-name real symbol)
@@ -164,12 +189,9 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   enclosing scope's span (`caller_start_line`/`caller_end_line` = the function to *read*
   for context), `callee_name`, `kind`, `line`/`col`, plus the type-resolved
   **`resolved_symbol_id`** / **`resolved_member_id`** of the callee (an exact call edge,
-  not just a name). **`kind='operation'`** bridges the `keyof` dispatch: a value source
-  created with `newSqlOperation*ValueSource('_op', …)` (or `operation0(this, '_op', …)`,
-  `createStaticBoolean('_op')`, …) is later written by its node strategy as
-  `sqlBuilder['_op'](…)` via element access (invisible to the checker — dynamic), so the
-  operation string `'_op'` — the exact `SqlBuilder` method — is recorded at the creation
-  site (`resolved_*` NULL by design).
+  not just a name). **`kind='operation'`** bridges the `keyof` dispatch (pattern §1): the
+  operation name `'_op'` passed where an operation is expected, resolved to the member of the
+  `SqlBuilder` that its node will call through an element access.
 
 #### Publics-marking phase (derives `symbol.is_public_surface` + `member.visibility`)
 A finalization pass in `extractSrc.ts`, run once every symbol and member is known. The
@@ -181,21 +203,30 @@ From that the phase sets:
 - `symbol.is_public_surface = 1` when the symbol is directly importable OR is such an interface.
 - `member.visibility`:
   - `public` — declared on a public interface (the contract).
-  - `public_impl` — a CLASS method whose name a public interface exposes (it implements the
-    contract — *public by implementation*; e.g. `AbstractSelect.orderBy`).
-  - `internal` — declared on no public interface (e.g. `addOrderBy`).
+  - `public_impl` — a CLASS member with `access = 'public'` that the user reaches (*public by
+    implementation*), decided by heritage: a public interface of the class's heritage closure
+    declares its name (extends/implements, through classes, interfaces and composing aliases;
+    commented `implements` count, they are the contract the compiler couldn't check), or a
+    simplified def the class realizes (its root in `SIMPLIFIED_TO_ROOT` or a descendant), or the same
+    for a class that extends it (a method of a base class that a subclass exposes, e.g.
+    `AbstractSetsQueryBuilder.set`); or its class is exported, a base of an exported class (the
+    methods of `AbstractConnection`), or a class of `src/typeSystem/` (a value source is an instance
+    of the class of its data type). E.g. `AbstractSelect.orderBy`, `IntType.add`.
+  - `internal` — the rest (e.g. `addOrderBy`, `ValueSourceNode.allowWhen`, a protected option).
 
 Materialising these (vs. recomputing the heuristic per query) keeps the rule in ONE place
 and makes consumer queries a single predicate (`WHERE visibility='public'`,
-`WHERE is_public_surface=1`). The `public_impl` match is name-based, consistent with the
-tool's resolution-scatter convention (a `.orderBy` binds to the overloaded interface, not
-the impl — match by name across the owning family).
+`WHERE is_public_surface=1`). The rule doesn't match by name alone: since the internals lost their `__`
+prefix, a member of a node or of the data of a query (`query`, `params`, `allowWhen`) shares names with
+the API and a name match would call it public.
 
 ### `test/` matrix dimension — [`extractTests.ts`](extractTests.ts)
 - **test_block** — one `test()`/`it()` leaf, in its matrix cell (`db`,`version`,
-  `connector`), full `describe > … > test` name, `is_active`.
-- **test_ref** — one row per OCCURRENCE of an API name in a block, with `line`/`col` and
-  the type-resolved `resolved_symbol_id`/`resolved_member_id`. (The autogenerated
+  `connector`), full `describe > … > test` name, `is_active`. The tests of `test/runners/<db>/` and
+  `test/environments/<db>/` are blocks too, with `version` = `runners` / `environments`, `db` = their
+  folder (`general` for what is of no database) and an empty `connector`.
+- **test_ref** — one row per OCCURRENCE of an API name in a block (a name some symbol or member
+  of the index has), with `line`/`col` and the type-resolved `resolved_symbol_id`/`resolved_member_id`. (The autogenerated
   `connector='documentation'` cells are excluded — they are the documentation dimension
   below.)
 
@@ -307,16 +338,19 @@ operation as `operation: keyof Sql…`, and the node strategies of
 `sqlBuilder[this.operation](…)` — an ELEMENT access whose target is dynamic, invisible
 to a name-based call graph.
 
-The bridge: the operation name is a string LITERAL at the **creation** site — a node
-creation such as `newSqlOperation1ValueSource('_concat', …)`, the shortcuts the classes
-of the data types in `src/typeSystem/` call (`operation0(this, '_asInt', IntType)`,
-`operation1(this, '_op', …)`), or `createStaticBoolean('_op')` — where it's
-statically known. The indexer
-records it as an `invocation.kind='operation'` edge to `_concat` (the exact `SqlBuilder`
-method). So a call chain crosses the keyof — `_concat` shows as invoked by
-`concat()`/`concatIfValue()`, bridging to `SqlFunction1` → `SqlBuilder` →
-`AbstractSqlBuilder._concat`. (An operation forwarded as a *variable* instead of a
-literal isn't captured — there's no static name; these are few.)
+The bridge: the operation name is a string LITERAL at the **creation** site, passed where an
+operation is expected — a node creation such as `newSqlOperation1ValueSource('_concat', …)`, the
+shortcuts the classes of the data types in `src/typeSystem/` call (`operation0(this, '_asInt',
+IntType)`), or a helper of theirs that forwards it (`partOf(this, '_year')`,
+`withDuration(this, '_addDuration', …)`). The indexer recognises it by the checker, not by a list of
+names: a string argument starting with `_` whose **contextual type** admits that very literal (the
+parameter is a `keyof` of an interface of `SqlBuilder.ts`, a union of operation names, or a type
+parameter constrained to one) and that names a property of `SqlBuilder`. It records an
+`invocation.kind='operation'` edge **resolved to that member of the SqlBuilder**
+(`resolved_member_id` → `SqlFunction1._concat`), so the precise chain crosses the keyof —
+`--search _concat` climbs to `concat()`/`concatIfValue()`, and `--ref-implements` goes on to
+`AbstractExpressionsSqlBuilder._concat` and the override of each dialect. A new helper needs no change
+here. (An operation that is only ever a variable, never a literal at any call, has no static name.)
 
 ### 2. interface → builder implementation coverage
 
@@ -484,8 +518,8 @@ file per concern. To change behaviour you almost always touch the three that mir
 each other (schema ↔ model ↔ extractor), kept in sync by hand.
 
 ```
-        resolve.ts  buildProgram(): ONE ts.Program over src/ + test/  +  the checker
-        │           (declMap declaration-node → row, resolveToken for the refs)
+        resolve.ts  buildProgram(): ONE program over src/ + test/ in the server of the API
+        │           (declMap declaration-node → row, the Resolver for the refs, by file)
         ▼
   extractSrc.ts         ─┐  READ the complete, compiled source files from the Program
   extractTests.ts        │  (BEGIN/END honoured by line range, never sliced); resolve
@@ -505,7 +539,7 @@ each other (schema ↔ model ↔ extractor), kept in sync by hand.
 
 | File | Role |
 |---|---|
-| [`resolve.ts`](resolve.ts) | `buildProgram()` (the single src+test Program + checker) + the `declMap` type + `resolveToken` (ref token → indexed `symbol`/`member` row). |
+| [`resolve.ts`](resolve.ts) | `buildProgram()` (the single src+test program in the server of the API, its checker, the twins left out of it) + the `declMap` type + the `Resolver` (the ref tokens of a file → indexed `symbol`/`member` rows, in one request). |
 | [`walk.ts`](walk.ts) | recursive `*.ext` file walk (bun has no `globSync`) — enumerates paths; the SourceFiles come from the Program. |
 | [`extractSrc.ts`](extractSrc.ts) | symbols/members/heritage/invocations + the simplified-master pseudo-module (BEGIN/END-restricted); builds the `declMap` the other extractors resolve against. |
 | [`reconcileSimplified.ts`](reconcileSimplified.ts) | the curated `simplified def → class` table + the synthesised heritage edges and the member-coverage diff (`reconcile`/`reconcile_gap`). Edit the table here to add a mapping. |
@@ -528,9 +562,11 @@ each other (schema ↔ model ↔ extractor), kept in sync by hand.
 ### Add a whole dimension (new table + extractor)
 1. **`schema.ts`** — new `CREATE TABLE` (+ indexes).
 2. **`model.ts`** — new `*Row` interface(s) + a new `INSERTS` entry per table.
-3. **new `extractXxx.ts`** — take `(program, checker, declMap, ids)`, read SourceFiles from the
-   Program, return `{ ...rows }`; reuse `walk.ts` (path enumeration) and the exported AST helpers
-   from `extractTests.ts` (`collectRefPositions` + `resolveToken` for resolved FKs).
+3. **new `extractXxx.ts`** — take `(ip, resolver, ids)`, read SourceFiles from the program
+   (`ip.sourceFile(rel)`, `sourceFilesOf`), return `{ ...rows }`; reuse `walk.ts` (path enumeration) and
+   the exported AST helpers from `extractTests.ts` (`collectRefPositions`, then
+   `resolver.resolveMany(tokens)` once per file for the resolved FKs). Give a twin
+   (`ip.twins`) the rows of its representative.
 4. **`build.ts`** — call the extractor inside its own block scope, `insertMany` its rows, push a
    count line, and let it fall out of scope (the per-dimension streaming pattern).
 
@@ -548,18 +584,16 @@ wire it into the `openIndexDb` dispatcher. Everything above `db.ts` is backend-a
 - **Type-resolved + a name fallback.** `*_ref`/`invocation` rows carry both the
   `symbol_name` (text) and the checker-resolved `resolved_symbol_id`/`resolved_member_id`.
   Prefer the FK (exact, collision-free); the name is the fallback for refs that bind
-  outside the indexed surface. The **two** things the checker can't do — the `keyof`
-  **operation bridge** (a dynamic element access; recorded name-only from the node
-  creation sites, `newSqlOperation*ValueSource('_op', …)` and the like) and the
-  **commented `heritage`** capture
-  (text the AST drops) — are still handled by string parsing.
+  outside the indexed surface. The one thing the checker can't do — the **commented `heritage`**
+  capture (text the AST drops) — is still handled by string parsing.
+- **Ask the checker by batches.** Every question is a round trip to the server: collect the tokens of a
+  file, ask once, and fill the rows (`Resolver.resolveMany`); never one request per token.
 - **`*_ref` tables are one row per occurrence** (with `line`/`col`); a count is
   `COUNT(*)`, not a stored column.
-- **One `ts.Program` over `src/` + `test/`** (built in `resolve.ts` from
+- **One program over `src/` + `test/`** (built in `resolve.ts` from
   `test/tsconfig.json`), shared by every extractor — no per-file `createSourceFile`, no
-  in-memory slicing. It uses the TypeScript 6 API, through the `typescript6` dev dependency (an alias of
-  `typescript@6`): TypeScript 7 — the project's compiler — only publishes its API under
-  `typescript/unstable/*`.
+  in-memory slicing. It uses the API of TypeScript 7.1 (`typescript/async`) through
+  [`../tsApi.ts`](../tsApi.ts), with tsrs as the server ([`../TS_API.md`](../TS_API.md)).
 - Typecheck edits with `bun run validate:tests`.
 
 ## Notes
@@ -568,8 +602,6 @@ wire it into the `openIndexDb` dispatcher. Everything above `db.ts` is backend-a
 - Rebuild after `src/`, `test/` or `docs/` change. If `docs/` changed, regenerate the
   doc-code cells first (`bun run codegen:doc-code`) so the documentation dimension is
   current.
-- It uses the TypeScript 6 API (`typescript6`, see above).
-  Unlike a pure-parse pass, it builds a real type-checked Program over the whole tree, so
-  a rebuild takes a couple of minutes and peaks at roughly 12 GB (the type resolution is the cost — and the point;
-  it is ~70% of the peak). This is why `tests:index` is the one script whose runtime is not
-  interchangeable — see `scripts/tests-index.sh --help`.
+- Unlike a pure-parse pass, it builds a real type-checked program over the whole tree: the newest
+  index takes about 15 s and peaks at about 4.3 GB (the client and the server together), the full one
+  about 30 s and 5 GB ([`test/BENCHMARKS.md`](../../BENCHMARKS.md#the-tools-of-the-compiler-api)).

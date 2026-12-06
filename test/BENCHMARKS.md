@@ -20,6 +20,7 @@ it's on).
 - [Cross-runtime timings](#cross-runtime-timings)
 - [Bun: `--parallel --no-isolate`](#bun---parallel---no-isolate)
 - [Sharding: the no-docker CI split](#sharding-the-no-docker-ci-split)
+- [The tools of the compiler API](#the-tools-of-the-compiler-api)
 - [Practical workflow](#practical-workflow)
 
 > **History note.** Up to Bun 1.3, `bun test --parallel` always implied
@@ -191,6 +192,26 @@ TypeScript 7 checks the files of a program in parallel (`--checkers`, 4 by defau
 | 12 | 142 s | 7.9 GB |
 
 The number of types tsc reports in parallel depends on how the files fall among the checkers: adding files, even empty ones, can change it by tens of percent with no change in the code. To compare the cost of a change of types, measure with `bun run measure:compiler` (`--checkers 1`, see [CLI.md § Measuring the cost of the compiler](CLI.md#measuring-the-cost-of-the-compiler)).
+
+## The tools of the compiler API
+
+The code index, the audit and the authoring tools read TypeScript through the API of TypeScript 7.1, with tsrs as
+the server ([`lib/TS_API.md`](./lib/TS_API.md)); before 2026-12-06 they used TypeScript 6 in process. Measured
+2026-12-06 on 12 cores and 24 GB, one job at a time, wall time and peak RSS (for the API: the client and the
+server together, sampled every second):
+
+| Tool | TypeScript 6 | API of 7.1, tsgo server | API of 7.1, tsrs server |
+|---|---|---|---|
+| `tests:index:newest`, the same index | 346 s / 10.2 GB | 254 s / 11.1 GB | 69 s / 9.3 GB |
+| `tests:index:newest` with the identical test files resolved once and the refs no index name can join left out | — | — | **15 s / 4.3 GB** |
+| `tests:index` (full scope), the same | — | — | **29 s / 5.0 GB** |
+| `tests:index:newest -- --no-resolve` | — | — | 8 s / 3.1 GB |
+| `tests:audit` (whole matrix, 0 problems) | 389 s / 2.3 GB | — | 280 s / 1.5 GB |
+| `tests:propagate` + `tests:mark` + `tests:sync-transform` over one file of every cell of a database | 2.4 s / 0.6 GB | — | 2.5 s / 0.3 GB |
+
+The index of the API is the one of TypeScript 6, row for row ([`lib/TS_API.md`](./lib/TS_API.md#how-it-was-checked));
+of the last two rows' index, 4713 of the 8091 test files of the newest scope (26,873 in the full one) are twins of
+another file of their database, and 6.2 M test refs become 1.4 M.
 
 ## Practical workflow
 

@@ -1,149 +1,40 @@
-// The internal names the tests of test/ use and the paths of version 2 don't export, so a test imports from here and
-// not from the module where a name is defined: the modules of src/ can move without changing the tests. Not a path
-// of the package (src/undistributed is not distributed) and nothing of src/ imports it. The error mappers of each
-// driver are in errorMappers/, one file per driver, because they load their driver.
+// The internal names a test of test/ (a *.test.ts) imports because no path of the package exports them and the public
+// surface shows them only through a much heavier route. Not a path of the package (src/undistributed is not
+// distributed) and nothing of src/ imports it; the shared infrastructure of the tests has its own module, infra.ts.
+// tests:audit (rule non-public-api) checks that a test imports from here only by name, only what no path of the package
+// exports, and that each export says why it is here and why there is no other way.
 
-// The key of the state of a library object: test/lib/queryIntrospection.ts reads the walks of a query (whether it is
-// allowed, whether it has an aggregation, what pseudo-tables it discovers), and QueryBuilderCopies.test.ts checks that
-// a copy of a query keeps every field of its data, in the same order (the shape the hot path relies on)
+// The key of the state of a library object: QueryBuilderCopies.test.ts checks that a copy of a query keeps every field
+// of its data in the same order, the shape the hot path relies on, which no result of a query shows
 export {
     impl,
 } from '../../nodes/impl.js'
 
-// The context of a query and of its parameters, as the query runners read it
+// The context of a query and of its parameters: the runner tests that send SQL written by hand (QueryRunnerFunctions,
+// the Oracle binds and result types) set what a SQL builder would set, as no query built by a connection gives that SQL
 export {
     queryContextOf,
     queryParamContextOf,
 } from '../../queryRunners/QueryContextImpl.js'
 
-// The base of the query runners that wrap another one
-export {
-    ChainedQueryRunner,
-} from '../../queryRunners/ChainedQueryRunner.js'
-
-// The error mappers of each database, shared by its drivers
-export {
-    getMySqlMariaDBEngineErrorReason,
-    isMySqlMariaDBEngineError,
-} from '../../queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorMapper.js'
-
-export {
-    type OracleEngineError,
-    getOracleEngineErrorReason,
-} from '../../queryRunners/oracle/errorMappers/OracleErrorMapper.js'
-
-export {
-    type PostgresEngineError,
-    getPostgresEngineErrorReason,
-} from '../../queryRunners/postgreSql/errorMappers/PostgresErrorMapper.js'
-
-export {
-    type SqlServerEngineError,
-    getSqlServerEngineErrorReason,
-} from '../../queryRunners/sqlServer/errorMappers/SqlServerErrorMapper.js'
-
+// The mapping of the SQLite engine every SQLite driver shares: SqliteDatabaseErrorMapper.synthetic.test.ts covers the
+// result codes and messages no in-memory database raises; through a runner each case would need the driver that gives
+// that shape of error
 export {
     type SqliteEngineError,
     getSqliteEngineErrorReason,
 } from '../../queryRunners/sqlite/errorMappers/SqliteErrorMapper.js'
 
-// The internal types and classes of the type system
-export {
-    AggregatedArrayProjectableAsNullableType,
-    AggregatedArrayType,
-    AggregatedArraysType,
-} from '../../typeSystem/aggregatedArrays.js'
-
-export {
-    type ArgForFn,
-    Argument,
-    type MapArgumentToValueSource,
-    type TypeOfArgument,
-} from '../../typeSystem/arguments.js'
-
-export {
-    type AnyType,
-    BaseType,
-    type ILogicalValueSource,
-    type IValueSource,
-    type RemapIValueSourceType,
-    type RemapValueSourceType,
-    type RemapValueSourceTypeWithOptionalType,
-} from '../../typeSystem/base.js'
-
-export {
-    type DataTypeOfName,
-} from '../../typeSystem/dataTypeNames.js'
-
-export {
-    __registeredDataType,
-} from '../../typeSystem/dataTypeRegistry.js'
-
-export {
-    AlwaysIfType,
-    type AlwaysIfValueSource,
-    BooleanConditionType,
-    ConditionType,
-    IfType,
-} from '../../typeSystem/logical.js'
-
-export {
-    NullableType,
-} from '../../typeSystem/nullable.js'
-
-export {
-    NumberType,
-} from '../../typeSystem/number.js'
-
-export {
-    StringsType,
-} from '../../typeSystem/strings.js'
-
-export {
-    type AnyValueSource,
-    type MergeRequired,
-    type OptionalType,
-    type OptionalTypeRequiredOrAny,
-    type TypedValueSource,
-} from '../../typeSystem/valueSource.js'
-
-// The internal types of the dynamic conditions
-export {
-    type FilterTypeOf,
-    type MapValueSourceToFilter,
-} from '../../expressions/dynamicConditionUsingFilters.js'
-
-// The internal helpers: the parameters each driver receives, the temporal conversions, the functions registered in SQLite, the symbols of a value source and the columns
-export {
-    type Column,
-} from '../../tables/Column.js'
-
+// The options of Temporal as the library normalizes them: the tests compare thousands of combinations with Temporal by
+// their normalized value, which the public surface shows only in the SQL of each database or by executing it
 export {
     durationTotalOf,
 } from '../../typeSystem/temporalOptions/durationTotal.js'
 
 export {
-    durationIsoText,
-    durationIsoTextWithoutWeeks,
-    durationPartsFor,
-} from '../../values/temporal/durationValues.js'
-
-export {
     instantDifferenceOptionsOf,
     instantRoundingOf,
 } from '../../typeSystem/temporalOptions/instantOptions.js'
-
-export {
-    mySqlMariaDBDriverParams,
-} from '../../queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.js'
-
-export {
-    oraclePlainTemporalForm,
-} from '../../queryRunners/oracle/oracleParamTypes.js'
-
-export {
-    parseZonedDateTimeText,
-} from '../../values/temporal/plainDateTimeText.js'
 
 export {
     plainTemporalDifferenceOf,
@@ -158,28 +49,40 @@ export {
 } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
 
 export {
+    offsetNanosecondsOf,
+} from '../../typeSystem/temporalOptions/zonedOptions.js'
+
+// What each query runner hands its driver for a temporal value: the round trip on the engines is tested by the runner
+// tests, and seeing this without it would need a fake client of each driver (mssql and oracledb are heavy to fake)
+export {
     postgreSqlDriverParams,
 } from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
 
 export {
-    isProcessInUtc,
-    isUtcSessionTimeZone,
-    isUtcTimeZoneName,
-} from '../../queryRunners/processTimeZone.js'
+    mySqlMariaDBDriverParams,
+} from '../../queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.js'
 
 export {
     sqlServerTemporalDate,
 } from '../../queryRunners/sqlServer/sqlServerParamTypes.js'
 
 export {
-    sqliteScalarFunctions,
-} from '../../queryRunners/sqlite/functions/sqliteFunctions.js'
+    oraclePlainTemporalForm,
+} from '../../queryRunners/oracle/oracleParamTypes.js'
 
+// The ISO text of a duration (with and without weeks) and the parts a duration adds to a date, a time or a timestamp:
+// DurationValues.test.ts writes the expected rows with them (Temporal's toString is wrong on Node 26.1) and checks the
+// rule of the parts every SQL builder shares, which the public surface shows only in the SQL of each database
 export {
-    typeName,
-    valueSourceType,
-} from '../../vocabulary/symbols.js'
+    durationIsoText,
+    durationIsoTextWithoutWeeks,
+    durationPartsFor,
+} from '../../values/temporal/durationValues.js'
 
+// Whether the process, a session or a zone name is UTC: ProcessTimeZone.test.ts checks the table of names and offsets,
+// which the public surface shows only through a runner with a fake driver per name
 export {
-    offsetNanosecondsOf,
-} from '../../typeSystem/temporalOptions/zonedOptions.js'
+    isProcessInUtc,
+    isUtcSessionTimeZone,
+    isUtcTimeZoneName,
+} from '../../queryRunners/processTimeZone.js'

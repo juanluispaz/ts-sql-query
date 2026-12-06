@@ -38,8 +38,9 @@ to it, and doesn't repeat it. The rule of who owns what between the connection a
   `MockQueryRunner` are what their JSDoc offers to override.
 
 No path of version 2 exports the bases (`AbstractQueryRunner`, `ManagedTransactionQueryRunner`, ...),
-`ChainedQueryRunner` or the error mappers: they are reachable only through `__UNSUPPORTED__/*`. The test helpers reach
-`ChainedQueryRunner` through [`src/undistributed/testing/`](../undistributed/).
+`ChainedQueryRunner` or the error mappers: they are reachable only through `__UNSUPPORTED__/*`. A test reaches an error
+mapper through the `getErrorReason` and `isSqlError` of the runner of its driver, and wraps a runner with an
+`InterceptorQueryRunner`.
 
 A user creates a query runner with its constructor and its config, and extends only what the JSDoc of a general-purpose
 runner offers to override (above). The rest of a runner (its other members, public or protected, its bases and helpers)

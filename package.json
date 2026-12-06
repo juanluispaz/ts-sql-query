@@ -282,7 +282,12 @@
         "#test-runtime": {
             "bun": "./test/lib/testRuntime.bun.ts",
             "default": "./test/lib/testRuntime.vitest.ts"
-        }
+        },
+        "#ts-sql-query": "./src/exports/v2/index.ts",
+        "#ts-sql-query/v1/*": "./src/exports/v1/*.ts",
+        "#ts-sql-query/*": "./src/exports/v2/*.ts",
+        "#testing": "./src/undistributed/testing/index.ts",
+        "#testing/infra": "./src/undistributed/testing/infra.ts"
     },
     "keywords": [
         "jooq",

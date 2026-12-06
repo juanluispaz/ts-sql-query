@@ -4,7 +4,7 @@ interface ExactDecimal { negative: boolean, digits: bigint, scale: number }
 
 function parseExactDecimal(value: unknown): ExactDecimal | null {
     if (value === null || value === undefined) return null
-    const text = String(value).trim()
+    const text = String(value as unknown).trim()
     let negative = false
     let i = 0
     if (text[i] === '-') { negative = true; i++ } else if (text[i] === '+') { i++ }

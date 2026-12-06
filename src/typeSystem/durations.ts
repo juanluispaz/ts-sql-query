@@ -57,7 +57,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
             continue
         }
         if (typeof field !== 'number' || !Number.isInteger(field)) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: field, typeName: 'duration' }, 'Invalid ' + name + ' of the duration to add or subtract, it must be an integer: ' + String(field))
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: field, typeName: 'duration' }, 'Invalid ' + name + ' of the duration to add or subtract, it must be an integer: ' + String(field as unknown))
         }
         if (field !== 0) {
             const fieldSign = field < 0 ? -1 : 1

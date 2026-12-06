@@ -40,7 +40,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
             return result
         }
         if (typeof filter !== 'object' || filter instanceof Date || isTemporalValue(filter)) {
-            throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'Invalid dynamic filter condition received; an object is expected. Received value: ' + String(filter))
+            throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix }, 'Invalid dynamic filter condition received; an object is expected. Received value: ' + String(filter as unknown))
         }
 
         for (const key in filter) {

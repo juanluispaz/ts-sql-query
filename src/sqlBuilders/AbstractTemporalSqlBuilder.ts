@@ -1162,12 +1162,12 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
     }
     /** The seconds from the hour, the minute and the second of the value to the ones given (see _withWholeTime) */
     protected _withSeconds(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields): string {
-        let result = given.hour === undefined ? '' : '(' + given.hour + ' - ' + this._integerPart(this._hour(context, valueSource)) + ') * 3600'
+        let result = given.hour === undefined ? '' : '(' + (given.hour as number) + ' - ' + this._integerPart(this._hour(context, valueSource)) + ') * 3600'
         if (given.minute !== undefined) {
-            result += (result ? ' + ' : '') + '(' + given.minute + ' - ' + this._integerPart(this._minute(context, valueSource)) + ') * 60'
+            result += (result ? ' + ' : '') + '(' + (given.minute as number) + ' - ' + this._integerPart(this._minute(context, valueSource)) + ') * 60'
         }
         if (given.second !== undefined) {
-            result += (result ? ' + ' : '') + '(' + given.second + ' - ' + this._integerPart(this._second(context, valueSource)) + ')'
+            result += (result ? ' + ' : '') + '(' + (given.second as number) + ' - ' + this._integerPart(this._second(context, valueSource)) + ')'
         }
         return result
     }

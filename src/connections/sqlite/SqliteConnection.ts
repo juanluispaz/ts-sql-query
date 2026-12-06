@@ -292,7 +292,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     return received
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, 'Invalid instant value received from the db: ' + String(value))
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, 'Invalid instant value received from the db: ' + String(value as unknown))
         }
         if (isLocalDateClass(context.requestedType)) {
             const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'date', context.requestedType.type, this.getDateTimeFormat('date'))
@@ -324,7 +324,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (typeof value === 'bigint') {
                 return value.toString()
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, 'Invalid bigint value to send to the db: ' + String(value))
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, 'Invalid bigint value to send to the db: ' + String(value as unknown))
         }
         if (isInstantClass(context.requestedType)) {
             // Checked by the connection: an instant, kept in the format of a localDateTime (getDateTimeFormat('dateTime')):
@@ -354,7 +354,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'date', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${value} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDate value to send to the db: ${String(value as unknown as unknown)} (type ${typeof value})`)
         }
         if (isLocalTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -370,7 +370,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'time', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${value} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localTime value to send to the db: ${String(value as unknown as unknown)} (type ${typeof value})`)
         }
         if (isLocalDateTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -386,7 +386,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'dateTime', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${value} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${String(value as unknown as unknown)} (type ${typeof value})`)
         }
         return super.transformValueToDB(value, context)
     }
@@ -458,10 +458,10 @@ class SqliteConnectionImpl extends ConnectionImpl {
                 result.setUTCHours(0, 0, 0, 0)
             }
         } else {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (type ${typeof value})`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (type ${typeof value})`)
         }
         if (isNaN(result.getTime())) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (.getTime() returns NaN)`)
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${String(value as unknown)} (.getTime() returns NaN)`)
         }
         return result
     }

@@ -106,17 +106,17 @@ function ciReplace(source: unknown, find: unknown, replacement: unknown): unknow
     if (source === null || source === undefined || find === null || find === undefined || replacement === null || replacement === undefined) {
         return null
     }
-    const findText = String(find)
+    const findText = String(find as unknown)
     if (findText === '') {
-        return replacementAtEveryPosition(String(source), String(replacement))
+        return replacementAtEveryPosition(String(source as unknown), String(replacement as unknown))
     }
     if (ciReplacePattern === undefined || findText !== ciReplaceFind) {
         ciReplacePattern = new RegExp(findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
         ciReplaceFind = findText
     }
-    const replacementText = String(replacement)
+    const replacementText = String(replacement as unknown)
     // In the replacement of a pattern, $ starts a substitution; $$ is a literal $
-    return String(source).replace(ciReplacePattern, replacementText.includes('$') ? replacementText.replaceAll('$', '$$$$') : replacementText)
+    return String(source as unknown).replace(ciReplacePattern, replacementText.includes('$') ? replacementText.replaceAll('$', '$$$$') : replacementText)
 }
 
 function replacementAtEveryPosition(source: string, replacement: string): string {

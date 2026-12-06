@@ -44,7 +44,7 @@ export function plainTemporalRoundingOf(value: unknown, fields: 'date' | 'time' 
     if (!unit || (name === 'day' && fields !== 'timestamp')) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode)]
+    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode as unknown)]
     const increment = options.roundingIncrement === undefined ? 1 : Math.trunc(Number(options.roundingIncrement))
     if (!mode || !Number.isFinite(increment) || increment < 1) {
         return undefined

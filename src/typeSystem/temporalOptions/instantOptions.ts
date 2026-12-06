@@ -68,7 +68,7 @@ export function instantRoundingOf(value: unknown): PlainTemporalRounding | undef
     if (!unit) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode)]
+    const mode = options.roundingMode === undefined ? 'halfExpand' : plainTemporalRoundingModes[String(options.roundingMode as unknown)]
     if (!mode) {
         return undefined
     }

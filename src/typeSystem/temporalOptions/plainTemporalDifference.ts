@@ -75,7 +75,7 @@ export function plainTemporalDifferenceOf(value: unknown, fields: PlainTemporalD
     if (unitOrder[largestUnit]! > unitOrder[smallestUnit]!) {
         return undefined
     }
-    const mode = options.roundingMode === undefined ? 'trunc' : negatedModes[String(options.roundingMode)] && String(options.roundingMode) as PlainTemporalDifferenceMode
+    const mode = options.roundingMode === undefined ? 'trunc' : negatedModes[String(options.roundingMode as unknown)] && String(options.roundingMode as unknown) as PlainTemporalDifferenceMode
     if (!mode) {
         return undefined
     }

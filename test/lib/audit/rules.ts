@@ -35,8 +35,8 @@ export const RULE_SEVERITY: Record<string, Severity> = {
     'empty-snapshot':         'error',   // an un-baked `toMatchInlineSnapshot()` in live code — pins nothing (commented placeholders are AST-exempt)
     'ts-ignore':              'error',   // `@ts-ignore` / `@ts-nocheck` — silences every error on the line; forbidden everywhere
     'ts-expect-error':        'error',   // `@ts-expect-error` outside a types.negative cell — a type-error bypass
-    'eslint-disable-type':    'error',   // eslint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
-    'eslint-disable-other':   'error',   // eslint-disable of any other (non-type) lint — tracked separately
+    'eslint-disable-type':    'error',   // eslint-disable / oxlint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
+    'eslint-disable-other':   'error',   // eslint-disable / oxlint-disable of any other (non-type) lint — tracked separately
     'skipped-test-reason':    'error',   // `test.skip` / `test.todo` with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason — the .skip twin of commented-test-reason
     'skip-real-db':           'error',   // `test.skipIf(realDbEnabled)` — a mock-only evasion at the registration level
     'misplaced-marker':       'error',   // a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test (file scope, helper, floating)
@@ -93,9 +93,9 @@ export const RULE_HINT: Record<string, string> = {
     'ts-expect-error':
         '`@ts-expect-error` outside a `types.negative/` cell asserts the line has a type error where it should compile cleanly — usually a type-limitation bypass ("the runtime accepts this SQL"). Build through the public typed API; a genuine negative-type assertion (proving the API rejects something) belongs in a `types.negative/` cell, where `@ts-expect-error` is the expected tool.',
     'eslint-disable-type':
-        'An `eslint-disable` of a type-soundness lint (`no-explicit-any` / `no-unsafe-*` / `ban-ts-comment`, or a bare disable) is the lint twin of `as-any` / `any-type` — it silences the rule that flags an unrealistic, type-dodging test. Build through the public typed API instead of disabling the lint.',
+        'An `eslint-disable` or `oxlint-disable` of a type-soundness lint (`no-explicit-any` / `no-unsafe-*` / `ban-ts-comment`, or a bare disable) is the lint twin of `as-any` / `any-type` — it silences the rule that flags an unrealistic, type-dodging test. Build through the public typed API instead of disabling the lint.',
     'eslint-disable-other':
-        'An `eslint-disable` directive suppresses a lint rule. Tracked separately from the type-soundness bucket so suppressions stay visible. If the lint is right, fix the code rather than disabling it (e.g. express a deliberately-unused binding without a blanket disable).',
+        'An `eslint-disable` or `oxlint-disable` directive suppresses a lint rule. Tracked separately from the type-soundness bucket so suppressions stay visible. If the lint is right, fix the code rather than disabling it (e.g. express a deliberately-unused binding without a blanket disable).',
     'skipped-test-reason':
         'A `test.skip` / `it.skip` / `describe.skip` / `test.todo` disables a test — like a commented-out test (`commented-test-reason`), it must state why with one of the four markers within 3 lines above: `// TODO[BUG]: <reason>`, `// TODO[LIMITATION]: <reason>`, `// NOT-SUPPORTED: <reason>` (the engine / version / build / driver cannot run it — permanent here, not a TODO), or `// NOT-APPLICABLE: <reason>` (a permanent dialect boundary, not a TODO — the test runs in the dialects that support it). Re-enable it, or mark WITH a marker so the reason is visible.',
     'skip-real-db':

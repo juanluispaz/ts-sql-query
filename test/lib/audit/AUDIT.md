@@ -1020,13 +1020,14 @@ promoted independently; all four are `error` today.
   — MariaDB types disallow group-by/having in correlated inline aggregates, the
   test bypassed the type to exercise SQL the runtime accepts; that backlog was
   rebuilt through the public surface or moved to a `types.negative/` cell).
-- **`eslint-disable-type`** — an `eslint-disable*` of a **type-soundness** lint
+- **`eslint-disable-type`** — an `eslint-disable*` or `oxlint-disable*` (oxlint
+  reads both spellings) of a **type-soundness** lint
   (`@typescript-eslint/no-explicit-any`, `no-unsafe-*`, `ban-ts-comment`) or a
   **bare** disable (no rule named → turns off every lint). The lint twin of
   `as-any` / `any-type` — it silences the rule that would flag a type-dodging
   test. **Anchor: 0 today** (was 34, all `no-explicit-any` — that rewrite backlog
   has been cleared).
-- **`eslint-disable-other`** — an `eslint-disable*` of any **other** (non-type)
+- **`eslint-disable-other`** — an `eslint-disable*` or `oxlint-disable*` of any **other** (non-type)
   lint. Split from the type bucket so the type-soundness signal stays clean;
   this one is the lowest-priority bucket. **Anchor: 0 today** (was 17, all
   `no-unused-vars` on a kept-for-parity `import { assertType as _assertType }`

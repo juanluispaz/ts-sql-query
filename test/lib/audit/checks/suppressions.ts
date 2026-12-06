@@ -17,11 +17,12 @@
 //                            assertion (and they are excluded from the walk, so
 //                            naturally exempt); anywhere else it is a type-error
 //                            bypass ("…the runtime accepts this SQL"), a smell.
-//   - `eslint-disable-type`  an `eslint-disable*` of a TYPE-SOUNDNESS lint
+//   - `eslint-disable-type`  an `eslint-disable*` or `oxlint-disable*` (oxlint reads
+//                            both) of a TYPE-SOUNDNESS lint
 //                            (`no-explicit-any`, `no-unsafe-*`, `ban-ts-comment`)
 //                            or a BARE disable (no rule named → disables all):
 //                            the lint twin of `as-any` / `any-type`.
-//   - `eslint-disable-other` an `eslint-disable*` of any other (non-type) lint
+//   - `eslint-disable-other` an `eslint-disable*` or `oxlint-disable*` of any other (non-type) lint
 //                            (`no-unused-vars`, …) — tracked separately so the
 //                            type-soundness bucket stays clean.
 //
@@ -37,7 +38,7 @@ import { allComments } from '../ast.js'
 
 const TS_IGNORE = /@ts-ignore\b|@ts-nocheck\b/
 const TS_EXPECT_ERROR = /@ts-expect-error\b/
-const ESLINT_DISABLE = /eslint-disable(?:-next-line|-line)?\b([^*]*)/
+const ESLINT_DISABLE = /(?:eslint|oxlint)-disable(?:-next-line|-line)?\b([^*]*)/
 // Type-soundness lints — the ones whose suppression hides a type problem (the
 // `as-any` / `any-type` twin), as opposed to a stylistic lint like no-unused-vars.
 const TYPE_LINT = /\bno-explicit-any\b|\bno-unsafe-[a-z-]+\b|\bban-ts-comment\b/
@@ -51,7 +52,7 @@ function scanComments(sf: ts.SourceFile): Cmt[] {
     }))
 }
 
-// Does an `eslint-disable*` directive target a type-soundness lint (or disable
+// Does an `eslint-disable*` / `oxlint-disable*` directive target a type-soundness lint (or disable
 // everything)? Returns null when the comment carries no eslint-disable directive.
 function eslintBucket(text: string): 'type' | 'other' | null {
     const m = ESLINT_DISABLE.exec(text)
@@ -88,14 +89,14 @@ export function checkSuppressions(sf: ts.SourceFile, file: string, tsIgnoreOnly 
                 rule: 'eslint-disable-type',
                 file,
                 line: c.line,
-                message: 'an `eslint-disable` of a type-soundness lint (`no-explicit-any` / `no-unsafe-*` / `ban-ts-comment`, or a bare disable) is the lint twin of `as-any` / `any-type` — it silences the rule that would flag an unrealistic, type-dodging test. Build through the public typed API instead of disabling the lint',
+                message: 'an `eslint-disable` / `oxlint-disable` of a type-soundness lint (`no-explicit-any` / `no-unsafe-*` / `ban-ts-comment`, or a bare disable) is the lint twin of `as-any` / `any-type` — it silences the rule that would flag an unrealistic, type-dodging test. Build through the public typed API instead of disabling the lint',
             })
         } else if (bucket === 'other') {
             out.push({
                 rule: 'eslint-disable-other',
                 file,
                 line: c.line,
-                message: 'an `eslint-disable` directive suppresses a lint rule — tracked so suppressions stay visible. If the lint is right, fix the code rather than disabling it (a deliberately-unused binding can often be expressed without a blanket disable)',
+                message: 'an `eslint-disable` / `oxlint-disable` directive suppresses a lint rule — tracked so suppressions stay visible. If the lint is right, fix the code rather than disabling it (a deliberately-unused binding can often be expressed without a blanket disable)',
             })
         }
     }

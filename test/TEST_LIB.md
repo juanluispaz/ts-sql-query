@@ -261,6 +261,13 @@ test. Static re-exports gated by the imports map resolve at parse time, no
 TDZ window. See the comment at the top of
 [`testRunner.ts`](./lib/testRunner.ts).
 
+The same `imports` field gives the tests their way into the library, the same
+from any folder: `#ts-sql-query`, `#ts-sql-query/<path>` and
+`#ts-sql-query/v1/<path>` for the public paths, `#testing` and `#testing/infra`
+for the testing modules (see
+[`DESIGN.md` § Public surface only](./DESIGN.md#public-surface-only)). A relative
+import into `src/` is a finding of `tests:audit`.
+
 `TEST_RUNTIME: 'bun' | 'vitest'` in [`testRunner.ts`](./lib/testRunner.ts)
 is the detection if you ever need to branch (you almost never do — the two
 runners' hooks are identical on the surface this suite uses). It detects the

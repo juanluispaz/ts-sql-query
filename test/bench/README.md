@@ -161,7 +161,7 @@ Add an entry to `cases` in [`cases.ts`](./cases.ts):
 - `retain` (optional): `{ ops, maxBytesPerOp }` makes it a case of retained memory (above) instead of time and
   allocation; the `retain.*` cases use `RETAIN` of [`cases.ts`](./cases.ts).
 
-Import the library only from its public paths (`src/exports/v2/...`), and the tables from [`schema.ts`](./schema.ts)
+Import the library only from its public paths (`#ts-sql-query`, `#ts-sql-query/...`), and the tables from [`schema.ts`](./schema.ts)
 (add columns or tables there when a case needs them). Run the new case with `--quick --filter <name>` on Bun and on
 Node, then save the baselines again (`--save-baseline`), since an old baseline doesn't have it (`new` in the table).
 The files of this folder are type-checked by `bun run validate:tests` (the program of the runners and environments).

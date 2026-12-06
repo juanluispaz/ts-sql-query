@@ -192,7 +192,7 @@ function propagateTo(srcRel: string, srcText: string, headText: string | undefin
     const warn = (m: string): void => { report.warnings.push(`${tag}: ${m}`) }
     if (!existsSync(abs(rel))) {
         let text = blankSnapshots(srcText)
-        if (isSyncCell(cell)) text = syncFile(text, rel).text
+        if (isSyncCell(cell)) text = syncFile(text).text
         if (!opts.dryRun) writeFileSync(abs(rel), text)
         report.changed.push(`${opts.dryRun ? 'would create' : 'created'} ${tag}`)
         report.bake.add(tag)
@@ -235,7 +235,7 @@ function propagateTo(srcRel: string, srcText: string, headText: string | undefin
     let text = lines.join('\n')
     const merged = mergeImports(text, srcText)
     text = merged.text
-    if (isSyncCell(cell)) text = ensureSyncImport(text, rel)
+    if (isSyncCell(cell)) text = ensureSyncImport(text)
     if (text === original) return
     if (!opts.dryRun) writeFileSync(abs(rel), text)
     const imports = [...merged.added.map(n => '+' + n), ...merged.removed.map(n => '-' + n)]

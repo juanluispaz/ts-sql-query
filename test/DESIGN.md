@@ -698,10 +698,13 @@ rejects an API your test wants to call, pick the right reason marker
 A file of `test/` imports from `src/` only the paths a user imports: the
 re-export files of `src/exports/` that the `exports` map of
 [the root `package.json`](../package.json) lists (see
-[`runners/general/PackageExports.test.ts`](runners/general/PackageExports.test.ts)),
-`src/exports/v2/…`, and `src/exports/v1/…` where a test checks the code of
-version 1. A name comes from the path that exports it, never from the module of
-`src/` that declares it. The `./__UNSUPPORTED__/*` wildcard escape hatch is
+[`runners/general/PackageExports.test.ts`](runners/general/PackageExports.test.ts)).
+It names them through the aliases of the `imports` field of the same
+`package.json`, never by a relative path: `#ts-sql-query` is `ts-sql-query`,
+`#ts-sql-query/<path>` is `ts-sql-query/<path>` (`src/exports/v2/…`), and
+`#ts-sql-query/v1/<path>` the path of version 1 (`src/exports/v1/…`) where a test
+checks the code of version 1. A name comes from the path that exports it, never
+from the module of `src/` that declares it. The `./__UNSUPPORTED__/*` wildcard escape hatch is
 **not** part of the public surface for the tests: if a test needs something
 only reachable through it, the right answer is to open up the API, not to
 import via that escape.
@@ -709,10 +712,10 @@ import via that escape.
 What no path exports and a test can't see any other way comes from one of two
 testing modules, `src/undistributed/testing/`, which are not distributed:
 
-- [`index.ts`](../src/undistributed/testing/index.ts), what a test (a
-  `*.test.ts`) imports;
-- [`infra.ts`](../src/undistributed/testing/infra.ts), what the shared
-  infrastructure needs: the files of `test/lib/` and `test/*/lib/` that aren't
+- `#testing`, [`index.ts`](../src/undistributed/testing/index.ts), what a test
+  (a `*.test.ts`) imports;
+- `#testing/infra`, [`infra.ts`](../src/undistributed/testing/infra.ts), what the
+  shared infrastructure needs: the files of `test/lib/` and `test/*/lib/` that aren't
   tests. A file of infrastructure doesn't re-export what it takes from there.
 
 Each name of a testing module says, in a comment next to it, what it is for and
@@ -726,7 +729,7 @@ of the runners that wrap another, the rows or the types a user reads
 internal type. Side-effect imports and dynamic `import()` follow the same rule.
 
 `tests:audit` (rule `non-public-api`, see
-[`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md#non-public-api--a-relative-import-past-the-supported-surface))
+[`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md#non-public-api--an-import-past-the-supported-surface))
 checks every `.ts` of `test/` that may import `src/`, and the reason of each
 name of the testing modules.
 

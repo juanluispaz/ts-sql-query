@@ -272,13 +272,15 @@ one per target. **Db templates are named by their `test/db/` folder** (`postgres
 `mariadb.ts`, `mysql.ts`, `oracle.ts`, `sqlite.ts`, `sqlserver.ts` — note
 `postgresql` → `postgres`); the non-db ones keep their name (`simplifiedDefinition.ts`,
 `simplifiedDefinitionInQuery.ts`). They sit at the **same path depth** as the
-generated files (`test/<a>/<b>/<c>/<d>/file`), so a template's relative imports are
-valid verbatim once copied into the generated cell. **The doc author owns them and
+generated files (`test/<a>/<b>/<c>/<d>/file`), so a template's relative imports (of
+`test/lib/`) are valid verbatim once copied into the generated cell; the library comes
+through the aliases of the root `package.json` `imports` (`#ts-sql-query`,
+`#ts-sql-query/<path>`), the same from any depth. **The doc author owns them and
 keeps them compiling.** Each template:
 
 - imports `{ describe, test }` from `../../../../lib/testRunner.js`, the connection +
   tables + helpers, and (for db templates) `{ DocCodeMockRunner }` from
-  `../../../../lib/mockRunners/DocCodeMockRunner.js` and `{ MockQueryRunner }` from `src`;
+  `../../../../lib/mockRunners/DocCodeMockRunner.js` and `{ MockQueryRunner }` from `#ts-sql-query`;
 - builds `const docCodeMock = new DocCodeMockRunner()` and
   `const connection = new DBConnection(docCodeMock)` (the SQL tests read
   `docCodeMock`);

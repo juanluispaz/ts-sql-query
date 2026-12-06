@@ -66,6 +66,13 @@ describe(ctx.label, () => {
 })
 ```
 
+A name of the library comes from its public path through the aliases of the
+root `package.json` `imports`, never by a relative path into `src/`:
+`import { Table } from '#ts-sql-query'`,
+`import { PostgreSqlConnection } from '#ts-sql-query/postgresql'`, and `#testing`
+for the few internal names a test needs (see
+[`DESIGN.md` § Public surface only](./DESIGN.md#public-surface-only)).
+
 The query is written once. `ctx.lastSql` and `ctx.lastParams` come from the
 interceptor and work in both modes. `expected` is what the seed contains
 AND what `mockNext` queued, so the value assertion is a single line.

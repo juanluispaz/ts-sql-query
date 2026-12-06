@@ -164,7 +164,7 @@ export const RULE_SEVERITY = {
   'meaningless-cast':       'error',  // a cast to `unknown` / `null` / `never` / `void` — a pointless type-checker bypass
   'meaningless-type':       'error',  // the `unknown` / `null` / `never` / `void` type annotation (mirror of any-type)
   'type-cast':              'error',  // any other `x as T` / `<T>x` assertion — may force the type or want `satisfies` (as const + cast carve-outs exempt)
-  'non-public-api':         'error',  // a relative import into src past an exports entry / a testing module, or into non-admitted test/lib; an export of a testing module without its reason
+  'non-public-api':         'error',  // a relative import into src, an alias past an exports entry / a testing module, or an import of non-admitted test/lib; an export of a testing module without its reason
   'commented-test-reason':  'error',  // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
   'grouped-commented-tests': 'error', // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
   'focused-test':           'error',  // a committed `.only` — silently skips the rest of the suite
@@ -688,11 +688,11 @@ cleanup, nothing remains. An `error` rule whose residue is the quality-gate
 sub-agent's judgement (is the cast necessary, or should it be `satisfies` / a
 properly-built value?).
 
-### `non-public-api` — a relative import past the supported surface
+### `non-public-api` — an import past the supported surface
 
 Same family as `as-any`: an agent that can't do something through the public
-library API reaches into internals with a relative import
-(`../../../../../src/sqlBuilders/…`), or pulls test infrastructure out of
+library API reaches into internals (a relative import
+`../../../../../src/sqlBuilders/…`), or pulls test infrastructure out of
 `test/lib/`. Either way the test stops exercising the surface real users have.
 Two arms, one rule (built in [`checks/nonPublicApi.ts`](./checks/nonPublicApi.ts),
 AST-only so comment links to internal files don't count; static imports,
@@ -712,17 +712,20 @@ Every `.ts` of `test/` that may import `src/` is checked, in two classes:
 
 The arms:
 
-- **`src/`** — a relative import into `src/` names one of these, and nothing else:
-    - **an entry file of the [`package.json`](../../../package.json) `exports`
-      map** (minus `./package.json` and the `./__UNSUPPORTED__/*` wildcard): the
-      paths of version 2, `src/exports/v2/…`, and the paths of version 1,
-      `src/exports/v1/…`, which some tests import on purpose. Never the module an
-      entry re-exports from: a test imports a public name from the path a user
-      imports it from.
-    - **a testing module**: `src/undistributed/testing/index.ts`, the internal
-      names a test imports, and, from infrastructure only,
-      `src/undistributed/testing/infra.ts`, the ones the shared infrastructure
-      needs. They re-export **only names no entry of the `exports` map
+- **`src/`** — a file of the tests reaches `src/` only through the aliases of
+  the `imports` field of [`package.json`](../../../package.json); a relative
+  import into `src/` is always a finding (it names the alias to write when
+  there is one). The alias names one of these, and nothing else:
+    - **an entry file of the `exports` map** (minus `./package.json` and the
+      `./__UNSUPPORTED__/*` wildcard): the paths of version 2, `#ts-sql-query`
+      and `#ts-sql-query/…` (`src/exports/v2/…`), and the paths of version 1,
+      `#ts-sql-query/v1/…` (`src/exports/v1/…`), which some tests import on
+      purpose. Never the module an entry re-exports from: a test imports a
+      public name from the path a user imports it from.
+    - **a testing module**: `#testing` (`src/undistributed/testing/index.ts`),
+      the internal names a test imports, and, from infrastructure only,
+      `#testing/infra` (`src/undistributed/testing/infra.ts`), the ones the
+      shared infrastructure needs. They re-export **only names no entry of the `exports` map
       exports**: the check is per imported name (the name in the module, not
       the local alias), and a name an entry exports is a finding and must come
       from that entry. An import whose names can't be read — a side-effect
@@ -734,8 +737,10 @@ The arms:
 
   Anything else in `src/` (`tables`, `queryBuilders`, `sqlBuilders`,
   `typeSystem`, `undistributed/` outside the testing modules, …) is flagged.
-  The entries and the names they export are read from `package.json` and the
-  entry files, so they never drift from what ships.
+  Any other `#…` alias is flagged too, except `#test-runtime` imported by
+  `test/lib/testRunner.ts`. The aliases, the entries and the names they export
+  are read from `package.json` and the entry files, so they never drift from
+  what ships.
 - **non-admitted `test/lib/`** — a `*.test.ts` of the matrix may import only the
   admitted helpers (`testRunner`, `assertType`, `queryIntrospection`); the rest
   of `test/lib/` is infra (the audit, searcher/indexer, backends, container
@@ -1291,7 +1296,7 @@ test/lib/audit/
     ├── uuidLiteral.ts ← `uuid-literal` (malformed-UUID-looking string literals)
     ├── asAny.ts       ← `as-any` + `any-type` + `as-unknown-as` + `meaningless-cast` + `meaningless-type` + `type-cast` (all the type-bypass / cast rules; TODO[BUG]-exempt)
     ├── markerPlacement.ts ← `misplaced-marker` (a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test)
-    ├── nonPublicApi.ts ← `non-public-api` (relative imports past the exports entries / testing modules; the reason of each export of a testing module)
+    ├── nonPublicApi.ts ← `non-public-api` (relative imports into src/, aliases past the exports entries / testing modules; the reason of each export of a testing module)
     ├── commentedTest.ts ← `commented-test-reason` (commented tests need a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason marker — see reasons.ts)
     ├── groupedCommentedTests.ts ← `grouped-commented-tests` (one `/* … */` block holding 2+ commented-out tests — split so each gets its own reason marker)
     ├── focusedTest.ts ← `focused-test` (committed `.only` — skips the rest of the file)

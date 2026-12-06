@@ -77,7 +77,9 @@ The SQL it runs is plain portable SQLite, so **any** SQLite reader can open the 
 The indexer builds **a single `ts.Program` over `src/` + `test/` at once** (from
 [`test/tsconfig.json`](../../tsconfig.json), whose `include` is `["**/*.ts",
 "../src/**/*.ts"]`). Every file — the real source, the simplified master, the
-hand-written matrix tests, the generated doc cells — is compiled together; the
+hand-written matrix tests, the generated doc cells — is compiled together (the tests
+reach `src/` through the aliases of the `imports` field of the root `package.json`,
+`#ts-sql-query…` and `#testing…`, which the compiler resolves to the same files); the
 extractors only **read** their complete, compiled source files from that Program (see
 [`resolve.ts`](resolve.ts)). Nothing is parsed in isolation and no file is sliced in
 memory — whatever TypeScript compiles is the complete file, and `BEGIN/END` regions are

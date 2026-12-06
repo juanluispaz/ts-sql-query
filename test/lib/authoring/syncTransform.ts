@@ -7,12 +7,11 @@
 //   await expect(<p>).rejects.toThrow(<e>)       → expect(() => sync(<p>)).toThrow(<e>)
 //   await expect(<p>).resolves.<matcher>(<v>)    → expect(sync(<p>)).<matcher>(<v>)
 //
-// and add `import { sync } from '…/src/exports/v2/index.js'`. The code is read with the
+// and add `import { sync } from '#ts-sql-query'`. The code is read with the
 // compiler (`typescript6`); the body of a commented-out test is transformed too.
 // `propagate.ts` uses it on what it writes to a `-sync` cell.
 
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, relative, sep } from 'node:path'
 import ts from 'typescript6'
 
 import {
@@ -88,23 +87,19 @@ export function toSyncCode(text: string): SyncResult {
     return { text: applyEdits(text, edits), rewrites, warnings }
 }
 
-/** The import of `sync` for a file at `rel` (repository-relative). */
-export function syncImportLine(rel: string): string {
-    let p = relative(dirname(abs(rel)), abs('src/exports/v2/index.js')).split(sep).join('/')
-    if (!p.startsWith('.')) p = './' + p
-    return `import { sync } from '${p}'`
-}
+/** The import of `sync`, through the alias of the package.json `imports`. */
+export const SYNC_IMPORT_LINE = "import { sync } from '#ts-sql-query'"
 
 /** Add the import of `sync` when the live code uses it and nothing imports it. */
-export function ensureSyncImport(text: string, rel: string): string {
+export function ensureSyncImport(text: string): string {
     if (!usedIdentifiers(text).has('sync')) return text
     if (namedImports(text).some(d => d.elements.some(e => localName(e) === 'sync'))) return text
     const at = lastImportEnd(text)
-    return at ? text.slice(0, at) + '\n' + syncImportLine(rel) + text.slice(at) : syncImportLine(rel) + '\n' + text
+    return at ? text.slice(0, at) + '\n' + SYNC_IMPORT_LINE + text.slice(at) : SYNC_IMPORT_LINE + '\n' + text
 }
 
 /** Rewrite a whole cell file: its live code, the bodies of its commented-out tests, the import. */
-export function syncFile(text: string, rel: string): SyncResult {
+export function syncFile(text: string): SyncResult {
     const live = toSyncCode(text)
     let rewrites = live.rewrites
     const warnings = [...live.warnings]
@@ -116,7 +111,7 @@ export function syncFile(text: string, rel: string): SyncResult {
         warnings.push(...r.warnings.map(w => `commented-out test '${t.name}', ${w}`))
         ls.splice(t.start, t.end - t.start, ...renderTest({ ...t, inner: r.text.split('\n') }))
     }
-    return { text: ensureSyncImport(ls.join('\n'), rel), rewrites, warnings }
+    return { text: ensureSyncImport(ls.join('\n')), rewrites, warnings }
 }
 
 const HELP = `Usage:
@@ -130,7 +125,7 @@ asynchronous form to the synchronous one:
   await expect(p).rejects.toThrow(e)        → expect(() => sync(p)).toThrow(e)
   await expect(p).resolves.toEqual(v)       → expect(sync(p)).toEqual(v)
 
-and add \`import { sync } from '…/src/exports/v2/index.js'\` when it is used. The
+and add \`import { sync } from '#ts-sql-query'\` when it is used. The
 bodies of commented-out tests are rewritten too. Running it twice changes
 nothing the second time. \`tests:propagate\` already does this for what it writes
 into a -sync cell.
@@ -160,7 +155,7 @@ function main(argv: readonly string[]): number {
         const cell = cellOfFile(rel)
         if (!anyCell && !(cell && isSyncCell(cell))) { skipped++; continue }
         const text = readFileSync(abs(rel), 'utf8')
-        const r = syncFile(text, rel)
+        const r = syncFile(text)
         for (const w of r.warnings) console.log(`warning ${rel}: ${w}`)
         if (r.text === text) continue
         changed++

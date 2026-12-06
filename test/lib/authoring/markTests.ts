@@ -162,7 +162,7 @@ function unmark(text: string, rel: string, a: Args, log: (m: string) => void): s
         out = merged.text
         if (merged.added.length) log(`imports added: ${merged.added.join(', ')}`)
     }
-    if (cell && isSyncCell(cell)) out = ensureSyncImport(out, rel)
+    if (cell && isSyncCell(cell)) out = ensureSyncImport(out)
     return out
 }
 

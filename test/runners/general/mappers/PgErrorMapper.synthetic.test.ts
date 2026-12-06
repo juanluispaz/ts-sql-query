@@ -2,11 +2,24 @@
 // sockets raise without a SQLSTATE.
 
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
+import { DatabaseError } from 'pg'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const pgClient = 'pg/lib/client.js'
 const pgPool = 'pg-pool/index.js'
 const node = 'Node.js net / dns error codes'
+const pgProtocol = 'pg-protocol/dist/parser.js'
+
+// Another copy of pg in the program (two versions installed): a DatabaseError of the same shape, whose class is not the
+// one of the pg the test imports. pg-protocol names it 'error' and gives it the length of the message.
+class OtherCopyDatabaseError extends Error {
+    length: number
+    constructor(message: string, length: number, name: string) {
+        super(message)
+        this.length = length
+        this.name = name
+    }
+}
 
 describeSyntheticErrors('pg', () => ({ getErrorReason: (e: unknown) => PgQueryRunner.getErrorReason(e), isError: (e: unknown) => PgQueryRunner.isSqlError(e) }), [
     { name: 'socket-reset', source: node, error: () => driverError('read ECONNRESET', { code: 'ECONNRESET', errno: -54 }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'ECONNRESET', databaseErrorNumber: -54 } },
@@ -38,5 +51,7 @@ describeSyntheticErrors('pg', () => ({ getErrorReason: (e: unknown) => PgQueryRu
     { name: 'native-password-failure', source: 'pg-native (libpq)', error: () => driverError('FATAL:  password authentication failed for user "app"'), expected: { reason: 'SQL_AUTHENTICATION_ERROR' } },
     { name: 'native-hba-refusal', source: 'pg-native (libpq)', error: () => driverError('FATAL:  no pg_hba.conf entry for host "10.0.0.1"'), expected: { reason: 'SQL_AUTHORIZATION_ERROR' } },
     { name: 'native-server-message', source: 'pg-native (libpq)', error: () => driverError('ERROR:  something the server said'), expected: { reason: 'SQL_UNKNOWN' } },
+    { name: 'invalid-backend-response', source: pgProtocol, error: () => new DatabaseError('received invalid response: 5a', 10, 'error'), expected: { reason: 'SQL_UNKNOWN', databaseErrorMessage: 'received invalid response: 5a' } },
+    { name: 'invalid-backend-response-of-another-copy', source: pgProtocol, error: () => new OtherCopyDatabaseError('received invalid response: 5a', 10, 'error'), expected: { reason: 'SQL_UNKNOWN', databaseErrorMessage: 'received invalid response: 5a' } },
     { name: 'error-without-a-known-shape', source: 'any Error', error: () => driverError('x', { code: 'SOMETHING' }), expected: { reason: 'UNKNOWN' }, notSqlError: true },
 ])

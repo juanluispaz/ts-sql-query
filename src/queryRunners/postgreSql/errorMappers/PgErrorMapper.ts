@@ -1,4 +1,4 @@
-import { DatabaseError } from 'pg'
+import type { DatabaseError } from 'pg'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getPostgresEngineErrorReason, isPostgresParameterCountWrappedMessage, isPostgresSqlStateOfError, POSTGRES_MAX_PARAMETERS } from './PostgresErrorMapper.js'
 import { getStringOrNumberProperty, getStringProperty, withDatabaseErrorNumber } from '../../errorMappers/errorReasonUtils.js'
@@ -44,7 +44,7 @@ export function isPgError(error: unknown): error is DatabaseError | PgDriverErro
  */
 function getPgEngineErrorReason(error: PgDriverError): TsSqlErrorReason | undefined {
     const sqlState = getPgSqlState(error)
-    if (!sqlState && !(error instanceof DatabaseError)) {
+    if (!sqlState && !isPgDatabaseError(error)) {
         return undefined
     }
     return getPostgresEngineErrorReason({
@@ -58,6 +58,14 @@ function getPgEngineErrorReason(error: PgDriverError): TsSqlErrorReason | undefi
         typeName: getStringProperty(error, 'dataType') || getStringProperty(error, 'dataTypeName'),
         constraintName: getStringProperty(error, 'constraint') || getStringProperty(error, 'constraintName'),
     })
+}
+
+/**
+ * Whether the error is a `DatabaseError` of pg (pg-protocol), also of another copy of pg in the program: pg-protocol
+ * names it `error` and gives it the length of the message
+ */
+function isPgDatabaseError(error: PgDriverError): boolean {
+    return error.name === 'error' && typeof (error as { length?: unknown }).length === 'number'
 }
 
 /**

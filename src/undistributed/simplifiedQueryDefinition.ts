@@ -399,7 +399,8 @@ interface DecimalsValueSource<T, TYPE_NAME extends string> extends MultipliableV
 }
 
 /** A bigint with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45 */
-type ScaledBigInt<SCALE extends number> = bigint & { readonly __scale: SCALE }
+declare const scale: unique symbol
+type ScaledBigInt<SCALE extends number> = bigint & { readonly [scale]: SCALE }
 
 /**
  * Represents an exact decimal number kept as a ScaledBigInt, of a type that extends ScaledBigIntsType

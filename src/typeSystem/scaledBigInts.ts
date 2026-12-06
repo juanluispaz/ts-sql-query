@@ -11,6 +11,7 @@ import { arithmeticOperandClass } from './dataTypeClasses.js'
 import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
+import type { scale } from '../vocabulary/marks.js'
 
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a
@@ -18,10 +19,10 @@ import { DoubleType, IntType } from './number.js'
  * created with `scaledBigInt`. The scale is 0 or more: an integer, also of a column of a negative scale (as
  * `numeric(7, -2)`, whose values are multiples of 100), is the bigint itself, of the scale 0
  */
-export type ScaledBigInt<SCALE extends number> = bigint & { readonly __scale: SCALE }
+export type ScaledBigInt<SCALE extends number> = bigint & { readonly [scale]: SCALE }
 
 /** The scale of a `ScaledBigInt`: `ScaleOf<ScaledBigInt<4>>` is `4` */
-export type ScaleOf<T extends ScaledBigInt<number>> = T['__scale']
+export type ScaleOf<T extends ScaledBigInt<number>> = T[typeof scale]
 
 /**
  * The `bigint` given as a `ScaledBigInt` of that scale: `scaledBigInt(12345n, 2)` is 123.45. It only says the type: the

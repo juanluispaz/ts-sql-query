@@ -28,6 +28,7 @@ export declare const valueSourceType: unique symbol
 export declare const comparableValueSource: unique symbol
 export declare const additiveValueSource: unique symbol
 export declare const nullableType: unique symbol
+export declare const scale: unique symbol
 
 export declare const dontCallConstructor: unique symbol
 

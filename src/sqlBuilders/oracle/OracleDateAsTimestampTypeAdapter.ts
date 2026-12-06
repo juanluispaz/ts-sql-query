@@ -14,13 +14,9 @@ import { temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
  * is written as it is. The values sent and received are not changed. On a column of any other type it does nothing.
  */
 export class OracleDateAsTimestampTypeAdapter implements TypeAdapter {
-    /**
-     * Oracle's nvl has the type of its first operand: with a fallback of another type, the SQL builder writes the
-     * column as a timestamp there, so the result of `valueWhenNull` is a TIMESTAMP and doesn't keep this adapter; with
-     * a fallback that has it too, it stays a DATE
-     */
-    [keptByValueWhenNull](fallbackAdapter: TypeAdapter | undefined): boolean {
-        return fallbackAdapter instanceof OracleDateAsTimestampTypeAdapter
+    static {
+        // Defined here and not as a method, so the public declaration of the class doesn't show it
+        Object.defineProperty(this.prototype, keptByValueWhenNull, { value: keptOnlyWithAnotherOracleDate })
     }
     /**
      * Marks a parameter of the column sent as a localDateTime or a localTime as one of a DATE: the query runner sends a
@@ -34,4 +30,13 @@ export class OracleDateAsTimestampTypeAdapter implements TypeAdapter {
         }
         return result
     }
+}
+
+/**
+ * Oracle's nvl has the type of its first operand: with a fallback of another type, the SQL builder writes the column as
+ * a timestamp there, so the result of `valueWhenNull` is a TIMESTAMP and doesn't keep this adapter; with a fallback that
+ * has it too, it stays a DATE
+ */
+function keptOnlyWithAnotherOracleDate(fallbackAdapter: TypeAdapter | undefined): boolean {
+    return fallbackAdapter instanceof OracleDateAsTimestampTypeAdapter
 }

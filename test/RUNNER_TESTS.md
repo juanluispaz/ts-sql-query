@@ -145,7 +145,10 @@ checked with error objects built in the shape the driver gives them
 (`runners/general/mappers/`, helper `syntheticErrors.ts`). Each case names
 where its shape comes from (the driver's source file, the engine's
 documentation) and the reason its error means; the driver's own error class
-is used when it exports one.
+is used when it exports one. A case goes through the static `getErrorReason`
+and `isSqlError` of the public runner of its driver, as a user calls them;
+only the mapping of the SQLite engine, which every SQLite driver shares, is
+called through the testing module of the tests.
 
 The shape they copy is guarded: each runner lists in `errorFields` the
 properties its synthetic cases fill, and `error.driver-error-shape` checks a

@@ -695,27 +695,46 @@ rejects an API your test wants to call, pick the right reason marker
 
 ## Public surface only
 
-Test imports must be of names the package exports: the paths of the
-`exports` map of [the root `package.json`](../package.json) are the
-re-export files of `src/exports/` (see
+A file of `test/` imports from `src/` only the paths a user imports: the
+re-export files of `src/exports/` that the `exports` map of
+[the root `package.json`](../package.json) lists (see
 [`runners/general/PackageExports.test.ts`](runners/general/PackageExports.test.ts)),
-and a test imports a name from the module those files re-export it from
-(`src/tables/Table.ts`, `src/connections/postgreSql/PostgreSqlConnection.ts`,
-`src/queryRunners/**/*.ts`, `src/typeAdapters/TypeAdapter.ts`, …), or from the entry file
-itself when what it checks is the entry (`types.public-surface`). The
-`./__UNSUPPORTED__/*` wildcard escape hatch is **not** part of the public
-surface for the tests: if a test needs something only reachable through
-`__UNSUPPORTED__/`, the right answer is to open up the API, not to import
-via that escape. If you have to import a name no file of `src/exports/v2`
-re-exports, stop and reconsider.
+`src/exports/v2/…`, and `src/exports/v1/…` where a test checks the code of
+version 1. A name comes from the path that exports it, never from the module of
+`src/` that declares it. The `./__UNSUPPORTED__/*` wildcard escape hatch is
+**not** part of the public surface for the tests: if a test needs something
+only reachable through it, the right answer is to open up the API, not to
+import via that escape.
 
-One documented exception exists: query introspection via `__isAllowed` and
-`__hasAggregation` has no public API yet, and the test suite reaches both
-through a single seam at [`test/lib/queryIntrospection.ts`](./lib/queryIntrospection.ts). See
+What no path exports and a test can't see any other way comes from one of two
+testing modules, `src/undistributed/testing/`, which are not distributed:
+
+- [`index.ts`](../src/undistributed/testing/index.ts), what a test (a
+  `*.test.ts`) imports;
+- [`infra.ts`](../src/undistributed/testing/infra.ts), what the shared
+  infrastructure needs: the files of `test/lib/` and `test/*/lib/` that aren't
+  tests. A file of infrastructure doesn't re-export what it takes from there.
+
+Each name of a testing module says, in a comment next to it, what it is for and
+why the public surface doesn't show it. A test imports from a testing module by
+name, and only names no path of the package exports. Before adding a name,
+look for the public way: the static `getErrorReason` / `isSqlError` of a query
+runner instead of its error mapper, `registerSqliteFunctions` and a query
+instead of a function of SQLite, an `InterceptorQueryRunner` instead of the base
+of the runners that wrap another, the rows or the types a user reads
+(`DataTypeOf`, `OptionalityOf`, `FilterOf`, a rejected assignment) instead of an
+internal type. Side-effect imports and dynamic `import()` follow the same rule.
+
+`tests:audit` (rule `non-public-api`, see
+[`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md#non-public-api--a-relative-import-past-the-supported-surface))
+checks every `.ts` of `test/` that may import `src/`, and the reason of each
+name of the testing modules.
+
+Query introspection via `__isAllowed` and `__hasAggregation` has no public API
+yet: the cells reach both through [`test/lib/queryIntrospection.ts`](./lib/queryIntrospection.ts),
+which takes what it needs from `infra.ts`. See
 [`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspection-__isallowed-__hasaggregation-has-no-public-api-yet--tests-reach-internals-via-a-single-helper)
 for the full justification and the contract for when the public API lands.
-The existence of these helpers does NOT widen the licence for other internal
-imports.
 
 ## Companion documents
 

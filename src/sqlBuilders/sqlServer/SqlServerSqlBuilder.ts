@@ -416,13 +416,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return false
     }
     override _buildInsertOutput(query: InsertData, context: SqlBuildContext): string {
-        const idColumn = query.__idColumn
+        const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
             return ' output inserted.' + this._appendSql(idColumn, context, false)
         }
 
-        const result = this._buildQueryOutput(query.columns, query.__table, 'inserted', context)
+        const result = this._buildQueryOutput(query.columns, query.table, 'inserted', context)
         this._setContainsInsertReturningClause(context, !!result)
         return result
     }
@@ -433,20 +433,20 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return false
     }
     override _buildUpdateOutput(query: UpdateData, context: SqlBuildContext): string {
-        return this._buildQueryOutput(query.columns, query.__table, 'inserted', context)
+        return this._buildQueryOutput(query.columns, query.table, 'inserted', context)
     }
     override _buildUpdateReturning(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
     }
     override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
-        const result = this._buildFromJoins(query.__using, query.__joins, undefined, context)
+        const result = this._buildFromJoins(query.using, query.joins, undefined, context)
         if (result) {
             return ' from ' + result
         }
         return ''
     }
     override _buildDeleteOutput(query: DeleteData, context: SqlBuildContext): string {
-        return this._buildQueryOutput(query.columns, query.__table, 'deleted', context)
+        return this._buildQueryOutput(query.columns, query.table, 'deleted', context)
     }
     _buildQueryOutput(queryColumns: QueryColumns | undefined, table: ITable<any>, alias: string, context: SqlBuildContext): string {
         if (!queryColumns) {
@@ -1594,7 +1594,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * by the library, over the select wrapped when it needs it
      */
     _isForJsonPathAggregatedArray(query: SelectData): boolean {
-        return !!query.__asInlineAggregatedArrayValue && !query.__oneColumn && query.__type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
+        return !!query.__asInlineAggregatedArrayValue && !query.oneColumn && query.__type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
     }
     _hasAggregatedArrayValueNeedingTheValue(query: SelectData): boolean {
         const columns: FlatQueryColumns = {}
@@ -1642,7 +1642,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._needAggregateArrayWrapper(query, context)
     }
     override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
-        if (query.__type === 'compound' && !query.__oneColumn) {
+        if (query.__type === 'compound' && !query.oneColumn) {
             const columns = query.columns
             let requireComma = false
             let result = ''
@@ -1664,7 +1664,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._appendAggregateArrayWrapperBegin(query, context, aggregateId)
     }
     override _appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
-        if (query.__type === 'compound' && !query.__oneColumn) {
+        if (query.__type === 'compound' && !query.oneColumn) {
             let result =  ')'
             if (this._supportTableAliasWithAs()) {
                 result += ' as '

@@ -9,26 +9,26 @@ import { type Discovery, __addWiths } from '../nodes/queryPart.js'
 
 // See README.md, "The joins (`joins.ts`)"
 interface QueryWithJoins {
-    __joins?: Array<JoinData> | undefined
+    joins?: Array<JoinData> | undefined
     derive(): this
 }
 
-export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional?: boolean): T {
+export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional?: boolean): T {
     const result = query.derive()
     const join: JoinData = {
-        __joinType: joinType,
-        __tableOrView: tableOrView
+        joinType: joinType,
+        tableOrView: tableOrView
     }
     if (optional) {
-        join.__optional = true
+        join.optional = true
     }
-    const joins = query.__joins
-    result.__joins = joins ? joins.concat(join) : [join]
+    const joins = query.joins
+    result.joins = joins ? joins.concat(join) : [join]
     return result
 }
 
 export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: ILogicalValueSource<any, any>): T {
-    const joins = query.__joins
+    const joins = query.joins
     const last = joins ? joins.length - 1 : -1
     const join = joins ? joins[last] : undefined
     if (!joins || !join) {
@@ -37,16 +37,16 @@ export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition:
     const on = asAlwaysIfValueSource(condition)
     const result = query.derive()
     const joinWithOn: JoinData = {
-        __joinType: join.__joinType,
-        __tableOrView: join.__tableOrView,
-        __on: join.__on ? join.__on.and(on) : on
+        joinType: join.joinType,
+        tableOrView: join.tableOrView,
+        on: join.on ? join.on.and(on) : on
     }
-    if (join.__optional) {
-        joinWithOn.__optional = true
+    if (join.optional) {
+        joinWithOn.optional = true
     }
     const newJoins = joins.slice()
     newJoins[last] = joinWithOn
-    result.__joins = newJoins
+    result.joins = newJoins
     return result
 }
 
@@ -56,10 +56,10 @@ export function __joinsAreAllowed(joins: Array<JoinData> | undefined, discovery:
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (!tableOrViewImplOf(join.__tableOrView).isAllowed(discovery)) {
+        if (!tableOrViewImplOf(join.tableOrView).isAllowed(discovery)) {
             return false
         }
-        if (join.__on && !__asNodeValueSource(join.__on).__isAllowed(discovery)) {
+        if (join.on && !__asNodeValueSource(join.on).__isAllowed(discovery)) {
             return false
         }
     }
@@ -72,7 +72,7 @@ export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, disco
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (join.__on && __asNodeValueSource(join.__on).__hasAggregation(discovery)) {
+        if (join.on && __asNodeValueSource(join.on).__hasAggregation(discovery)) {
             return true
         }
     }
@@ -85,7 +85,7 @@ export function __addWithsOfJoins(joins: Array<JoinData> | undefined, discovery:
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        __addWiths(join.__tableOrView, discovery, withs)
-        __addWiths(join.__on, discovery, withs)
+        __addWiths(join.tableOrView, discovery, withs)
+        __addWiths(join.on, discovery, withs)
     }
 }

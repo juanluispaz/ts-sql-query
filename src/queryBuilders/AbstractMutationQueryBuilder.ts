@@ -9,17 +9,17 @@ import { impl } from '../nodes/impl.js'
 
 /** The data of an insert, an update or a delete */
 export abstract class MutationData extends QueryData {
-    abstract __withs: Array<IWithView<any>>
-    abstract __customization?: object | undefined
-    abstract __oneColumn?: boolean | undefined
+    abstract withs: Array<IWithView<any>>
+    abstract customization?: object | undefined
+    abstract oneColumn?: boolean | undefined
 
     /** Writes the SQL once and keeps it in `query`, with its params */
     abstract buildQuery(): string
-    protected abstract __generateWiths(): void
+    protected abstract generateWiths(): void
 
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.__generateWiths()
-        const withViews = this.__withs
+        this.generateWiths()
+        const withViews = this.withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
             tableOrViewImplOf(withView).addWiths(discovery, withs)
@@ -42,7 +42,7 @@ export abstract class AbstractMutationQueryBuilder<DATA extends MutationData = M
 
     customizeQuery(customization: any): any {
         const result = this[impl].derive()
-        result.__customization = customization
+        result.customization = customization
         return this.facadeOf(result)
     }
 
@@ -54,7 +54,7 @@ export abstract class AbstractMutationQueryBuilder<DATA extends MutationData = M
 
     returningOneColumn(column: AnyValueSource): any {
         const result = this[impl].derive()
-        result.__oneColumn = true
+        result.oneColumn = true
         result.columns = { 'result': column }
         return this.facadeOf(result)
     }

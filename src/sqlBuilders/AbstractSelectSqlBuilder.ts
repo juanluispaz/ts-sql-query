@@ -105,10 +105,10 @@ class OrderByEntryOperand extends SqlPart {
 
 export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilder {
     _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
-        let withs = withData.__withs
+        let withs = withData.withs
         if (context.withGenerated) {
             if (context.generateExternalWith) {
-                const allWiths = withData.__withs
+                const allWiths = withData.withs
                 withs = []
                 for (let i = 0, length = allWiths.length; i < length; i++) {
                     const value = allWiths[i]!
@@ -121,7 +121,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 return ''
             }
         } else {
-            withs = withData.__withs
+            withs = withData.withs
             context.withGenerated = true
         }
 
@@ -143,7 +143,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 }
                 continue
             }
-            const customization = withView.selectData.__customization
+            const customization = withView.selectData.customization
             if (result) {
                 result += ', '
             }
@@ -299,7 +299,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     /** The query has an order by: its entries or a customization of the order by */
     _hasOrderBy(query: SelectData): boolean {
-        return !!(query.__orderBy || query.__customization?.beforeOrderByItems || query.__customization?.afterOrderByItems)
+        return !!(query.__orderBy || query.customization?.beforeOrderByItems || query.customization?.afterOrderByItems)
     }
     _buildFromJoins(tables: AnyTableOrView[] | undefined, joins: JoinData[] | undefined, requiredTablesOrViews: Set<AnyTableOrView> | undefined, context: SqlBuildContext): string {
         let fromJoins = ''
@@ -322,13 +322,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         for (let i = 0, length = joins.length; i < length; i++) {
             const join = joins[i]!
 
-            if (join.__optional) {
-                if (!requiredTablesOrViews!.has(join.__tableOrView)) {
+            if (join.optional) {
+                if (!requiredTablesOrViews!.has(join.tableOrView)) {
                     continue
                 }
             }
 
-            switch (join.__joinType) {
+            switch (join.joinType) {
                 case 'join':
                     fromJoins += ' join '
                     break
@@ -342,13 +342,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                     fromJoins += ' left outer join '
                     break
                 default:
-                    throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid join type', joinType: join.__joinType }, 'Invalid join type: ' + join.__joinType)
+                    throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid join type', joinType: join.joinType }, 'Invalid join type: ' + join.joinType)
             }
-            fromJoins += this._appendTableOrViewName(join.__tableOrView, context)
+            fromJoins += this._appendTableOrViewName(join.tableOrView, context)
             // A dynamic condition can end up empty (`dynamicOn()` without conditions, or only IfValue conditions
             // without value): it means no restriction, but most databases require the ON clause
-            const onCondition = join.__on ? this._appendCondition(join.__on, context) : ''
-            const joinedWith = onCondition ? undefined : withDataOf(join.__tableOrView)
+            const onCondition = join.on ? this._appendCondition(join.on, context) : ''
+            const joinedWith = onCondition ? undefined : withDataOf(join.tableOrView)
             if (joinedWith && !isWithValuesData(joinedWith) && joinedWith.ignoreWith) {
                 // The join with the recursive query (the view built by recursiveUnion*) is what links each level
                 // with the previous one. Without it every row of the table joins every row of the previous level:
@@ -490,7 +490,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const oldOrderByOnWrapper = context.orderByOnWrapper
         context.orderByOnWrapper = false
 
-        const customization = query.__customization
+        const customization = query.customization
         const needAggregateArrayWrapper = this._needAggregateArrayWrapper(query, context)
         const aggregateId = needAggregateArrayWrapper ? context.generateUnique() : 0
 
@@ -575,7 +575,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // Inside a subquery the fake names (the columns pre-projected into the `_old_` subquery of an update) apply
         // only to the outer tables the subquery references, the ones it declares in subSelectUsing; its own tables
         // keep their names.
-        const subSelectUsing = query.__subSelectUsing
+        const subSelectUsing = query.subSelectUsing
         const oldFakeNameOf = context.fakeNamesOf
         if (oldFakeNameOf) {
             if (subSelectUsing) {
@@ -598,15 +598,15 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
 
         const tables = query.__tablesOrViews
         const tablesLength = tables.length
-        const joins = query.__joins
+        const joins = query.joins
 
         const requiredTablesOrViews = query.__requiredTablesOrViews
         let hasJoins = false
         for (let i = 0, length = joins.length; i < length; i++) {
             const join = joins[i]!
 
-            if (join.__optional) {
-                if (!requiredTablesOrViews!.has(join.__tableOrView)) {
+            if (join.optional) {
+                if (!requiredTablesOrViews!.has(join.tableOrView)) {
                     continue
                 }
             }
@@ -702,7 +702,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             }
         } else {
             let aggregatedArrayColumns
-            if (query.__oneColumn) {
+            if (query.oneColumn) {
                 aggregatedArrayColumns = query.columns['result']
                 if (!aggregatedArrayColumns) {
                     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')
@@ -720,7 +720,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             selectQuery += this._buildFromJoins(tables, joins, query.__requiredTablesOrViews, context)
         }
 
-        const where = query.__where
+        const where = query.where
         if (where) {
             const whereCondition = this._appendCondition(where, context)
             if (whereCondition) {
@@ -858,7 +858,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return sql
     }
     _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
-        const customization = query.__customization
+        const customization = query.customization
         let orderByColumns = ''
         if (customization && customization.beforeOrderByItems) {
             orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
@@ -881,7 +881,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * it adds the customization that goes after them
      */
     _completeSelectOrderBy(orderByColumns: string, query: SelectData, context: SqlBuildContext): string {
-        const customization = query.__customization
+        const customization = query.customization
         if (customization && customization.afterOrderByItems) {
             if (orderByColumns) {
                 orderByColumns += ', '
@@ -1176,7 +1176,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * the select (by its name, or the same value source), so it can be written over a query that wraps the select
      */
     _hasDistinctOrderByTermInExpression(query: PlainSelectData, context: SqlBuildContext): boolean {
-        const customization = query.__customization
+        const customization = query.customization
         if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
             return false
@@ -1622,7 +1622,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         let aggregatedArrayColumns
-        if (query.__oneColumn) {
+        if (query.oneColumn) {
             aggregatedArrayColumns = query.columns['result']
             if (!aggregatedArrayColumns) {
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')

@@ -116,7 +116,7 @@ export abstract class AbstractSqlBuilderCore {
         if (query.__type === 'compound') {
             return this._hasCustomizedColumns(query.__firstQuery) || this._hasCustomizedColumns(query.__secondQuery)
         }
-        return !!query.__customization?.beforeColumns
+        return !!query.customization?.beforeColumns
     }
     // Read in the query runner
     _setContainsInsertReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
@@ -866,7 +866,7 @@ export abstract class AbstractSqlBuilderCore {
         if (query.__type !== 'plain' || query.__asInlineAggregatedArrayValue || query.__groupBy.length > 0 || query.__having || query.__orderBy) {
             return undefined
         }
-        const customization = query.__customization
+        const customization = query.customization
         if (customization && (customization.afterSelectKeyword || customization.beforeColumns || customization.customWindow || customization.beforeOrderByItems || customization.afterOrderByItems)) {
             return undefined
         }

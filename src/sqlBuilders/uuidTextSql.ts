@@ -65,7 +65,7 @@ function isSelectOfUuid(select: SelectData): boolean {
         return isSelectOfUuid(select.__firstQuery) && isSelectOfUuid(select.__secondQuery)
     }
     const column = select.columns['result']
-    return select.__oneColumn && isValueSource(column) && __isUuidOperand(column)
+    return select.oneColumn && isValueSource(column) && __isUuidOperand(column)
 }
 
 /** The operand is the text of a uuid in the database, or a list with one */

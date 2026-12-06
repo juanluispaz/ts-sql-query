@@ -100,7 +100,7 @@ export function queryHasAggregation(query: unknown): boolean {
 //
 //   * INTERIOR ("…DiscoveredBy") — what pseudo-table did a mutation find
 //     INSIDE ITSELF (its own RETURNING projection / on-conflict predicate)?
-//     Read from the `__oldValues` / `__valuesForInsert` FIELD the builder
+//     Read from the `oldValues` / `valuesForInsert` FIELD the builder
 //     keeps to shape its own SQL. Implemented below — it is all the campaign
 //     needs, because building the mutation already EXECUTES the value-source
 //     `__get*` recursion and the field pins its accumulated result.
@@ -121,7 +121,7 @@ export function queryHasAggregation(query: unknown): boolean {
 /**
  * INTERIOR: the `oldValues()` pseudo-table an UPDATE discovered inside its own
  * `returning({...})` / `returningOneColumn(...)` projection, or `undefined`.
- * Reads the `UpdateQueryBuilder.__oldValues` field (see the visibility note
+ * Reads the `UpdateQueryBuilder.oldValues` field (see the visibility note
  * above). The builder also uses this to decide whether to emit the `_old_`
  * subquery, so for UPDATE it is additionally observable in the emitted SQL —
  * the seam just lets a test pin the discovery in isolation.
@@ -136,13 +136,13 @@ export function queryHasAggregation(query: unknown): boolean {
  * ```
  */
 export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
-    return (mutation as any)[impl].__oldValues
+    return (mutation as any)[impl].oldValues
 }
 
 /**
  * INTERIOR: the `valuesForInsert()` pseudo-table an INSERT discovered inside
  * its own on-conflict `doUpdateSet(...).where(...)`, or `undefined`. Reads the
- * `InsertQueryBuilder.__valuesForInsert` field. Unlike the UPDATE old-values
+ * `InsertQueryBuilder.valuesForInsert` field. Unlike the UPDATE old-values
  * twin, this field feeds NO SQL (nothing downstream reads it), so this seam is
  * the ONLY observable for the values-for-insert discovery — nesting a
  * `valuesForInsert()` column in different operand positions of the on-conflict
@@ -166,5 +166,5 @@ export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
  * ```
  */
 export function valuesForInsertTableDiscoveredBy(mutation: unknown): unknown {
-    return (mutation as any)[impl].__valuesForInsert
+    return (mutation as any)[impl].valuesForInsert
 }

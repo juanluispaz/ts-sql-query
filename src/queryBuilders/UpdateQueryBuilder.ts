@@ -22,56 +22,56 @@ import { impl } from '../nodes/impl.js'
 
 /** The data of an update */
 export class UpdateData extends MutationData {
-    __table: ITable<any>
-    __shape?: { [property: string] : DBColumn | string } | undefined
-    __sets: { [property: string] : any} = {}
-    __where?: AlwaysIfValueSource<any, any> | undefined
-    __allowNoWhere: boolean
-    __withs: Array<IWithView<any>> = []
-    __customization?: UpdateCustomization<any, any> | undefined
-    __oldValues?: AnyTableOrView | undefined
-    __froms?: Array<AnyTableOrView> | undefined
-    __joins?: Array<JoinData> | undefined
+    table: ITable<any>
+    shape?: { [property: string] : DBColumn | string } | undefined
+    sets: { [property: string] : any} = {}
+    where?: AlwaysIfValueSource<any, any> | undefined
+    allowNoWhere: boolean
+    withs: Array<IWithView<any>> = []
+    customization?: UpdateCustomization<any, any> | undefined
+    oldValues?: AnyTableOrView | undefined
+    froms?: Array<AnyTableOrView> | undefined
+    joins?: Array<JoinData> | undefined
 
-    __oneColumn?: boolean | undefined
+    oneColumn?: boolean | undefined
 
     constructor(sqlBuilder: SqlBuilder, table: ITable<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
-        this.__table = table
-        this.__allowNoWhere = allowNoWhere
+        this.table = table
+        this.allowNoWhere = allowNoWhere
     }
     buildQuery(): string {
         if (this.query) {
             return this.query
         }
-        this.__generateWiths()
+        this.generateWiths()
         this.query = this.sqlBuilder._buildUpdate(this, new SqlBuildContext(this.params = []))
         return this.query
     }
 
     override toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        this.__generateWiths()
+        this.generateWiths()
         return this.sqlBuilder._buildUpdate(this, context)
     }
 
-    __hasColumnsToSet(): boolean {
-        const shape = this.__shape
-        const properties = Object.getOwnPropertyNames(this.__sets)
+    hasColumnsToSet(): boolean {
+        const shape = this.shape
+        const properties = Object.getOwnPropertyNames(this.sets)
         if (shape) {
             return properties.length > 0
         }
         for (let i = 0, length = properties.length; i < length; i++) {
-            if (__getColumnOfObject(this.__table, properties[i]!)) {
+            if (__getColumnOfObject(this.table, properties[i]!)) {
                 return true
             }
         }
         return false
     }
-    __flattenColumns(columns: any): any {
-        return __flattenSets(this.__table, this.__shape, columns)
+    flattenColumns(columns: any): any {
+        return __flattenSets(this.table, this.shape, columns)
     }
-    __expandColumns(columns: any[]): any[] {
-        return __expandColumnNames(this.__table, this.__shape, columns)
+    expandColumns(columns: any[]): any[] {
+        return __expandColumnNames(this.table, this.shape, columns)
     }
     override derive(): this {
         return new UpdateData.Copy(this) as this
@@ -85,70 +85,70 @@ export class UpdateData extends MutationData {
         this.query = ''
         this.params = undefined
         this.withsGenerated = false
-        this.__table = source.__table
-        this.__shape = source.__shape
-        this.__sets = source.__sets
-        this.__where = source.__where
-        this.__allowNoWhere = source.__allowNoWhere
-        this.__withs = []
-        this.__customization = source.__customization
-        this.__oldValues = source.__oldValues
-        this.__froms = source.__froms
-        this.__joins = source.__joins
-        this.__oneColumn = source.__oneColumn
+        this.table = source.table
+        this.shape = source.shape
+        this.sets = source.sets
+        this.where = source.where
+        this.allowNoWhere = source.allowNoWhere
+        this.withs = []
+        this.customization = source.customization
+        this.oldValues = source.oldValues
+        this.froms = source.froms
+        this.joins = source.joins
+        this.oneColumn = source.oneColumn
     } as unknown as QueryCopyConstructor<UpdateData>
     static {
         UpdateData.Copy.prototype = UpdateData.prototype
     }
-    __setColumns(columns: any, mode: number): any {
-        columns = this.__flattenColumns(columns)
+    setColumns(columns: any, mode: number): any {
+        columns = this.flattenColumns(columns)
         if (!columns) {
             return this
         }
-        return this.__setFlattenedColumns(columns, mode)
+        return this.setFlattenedColumns(columns, mode)
     }
-    __setFlattenedColumns(columns: any, mode: number): any {
+    setFlattenedColumns(columns: any, mode: number): any {
         const result = this.derive()
-        const sets = result.__sets = __copySets(this.__sets)
-        __applySets(this.sqlBuilder.discovery, sets, this.__shape, columns, mode)
+        const sets = result.sets = __copySets(this.sets)
+        __applySets(this.sqlBuilder.discovery, sets, this.shape, columns, mode)
         return result
     }
-    __ignoreColumns(columns: any[], mode: number): any {
-        columns = this.__expandColumns(columns)
+    ignoreColumns(columns: any[], mode: number): any {
+        columns = this.expandColumns(columns)
         const result = this.derive()
-        const sets = result.__sets = __copySets(this.__sets)
+        const sets = result.sets = __copySets(this.sets)
         __ignoreSets(this.sqlBuilder.discovery, sets, columns, mode)
         return result
     }
-    __keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
+    keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
         const result = this.derive()
-        const sets = result.__sets = __copySets(this.__sets)
+        const sets = result.sets = __copySets(this.sets)
         __keepOnlySets(this.sqlBuilder.discovery, sets, kept, mode)
         return result
     }
 
-    override __generateWiths(): void {
+    override generateWiths(): void {
         if (this.withsGenerated) {
             return
         }
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
-        const withs = this.__withs
-        __addWiths(this.__table, sqlBuilder.discovery, withs)
-        const sets = this.__sets
+        const withs = this.withs
+        __addWiths(this.table, sqlBuilder.discovery, withs)
+        const sets = this.sets
         for (let prop in sets) {
             __addWiths(sets[prop], sqlBuilder.discovery, withs)
         }
-        const froms = this.__froms
+        const froms = this.froms
         if (froms) {
             for (let i = 0, length = froms.length; i < length; i++) {
                 __addWiths(froms[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWithsOfJoins(this.__joins, sqlBuilder.discovery, withs)
-        __addWiths(this.__where, sqlBuilder.discovery, withs)
+        __addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
+        __addWiths(this.where, sqlBuilder.discovery, withs)
         this.registerTableOrViewWithOfColumns(this.columns, withs)
-        const customization = this.__customization
+        const customization = this.customization
         if (customization) {
             __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
             __addWiths(customization.afterUpdateKeyword, sqlBuilder.discovery, withs)
@@ -156,11 +156,11 @@ export class UpdateData extends MutationData {
         }
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = tableOrViewImplOf(this.__table).isAllowed(discovery)
+        let result = tableOrViewImplOf(this.table).isAllowed(discovery)
         if (!result) {
             return false
         }
-        const sets = this.__sets
+        const sets = this.sets
         for (let prop in sets) {
             const set = sets[prop]!
             const result = __isAllowed(set, discovery)
@@ -168,7 +168,7 @@ export class UpdateData extends MutationData {
                 return false
             }
         }
-        const from = this.__froms
+        const from = this.froms
         if (from) {
             for (let i = 0, length = from.length; i < length; i++) {
                 result = tableOrViewImplOf(from[i]!).isAllowed(discovery)
@@ -177,11 +177,11 @@ export class UpdateData extends MutationData {
                 }
             }
         }
-        if (!__joinsAreAllowed(this.__joins, discovery)) {
+        if (!__joinsAreAllowed(this.joins, discovery)) {
             return false
         }
-        if (this.__where) {
-            result = __asNodeValueSource(this.__where).__isAllowed(discovery)
+        if (this.where) {
+            result = __asNodeValueSource(this.where).__isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -192,16 +192,16 @@ export class UpdateData extends MutationData {
                 return false
             }
         }
-        if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeQuery, discovery)
+        if (this.customization) {
+            result = __isAllowed(this.customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterUpdateKeyword, discovery)
+            result = __isAllowed(this.customization.afterUpdateKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, discovery)
+            result = __isAllowed(this.customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -210,29 +210,29 @@ export class UpdateData extends MutationData {
         return true
     }
     override hasAggregation(discovery: Discovery): boolean {
-        const sets = this.__sets
+        const sets = this.sets
         for (let prop in sets) {
             if (__hasAggregation(sets[prop]!, discovery)) {
                 return true
             }
         }
-        if (__joinsHaveAggregation(this.__joins, discovery)) {
+        if (__joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.__where && __asNodeValueSource(this.__where).__hasAggregation(discovery)) {
+        if (this.where && __asNodeValueSource(this.where).__hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
             return true
         }
-        if (this.__customization) {
-            if (__hasAggregation(this.__customization.beforeQuery, discovery)) {
+        if (this.customization) {
+            if (__hasAggregation(this.customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterUpdateKeyword, discovery)) {
+            if (__hasAggregation(this.customization.afterUpdateKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterQuery, discovery)) {
+            if (__hasAggregation(this.customization.afterQuery, discovery)) {
                 return true
             }
         }
@@ -255,9 +255,9 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].__customization)
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].customization)
             let result: Promise<number>
-            if (!this[impl].__hasColumnsToSet()) {
+            if (!this[impl].hasColumnsToSet()) {
                 // See README.md, "Executing a query and reading its rows" (nothing to send)
                 result = this[impl].sqlBuilder._queryRunner.createResolvedPromise(0)
             } else {
@@ -281,11 +281,11 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].__customization)
-            if (!this[impl].__hasColumnsToSet()) {
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder._queryRunner.createResolvedPromise(null)
             }
-            return this[impl].executeOneRow(source, executionParams, this[impl].__oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', false)
+            return this[impl].executeOneRow(source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', false)
         } catch (e) {
             return this[impl].rejectExecution(source, e)
         }
@@ -294,11 +294,11 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].__customization)
-            if (!this[impl].__hasColumnsToSet()) {
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'))
             }
-            return this[impl].executeOneRow(source, executionParams, this[impl].__oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
+            return this[impl].executeOneRow(source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
         } catch (e) {
             return this[impl].rejectExecution(source, e)
         }
@@ -307,12 +307,12 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].__customization)
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             let result
-            if (!this[impl].__hasColumnsToSet()) {
+            if (!this[impl].hasColumnsToSet()) {
                 result = this[impl].sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
             } else {
-                result = this[impl].executeManyRows(source, executionParams, this[impl].__oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
+                result = this[impl].executeManyRows(source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
             }
 
             if (min !== undefined || max !== undefined) {
@@ -329,15 +329,15 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
     shapedAs(shape: any): any {
         const result = this[impl].derive()
-        result.__shape = __flattenShape(shape)
+        result.shape = __flattenShape(shape)
         return new UpdateQueryBuilderOf(result)
     }
     extendShape(shape: any): any {
         const result = this[impl].derive()
         shape = __flattenShape(shape)
-        const currentShape = this[impl].__shape
+        const currentShape = this[impl].shape
         if (!currentShape) {
-            result.__shape = shape
+            result.shape = shape
             return new UpdateQueryBuilderOf(result)
         }
         const properties = Object.getOwnPropertyNames(shape)
@@ -352,99 +352,99 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
                 }
             }
         }
-        result.__shape = { ...currentShape, ...shape }
+        result.shape = { ...currentShape, ...shape }
         return new UpdateQueryBuilderOf(result)
     }
     dynamicSet(columns?: any): any {
-        columns = this[impl].__flattenColumns(columns)
+        columns = this[impl].flattenColumns(columns)
         if (columns) {
-            return new UpdateQueryBuilderOf(this[impl].__setFlattenedColumns(columns, 0))
+            return new UpdateQueryBuilderOf(this[impl].setFlattenedColumns(columns, 0))
         }
         return new UpdateQueryBuilderOf(this[impl].derive())
     }
     override set(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, 0))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, 0))
     }
     override setIfValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_VALUE))
     }
     override setIfSet(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_SET))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_SET))
     }
     override setIfSetIfValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_SET | IF_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_SET | IF_VALUE))
     }
     override setIfNotSet(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_NOT_SET))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_NOT_SET))
     }
     override setIfNotSetIfValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_NOT_SET | IF_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_NOT_SET | IF_VALUE))
     }
     override ignoreIfSet(...columns: any[]): any {
-        return new UpdateQueryBuilderOf(this[impl].__ignoreColumns(columns, 0))
+        return new UpdateQueryBuilderOf(this[impl].ignoreColumns(columns, 0))
     }
     override keepOnly(...columns: any[]): any {
-        columns = this[impl].__expandColumns(columns)
-        return new UpdateQueryBuilderOf(this[impl].__keepOnlyColumns(__listedColumns(columns), 0))
+        columns = this[impl].expandColumns(columns)
+        return new UpdateQueryBuilderOf(this[impl].keepOnlyColumns(__listedColumns(columns), 0))
     }
 
     override setIfHasValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_VALUE))
     }
     override setIfHasValueIfValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_VALUE | IF_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_VALUE | IF_VALUE))
     }
     override setIfHasNoValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_NO_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_NO_VALUE))
     }
     override setIfHasNoValueIfValue(columns: any): any {
-        return new UpdateQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_NO_VALUE | IF_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_NO_VALUE | IF_VALUE))
     }
     override ignoreIfHasValue(...columns: any[]): any {
-        return new UpdateQueryBuilderOf(this[impl].__ignoreColumns(columns, IF_HAS_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].ignoreColumns(columns, IF_HAS_VALUE))
     }
     override ignoreIfHasNoValue(...columns: any[]): any {
-        return new UpdateQueryBuilderOf(this[impl].__ignoreColumns(columns, IF_HAS_NO_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].ignoreColumns(columns, IF_HAS_NO_VALUE))
     }
     override ignoreAnySetWithNoValue(): any {
-        return new UpdateQueryBuilderOf(this[impl].__keepOnlyColumns(undefined, IF_HAS_NO_VALUE))
+        return new UpdateQueryBuilderOf(this[impl].keepOnlyColumns(undefined, IF_HAS_NO_VALUE))
     }
 
     override disallowIfSet(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].__sets, this[impl].__expandColumns(columns), IF_SET, undefined)
+        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_SET, undefined)
         return this
     }
     override disallowIfNotSet(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].__sets, this[impl].__expandColumns(columns), IF_NOT_SET, undefined)
+        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_NOT_SET, undefined)
         return this
     }
     override disallowIfValue(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].__sets, this[impl].__expandColumns(columns), IF_HAS_VALUE, undefined)
+        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_HAS_VALUE, undefined)
         return this
     }
     override disallowIfNoValue(error: string | Error, ...columns: any[]): any {
-        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].__sets, this[impl].__expandColumns(columns), IF_HAS_NO_VALUE, undefined)
+        __disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_HAS_NO_VALUE, undefined)
         return this
     }
     override disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
-        const allowed = __listedColumns(this[impl].__expandColumns(columns))
-        const shape: any = this[impl].__shape || __tableWithColumnPaths(this[impl].__table)
-        __disallowOtherSets(error, this[impl].__sets, shape, allowed, undefined)
+        const allowed = __listedColumns(this[impl].expandColumns(columns))
+        const shape: any = this[impl].shape || __tableWithColumnPaths(this[impl].table)
+        __disallowOtherSets(error, this[impl].sets, shape, allowed, undefined)
         return this
     }
 
     where(condition: ILogicalValueSource<any, any>): any {
         const result = this[impl].derive()
         const where = asAlwaysIfValueSource(condition)
-        result.__where = result.__where ? result.__where.and(where) : where
+        result.where = result.where ? result.where.and(where) : where
         return new UpdateQueryBuilderOf(result)
     }
 
     from(table: AnyTableOrView): any {
         const result = this[impl].derive()
-        const tables = result.__froms ? result.__froms.slice() : []
+        const tables = result.froms ? result.froms.slice() : []
         tables.push(table)
-        result.__froms = tables
+        result.froms = tables
         return new UpdateQueryBuilderOf(result)
     }
     join(table: AnyTableOrView): any {
@@ -465,13 +465,13 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
     override returning(columns: UpdateReturningColumns<any>): any {
         const result = super.returning(columns)
-        result[impl].__oldValues = this[impl].getOldValueOfColumns(columns as QueryColumns)
+        result[impl].oldValues = this[impl].getOldValueOfColumns(columns as QueryColumns)
         return result
     }
 
     override returningOneColumn(column: AnyValueSource): any {
         const result = super.returningOneColumn(column)
-        result[impl].__oldValues = __asNodeValueSource(column).__getOldValues(this[impl].sqlBuilder.discovery)
+        result[impl].oldValues = __asNodeValueSource(column).__getOldValues(this[impl].sqlBuilder.discovery)
         return result
     }
 }

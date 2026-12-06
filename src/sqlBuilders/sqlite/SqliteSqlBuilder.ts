@@ -1029,7 +1029,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 3_035_000 || query.__from || query.__multiple || query.columns || query.__onConflictUpdateSets) {
+        if (this._connectionConfiguration.compatibilityVersion >= 3_035_000 || query.from || query.multiple || query.columns || query.onConflictUpdateSets) {
             return super._buildInsertReturning(query, context)
         }
         this._setContainsInsertReturningClause(context, false)

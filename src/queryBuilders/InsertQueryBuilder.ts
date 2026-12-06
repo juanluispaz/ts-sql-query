@@ -24,29 +24,29 @@ import { type HasImpl, impl } from '../nodes/impl.js'
 
 /** The data of an insert */
 export class InsertData extends MutationData {
-    __table: ITable<any>
-    __shape?: { [property: string] : string } | undefined
-    __sets: { [property: string]: any } = {}
-    __multiple?: { [property: string]: any }[] | undefined
-    __isMultiple: boolean = false
-    __idColumn?: DBColumn | undefined
-    __from?: SelectData | undefined
-    __withs: Array<IWithView<any>> = []
-    __customization?: InsertCustomization<any, any> | undefined
-    __onConflictOnConstraint?: RawFragment<any> | undefined
-    __onConflictOnColumns?: AnyValueSource[] | undefined
-    __onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
-    __onConflictDoNothing?: boolean | undefined
-    __onConflictUpdateShape?: { [property: string] : string } | undefined
-    __onConflictUpdateSets?: { [property: string]: any } | undefined
-    __onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
-    __valuesForInsert?: AnyTableOrView | undefined
+    table: ITable<any>
+    shape?: { [property: string] : string } | undefined
+    sets: { [property: string]: any } = {}
+    multiple?: { [property: string]: any }[] | undefined
+    isMultiple: boolean = false
+    idColumn?: DBColumn | undefined
+    from?: SelectData | undefined
+    withs: Array<IWithView<any>> = []
+    customization?: InsertCustomization<any, any> | undefined
+    onConflictOnConstraint?: RawFragment<any> | undefined
+    onConflictOnColumns?: AnyValueSource[] | undefined
+    onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictDoNothing?: boolean | undefined
+    onConflictUpdateShape?: { [property: string] : string } | undefined
+    onConflictUpdateSets?: { [property: string]: any } | undefined
+    onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
+    valuesForInsert?: AnyTableOrView | undefined
 
-    __oneColumn?: boolean | undefined
+    oneColumn?: boolean | undefined
 
     constructor(sqlBuilder: SqlBuilder, table: ITable<any>) {
         super(sqlBuilder)
-        this.__table = table
+        this.table = table
     }
 
     override derive(): this {
@@ -61,29 +61,29 @@ export class InsertData extends MutationData {
         this.query = ''
         this.params = undefined
         this.withsGenerated = false
-        this.__table = source.__table
-        this.__shape = source.__shape
-        this.__sets = source.__sets
-        this.__multiple = source.__multiple
-        this.__isMultiple = source.__isMultiple
-        this.__idColumn = source.__idColumn
-        this.__from = source.__from
-        this.__withs = []
-        this.__customization = source.__customization
-        this.__onConflictOnConstraint = source.__onConflictOnConstraint
-        this.__onConflictOnColumns = source.__onConflictOnColumns
-        this.__onConflictOnColumnsWhere = source.__onConflictOnColumnsWhere
-        this.__onConflictDoNothing = source.__onConflictDoNothing
-        this.__onConflictUpdateShape = source.__onConflictUpdateShape
-        this.__onConflictUpdateSets = source.__onConflictUpdateSets
-        this.__onConflictUpdateWhere = source.__onConflictUpdateWhere
-        this.__valuesForInsert = source.__valuesForInsert
-        this.__oneColumn = source.__oneColumn
+        this.table = source.table
+        this.shape = source.shape
+        this.sets = source.sets
+        this.multiple = source.multiple
+        this.isMultiple = source.isMultiple
+        this.idColumn = source.idColumn
+        this.from = source.from
+        this.withs = []
+        this.customization = source.customization
+        this.onConflictOnConstraint = source.onConflictOnConstraint
+        this.onConflictOnColumns = source.onConflictOnColumns
+        this.onConflictOnColumnsWhere = source.onConflictOnColumnsWhere
+        this.onConflictDoNothing = source.onConflictDoNothing
+        this.onConflictUpdateShape = source.onConflictUpdateShape
+        this.onConflictUpdateSets = source.onConflictUpdateSets
+        this.onConflictUpdateWhere = source.onConflictUpdateWhere
+        this.valuesForInsert = source.valuesForInsert
+        this.oneColumn = source.oneColumn
     } as unknown as QueryCopyConstructor<InsertData>
     static {
         InsertData.Copy.prototype = InsertData.prototype
     }
-    __readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
+    readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
         try {
             const adapterContext = this.sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
             return this.sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
@@ -110,12 +110,12 @@ export class InsertData extends MutationData {
             return this.query
         }
 
-        this.__generateWiths()
-        if (this.__from) {
+        this.generateWiths()
+        if (this.from) {
             this.query = this.sqlBuilder._buildInsertFromSelect(this, new SqlBuildContext(this.params = []))
-        } else if (this.__multiple) {
+        } else if (this.multiple) {
             this.query = this.sqlBuilder._buildInsertMultiple(this, new SqlBuildContext(this.params = []))
-        } else if (this.__sets === DEFAULT_VALUES) {
+        } else if (this.sets === DEFAULT_VALUES) {
             this.query = this.sqlBuilder._buildInsertDefaultValues(this, new SqlBuildContext(this.params = []))
         } else {
             this.query = this.sqlBuilder._buildInsert(this, new SqlBuildContext(this.params = []))
@@ -124,28 +124,28 @@ export class InsertData extends MutationData {
     }
 
     override toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        this.__generateWiths()
-        if (this.__from) {
+        this.generateWiths()
+        if (this.from) {
             return this.sqlBuilder._buildInsertFromSelect(this, context)
-        } else if (this.__multiple) {
+        } else if (this.multiple) {
             return this.sqlBuilder._buildInsertMultiple(this, context)
-        } else if (this.__sets === DEFAULT_VALUES) {
+        } else if (this.sets === DEFAULT_VALUES) {
             return this.sqlBuilder._buildInsertDefaultValues(this, context)
         } else {
             return this.sqlBuilder._buildInsert(this, context)
         }
     }
-    __flattenColumns(columns: any): any {
-        return __flattenSets(this.__table, this.__onConflictUpdateSets ? this.__onConflictUpdateShape : this.__shape, columns)
+    flattenColumns(columns: any): any {
+        return __flattenSets(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
     }
-    __expandColumns(columns: any[]): any[] {
-        return __expandColumnNames(this.__table, this.__onConflictUpdateSets ? this.__onConflictUpdateShape : this.__shape, columns)
+    expandColumns(columns: any[]): any[] {
+        return __expandColumnNames(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
     }
-    __getSetsForMultipleInsert(): { [property: string]: any }[] {
-        const multiple = this.__multiple
+    getSetsForMultipleInsert(): { [property: string]: any }[] {
+        const multiple = this.multiple
         if (!multiple) {
-            const newSets = __copySets(this.__sets)
-            this.__sets = newSets
+            const newSets = __copySets(this.sets)
+            this.sets = newSets
             return [newSets]
         }
 
@@ -153,137 +153,137 @@ export class InsertData extends MutationData {
         for (let i = 0, length = multiple.length; i < length; i++) {
             result.push(__copySets(multiple[i]!))
         }
-        this.__multiple = result
+        this.multiple = result
         return result
     }
-    __setColumns(columns: any, mode: number): any {
+    setColumns(columns: any, mode: number): any {
         const result = this.derive()
-        columns = result.__flattenColumns(columns)
+        columns = result.flattenColumns(columns)
         if (!columns) {
             return result
         }
 
-        const onConflictUpdateSets = result.__onConflictUpdateSets
+        const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            const sets = result.__onConflictUpdateSets = __copySets(onConflictUpdateSets)
-            result.__valuesForInsert = result.__valuesForInsert || result.getValuesForInsertOfColumns(columns)
-            __applySets(result.sqlBuilder.discovery, sets, result.__onConflictUpdateShape, columns, mode)
+            const sets = result.onConflictUpdateSets = __copySets(onConflictUpdateSets)
+            result.valuesForInsert = result.valuesForInsert || result.getValuesForInsertOfColumns(columns)
+            __applySets(result.sqlBuilder.discovery, sets, result.onConflictUpdateShape, columns, mode)
         } else {
-            const sets = result.__sets = __copySets(result.__sets)
-            __applySets(result.sqlBuilder.discovery, sets, result.__shape, columns, mode)
+            const sets = result.sets = __copySets(result.sets)
+            __applySets(result.sqlBuilder.discovery, sets, result.shape, columns, mode)
         }
         return result
     }
-    __ignoreColumns(columns: any[], mode: number): any {
+    ignoreColumns(columns: any[], mode: number): any {
         const result = this.derive()
-        columns = result.__expandColumns(columns)
+        columns = result.expandColumns(columns)
         const sqlBuilder = result.sqlBuilder
-        const onConflictUpdateSets = result.__onConflictUpdateSets
+        const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            __ignoreSets(sqlBuilder.discovery, result.__onConflictUpdateSets = __copySets(onConflictUpdateSets), columns, mode)
-        } else if (result.__multiple) {
-            const multiple = result.__getSetsForMultipleInsert()
+            __ignoreSets(sqlBuilder.discovery, result.onConflictUpdateSets = __copySets(onConflictUpdateSets), columns, mode)
+        } else if (result.multiple) {
+            const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
                 __ignoreSets(sqlBuilder.discovery, multiple[j]!, columns, mode)
             }
         } else {
-            __ignoreSets(sqlBuilder.discovery, result.__sets = __copySets(result.__sets), columns, mode)
+            __ignoreSets(sqlBuilder.discovery, result.sets = __copySets(result.sets), columns, mode)
         }
         return result
     }
-    __keepOnlyColumns(columns: any[] | undefined, mode: number): any {
+    keepOnlyColumns(columns: any[] | undefined, mode: number): any {
         const result = this.derive()
-        const kept = columns ? __listedColumns(result.__expandColumns(columns)) : undefined
+        const kept = columns ? __listedColumns(result.expandColumns(columns)) : undefined
         const sqlBuilder = result.sqlBuilder
-        const onConflictUpdateSets = result.__onConflictUpdateSets
+        const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            __keepOnlySets(sqlBuilder.discovery, result.__onConflictUpdateSets = __copySets(onConflictUpdateSets), kept, mode)
-        } else if (result.__multiple) {
-            const multiple = result.__getSetsForMultipleInsert()
+            __keepOnlySets(sqlBuilder.discovery, result.onConflictUpdateSets = __copySets(onConflictUpdateSets), kept, mode)
+        } else if (result.multiple) {
+            const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
                 __keepOnlySets(sqlBuilder.discovery, multiple[j]!, kept, mode)
             }
         } else {
-            __keepOnlySets(sqlBuilder.discovery, result.__sets = __copySets(result.__sets), kept, mode)
+            __keepOnlySets(sqlBuilder.discovery, result.sets = __copySets(result.sets), kept, mode)
         }
         return result
     }
-    __setColumnsForAll(columns: any, mode: number): any {
+    setColumnsForAll(columns: any, mode: number): any {
         const result = this.derive()
-        columns = result.__flattenColumns(columns)
+        columns = result.flattenColumns(columns)
         if (!columns) {
             return result
         }
-        __applySetsForAll(result.sqlBuilder.discovery, result.__getSetsForMultipleInsert(), result.__shape, columns, mode)
+        __applySetsForAll(result.sqlBuilder.discovery, result.getSetsForMultipleInsert(), result.shape, columns, mode)
         return result
     }
-    __disallowColumns(error: string | Error, columns: any[], mode: number): any {
-        columns = this.__expandColumns(columns)
+    disallowColumns(error: string | Error, columns: any[], mode: number): any {
+        columns = this.expandColumns(columns)
         const sqlBuilder = this.sqlBuilder
-        const multiple = this.__multiple
-        if (this.__onConflictUpdateSets) {
-            __disallowSets(sqlBuilder.discovery, error, this.__onConflictUpdateSets, columns, mode, undefined)
+        const multiple = this.multiple
+        if (this.onConflictUpdateSets) {
+            __disallowSets(sqlBuilder.discovery, error, this.onConflictUpdateSets, columns, mode, undefined)
         } else if (multiple) {
             for (let j = 0, length = multiple.length; j < length; j++) {
                 __disallowSets(sqlBuilder.discovery, error, multiple[j]!, columns, mode, j)
             }
         } else {
-            __disallowSets(sqlBuilder.discovery, error, this.__sets, columns, mode, undefined)
+            __disallowSets(sqlBuilder.discovery, error, this.sets, columns, mode, undefined)
         }
         return this
     }
-    __doUpdateDynamicSet(columns: any): any {
+    doUpdateDynamicSet(columns: any): any {
         const result = this.derive()
-        columns = result.__flattenColumns(columns)
+        columns = result.flattenColumns(columns)
         if (columns) {
-            return result.__setOnConflictUpdate(columns, 0)
+            return result.setOnConflictUpdate(columns, 0)
         }
-        if (result.__onConflictUpdateSets) {
+        if (result.onConflictUpdateSets) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
-        result.__onConflictUpdateSets = {}
-        if (result.__shape) {
-            result.__onConflictUpdateShape = result.__shape
+        result.onConflictUpdateSets = {}
+        if (result.shape) {
+            result.onConflictUpdateShape = result.shape
         }
         return result
     }
-    __doUpdateSet(columns: any, mode: number): any {
+    doUpdateSet(columns: any, mode: number): any {
         const result = this.derive()
-        columns = result.__flattenColumns(columns)
+        columns = result.flattenColumns(columns)
         if (!columns) {
             return result
         }
-        return result.__setOnConflictUpdate(columns, mode)
+        return result.setOnConflictUpdate(columns, mode)
     }
-    __setOnConflictUpdate(columns: any, mode: number): this {
-        if (this.__onConflictUpdateSets) {
+    setOnConflictUpdate(columns: any, mode: number): this {
+        if (this.onConflictUpdateSets) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
 
-        const sets = this.__onConflictUpdateSets = {}
-        const shape = this.__shape
+        const sets = this.onConflictUpdateSets = {}
+        const shape = this.shape
         if (shape) {
-            this.__onConflictUpdateShape = shape
+            this.onConflictUpdateShape = shape
         }
         __applySets(this.sqlBuilder.discovery, sets, shape, columns, mode)
-        this.__valuesForInsert = this.__valuesForInsert || this.getValuesForInsertOfColumns(columns)
+        this.valuesForInsert = this.valuesForInsert || this.getValuesForInsertOfColumns(columns)
         return this
     }
 
-    override __generateWiths(): void {
+    override generateWiths(): void {
         if (this.withsGenerated) {
             return
         }
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
-        const withs = this.__withs
-        __addWiths(this.__table, sqlBuilder.discovery, withs)
-        __addWiths(this.__from, sqlBuilder.discovery, withs)
-        const sets = this.__sets
+        const withs = this.withs
+        __addWiths(this.table, sqlBuilder.discovery, withs)
+        __addWiths(this.from, sqlBuilder.discovery, withs)
+        const sets = this.sets
         for (let prop in sets) {
             __addWiths(sets[prop], sqlBuilder.discovery, withs)
         }
-        const multiple = this.__multiple
+        const multiple = this.multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const row = multiple[i]!
@@ -293,22 +293,22 @@ export class InsertData extends MutationData {
             }
         }
         this.registerTableOrViewWithOfColumns(this.columns, withs)
-        __addWiths(this.__onConflictOnConstraint, sqlBuilder.discovery, withs)
-        const onConflictOnColumns = this.__onConflictOnColumns
+        __addWiths(this.onConflictOnConstraint, sqlBuilder.discovery, withs)
+        const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
                 __addWiths(onConflictOnColumns[i], sqlBuilder.discovery, withs)
             }
         }
-        __addWiths(this.__onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
-        const onConflictUpdateSets = this.__onConflictUpdateSets
+        __addWiths(this.onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
+        const onConflictUpdateSets = this.onConflictUpdateSets
         if (onConflictUpdateSets) {
             for (let prop in onConflictUpdateSets) {
                 __addWiths(onConflictUpdateSets[prop], sqlBuilder.discovery, withs)
             }
         }
-        __addWiths(this.__onConflictUpdateWhere, sqlBuilder.discovery, withs)
-        const customization = this.__customization
+        __addWiths(this.onConflictUpdateWhere, sqlBuilder.discovery, withs)
+        const customization = this.customization
         if (customization) {
             __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
             __addWiths(customization.afterInsertKeyword, sqlBuilder.discovery, withs)
@@ -316,15 +316,15 @@ export class InsertData extends MutationData {
         }
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = tableOrViewImplOf(this.__table).isAllowed(discovery)
+        let result = tableOrViewImplOf(this.table).isAllowed(discovery)
         if (!result) {
             return false
         }
-        result = __isAllowed(this.__from, discovery)
+        result = __isAllowed(this.from, discovery)
         if (!result) {
             return false
         }
-        const sets = this.__sets
+        const sets = this.sets
         for (let prop in sets) {
             const set = sets[prop]!
             const result = __isAllowed(set, discovery)
@@ -332,7 +332,7 @@ export class InsertData extends MutationData {
                 return false
             }
         }
-        const multiple = this.__multiple
+        const multiple = this.multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const sets = multiple[i]!
@@ -351,11 +351,11 @@ export class InsertData extends MutationData {
                 return false
             }
         }
-        result = __isAllowed(this.__onConflictOnConstraint, discovery)
+        result = __isAllowed(this.onConflictOnConstraint, discovery)
         if (!result) {
             return false
         }
-        const onConflictOnColumns = this.__onConflictOnColumns
+        const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
             // A list, not a single value source: `__isAllowed` duck-types one object, so
             // handing it the array would always fall through to `true`. Mirrors `__addWiths`.
@@ -366,11 +366,11 @@ export class InsertData extends MutationData {
                 }
             }
         }
-        result = __isAllowed(this.__onConflictOnColumnsWhere, discovery)
+        result = __isAllowed(this.onConflictOnColumnsWhere, discovery)
         if (!result) {
             return false
         }
-        const updateSets = this.__onConflictUpdateSets
+        const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (let prop in updateSets) {
                 const set = updateSets[prop]!
@@ -380,20 +380,20 @@ export class InsertData extends MutationData {
                 }
             }
         }
-        result = __isAllowed(this.__onConflictUpdateWhere, discovery)
+        result = __isAllowed(this.onConflictUpdateWhere, discovery)
         if (!result) {
             return false
         }
-        if (this.__customization) {
-            result = __isAllowed(this.__customization.beforeQuery, discovery)
+        if (this.customization) {
+            result = __isAllowed(this.customization.beforeQuery, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterInsertKeyword, discovery)
+            result = __isAllowed(this.customization.afterInsertKeyword, discovery)
             if (!result) {
                 return false
             }
-            result = __isAllowed(this.__customization.afterQuery, discovery)
+            result = __isAllowed(this.customization.afterQuery, discovery)
             if (!result) {
                 return false
             }
@@ -402,16 +402,16 @@ export class InsertData extends MutationData {
         return true
     }
     override hasAggregation(discovery: Discovery): boolean {
-        if (__hasAggregation(this.__from, discovery)) {
+        if (__hasAggregation(this.from, discovery)) {
             return true
         }
-        const sets = this.__sets
+        const sets = this.sets
         for (let prop in sets) {
             if (__hasAggregation(sets[prop]!, discovery)) {
                 return true
             }
         }
-        const multiple = this.__multiple
+        const multiple = this.multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const multipleSets = multiple[i]!
@@ -425,10 +425,10 @@ export class InsertData extends MutationData {
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
             return true
         }
-        if (__hasAggregation(this.__onConflictOnConstraint, discovery)) {
+        if (__hasAggregation(this.onConflictOnConstraint, discovery)) {
             return true
         }
-        const onConflictOnColumns = this.__onConflictOnColumns
+        const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
             // A list, not a single value source; see the same walk in `__isAllowed`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
@@ -437,10 +437,10 @@ export class InsertData extends MutationData {
                 }
             }
         }
-        if (__hasAggregation(this.__onConflictOnColumnsWhere, discovery)) {
+        if (__hasAggregation(this.onConflictOnColumnsWhere, discovery)) {
             return true
         }
-        const updateSets = this.__onConflictUpdateSets
+        const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (let prop in updateSets) {
                 if (__hasAggregation(updateSets[prop]!, discovery)) {
@@ -448,17 +448,17 @@ export class InsertData extends MutationData {
                 }
             }
         }
-        if (__hasAggregation(this.__onConflictUpdateWhere, discovery)) {
+        if (__hasAggregation(this.onConflictUpdateWhere, discovery)) {
             return true
         }
-        if (this.__customization) {
-            if (__hasAggregation(this.__customization.beforeQuery, discovery)) {
+        if (this.customization) {
+            if (__hasAggregation(this.customization.beforeQuery, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterInsertKeyword, discovery)) {
+            if (__hasAggregation(this.customization.afterInsertKeyword, discovery)) {
                 return true
             }
-            if (__hasAggregation(this.__customization.afterQuery, discovery)) {
+            if (__hasAggregation(this.customization.afterQuery, discovery)) {
                 return true
             }
         }
@@ -481,9 +481,9 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, this[impl].__idColumn ? __unnamedResultColumn(this[impl].__idColumn) : [], this[impl].__customization)
-            const idColumn = this[impl].__idColumn
-            const multiple = this[impl].__multiple
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, this[impl].idColumn ? __unnamedResultColumn(this[impl].idColumn) : [], this[impl].customization)
+            const idColumn = this[impl].idColumn
+            const multiple = this[impl].multiple
             let result
             let returningLastInsertedId = !!idColumn
             if (multiple && multiple.length <= 0) {
@@ -497,21 +497,21 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                 result = this[impl].sqlBuilder._queryRunner.executeQuery('insert', this[impl].query, executionParams).catch((e) => {
                     throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
                 })
-            } else if (!multiple && !this[impl].__from) {
+            } else if (!multiple && !this[impl].from) {
                 result = this[impl].sqlBuilder._queryRunner.executeQuery('insertReturningLastInsertedId', this[impl].query, executionParams).then((value) => {
                     if (value === undefined) {
                         value = null
                     }
                     const nodeIdColumn = __asDBColumnValueSource(idColumn)
-                    const result = this[impl].__readInsertedId(idColumn, value, undefined)
-                    if (!this[impl].__onConflictDoNothing && !this[impl].__onConflictUpdateWhere && !this[impl].sqlBuilder._isInsertOnConflictUpdateSetEmpty(this[impl])) {
+                    const result = this[impl].readInsertedId(idColumn, value, undefined)
+                    if (!this[impl].onConflictDoNothing && !this[impl].onConflictUpdateWhere && !this[impl].sqlBuilder._isInsertOnConflictUpdateSetEmpty(this[impl])) {
                         if (result === undefined) {
                             throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
                         } else if (result === null) {
                             throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeIdColumn) }, 'Expected a value as result of the insert returning last inserted id, but null value was found')
                         }
                     }
-                    if (this[impl].__isMultiple) {
+                    if (this[impl].isMultiple) {
                         return [result]
                     } else {
                         return result
@@ -525,7 +525,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                     const length = rows.length
                     const output = new Array(length)
                     for (let index = 0; index < length; index++) {
-                        const result = this[impl].__readInsertedId(idColumn, rows[index], index)
+                        const result = this[impl].readInsertedId(idColumn, rows[index], index)
                         if (result === null || result === undefined) {
                             throw new TsSqlProcessingError({ reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE', value: result, typeName: __valueSourceTypeNameOf(nodeIdColumn), rowIndex: index }, 'Expected a value as result of the insert returning last inserted id, but null or undefined value was found')
                         }
@@ -563,12 +563,12 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].__customization)
-            const multiple = this[impl].__multiple
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 return this[impl].sqlBuilder._queryRunner.createResolvedPromise(null)
             }
-            return this[impl].executeOneRow(source, executionParams, this[impl].__oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', false)
+            return this[impl].executeOneRow(source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', false)
         } catch (e) {
             return this[impl].rejectExecution(source, e)
         }
@@ -577,13 +577,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].__customization)
-            const multiple = this[impl].__multiple
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 const noResult = new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
                 return this[impl].sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(noResult), noResult))
             }
-            return this[impl].executeOneRow(source, executionParams, this[impl].__oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', true)
+            return this[impl].executeOneRow(source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', true)
         } catch (e) {
             return this[impl].rejectExecution(source, e)
         }
@@ -592,13 +592,13 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
         const source = new QueryExecutionSource('Query executed at')
         try {
             this.query()
-            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].__customization)
-            const multiple = this[impl].__multiple
+            const executionParams = __setQueryMetadata(source, this[impl].params!, this[impl].sqlBuilder, __resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
+            const multiple = this[impl].multiple
             let result
             if (multiple && multiple.length <= 0) {
                 result = this[impl].sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
             } else {
-                result = this[impl].executeManyRows(source, executionParams, this[impl].__oneColumn, 'insertReturningOneColumnManyRows', 'insertReturningManyRows')
+                result = this[impl].executeManyRows(source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnManyRows', 'insertReturningManyRows')
             }
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
@@ -613,23 +613,23 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     }
     shapedAs(shape: any): any {
         const result = this[impl].derive()
-        result.__shape = __flattenShape(shape)
+        result.shape = __flattenShape(shape)
         return new InsertQueryBuilderOf(result)
     }
     extendShape(extendShape: any): any {
         const result = this[impl].derive()
         extendShape = __flattenShape(extendShape)
         let shape
-        if (result.__onConflictUpdateSets) {
-            shape = result.__onConflictUpdateShape
+        if (result.onConflictUpdateSets) {
+            shape = result.onConflictUpdateShape
         } else {
-            shape = result.__shape
+            shape = result.shape
         }
         if (!shape) {
-            if (result.__onConflictUpdateSets) {
-                result.__onConflictUpdateShape = extendShape
+            if (result.onConflictUpdateSets) {
+                result.onConflictUpdateShape = extendShape
             } else {
-                result.__shape = extendShape
+                result.shape = extendShape
             }
             return new InsertQueryBuilderOf(result)
         }
@@ -646,124 +646,124 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             }
         }
         shape = { ...shape, ...extendShape }
-        if (result.__onConflictUpdateSets) {
-            result.__onConflictUpdateShape = shape
+        if (result.onConflictUpdateSets) {
+            result.onConflictUpdateShape = shape
         } else {
-            result.__shape = shape
+            result.shape = shape
         }
         return new InsertQueryBuilderOf(result)
     }
     dynamicSet(columns?: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
     }
     override set(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
     }
     override setIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_VALUE))
     }
     override setIfSet(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_SET))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_SET))
     }
     override setIfSetIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_SET | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_SET | IF_VALUE))
     }
     override setIfNotSet(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_NOT_SET))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_NOT_SET))
     }
     override setIfNotSetIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_NOT_SET | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_NOT_SET | IF_VALUE))
     }
     override ignoreIfSet(...columns: any[]): any {
-        return new InsertQueryBuilderOf(this[impl].__ignoreColumns(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].ignoreColumns(columns, 0))
     }
     override keepOnly(...columns: any[]): any {
-        return new InsertQueryBuilderOf(this[impl].__keepOnlyColumns(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].keepOnlyColumns(columns, 0))
     }
 
     override setIfHasValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_VALUE))
     }
     override setIfHasValueIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_VALUE | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_VALUE | IF_VALUE))
     }
     override setIfHasNoValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_NO_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_NO_VALUE))
     }
     override setIfHasNoValueIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumns(columns, IF_HAS_NO_VALUE | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumns(columns, IF_HAS_NO_VALUE | IF_VALUE))
     }
     override ignoreIfHasValue(...columns: any[]): any {
-        return new InsertQueryBuilderOf(this[impl].__ignoreColumns(columns, IF_HAS_VALUE))
+        return new InsertQueryBuilderOf(this[impl].ignoreColumns(columns, IF_HAS_VALUE))
     }
     override ignoreIfHasNoValue(...columns: any[]): any {
-        return new InsertQueryBuilderOf(this[impl].__ignoreColumns(columns, IF_HAS_NO_VALUE))
+        return new InsertQueryBuilderOf(this[impl].ignoreColumns(columns, IF_HAS_NO_VALUE))
     }
     override ignoreAnySetWithNoValue(): any {
-        return new InsertQueryBuilderOf(this[impl].__keepOnlyColumns(undefined, IF_HAS_NO_VALUE))
+        return new InsertQueryBuilderOf(this[impl].keepOnlyColumns(undefined, IF_HAS_NO_VALUE))
     }
 
 
     setForAll(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, 0))
     }
     setForAllIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_VALUE))
     }
     setForAllIfSet(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_SET))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_SET))
     }
     setForAllIfSetIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_SET | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_SET | IF_VALUE))
     }
     setForAllIfNotSet(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_NOT_SET))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_NOT_SET))
     }
     setForAllIfNotSetIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_NOT_SET | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_NOT_SET | IF_VALUE))
     }
 
     setForAllIfHasValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_HAS_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_VALUE))
     }
     setForAllIfHasValueIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_HAS_VALUE | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_VALUE | IF_VALUE))
     }
     setForAllIfHasNoValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_HAS_NO_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_NO_VALUE))
     }
     setForAllIfHasNoValueIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__setColumnsForAll(columns, IF_HAS_NO_VALUE | IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].setColumnsForAll(columns, IF_HAS_NO_VALUE | IF_VALUE))
     }
 
     override disallowIfSet(error: string | Error, ...columns: any[]): any {
-        this[impl].__disallowColumns(error, columns, IF_SET)
+        this[impl].disallowColumns(error, columns, IF_SET)
         return this
     }
     override disallowIfNotSet(error: string | Error, ...columns: any[]): any {
-        this[impl].__disallowColumns(error, columns, IF_NOT_SET)
+        this[impl].disallowColumns(error, columns, IF_NOT_SET)
         return this
     }
     override disallowIfValue(error: string | Error, ...columns: any[]): any {
-        this[impl].__disallowColumns(error, columns, IF_HAS_VALUE)
+        this[impl].disallowColumns(error, columns, IF_HAS_VALUE)
         return this
     }
     override disallowIfNoValue(error: string | Error, ...columns: any[]): any {
-        this[impl].__disallowColumns(error, columns, IF_HAS_NO_VALUE)
+        this[impl].disallowColumns(error, columns, IF_HAS_NO_VALUE)
         return this
     }
     override disallowAnyOtherSet(error: string | Error, ...columns: any[]): any {
-        const allowed = __listedColumns(this[impl].__expandColumns(columns))
-        const multiple = this[impl].__multiple
-        if (this[impl].__onConflictUpdateSets) {
-            __disallowOtherSets(error, this[impl].__onConflictUpdateSets, this[impl].__onConflictUpdateShape || __tableWithColumnPaths(this[impl].__table), allowed, undefined)
+        const allowed = __listedColumns(this[impl].expandColumns(columns))
+        const multiple = this[impl].multiple
+        if (this[impl].onConflictUpdateSets) {
+            __disallowOtherSets(error, this[impl].onConflictUpdateSets, this[impl].onConflictUpdateShape || __tableWithColumnPaths(this[impl].table), allowed, undefined)
         } else if (multiple) {
-            const shape = this[impl].__shape || __tableWithColumnPaths(this[impl].__table)
+            const shape = this[impl].shape || __tableWithColumnPaths(this[impl].table)
             for (let j = 0, length = multiple.length; j < length; j++) {
                 __disallowOtherSets(error, multiple[j]!, shape, allowed, j)
             }
         } else {
-            __disallowOtherSets(error, this[impl].__sets, this[impl].__shape || __tableWithColumnPaths(this[impl].__table), allowed, undefined)
+            __disallowOtherSets(error, this[impl].sets, this[impl].shape || __tableWithColumnPaths(this[impl].table), allowed, undefined)
         }
         return this
     }
@@ -832,21 +832,21 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
 
     values(columns: any): any {
         if (!Array.isArray(columns)) {
-            return new InsertQueryBuilderOf(this[impl].__setColumns(columns, 0))
+            return new InsertQueryBuilderOf(this[impl].setColumns(columns, 0))
         }
         if (columns.length == 1) {
-            const result = this[impl].__setColumns(columns[0], 0)
-            result.__isMultiple = true
+            const result = this[impl].setColumns(columns[0], 0)
+            result.isMultiple = true
             return new InsertQueryBuilderOf(result)
         }
         const result = this[impl].derive()
-        result.__isMultiple = true
+        result.isMultiple = true
         const length = columns.length
         const multiple = new Array(length)
         for (let i = 0; i < length; i++) {
-            multiple[i] = result.__flattenColumns(columns[i])
+            multiple[i] = result.flattenColumns(columns[i])
         }
-        result.__multiple = multiple
+        result.multiple = multiple
         return new InsertQueryBuilderOf(result)
     }
     dynamicValues(columns: any): any {
@@ -854,19 +854,19 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
     }
     from(select: IExecutableSelectQuery<any, any, any>): any {
         const result = this[impl].derive()
-        result.__from = (select as unknown as HasImpl<SelectData>)[impl]
+        result.from = (select as unknown as HasImpl<SelectData>)[impl]
         return new InsertQueryBuilderOf(result)
     }
 
     defaultValues(): any {
         const result = this[impl].derive()
-        result.__sets = DEFAULT_VALUES
+        result.sets = DEFAULT_VALUES
         return new InsertQueryBuilderOf(result)
     }
 
     returningLastInsertedId(): any {
         const result = this[impl].derive()
-        const table = result.__table
+        const table = result.table
         const columnNames = __columnPathsOf(table)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
@@ -878,12 +878,12 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             if (!nodeColumn[impl].isAutogeneratedPrimaryKey) {
                 continue
             }
-            if (result.__idColumn) {
+            if (result.idColumn) {
                 throw new TsSqlProcessingError({ reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' }, 'To call returningLastInsertedId() the table must define only one autogenerated primary key column')
             }
-            result.__idColumn = column
+            result.idColumn = column
         }
-        if (!result.__idColumn) {
+        if (!result.idColumn) {
             throw new TsSqlProcessingError({ reason: 'NO_AUTOGENERATED_ID_COLUMN_FOUND' }, 'To call returningLastInsertedId() the table must define one autogenerated primary key column')
         }
         return new InsertQueryBuilderOf(result)
@@ -891,62 +891,62 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
 
     onConflictDoNothing(): any {
         const result = this[impl].derive()
-        result.__onConflictDoNothing = true
+        result.onConflictDoNothing = true
         return new InsertQueryBuilderOf(result)
     }
     onConflictDoUpdateDynamicSet(columns?: any): any {
-        return new InsertQueryBuilderOf(this[impl].__doUpdateDynamicSet(columns))
+        return new InsertQueryBuilderOf(this[impl].doUpdateDynamicSet(columns))
     }
     onConflictDoUpdateSet(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__doUpdateSet(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, 0))
     }
     onConflictDoUpdateSetIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__doUpdateSet(columns, IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, IF_VALUE))
     }
     onConflictOn(...columns: AnyValueSource[]): any {
         const result = this[impl].derive()
-        if (result.__onConflictOnColumns) {
+        if (result.onConflictOnColumns) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
-        result.__onConflictOnColumns = columns
+        result.onConflictOnColumns = columns
         return new InsertQueryBuilderOf(result)
     }
     onConflictOnConstraint(constraint: RawFragment<any>): any {
         const result = this[impl].derive()
-        if (result.__onConflictOnConstraint) {
+        if (result.onConflictOnConstraint) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
-        result.__onConflictOnConstraint = constraint
+        result.onConflictOnConstraint = constraint
         return new InsertQueryBuilderOf(result)
     }
 
     doNothing(): any {
         const result = this[impl].derive()
-        result.__onConflictDoNothing = true
+        result.onConflictDoNothing = true
         return new InsertQueryBuilderOf(result)
     }
     doUpdateDynamicSet(columns?: any): any {
-        return new InsertQueryBuilderOf(this[impl].__doUpdateDynamicSet(columns))
+        return new InsertQueryBuilderOf(this[impl].doUpdateDynamicSet(columns))
     }
     doUpdateSet(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__doUpdateSet(columns, 0))
+        return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, 0))
     }
     doUpdateSetIfValue(columns: any): any {
-        return new InsertQueryBuilderOf(this[impl].__doUpdateSet(columns, IF_VALUE))
+        return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, IF_VALUE))
     }
 
 
     where(condition: ILogicalValueSource<any, any>): any {
         const result = this[impl].derive()
         const where = asAlwaysIfValueSource(condition)
-        if (result.__onConflictUpdateSets) {
-            const current = result.__onConflictUpdateWhere
-            result.__onConflictUpdateWhere = current ? current.and(where) : where
+        if (result.onConflictUpdateSets) {
+            const current = result.onConflictUpdateWhere
+            result.onConflictUpdateWhere = current ? current.and(where) : where
             const nodeCondition = __asNodeValueSource(condition)
-            result.__valuesForInsert = result.__valuesForInsert || nodeCondition.__getValuesForInsert(result.sqlBuilder.discovery)
-        } else if (result.__onConflictOnColumns) {
-            const current = result.__onConflictOnColumnsWhere
-            result.__onConflictOnColumnsWhere = current ? current.and(where) : where
+            result.valuesForInsert = result.valuesForInsert || nodeCondition.__getValuesForInsert(result.sqlBuilder.discovery)
+        } else if (result.onConflictOnColumns) {
+            const current = result.onConflictOnColumnsWhere
+            result.onConflictOnColumnsWhere = current ? current.and(where) : where
         } else {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }

@@ -394,7 +394,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
     subSelectUsing(...tables: any[]): SubSelectExpression<any, never> {
         const data = new PlainSelectData(this.__sqlBuilder, [], false)
-        data.__subSelectUsing = tables
+        data.subSelectUsing = tables
         return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
     }
     /**
@@ -424,7 +424,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
     subSelectDistinctUsing(...tables: any[]): SubSelectExpression<any, 'distinct'> {
         const data = new PlainSelectData(this.__sqlBuilder, [], true)
-        data.__subSelectUsing = tables
+        data.subSelectUsing = tables
         return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
     }
 

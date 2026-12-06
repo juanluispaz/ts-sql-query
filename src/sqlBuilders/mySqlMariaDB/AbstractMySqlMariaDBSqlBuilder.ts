@@ -194,7 +194,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (!orderBy) {
             let orderByColumns = ''
 
-            const customization = query.__customization
+            const customization = query.customization
             if (customization && customization.beforeOrderByItems) {
                 orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
             }
@@ -214,7 +214,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
 
         let orderByColumns = ''
 
-        const customization = query.__customization
+        const customization = query.customization
         if (customization && customization.beforeOrderByItems) {
             orderByColumns += this._appendRawFragment(customization.beforeOrderByItems, context)
         }
@@ -298,9 +298,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
-        this._setSafeTableOrView(context, query.__table)
+        this._setSafeTableOrView(context, query.table)
 
-        const customization = query.__customization
+        const customization = query.customization
         let insertQuery = ''
         if (customization && customization.beforeQuery) {
             insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
@@ -316,7 +316,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _buildInsertOnConflictBeforeInto(query: InsertData, _context: SqlBuildContext): string {
         // An on duplicate key update can't be empty: a do update whose set resolved to nothing is `insert ignore` too
         // (README.md, "Insert")
-        if (query.__onConflictDoNothing || this._isInsertOnConflictUpdateSetEmpty(query)) {
+        if (query.onConflictDoNothing || this._isInsertOnConflictUpdateSetEmpty(query)) {
             return 'ignore '
         }
 
@@ -335,11 +335,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'values(' + this._escapedColumnName(nodeColumn) + ')'
     }
     override _buildAfterUpdateTable(query: UpdateData, context: SqlBuildContext): string {
-        const result = this._buildFromJoins(query.__froms, query.__joins, undefined, context)
+        const result = this._buildFromJoins(query.froms, query.joins, undefined, context)
         if (!result) {
             return ''
         }
-        if (query.__froms && query.__froms.length > 0) {
+        if (query.froms && query.froms.length > 0) {
             return ', ' + result
         }
         return result
@@ -349,11 +349,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.useSimultaneousAssignment) {
             return undefined
         }
-        if (!someValueReadsColumns(query.__sets)) {
+        if (!someValueReadsColumns(query.sets)) {
             return undefined
         }
-        const multipleTables = (!!query.__froms && query.__froms.length > 0) || (!!query.__joins && query.__joins.length > 0)
-        const analysis = this._analyzeAssignments(query.__table, this._updateAssignmentsOf(query), multipleTables)
+        const multipleTables = (!!query.froms && query.froms.length > 0) || (!!query.joins && query.joins.length > 0)
+        const analysis = this._analyzeAssignments(query.table, this._updateAssignmentsOf(query), multipleTables)
         if (!analysis) {
             return undefined
         }
@@ -383,7 +383,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return super._buildInsertOnConflictUpdateSetColumns(query, context)
         }
         let assignments = this._resolveInsertOnConflictUpdateSetColumns(query)
-        const analysis = this._analyzeAssignments(query.__table, assignments, false)
+        const analysis = this._analyzeAssignments(query.table, assignments, false)
         const oldRowColumns = context.updateOldRowColumns
         if (analysis && analysis.ordered) {
             assignments = analysis.ordered
@@ -484,9 +484,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * the shape that the set has, or the properties of the set
      */
     _updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
-        const table = query.__table
-        const sets = query.__sets
-        const shape = query.__shape
+        const table = query.table
+        const sets = query.sets
+        const shape = query.shape
         const result: UpdateAssignment[] = []
         const properties = Object.getOwnPropertyNames(shape || sets)
         for (let i = 0, length = properties.length; i < length; i++) {
@@ -621,12 +621,12 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
-        const result = this._buildFromJoins(query.__using, query.__joins, undefined, context)
+        const result = this._buildFromJoins(query.using, query.joins, undefined, context)
         if (result) {
-            if (query.__using && query.__using.length > 0) {
-                return ' using ' + this._appendTableOrViewName(query.__table, context) + ', ' + result
+            if (query.using && query.using.length > 0) {
+                return ' using ' + this._appendTableOrViewName(query.table, context) + ', ' + result
             }
-            return ' using ' + this._appendTableOrViewName(query.__table, context) + result
+            return ' using ' + this._appendTableOrViewName(query.table, context) + result
         }
         return ''
     }

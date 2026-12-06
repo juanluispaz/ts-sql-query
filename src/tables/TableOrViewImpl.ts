@@ -94,8 +94,8 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
         this.originalWith = undefined
         this.ignoreWith = false
         this.recursive = false
-        if (selectData.__subSelectUsing) {
-            this.hasExternalDependencies = selectData.__subSelectUsing.length > 0
+        if (selectData.subSelectUsing) {
+            this.hasExternalDependencies = selectData.subSelectUsing.length > 0
         }
     }
 
@@ -107,7 +107,7 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
         if (this.originalWith) {
             this.originalWith.addWiths(discovery, withs)
         } else if (!withs.includes(this.tableOrView as unknown as IWithView<any>)) {
-            const withViews = this.selectData.__withs
+            const withViews = this.selectData.withs
             for (let i = 0, length = withViews.length; i < length; i++) {
                 tableOrViewImplOf(withViews[i]!).addWiths(discovery, withs)
             }

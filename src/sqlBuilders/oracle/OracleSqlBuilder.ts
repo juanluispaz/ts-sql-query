@@ -541,7 +541,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._nativeBoolean()) {
             return super._inlineSelectAsValueForCondition(query, context)
         }
-        if (query.__oneColumn) {
+        if (query.oneColumn) {
             const columns = query.columns
             for (const prop in columns) {
                 const column = columns[prop]
@@ -674,7 +674,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     override _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
-        const multiple = query.__multiple
+        const multiple = query.multiple
         if (!multiple) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Expected a multiple insert')
         }
@@ -686,8 +686,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
-        const customization = query.__customization
-        this._setSafeTableOrView(context, query.__table)
+        const customization = query.customization
+        this._setSafeTableOrView(context, query.table)
 
         let insertQuery = ''
         if (this._useInsertSupportWith()) {
@@ -723,7 +723,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        const table = query.__table
+        const table = query.table
         this._setSafeTableOrView(context, table)
 
         let insertQuery = this._buildInsertStart(query, context)
@@ -776,7 +776,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return insertQuery
     }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
-        const idColumn = query.__idColumn
+        const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
             const idColumnSql = this._appendSql(idColumn, context, false)

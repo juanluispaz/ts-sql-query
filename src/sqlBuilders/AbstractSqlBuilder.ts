@@ -22,7 +22,7 @@ import { impl } from '../nodes/impl.js'
 
 export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlBuilder {
     _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
-        const multiple = query.__multiple
+        const multiple = query.multiple
         if (!multiple) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Expected a multiple insert')
         }
@@ -35,12 +35,12 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        const table = query.__table
+        const table = query.table
         this._setSafeTableOrView(context, table)
 
         let insertQuery = this._buildInsertStart(query, context)
 
-        const shape = query.__shape
+        const shape = query.shape
         let usedColumns: { [name: string]: boolean | undefined } = {}
         let translationToShape: { [columnName: string]: string /* name in shape */ } | undefined
         if (shape) {
@@ -158,7 +158,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        const table = query.__table
+        const table = query.table
         this._setSafeTableOrView(context, table)
 
         let insertQuery = this._buildInsertStart(query, context)
@@ -188,10 +188,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        this._setSafeTableOrView(context, query.__table)
+        this._setSafeTableOrView(context, query.table)
 
         let insertQuery = this._buildInsertStart(query, context)
-        insertQuery += this._buildInsertColumnsAndValues(query, query.__sets, undefined, this._columnsOfInsertShape(query), context)
+        insertQuery += this._buildInsertColumnsAndValues(query, query.sets, undefined, this._columnsOfInsertShape(query), context)
         insertQuery += this._buildInsertEnd(query, context)
 
         this._setSafeTableOrView(context, oldSafeTableOrView)
@@ -200,7 +200,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return insertQuery
     }
     _buildInsertStart(query: InsertData, context: SqlBuildContext): string {
-        const customization = query.__customization
+        const customization = query.customization
         let insertQuery = ''
         if (customization && customization.beforeQuery) {
             insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
@@ -212,18 +212,18 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
     }
     /** `insert … into <table>`, with the customization after the keyword and what the on conflict writes before `into` */
     _buildInsertInto(query: InsertData, context: SqlBuildContext): string {
-        const customization = query.__customization
+        const customization = query.customization
         let insertQuery = 'insert '
         if (customization && customization.afterInsertKeyword) {
             insertQuery += this._appendRawFragment(customization.afterInsertKeyword, context) + ' '
         }
         insertQuery += this._buildInsertOnConflictBeforeInto(query, context)
         insertQuery += 'into '
-        insertQuery += this._appendTableOrViewName(query.__table, context)
+        insertQuery += this._appendTableOrViewName(query.table, context)
         return insertQuery
     }
     _buildInsertEnd(query: InsertData, context: SqlBuildContext): string {
-        const customization = query.__customization
+        const customization = query.customization
         let insertQuery = this._buildInsertOnConflictBeforeReturning(query, context)
         insertQuery += this._buildInsertReturning(query, context)
         if (customization && customization.afterQuery) {
@@ -232,7 +232,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return insertQuery
     }
     _columnsOfInsertShape(query: InsertData): { [columnName: string] : boolean } | undefined {
-        const shape = query.__shape
+        const shape = query.shape
         if (!shape) {
             return undefined
         }
@@ -284,8 +284,8 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * undefined when the insert has only one
      */
     _buildInsertColumnsAndValues(query: InsertData, sets: { [property: string]: any }, rowIndex: number | undefined, columnsInShape: { [columnName: string] : boolean } | undefined, context: SqlBuildContext): string {
-        const table = query.__table
-        const shape = query.__shape
+        const table = query.table
+        const shape = query.shape
         const setColumns = columnsInShape || sets
         const properties = Object.getOwnPropertyNames(shape || sets)
         let columns = this._appendInsertSequenceColumns(table, setColumns, false, context)
@@ -321,7 +321,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return result
     }
     _buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string {
-        const from = query.__from
+        const from = query.from
         if (!from) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert from select' }, 'Expected an insert from a subquery')
         }
@@ -331,7 +331,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        const table = query.__table
+        const table = query.table
         const selectColumns = from.columns
 
         this._setSafeTableOrView(context, table)
@@ -404,7 +404,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return ''
     }
     _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
-        const idColumn = query.__idColumn
+        const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
             return ' returning ' + this._appendSql(idColumn, context, false)
@@ -456,9 +456,9 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
     /** Writes no SQL and pushes no params: it is asked before the clause is written */
     _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string, column: DBColumn, value: any }> {
         const result: Array<{ property: string, column: DBColumn, value: any }> = []
-        const table = query.__table
-        const shape = query.__onConflictUpdateShape
-        const sets = query.__onConflictUpdateSets
+        const table = query.table
+        const shape = query.onConflictUpdateShape
+        const sets = query.onConflictUpdateSets
         if (!sets) {
             return result
         }
@@ -474,7 +474,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return result
     }
     _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean {
-        if (!query.__onConflictUpdateSets) {
+        if (!query.onConflictUpdateSets) {
             return false
         }
         return this._resolveInsertOnConflictUpdateSetColumns(query).length <= 0
@@ -494,13 +494,13 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return columns
     }
     _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
-        if (!query.__onConflictDoNothing && !query.__onConflictUpdateSets) {
+        if (!query.onConflictDoNothing && !query.onConflictUpdateSets) {
             return ''
         }
 
         let result = ' on conflict'
 
-        const onConflictOnColumns = query.__onConflictOnColumns
+        const onConflictOnColumns = query.onConflictOnColumns
         if (onConflictOnColumns) {
             result += ' ('
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
@@ -511,34 +511,34 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 result += this._appendSql(column, context, false)
             }
             result += ')'
-            const where = query.__onConflictOnColumnsWhere
+            const where = query.onConflictOnColumnsWhere
             if (where) {
                 result += ' where '
                 result += this._appendCondition(where, context)
             }
         }
 
-        const constraint = query.__onConflictOnConstraint
+        const constraint = query.onConflictOnConstraint
         if (constraint) {
             // A constraint name is an identifier: a parameter there is a syntax error
             result += ' on constraint '
             result += this._appendRawFragment(constraint, context)
         }
 
-        if (query.__onConflictDoNothing) {
+        if (query.onConflictDoNothing) {
             result += ' do nothing'
         }
 
         const oldSafeTableOrView = context.safeTableOrView
         this._setSafeTableOrView(context, undefined)
         const columns = this._buildInsertOnConflictUpdateSetColumns(query, context)
-        if (query.__onConflictUpdateSets) {
+        if (query.onConflictUpdateSets) {
             if (!columns) {
                 // See README.md, "Insert"
                 result += ' do nothing'
             } else {
                 result += ' do update set ' + columns
-                const where = query.__onConflictUpdateWhere
+                const where = query.onConflictUpdateWhere
                 if (where) {
                     result += ' where '
                     result += this._appendCondition(where, context)
@@ -560,17 +560,17 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
 
-        const table = query.__table
-        const sets = query.__sets
-        const customization = query.__customization
+        const table = query.table
+        const sets = query.sets
+        const customization = query.customization
 
-        if (query.__froms || query.__joins) {
+        if (query.froms || query.joins) {
             this._setSafeTableOrView(context, undefined)
         } else {
             this._setSafeTableOrView(context, table)
         }
 
-        const oldValues = query.__oldValues
+        const oldValues = query.oldValues
         const requiredTables = this._extractAdditionalRequiredTablesForUpdate(query, context)
         const requiredColumns = this._extractAdditionalRequiredColumnsForUpdate(query, requiredTables, context)
         context.fakeNamesOf = requiredTables
@@ -589,14 +589,14 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const oldForceAliasFor = context.forceAliasFor
         const oldForceAliasAs = context.forceAliasAs
-        if (this._useUpdateOldValueInFrom() && query.__oldValues) {
-            context.forceAliasFor = query.__table
+        if (this._useUpdateOldValueInFrom() && query.oldValues) {
+            context.forceAliasFor = query.table
             context.forceAliasAs = this._updateNewAlias()
         }
         updateQuery += this._appendTableOrViewName(table, context)
         updateQuery += this._buildAfterUpdateTable(query, context)
 
-        const shape = query.__shape
+        const shape = query.shape
         let columns = ''
         let updatePrimaryKey = false
         const orderedProperties = this._updateSetPropertiesInOrder(query, context)
@@ -679,19 +679,19 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             const whereCondition = this._appendCondition(where, context)
             if (whereCondition) {
                 updateQuery += ' where ' + whereCondition
-            } else if (!query.__allowNoWhere) {
+            } else if (!query.allowNoWhere) {
                 throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where generated for link with the update old values')
             }
             context.forceAliasFor = oldForceAliasFor
             context.forceAliasAs = oldForceAliasAs
-        } else if (query.__where) {
-            const whereCondition = this._appendCondition(query.__where, context)
+        } else if (query.where) {
+            const whereCondition = this._appendCondition(query.where, context)
             if (whereCondition) {
                 updateQuery += ' where ' + whereCondition
-            } else if (!query.__allowNoWhere) {
+            } else if (!query.allowNoWhere) {
                 throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the update operation')
             }
-        } else if (!query.__allowNoWhere) {
+        } else if (!query.allowNoWhere) {
             throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the update operation')
         }
 
@@ -716,18 +716,18 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return undefined
     }
     _extractAdditionalRequiredTablesForUpdate(query: UpdateData, _context: SqlBuildContext): Set<AnyTableOrView> | undefined {
-        if (!this._useUpdateOldValueInFrom() || !query.__oldValues) {
+        if (!this._useUpdateOldValueInFrom() || !query.oldValues) {
             return undefined
         }
-        const froms = query.__froms
-        const joins = query.__joins
+        const froms = query.froms
+        const joins = query.joins
         if ((!froms || froms.length <= 0) && (!joins || joins.length <= 0)) {
             return undefined
         }
 
         const result = new Set<AnyTableOrView>()
 
-        const sets = query.__sets
+        const sets = query.sets
         for (let property in sets) {
             __registerTableOrView(sets[property], this.discovery, result)
         }
@@ -742,8 +742,8 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             }
         }
 
-        result.delete(query.__table)
-        result.delete(query.__oldValues)
+        result.delete(query.table)
+        result.delete(query.oldValues)
         if (result.size <= 0) {
             return undefined
         }
@@ -756,7 +756,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         const result = new Set<DBColumn>()
 
-        const sets = query.__sets
+        const sets = query.sets
         for (let property in sets) {
             __registerRequiredColumn(sets[property], this.discovery, result, requiredTables)
         }
@@ -787,7 +787,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return this._escapedColumnName(nodeColumn)
     }
     _appendUpdateOldValueForUpdate(query: UpdateData, updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
-        const oldValues = query.__oldValues
+        const oldValues = query.oldValues
         if (!oldValues) {
             return ''
         }
@@ -808,15 +808,15 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
     }
     _buildUpdateFrom(query: UpdateData, updatePrimaryKey: boolean, requiredTables: Set<AnyTableOrView> | undefined, requiredColumns: Set<DBColumn> | undefined, context: SqlBuildContext): string {
         if (!this._useUpdateOldValueInFrom()) {
-            const from = this._buildFromJoins(query.__froms, query.__joins, undefined, context)
+            const from = this._buildFromJoins(query.froms, query.joins, undefined, context)
             if (from) {
                 return ' from ' + from
             }
             return ''
         }
-        const oldValues = query.__oldValues
+        const oldValues = query.oldValues
         if (!oldValues) {
-            const from = this._buildFromJoins(query.__froms, query.__joins, undefined, context)
+            const from = this._buildFromJoins(query.froms, query.joins, undefined, context)
             if (from) {
                 return ' from ' + from
             }
@@ -835,7 +835,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined
 
-        context.forceAliasFor = query.__table
+        context.forceAliasFor = query.table
         context.forceAliasAs = oldValuesImpl.as
 
         from += '(select ' + this._escape(oldValuesImpl.as, true) + '.*'
@@ -885,19 +885,19 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         from += ' from '
         from += this._appendTableOrViewName(oldValues, context)
 
-        const innerFrom = this._buildFromJoins(query.__froms, query.__joins, undefined, context)
+        const innerFrom = this._buildFromJoins(query.froms, query.joins, undefined, context)
         if (innerFrom) {
             from = from + ', ' + innerFrom
         }
 
-        if (query.__where) {
-            const whereCondition = this._appendCondition(query.__where, context)
+        if (query.where) {
+            const whereCondition = this._appendCondition(query.where, context)
             if (whereCondition) {
                 from += ' where ' + whereCondition
-            } else if (!query.__allowNoWhere) {
+            } else if (!query.allowNoWhere) {
                 throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the update operation')
             }
-        } else if (!query.__allowNoWhere) {
+        } else if (!query.allowNoWhere) {
             throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the update operation')
         }
 
@@ -930,10 +930,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         context.fakeNamesOf = undefined
         const oldSafeTableOrView = context.safeTableOrView
 
-        const table = query.__table
-        const customization = query.__customization
+        const table = query.table
+        const customization = query.customization
 
-        if (query.__using || query.__joins) {
+        if (query.using || query.joins) {
             this._setSafeTableOrView(context, undefined)
         } else {
             this._setSafeTableOrView(context, table)
@@ -957,14 +957,14 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         deleteQuery += this._buildDeleteOutput(query, context)
         deleteQuery += this._buildDeleteUsing(query, context)
 
-        if (query.__where) {
-            const whereCondition = this._appendCondition(query.__where, context)
+        if (query.where) {
+            const whereCondition = this._appendCondition(query.where, context)
             if (whereCondition) {
                 deleteQuery += ' where ' + whereCondition
-            } else if (!query.__allowNoWhere) {
+            } else if (!query.allowNoWhere) {
                 throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the delete operation')
             }
-        } else if (!query.__allowNoWhere) {
+        } else if (!query.allowNoWhere) {
             throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the delete operation')
         }
 
@@ -980,7 +980,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return deleteQuery
     }
     _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
-        const result = this._buildFromJoins(query.__using, query.__joins, undefined, context)
+        const result = this._buildFromJoins(query.using, query.joins, undefined, context)
         if (result) {
             return ' using ' + result
         }

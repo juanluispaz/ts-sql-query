@@ -74,7 +74,7 @@ export function __newInlineSelectValueSource(selectData: InlineSelectData, requi
  */
 export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
     const withViews: IWithView<any>[] = []
-    const subSelectUsing = selectData.__subSelectUsing || []
+    const subSelectUsing = selectData.subSelectUsing || []
     selectData.addWiths(discovery, withViews)
     for (let i = 0, length = withViews.length; i < length; i++) {
         const withView = withViews[i]!
@@ -108,7 +108,7 @@ export function selectDataOf(value: unknown): InlineSelectData | undefined {
 function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {
     if (selectData.__asInlineAggregatedArrayValue) {
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unexpected inline aggregated array value')
-    } else if (selectData.__oneColumn) {
+    } else if (selectData.oneColumn) {
         const result = selectData.columns['result']
         if (!isValueSource(result)) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')

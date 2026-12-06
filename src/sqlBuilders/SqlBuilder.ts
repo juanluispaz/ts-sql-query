@@ -45,16 +45,16 @@ export interface WithValuesData {
 export type WithData = WithSelectData | WithValuesData
 
 export interface JoinData {
-    __joinType: 'join' | 'innerJoin' | 'leftJoin' | 'leftOuterJoin'
-    __tableOrView: AnyTableOrView
-    __on?: AlwaysIfValueSource<any, any> | undefined
-    __optional?: boolean | undefined
+    joinType: 'join' | 'innerJoin' | 'leftJoin' | 'leftOuterJoin'
+    tableOrView: AnyTableOrView
+    on?: AlwaysIfValueSource<any, any> | undefined
+    optional?: boolean | undefined
 }
 
 export interface WithQueryData {
-    __withs: Array<IWithView<any>>
-    __customization?: SelectCustomization<any> | undefined
-    __subSelectUsing?: Array<AnyTableOrView> | undefined
+    withs: Array<IWithView<any>>
+    customization?: SelectCustomization<any> | undefined
+    subSelectUsing?: Array<AnyTableOrView> | undefined
 }
 
 export type OrderByEntry = {
@@ -69,10 +69,10 @@ export interface PlainSelectData extends WithQueryData {
     __type: 'plain'
     __distinct: boolean
     columns: QueryColumns
-    __oneColumn: boolean
+    oneColumn: boolean
     __tablesOrViews: Array<AnyTableOrView>
-    __joins: Array<JoinData>
-    __where?: AlwaysIfValueSource<any, any> | undefined
+    joins: Array<JoinData>
+    where?: AlwaysIfValueSource<any, any> | undefined
     __startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
     __connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
     __connectByNoCycle?: boolean | undefined // Oracle
@@ -99,7 +99,7 @@ export interface CompoundSelectData extends WithQueryData {
     __compoundOperator: CompoundOperator
     __secondQuery: SelectData
     columns: QueryColumns
-    __oneColumn: boolean
+    oneColumn: boolean
     __orderBy?: OrderByEntry[] | undefined
     __orderingSiblingsOnly?: boolean | undefined // Oracle
     __limit?: number | IValueSource<any, NumberType, any> | undefined
@@ -108,47 +108,47 @@ export interface CompoundSelectData extends WithQueryData {
 }
 
 export interface InsertData extends WithQueryData {
-    __table: ITable<any>
-    __shape?: { [property: string] : string } | undefined
-    __sets: { [property: string]: any }
-    __multiple?: { [property: string]: any }[] | undefined
-    __idColumn?: DBColumn | undefined
-    __from?: SelectData | undefined
-    __customization?: InsertCustomization<any, any> | undefined
+    table: ITable<any>
+    shape?: { [property: string] : string } | undefined
+    sets: { [property: string]: any }
+    multiple?: { [property: string]: any }[] | undefined
+    idColumn?: DBColumn | undefined
+    from?: SelectData | undefined
+    customization?: InsertCustomization<any, any> | undefined
     columns?: QueryColumns | undefined
-    __onConflictOnConstraint?: RawFragment<any> | undefined
-    __onConflictOnColumns?: AnyValueSource[] | undefined
-    __onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
-    __onConflictDoNothing?: boolean | undefined
-    __onConflictUpdateShape?: { [property: string] : string } | undefined
-    __onConflictUpdateSets?: { [property: string]: any } | undefined
-    __onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictOnConstraint?: RawFragment<any> | undefined
+    onConflictOnColumns?: AnyValueSource[] | undefined
+    onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
+    onConflictDoNothing?: boolean | undefined
+    onConflictUpdateShape?: { [property: string] : string } | undefined
+    onConflictUpdateSets?: { [property: string]: any } | undefined
+    onConflictUpdateWhere?: AlwaysIfValueSource<any, any> | undefined
     // The `valuesForInsert()` table, when the on conflict reads it (see README.md, "Insert")
-    __valuesForInsert?: AnyTableOrView | undefined
+    valuesForInsert?: AnyTableOrView | undefined
 }
 
 export interface UpdateData extends WithQueryData {
-    __table: ITable<any>
-    __shape?: { [property: string] : DBColumn | string } | undefined
-    __sets: { [property: string] : any}
-    __where?: AlwaysIfValueSource<any, any> | undefined
-    __allowNoWhere: boolean
-    __customization?: UpdateCustomization<any, any> | undefined
+    table: ITable<any>
+    shape?: { [property: string] : DBColumn | string } | undefined
+    sets: { [property: string] : any}
+    where?: AlwaysIfValueSource<any, any> | undefined
+    allowNoWhere: boolean
+    customization?: UpdateCustomization<any, any> | undefined
     columns?: QueryColumns | undefined
     // The `oldValues()` table the update reads: never one of the other tables of its from
-    __oldValues?: AnyTableOrView | undefined
-    __froms?: Array<AnyTableOrView> | undefined
-    __joins?: Array<JoinData> | undefined
+    oldValues?: AnyTableOrView | undefined
+    froms?: Array<AnyTableOrView> | undefined
+    joins?: Array<JoinData> | undefined
 }
 
 export interface DeleteData extends WithQueryData {
-    __table: ITable<any>,
-    __where?: AlwaysIfValueSource<any, any> | undefined
-    __allowNoWhere: boolean
-    __customization?: DeleteCustomization<any, any> | undefined
+    table: ITable<any>,
+    where?: AlwaysIfValueSource<any, any> | undefined
+    allowNoWhere: boolean
+    customization?: DeleteCustomization<any, any> | undefined
     columns?: QueryColumns | undefined
-    __using?: Array<AnyTableOrView> | undefined
-    __joins?: Array<JoinData> | undefined
+    using?: Array<AnyTableOrView> | undefined
+    joins?: Array<JoinData> | undefined
 }
 
 /** What the rest of the library calls of the SQL builder (README.md, "The hierarchy, and how a connection gets its builder") */

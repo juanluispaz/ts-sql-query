@@ -51,7 +51,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             return super._buildInsertOnConflictBeforeReturning(query, context)
         }
 
-        if (query.__from && !query.__valuesForInsert) {
+        if (query.from && !query.valuesForInsert) {
             // MySQL accepts the row alias only after `values (...)`, never after a select (a parse error): no alias, as on
             // MariaDB. When the set reads the row proposed, _buildInsertSelectSource makes the select a derived table `_new_`
             return super._buildInsertOnConflictBeforeReturning(query, context)
@@ -61,8 +61,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // ambiguous (ER_NON_UNIQ_ERROR, 1052): the columns of the target are qualified with its name (forceAliasFor)
         const oldForceAliasFor = context.forceAliasFor
         const oldForceAliasAs = context.forceAliasAs
-        context.forceAliasFor = query.__table
-        context.forceAliasAs = tableOrViewImplOf(query.__table).name
+        context.forceAliasFor = query.table
+        context.forceAliasAs = tableOrViewImplOf(query.table).name
         const result = super._buildInsertOnConflictBeforeReturning(query, context)
         context.forceAliasFor = oldForceAliasFor
         context.forceAliasAs = oldForceAliasAs
@@ -70,7 +70,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         if (!result) {
             return result
         }
-        if (query.__from) {
+        if (query.from) {
             return result // `_new_` is the derived table of _buildInsertSelectSource
         }
         // The row alias must sit between the VALUES clause and ON DUPLICATE KEY UPDATE
@@ -78,7 +78,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     }
     override _buildInsertSelectSource(query: InsertData, from: SelectData, columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
         const select = super._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_019 || !query.__valuesForInsert) {
+        if (this._connectionConfiguration.compatibilityVersion < 8_000_019 || !query.valuesForInsert) {
             return select
         }
         return 'select * from (' + select + ') as ' + this._escape(this._updateNewAlias(), true) + ' (' + columns + ')'
@@ -188,7 +188,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         if (!orderBy) {
             return false
         }
-        const customization = query.__customization
+        const customization = query.customization
         if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
             return false

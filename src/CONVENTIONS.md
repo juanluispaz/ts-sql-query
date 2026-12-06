@@ -238,7 +238,7 @@ the library go to its `[impl]`.
    prototype could mislead. Its description says its owner, so a debugger shows whose it is.
 
    ```ts
-   const nativeNameKey = Symbol('ts-sql-query.nativeNameKey')       // a cache on the object of a SQL data type
+   const nativeCacheKey: unique symbol = Symbol('ts-sql-query.nativeCacheKey')  // a cache on the object of a SQL data type
    ```
 
 4. **Never `Symbol.for`.** It makes a mark forgeable and lets a cache of another version of the package be read as

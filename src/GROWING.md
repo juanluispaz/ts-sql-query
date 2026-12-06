@@ -68,7 +68,7 @@ them in a module of their own, `connections/mySqlMariaDB/mySqlMariaDBSqlDataType
 ### 3. The SQL builder
 
 - **Where.** `src/sqlBuilders/<db>/<Db>SqlBuilder.ts`, extending `AbstractSqlBuilder` (or
-  `AbstractMySqlMariaDBSqlBuilder` for a sibling of those two), with its mark `declare <db>: true`, which makes it a
+  `AbstractMySqlMariaDBSqlBuilder` for a sibling of those two), with its mark `declare [database]: '<db>'` (the mark of `vocabulary/marks.ts`), which makes it a
   type of its own so that a connection doesn't accept the builder of another database. It overrides the hooks where
   the dialect differs: identifiers and reserved words, booleans, limit and offset, the grouping of compound selects,
   `with`, sequences, returning, on conflict, the aggregated arrays, the operations whose SQL differs. In the same

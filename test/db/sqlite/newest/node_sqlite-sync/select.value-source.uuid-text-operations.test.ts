@@ -10,12 +10,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProjectRelease } from '../../domain/connection.js'
-import type { ILogicalValueSource, OptionalType } from '#testing'
-import { type SourceOf, sync } from '#ts-sql-query'
+import { type BooleanType, type IfValueSource, type SourceOf, type ValueSource, sync } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 // A condition on the issues
-type IssueCondition = ILogicalValueSource<SourceOf<typeof tIssue.id>, OptionalType>
+type IssueCondition = ValueSource<SourceOf<typeof tIssue.id>, BooleanType, any> | IfValueSource<SourceOf<typeof tIssue.id>, any>
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)

@@ -20,14 +20,13 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { tAppUser, tIssue, tOrganization, tProject } from '../../domain/connection.js'
-import type { ILogicalValueSource, OptionalType } from '#testing'
-import type { SourceOf } from '#ts-sql-query'
+import type { BooleanType, IfValueSource, SourceOf, ValueSource } from '#ts-sql-query'
 import { ctx } from './setup.js'
 
 void tIssue
 
 // A condition on the issues
-type IssueCondition = ILogicalValueSource<SourceOf<typeof tIssue.id>, OptionalType>
+type IssueCondition = ValueSource<SourceOf<typeof tIssue.id>, BooleanType, any> | IfValueSource<SourceOf<typeof tIssue.id>, any>
 // IssueCondition is the type of the conditions of the commented-out uuid test below; the cells where it runs use it for real
 void function (_condition: IssueCondition) {}
 

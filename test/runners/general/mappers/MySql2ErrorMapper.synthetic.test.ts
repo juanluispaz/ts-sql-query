@@ -1,7 +1,7 @@
 // mysql2 (MySql2QueryRunner, MySql2PoolQueryRunner): the errors mysql2 raises
 // itself, without a server error number.
 
-import { getMySql2ErrorReason, isMySql2Error } from '../../../../src/undistributed/testing/errorMappers/mysql2.js'
+import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const connection = 'mysql2/lib/base/connection.js'
@@ -10,7 +10,7 @@ const authSwitch = 'mysql2/lib/commands/auth_switch.js'
 const poolCluster = 'mysql2/lib/pool_cluster.js'
 const promise = 'mysql2/promise.js'
 
-describeSyntheticErrors('mysql2', () => ({ getErrorReason: (error) => getMySql2ErrorReason(error, 'mySql'), isError: isMySql2Error }), [
+describeSyntheticErrors('mysql2', () => ({ getErrorReason: (error) => MySql2QueryRunner.getErrorReason(error, 'mySql'), isError: (error) => MySql2QueryRunner.isSqlError(error) }), [
     { name: 'no-connections-available', source: 'mysql2/lib/base/pool.js', error: () => driverError('No connections available.'), expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'pool' } },
     { name: 'queue-limit-reached', source: 'mysql2/lib/base/pool.js', error: () => driverError('Queue limit reached.'), expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'pool' } },
     { name: 'cluster-pool-not-found', source: poolCluster, error: () => driverError('Pool does Not exist.', { code: 'POOL_NOEXIST' }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'pool error', databaseErrorCode: 'POOL_NOEXIST' } },

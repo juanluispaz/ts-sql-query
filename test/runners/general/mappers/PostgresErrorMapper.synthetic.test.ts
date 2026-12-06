@@ -2,7 +2,7 @@
 // raise without a SQLSTATE, and the server-error shapes a server never sends.
 
 import postgres from 'postgres'
-import { getPostgresJsErrorReason, isPostgresJsError } from '../../../../src/undistributed/testing/errorMappers/postgres.js'
+import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const errors = 'postgres/src/errors.js'
@@ -31,7 +31,7 @@ function connectionError(code: string): Error {
     return driverError('write ' + code + ' localhost:5432', { code, errno: code, address: 'localhost', port: 5432 })
 }
 
-describeSyntheticErrors('postgres.js', () => ({ getErrorReason: getPostgresJsErrorReason, isError: isPostgresJsError }), [
+describeSyntheticErrors('postgres.js', () => ({ getErrorReason: (error) => PostgresQueryRunner.getErrorReason(error), isError: (error) => PostgresQueryRunner.isSqlError(error) }), [
     // The data type field ('d' in the ErrorResponse) as postgres.js 3 names it, and as postgres.js 4 does
     { name: 'data-type-name-of-postgres-js-3', source: 'postgres/src/connection.js errorFields', error: () => new PostgresError({ message: 'null value not allowed', severity: 'ERROR', code: '22004', 'data type_name': 'positive_int' }), expected: { reason: 'SQL_INVALID_VALUE', errorType: 'null not allowed', typeName: 'positive_int' } },
     { name: 'data-type-name-of-postgres-js-4', source: 'postgres/src/connection.js errorFields', error: () => new PostgresError({ message: 'null value not allowed', severity: 'ERROR', code: '22004', data_type_name: 'positive_int' }), expected: { reason: 'SQL_INVALID_VALUE', errorType: 'null not allowed', typeName: 'positive_int' } },

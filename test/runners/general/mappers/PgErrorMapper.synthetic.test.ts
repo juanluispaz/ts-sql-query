@@ -1,14 +1,14 @@
 // pg (PgQueryRunner, PgPoolQueryRunner): the errors pg, pg-pool and Node's
 // sockets raise without a SQLSTATE.
 
-import { getPgErrorReason, isPgError } from '../../../../src/undistributed/testing/errorMappers/pg.js'
+import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const pgClient = 'pg/lib/client.js'
 const pgPool = 'pg-pool/index.js'
 const node = 'Node.js net / dns error codes'
 
-describeSyntheticErrors('pg', () => ({ getErrorReason: getPgErrorReason, isError: isPgError }), [
+describeSyntheticErrors('pg', () => ({ getErrorReason: (e: unknown) => PgQueryRunner.getErrorReason(e), isError: (e: unknown) => PgQueryRunner.isSqlError(e) }), [
     { name: 'socket-reset', source: node, error: () => driverError('read ECONNRESET', { code: 'ECONNRESET', errno: -54 }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'ECONNRESET', databaseErrorNumber: -54 } },
     { name: 'broken-pipe', source: node, error: () => driverError('write EPIPE', { code: 'EPIPE', errno: -32, syscall: 'write' }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'EPIPE', databaseErrorNumber: -32 } },
     { name: 'host-not-found', source: node, error: () => driverError('getaddrinfo ENOTFOUND db', { code: 'ENOTFOUND' }), expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost' } },

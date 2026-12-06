@@ -5,20 +5,22 @@
 // groups the catalog lists. Where the message text is not reproduced, the
 // message only says what the error is about: the mapper decides by number.
 
-import { getSqlServerEngineErrorReason, type SqlServerEngineError } from '#testing'
+import { MssqlPoolQueryRunner } from '#ts-sql-query/sqlserver/mssql'
+import mssqlModule from 'mssql'
+const mssql = ((mssqlModule as any).default ?? mssqlModule) as typeof mssqlModule
 import { describeSyntheticErrors } from './syntheticErrors.js'
 
 const engine = 'SQL Server Database Engine events and errors'
 
-function engineError(number: number, message: string): SqlServerEngineError {
-    return { number, code: 'EREQUEST', message }
+function engineError(number: number, message: string): Error {
+    return Object.assign(new mssql.RequestError(message, 'EREQUEST'), { number })
 }
 
 function caseFor(name: string, number: number, message: string, expected: { reason: string, [field: string]: unknown }) {
     return { name, source: engine + ' (' + number + ')', error: () => engineError(number, message), expected: { ...expected, databaseErrorCode: 'EREQUEST', databaseErrorNumber: number } }
 }
 
-describeSyntheticErrors('sqlserver engine', () => ({ getErrorReason: error => getSqlServerEngineErrorReason(error as SqlServerEngineError), isError: () => true }), [
+describeSyntheticErrors('sqlserver engine', () => ({ getErrorReason: error => MssqlPoolQueryRunner.getErrorReason(error), isError: error => MssqlPoolQueryRunner.isSqlError(error) }), [
     caseFor('identity-range-check', 548, 'The insert failed. It conflicted with an identity range check constraint in database \'shop\', replicated table \'dbo.orders\', column \'id\'. If the identity column is automatically managed by replication, update the range as follows: for the Publisher, execute sp_adjustpublisheridentityrange; for the Subscriber, run the Distribution Agent or the Merge Agent.', { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'check', tableName: 'dbo.orders' }),
     caseFor('constraint-of-unnamed-type', 547, 'The statement conflicted with a constraint.', { reason: 'SQL_CONSTRAINT_VIOLATED' }),
     // An error without a message has no databaseErrorMessage, as on the other databases

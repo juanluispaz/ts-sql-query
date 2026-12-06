@@ -4,7 +4,7 @@
 // and `offset`; an ORA- error the driver treats as a dropped connection keeps
 // its `errorNum` but gets the NJS-500 code and message in front of its own.
 
-import { getOracleDBErrorReason, isOracleDBError } from '../../../../src/undistributed/testing/errorMappers/oracledb.js'
+import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { describeSyntheticErrors, driverError, type SyntheticErrorCase } from './syntheticErrors.js'
 
 const errors = 'oracledb/lib/errors.js'
@@ -47,7 +47,7 @@ const droppedConnectionCases: SyntheticErrorCase[] = droppedConnectionErrors.map
     expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'connection lost', databaseErrorCode: 'NJS-500' },
 }))
 
-describeSyntheticErrors('oracledb', () => ({ getErrorReason: getOracleDBErrorReason, isError: isOracleDBError }), [
+describeSyntheticErrors('oracledb', () => ({ getErrorReason: (error) => OracleDBQueryRunner.getErrorReason(error), isError: (error) => OracleDBQueryRunner.isSqlError(error) }), [
     { name: 'not-a-driver-error', source: 'any Error', error: () => driverError('Cannot read properties of undefined (reading \'execute\')', {}, TypeError), expected: { reason: 'UNKNOWN' }, notSqlError: true },
 
     { name: 'invalid-parameter-value', source: errors, error: () => njs('NJS-005', 'invalid value for parameter 2'), expected: { reason: 'SQL_INVALID_PARAMETER', parameterErrorType: 'invalid value', databaseErrorCode: 'NJS-005' } },

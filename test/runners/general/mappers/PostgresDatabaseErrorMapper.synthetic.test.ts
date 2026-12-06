@@ -3,16 +3,17 @@
 // should carry, and SQLSTATEs the catalog doesn't list (a newer server, or a
 // RAISE ... USING ERRCODE), which the class of the code decides.
 
-import { getPostgresEngineErrorReason, type PostgresEngineError } from '#testing'
+import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
+import { DatabaseError } from 'pg'
 import { describeSyntheticErrors } from './syntheticErrors.js'
 
 const appendixA = 'PostgreSQL Appendix A, SQLSTATE classes'
 
-function engineError(sqlState: string | undefined, message: string): PostgresEngineError {
-    return { sqlState, databaseErrorNumber: sqlState, message }
+function engineError(sqlState: string | undefined, message: string): Error {
+    return Object.assign(new DatabaseError(message, 0, 'error'), { code: sqlState })
 }
 
-describeSyntheticErrors('postgres engine', () => ({ getErrorReason: error => getPostgresEngineErrorReason(error as PostgresEngineError), isError: () => true }), [
+describeSyntheticErrors('postgres engine', () => ({ getErrorReason: error => PgQueryRunner.getErrorReason(error), isError: error => PgQueryRunner.isSqlError(error) }), [
     { name: 'without-sqlstate', source: 'a connector error without a SQLSTATE', error: () => engineError(undefined, 'something the driver said'), expected: { reason: 'SQL_UNKNOWN', databaseErrorMessage: 'something the driver said' } },
     { name: 'successful-completion', source: appendixA + ' (00)', error: () => engineError('00000', 'nothing went wrong'), expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'successful_completion', databaseErrorNumber: '00000' } },
     { name: 'more-parameters-than-the-protocol-counts', source: 'PostgreSQL src/backend/tcop/postgres.c', error: () => engineError('08P01', 'bind message supplies 0 parameters, but prepared statement "" requires 65536'), expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'parameters', limit: 65535, databaseErrorNumber: '08P01' } },

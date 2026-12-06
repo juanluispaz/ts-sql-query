@@ -1,7 +1,7 @@
 // @electric-sql/pglite (PgLiteQueryRunner): the errors PGlite raises itself,
 // without a SQLSTATE. Some of them are thrown as plain strings.
 
-import { getPgLiteErrorReason, isPgLiteError } from '../../../../src/undistributed/testing/errorMappers/pglite.js'
+import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const pglite = '@electric-sql/pglite src/pglite.ts'
@@ -9,7 +9,7 @@ const live = '@electric-sql/pglite src/live/index.ts'
 const tarUtils = '@electric-sql/pglite src/fs/tarUtils.ts'
 const initdb = '@electric-sql/pglite src/initdb.ts'
 
-describeSyntheticErrors('pglite', () => ({ getErrorReason: getPgLiteErrorReason, isError: isPgLiteError }), [
+describeSyntheticErrors('pglite', () => ({ getErrorReason: (error) => PgLiteQueryRunner.getErrorReason(error), isError: (error) => PgLiteQueryRunner.isSqlError(error) }), [
     { name: 'invalid-boolean-parameter', source: '@electric-sql/pglite src/types.ts', error: () => driverError('Invalid input for boolean type'), expected: { reason: 'SQL_INVALID_VALUE', errorType: 'invalid value', typeName: 'boolean' } },
     { name: 'transaction-closed', source: '@electric-sql/pglite src/base.ts', error: () => driverError('Transaction is closed'), expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid state' } },
     { name: 'blob-read-without-blob', source: pglite, error: () => driverError('No /dev/blob File or Blob provided to read from'), expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'read' } },

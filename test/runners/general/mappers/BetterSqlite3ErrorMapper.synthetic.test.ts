@@ -3,7 +3,7 @@
 // the plain Error / TypeError / RangeError the addon throws on its own.
 
 import BetterSqlite3 from 'better-sqlite3'
-import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from '../../../../src/undistributed/testing/errorMappers/better-sqlite3.js'
+import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const sqliteErrorClass = 'better-sqlite3/lib/sqlite-error.js'
@@ -20,7 +20,7 @@ function sqliteError(message: string, code: string): Error {
 /** A stack whose frames come from the package, as the addon's argument checks leave it. */
 const betterSqlite3Stack = 'TypeError: Expected first argument to be a string\n    at Database.prepare (/app/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)'
 
-describeSyntheticErrors('better-sqlite3', () => ({ getErrorReason: getBetterSqlite3ErrorReason, isError: isBetterSqlite3Error }), [
+describeSyntheticErrors('better-sqlite3', () => ({ getErrorReason: (error) => BetterSqlite3QueryRunner.getErrorReason(error), isError: (error) => BetterSqlite3QueryRunner.isSqlError(error) }), [
     { name: 'write-io-error', source: sqliteErrorClass + ' + SQLite result codes', error: () => sqliteError('disk I/O error', 'SQLITE_IOERR_WRITE'), expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'write', databaseErrorCode: 'SQLITE_IOERR_WRITE', databaseErrorNumber: 778 } },
     { name: 'database-busy', source: sqliteErrorClass + ' + SQLite result codes', error: () => sqliteError('database is locked', 'SQLITE_BUSY'), expected: { reason: 'SQL_TIMEOUT', timeoutType: 'database file busy', databaseErrorCode: 'SQLITE_BUSY', databaseErrorNumber: 5 } },
     { name: 'corrupted-index', source: sqliteErrorClass + ' + SQLite result codes', error: () => sqliteError('database disk image is malformed', 'SQLITE_CORRUPT_INDEX'), expected: { reason: 'SQL_DATABASE_CORRUPTED', corruptionType: 'index', databaseErrorCode: 'SQLITE_CORRUPT_INDEX', databaseErrorNumber: 779 } },

@@ -3,7 +3,7 @@
 // errors the module throws on its own, each with its Node.js error code. The
 // messages are the ones Node.js 26 and Bun 1.4 throw.
 
-import { getNodeSqliteErrorReason, isNodeSqliteError } from '../../../../src/undistributed/testing/errorMappers/node-sqlite.js'
+import { NodeSqliteQueryRunner } from '#ts-sql-query/sqlite/node-sqlite'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const nodeSqlite = 'node:sqlite (Node.js src/node_sqlite.cc)'
@@ -14,7 +14,7 @@ function engineError(message: string, errcode: number, errstr: string): Error {
     return driverError(message, { code: 'ERR_SQLITE_ERROR', errcode, errstr })
 }
 
-describeSyntheticErrors('node:sqlite', () => ({ getErrorReason: getNodeSqliteErrorReason, isError: isNodeSqliteError }), [
+describeSyntheticErrors('node:sqlite', () => ({ getErrorReason: (error) => NodeSqliteQueryRunner.getErrorReason(error), isError: (error) => NodeSqliteQueryRunner.isSqlError(error) }), [
     { name: 'write-io-error', source: nodeSqlite + ' + SQLite result codes', error: () => engineError('disk I/O error', 778, 'disk I/O error'), expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'write', databaseErrorCode: 'SQLITE_IOERR_WRITE', databaseErrorNumber: 778 } },
     { name: 'stale-snapshot', source: nodeSqlite + ' + SQLite result codes', error: () => engineError('database is locked', 517, 'database is locked'), expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'serialization failure', databaseErrorCode: 'SQLITE_BUSY_SNAPSHOT', databaseErrorNumber: 517 } },
     { name: 'module-error-without-result-code', source: nodeSqlite, error: () => driverError('a condition node:sqlite reports without a result code', { code: 'ERR_SQLITE_ERROR' }), expected: { reason: 'SQL_UNKNOWN', databaseErrorCode: 'ERR_SQLITE_ERROR' } },

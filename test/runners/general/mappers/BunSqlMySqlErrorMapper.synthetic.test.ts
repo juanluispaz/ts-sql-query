@@ -15,8 +15,8 @@ let bunSql: typeof import('bun').SQL | undefined
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
     bunSql = (await import('bun')).SQL
-    const { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } = await import('../../../../src/undistributed/testing/errorMappers/bun-sql-mysql.js')
-    return { getErrorReason: (error) => getBunSqlMySqlErrorReason(error, 'mySql'), isError: isBunSqlMySqlAnyError }
+    const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mysql/bun-sql')
+    return { getErrorReason: (error) => BunSqlMySqlQueryRunner.getErrorReason(error, 'mySql'), isError: (error) => BunSqlMySqlQueryRunner.isSqlError(error) }
 }
 
 /** What the adapter's error(code, message) builds: a MySQLError with Bun's code, no errno nor SQLSTATE */

@@ -5,7 +5,7 @@
 // enables extended result codes); one the API raises by itself carries
 // SQLITE_ERROR (1) and just its message.
 
-import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from '../../../../src/undistributed/testing/errorMappers/sqlite-wasm.js'
+import { Sqlite3WasmOO1QueryRunner } from '#ts-sql-query/sqlite/sqlite-wasm'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const wasm = '@sqlite.org/sqlite-wasm dist/index.mjs'
@@ -20,7 +20,7 @@ function apiError(message: string): Error {
     return driverError(message, { name: 'SQLite3Error', resultCode: 1 })
 }
 
-describeSyntheticErrors('sqlite-wasm OO1', () => ({ getErrorReason: getSqlite3WasmOO1ErrorReason, isError: isSqlite3WasmOO1Error }), [
+describeSyntheticErrors('sqlite-wasm OO1', () => ({ getErrorReason: (error) => Sqlite3WasmOO1QueryRunner.getErrorReason(error), isError: (error) => Sqlite3WasmOO1QueryRunner.isSqlError(error) }), [
     { name: 'write-io-error', source: wasm + ' (checkSqlite3Rc) + SQLite result codes', error: () => engineError('SQLITE_IOERR_WRITE', 778, 'disk I/O error'), expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'write', databaseErrorCode: 'SQLITE_IOERR_WRITE', databaseErrorNumber: 778 } },
     { name: 'extended-code-unknown-to-the-mapper', source: wasm + ' (checkSqlite3Rc) + SQLite result codes', error: () => engineError('SQLITE_IOERR_IN_PAGE', 8714, 'disk I/O error'), expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'unknown', databaseErrorCode: 'SQLITE_IOERR', databaseErrorNumber: 8714 } },
     { name: 'statement-locked', source: wasm + ' (affirmNotLockedByExec)', error: () => apiError('Operation is illegal when statement is locked: bind()'), expected: { reason: 'FORBIDDEN_CONCURRENT_USAGE', databaseErrorCode: 'SQLITE_ERROR', databaseErrorNumber: 1 } },

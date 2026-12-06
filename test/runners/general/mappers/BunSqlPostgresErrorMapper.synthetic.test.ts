@@ -13,8 +13,8 @@ let SQL: typeof import('bun').SQL
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
     SQL = (await import('bun')).SQL
-    const { getBunSqlPostgresErrorReason, isBunSqlPostgresError } = await import('../../../../src/undistributed/testing/errorMappers/bun-sql-postgres.js')
-    return { getErrorReason: getBunSqlPostgresErrorReason, isError: isBunSqlPostgresError }
+    const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
+    return { getErrorReason: (error) => BunSqlPostgresQueryRunner.getErrorReason(error), isError: (error) => BunSqlPostgresQueryRunner.isSqlError(error) }
 }
 
 // The errors Bun raises itself carry its code and no errno.

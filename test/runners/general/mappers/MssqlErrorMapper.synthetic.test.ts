@@ -5,7 +5,7 @@
 
 import mssqlModule from 'mssql'
 import { TimeoutError } from 'tarn'
-import { getMssqlErrorReason, isMssqlError } from '../../../../src/undistributed/testing/errorMappers/mssql.js'
+import { MssqlPoolQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 // mssql is CommonJS: its classes take an Error to wrap (copying its code,
@@ -38,7 +38,7 @@ function tediousServerError(number: number, message: string): Error {
 const notBegun = 'Transaction has not begun. Call begin() first.'
 const sentClientRequest = 'Requests can only be made in the LoggedIn state, not the SentClientRequest state'
 
-describeSyntheticErrors('mssql', () => ({ getErrorReason: getMssqlErrorReason, isError: isMssqlError }), [
+describeSyntheticErrors('mssql', () => ({ getErrorReason: (error) => MssqlPoolQueryRunner.getErrorReason(error), isError: (error) => MssqlPoolQueryRunner.isSqlError(error) }), [
     { name: 'pool-acquire-timeout', source: 'tarn/dist/PendingOperation.js', error: () => new TimeoutError('operation timed out for an unknown reason'), expected: { reason: 'SQL_RESOURCE_LIMIT_REACHED', resourceType: 'pool', databaseErrorCode: 'TimeoutError' } },
 
     { name: 'transaction-not-begun', source: baseTransaction, error: () => new TransactionError(notBegun, 'ENOTBEGUN'), expected: { reason: 'NOT_IN_TRANSACTION', databaseErrorCode: 'ENOTBEGUN', databaseErrorMessage: notBegun } },

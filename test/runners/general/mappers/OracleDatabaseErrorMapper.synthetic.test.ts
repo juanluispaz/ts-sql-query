@@ -1,4 +1,4 @@
-// Oracle engine errors (getOracleEngineErrorReason, behind the oracledb runners)
+// Oracle engine errors (OracleDBQueryRunner.getErrorReason)
 // the real-engine scenarios can't produce: the ORA- codes the Thin driver turns
 // into NJS-500 (here as the engine reports them), and errors whose ORA- number
 // no case maps, read from the message. Those are mostly wrappers whose message
@@ -6,8 +6,7 @@
 // failed), ORA-12008 (a materialized view refresh failed, possibly over a
 // database link: ORA-02063).
 
-import { getOracleEngineErrorReason, type OracleEngineError } from '#testing'
-import { isOracleDBError } from '../../../../src/undistributed/testing/errorMappers/oracledb.js'
+import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 
 const docs = 'Oracle Database Error Messages'
@@ -25,8 +24,8 @@ const remote = 'ORA-02063: preceding line from RT_REMOTE'
 
 function mapper() {
     return {
-        getErrorReason: (error: unknown) => getOracleEngineErrorReason(error as OracleEngineError),
-        isError: isOracleDBError,
+        getErrorReason: (error: unknown) => OracleDBQueryRunner.getErrorReason(error),
+        isError: (error: unknown) => OracleDBQueryRunner.isSqlError(error),
     }
 }
 

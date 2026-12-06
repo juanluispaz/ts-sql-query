@@ -11,8 +11,8 @@ import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
 const bunSqlite = 'bun:sqlite (Bun 1.4)'
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
-    const { getBunSqliteErrorReason, isBunSqliteError } = await import('../../../../src/undistributed/testing/errorMappers/bun-sqlite.js')
-    return { getErrorReason: getBunSqliteErrorReason, isError: isBunSqliteError }
+    const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
+    return { getErrorReason: (error) => BunSqliteQueryRunner.getErrorReason(error), isError: (error) => BunSqliteQueryRunner.isSqlError(error) }
 }
 
 /** An engine error: bun:sqlite enables extended result codes; errno is the extended number. */

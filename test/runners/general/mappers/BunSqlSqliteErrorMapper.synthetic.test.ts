@@ -18,10 +18,10 @@ interface BunSqlErrorClasses {
 let classes: BunSqlErrorClasses | undefined
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
-    const { getBunSqlSqliteErrorReason, isBunSqlSqliteError } = await import('../../../../src/undistributed/testing/errorMappers/bun-sql-sqlite.js')
+    const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
     const { SQL } = await import('bun')
     classes = SQL as unknown as BunSqlErrorClasses
-    return { getErrorReason: getBunSqlSqliteErrorReason, isError: isBunSqlSqliteError }
+    return { getErrorReason: (error) => BunSqlSqliteQueryRunner.getErrorReason(error), isError: (error) => BunSqlSqliteQueryRunner.isSqlError(error) }
 }
 
 function sqliteError(message: string, code: string, errno: number): Error {

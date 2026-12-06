@@ -59,7 +59,7 @@ describe(ctx.label, () => {
     test('update-from-returning-a-from-table-column-nested', async () => {
         // A plain `update(t).from(j)` (no JOIN) whose RETURNING folds a column of the
         // FROM-joined table (`organization.name` / `organization.plan`) into a nested
-        // `audit` sub-object — the `_buildUpdateReturning` from-table-qualification
+        // `audit` sub-object — the returning of the update from-table-qualification
         // path (distinct from returning the target's own columns). Rename project 1
         // by appending its organization's name, and read the org columns back.
         const expected = { id: 1, audit: { org: 'Acme Corp', plan: 'pro' } }

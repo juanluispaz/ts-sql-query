@@ -70,7 +70,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-on-conflict-on-columns-do-update-set-if-value-drops-undefined-shaped-key', async () => {
         // STATIC value-gated `doUpdateSetIfValue({...})` after the shaped
-        // `onConflictOn(...)` opener: each property is tested with `_isValue`
+        // `onConflictOn(...)` opener: each property is checked to be a value
         // before being added to the conflict update-set. The renamed `archived`
         // key (mapping to the OPTIONAL `archivedAt` column) carries `undefined`,
         // so it is dropped; the renamed `projectName` survives and maps back to
@@ -323,7 +323,7 @@ describe(ctx.label, () => {
     test('shaped-bare-on-conflict-do-update-set-if-value-drops-undefined-shaped-key', async () => {
         // Shaped insert + bare `onConflictDoUpdateSetIfValue({...})`: the renamed
         // `archived` key (mapping to the OPTIONAL `archivedAt` column) carries
-        // `undefined`, so it is dropped by `_isValue`; the renamed `projectName`
+        // `undefined`, so it is dropped as no value; the renamed `projectName`
         // survives and maps back to `name`.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {

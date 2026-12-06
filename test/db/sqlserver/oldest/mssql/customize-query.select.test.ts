@@ -4,7 +4,7 @@
 // rest of the `SelectCustomization` surface defined
 // `beforeColumns`, `customWindow`, `beforeOrderByItems`,
 // `afterOrderByItems`, `beforeQuery`, `beforeWithQuery`, and
-// `afterWithQuery`. Each hook routes through `_appendRawFragment`
+// `afterWithQuery`. Each hook routes through the raw fragment
 // at the corresponding branch
 // (see lines 779, 800, 872, 880, 960, 1010, 1014, 1035, 1074, 977
 // for the SELECT/COMPOUND-SELECT paths).
@@ -948,7 +948,7 @@ describe(ctx.label, () => {
         // `customizeQuery({ beforeOrderByItems, afterOrderByItems })` supplies the
         // ENTIRE ORDER BY (there is no explicit `.orderBy(...)`). The data query renders
         // the hooks as its `order by`; the count query must NOT. Load-bearing:
-        // `_buildSelectOrderBy` re-emits an ORDER BY from those hooks whenever the
+        // the order by of the select re-emits an ORDER BY from those hooks whenever the
         // query has no order by of its own, so it is the count query dropping
         // the hooks from the count's customization copy that keeps the `result_for_count`
         // wrap orderless — otherwise the count would carry an ORDER BY built purely from
@@ -993,7 +993,7 @@ describe(ctx.label, () => {
     })
     test('customize-select-plain-with-query-hooks-are-a-no-op-boundary', async () => {
         // `beforeWithQuery` / `afterWithQuery` are type-accepted on a plain
-        // select's `customizeQuery`, but `_buildWith` renders them only from a WITH-view's
+        // select's `customizeQuery`, but the `with` renders them only from a WITH-view's
         // OWN customization. A directly-executed plain select is not a CTE body, so the
         // hooks have no attachment point and are silently dropped — the correct
         // NOT-APPLICABLE boundary. (They DO render once the query is consumed as a CTE via

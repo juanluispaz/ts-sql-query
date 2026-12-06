@@ -2,7 +2,7 @@
 // or `... JOIN other-table` clause stresses the dialect-specific
 // "extract additional required columns" path
 // (the additional columns the update needs + the `requiredColumns`
-// branch of `_buildUpdateFrom`). The shallow case (only the target
+// branch of the update with from). The shallow case (only the target
 // table referenced in RETURNING) is covered by
 // `update.with-old-values-in-returning.test.ts`; this file targets the
 // shape where the RETURNING projection also references a joined-in

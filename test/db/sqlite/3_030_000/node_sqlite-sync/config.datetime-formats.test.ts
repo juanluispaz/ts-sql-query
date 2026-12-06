@@ -2,7 +2,7 @@
 // `SqliteConnection.getDateTimeFormat()`. Each format produces different
 // SQL for `currentDate()`, `currentTime()` and `currentTimestamp()` —
 // the default ts-sql-query setup only ever picks one format, so the
-// other 8 branches of `_currentDate / _currentTime / _currentTimestamp`
+// other 8 branches of `currentDate` / `currentTime` / `currentTimestamp`
 // in SqliteSqlBuilder are otherwise unreached.
 //
 // `ctx.withDateTimeFormat(...)` returns a `DBConnection` whose

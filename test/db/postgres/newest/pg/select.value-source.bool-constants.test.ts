@@ -64,7 +64,7 @@ describe(ctx.label, () => {
 
     test('negate-of-boolean-constants-in-projection', async () => {
         // `.negate()` on a boolean CONSTANT hits the constant-swap branch of
-        // `_negate`: instead of wrapping the constant in `not(...)`, the builder
+        // `negate`: instead of wrapping the constant in `not(...)`, the builder
         // emits the opposite constant directly. `true().negate()` -> the false
         // literal, `false().negate()` -> the true literal (the exact per-dialect
         // spelling is pinned by the snapshot).

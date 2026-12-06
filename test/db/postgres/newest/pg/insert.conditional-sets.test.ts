@@ -96,7 +96,7 @@ describe(ctx.label, () => {
 
     test('set-if-set-if-value-needs-both-prior-set-and-non-empty-incoming', async () => {
         // `setIfSetIfValue` only assigns columns where both the prior
-        // set is present AND the incoming value passes `_isValue`.
+        // set is present AND the incoming value is a value.
         // `status` was prior-set + valid → overwrites; `body` wasn't
         // prior-set → skipped; the `null` incoming for status is also
         // rejected.
@@ -129,7 +129,7 @@ describe(ctx.label, () => {
 
     test('set-if-not-set-if-value-fills-only-missing-with-real-value', async () => {
         // `setIfNotSetIfValue` only assigns columns that were NOT set
-        // before AND whose incoming value passes `_isValue`. `priority`
+        // before AND whose incoming value is a value. `priority`
         // is already set so the override is dropped; `body: ''` fails
         // the value gate; `body: 'New body text'` is new + valid so it
         // sticks. (Required columns must all be present in the initial

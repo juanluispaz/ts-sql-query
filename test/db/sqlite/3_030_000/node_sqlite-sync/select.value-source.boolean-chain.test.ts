@@ -96,8 +96,8 @@ describe(ctx.label, () => {
 
     test('boolean-or-of-and-parenthesises-inner-and', async () => {
         // Mixed: `status='open' OR (priority > 1 AND priority < 3)`.
-        // The RIGHT operand of the OR is an AND, so `_or` must parenthesise it
-        // (the `op2 === '_and'` branch). issue 1 (open) and 3 (open) match on the
+        // The RIGHT operand of the OR is an AND, so `or` must parenthesise it
+        // (the branch of an `and`). issue 1 (open) and 3 (open) match on the
         // left; issue 4 (closed, priority 2) matches on the right `(2 > 1 and
         // 2 < 3)`; issue 2 (priority 1) matches neither.
         const expected = [{ id: 1 }, { id: 3 }, { id: 4 }]
@@ -328,7 +328,7 @@ describe(ctx.label, () => {
 
     test('if-value-and-if-value-left-elides', async () => {
         // `IfValue.and(IfValue)` where the LEFT operand carries no value
-        // (`equalsIfValue(undefined)`) and the right one does: the `_and`
+        // (`equalsIfValue(undefined)`) and the right one does: the `and`
         // renders only the surviving right predicate (the `!sql` / left-empty
         // branch). Result is `priority >= $1` alone → issue 3 (priority 3).
         const expected = [{ id: 3 }]
@@ -374,7 +374,7 @@ describe(ctx.label, () => {
 
     test('if-value-or-if-value-single-elides', async () => {
         // `IfValue.or(IfValue)` with exactly ONE operand eliding — both the
-        // left-empty (`!sql`) and right-empty (`!sql2`) branches of `_or`. Either
+        // left-empty (`!sql`) and right-empty (`!sql2`) branches of `or`. Either
         // way the surviving `priority < $1` predicate stands alone (OR of nothing
         // is the operand itself). priority < 2 keeps issue 2 (priority 1).
         const noStatus: string | undefined = undefined

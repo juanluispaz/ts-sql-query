@@ -3,7 +3,7 @@
 // template. The template is built from `rawFragment` and may embed
 // `${table}` (the wrapped table-or-view's name) and `${alias}` (the
 // `AS <name>` suffix). Each of those reaches the SqlBuilder via
-// `_rawFragmentTableName` and `_rawFragmentTableAlias`
+// the name of a table in a raw fragment and the alias of a table in a raw fragment
 // neither of which is otherwise exercised by the suite.
 //
 // The customization itself lives on `DBConnection.withSqlHint` in the
@@ -46,7 +46,7 @@ describe(ctx.label, () => {
             .select({ id: tOrgCustom.id })
             .executeSelectMany())
         // `${alias}` resolves to `as "o"` — the dialect-specific
-        // alias emitter on `_rawFragmentTableAlias`.
+        // alias emitter on the alias of a table in a raw fragment.
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select o.id as id from /*+ hint */ organization as o"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })

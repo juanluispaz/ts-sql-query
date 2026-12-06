@@ -95,7 +95,7 @@ describe(ctx.label, () => {
 
     test('set-if-set-if-value-when-dispatches-on-true', async () => {
         // setIfSetIfValueWhen(true) → setIfSetIfValue: only assigns
-        // columns that are BOTH already staged AND pass `_isValue`.
+        // columns that are BOTH already staged AND are values.
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -160,7 +160,7 @@ describe(ctx.label, () => {
     test('set-if-not-set-if-value-when-dispatches-on-true', async () => {
         // setIfNotSetIfValueWhen(true) → setIfNotSetIfValue: only
         // assigns unstaged columns whose incoming value passes
-        // `_isValue`.
+        // the check of a value.
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -292,7 +292,7 @@ describe(ctx.label, () => {
     test('set-if-has-value-if-value-when-dispatches-on-true', async () => {
         // setIfHasValueIfValueWhen(true) → setIfHasValueIfValue: both
         // the staged value must be non-null AND the incoming must pass
-        // `_isValue`.
+        // the check of a value.
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -1047,7 +1047,7 @@ describe(ctx.label, () => {
 
     test('disallow-if-value-when-dispatches-on-true', async () => {
         // disallowIfValueWhen — guards against a staged value passing
-        // `_isValue`. Used by a "title can only be assigned by triage"
+        // the check of a value. Used by a "title can only be assigned by triage"
         // policy.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {

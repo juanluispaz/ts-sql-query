@@ -1,5 +1,5 @@
 // Behavioral coverage of `connection.insertInto(t).defaultValues()`,
-// which triggers `_buildInsertDefaultValues` in each SqlBuilder. Each
+// which triggers the insert of default values in each SqlBuilder. Each
 // dialect emits its own form, pinned per cell by the snapshot below.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'

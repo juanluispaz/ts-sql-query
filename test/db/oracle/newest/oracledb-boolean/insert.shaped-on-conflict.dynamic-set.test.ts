@@ -67,7 +67,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-set-if-set-if-value-keeps-staged-slug-when-new-value-missing-on-conflict', async () => {
         // `setIfSetIfValue(...)` overwrites a staged renamed key only when the
-        // NEW value also passes `_isValue`. `projectName` gets a real new value
+        // NEW value is also a value. `projectName` gets a real new value
         // so it is overwritten; `projectSlug` is staged but its new value is
         // `undefined`, so the staged 'mktg-site-keep' is kept untouched.
         ctx.mockNext(1)
@@ -132,7 +132,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-set-if-not-set-if-value-adds-unstaged-renamed-key-only-with-a-value-on-conflict', async () => {
         // `setIfNotSetIfValue(...)` sets an unstaged renamed key only when its
-        // new value passes `_isValue`. `projectSlug` is unstaged with a real
+        // new value is a value. `projectSlug` is unstaged with a real
         // value so it is added; `archived` is unstaged but `undefined` so it is
         // dropped before the SET clause.
         ctx.mockNext(1)
@@ -226,7 +226,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-set-if-has-value-overwrites-only-renamed-keys-with-a-staged-value-on-conflict', async () => {
         // `setIfHasValue(...)` overwrites a renamed key only when its CURRENT
-        // staged value passes `_isValue`. `projectName` has a staged value so it
+        // staged value is a value. `projectName` has a staged value so it
         // is overwritten; `projectSlug` was never staged (no value) so it is
         // skipped.
         ctx.mockNext(1)
@@ -258,7 +258,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-set-if-has-value-if-value-keeps-staged-slug-when-new-value-missing-on-conflict', async () => {
         // `setIfHasValueIfValue(...)` overwrites a renamed key only when its
-        // staged value AND the new value both pass `_isValue`. `projectName` is
+        // staged value AND the new value both are values. `projectName` is
         // overwritten; `projectSlug` has a staged value but its new value is
         // `undefined`, so the staged 'mktg-site-keep' survives.
         ctx.mockNext(1)
@@ -323,7 +323,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-set-if-has-no-value-if-value-fills-unvalued-renamed-key-only-with-a-value-on-conflict', async () => {
         // `setIfHasNoValueIfValue(...)` fills a no-value renamed key only when
-        // the new value passes `_isValue`. `projectSlug` (no staged value) gets
+        // the new value is a value. `projectSlug` (no staged value) gets
         // a real value; `archived` (no staged value) is offered `undefined`,
         // which fails the value gate and is dropped.
         ctx.mockNext(1)
@@ -356,7 +356,7 @@ describe(ctx.label, () => {
     /*
     test('shaped-ignore-if-has-value-drops-a-renamed-key-with-a-staged-value-on-conflict', async () => {
         // `ignoreIfHasValue(...)` removes a renamed key from the update-set when
-        // its staged value passes `_isValue`. The staged `projectSlug` is
+        // its staged value is a value. The staged `projectSlug` is
         // dropped; `projectName` survives.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {

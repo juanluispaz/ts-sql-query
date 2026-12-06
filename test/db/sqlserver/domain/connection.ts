@@ -223,7 +223,7 @@ export class DBConnection extends SqlServerConnection<'DBConnection'> {
     //
     // The DDL for each procedure / function lives in the dialect's
     // `domain/schema.sql` so both mock and real-DB cells exercise the
-    // round-trip through `_buildCallProcedure` / `_buildCallFunction`
+    // round-trip through `executeProcedure` / `executeFunction`
     // and the connector's `executeProcedure` / `executeFunction` path.
     callRefreshStats(): Promise<void> {
         return this.executeProcedure('refresh_stats', [])
@@ -970,7 +970,7 @@ export class DBConnection extends SqlServerConnection<'DBConnection'> {
     //
     // `withSqlHint` is exercised by select.table-customization.test.ts.
     // The template prepends a SQL comment so the snapshot can pin both
-    // `_rawFragmentTableName` (`${table}`) and `_rawFragmentTableAlias`
+    // the name of a table in a raw fragment (`${table}`) and the alias of a table in a raw fragment
     // (`${alias}`) in one place; the comment is valid SQL on every
     // dialect, so the customized table runs end-to-end against the real DB.
     withSqlHint = this.createTableOrViewCustomization(

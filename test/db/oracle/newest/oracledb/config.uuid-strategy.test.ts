@@ -4,7 +4,7 @@
 // `raw_to_uuid(uuid_to_raw(...))`). This file pins the two NON-default
 // branches:
 //
-//   - `'string'`: uuids are plain TEXT — `_asString` and the param/column
+//   - `'string'`: uuids are plain TEXT — `asString()` and the param/column
 //     hooks return the underlying SQL unchanged (no `raw_to_uuid` /
 //     `uuid_to_raw` wrapping).
 //   - `'custom-functions'`: the same RAW(16), through the functions of the

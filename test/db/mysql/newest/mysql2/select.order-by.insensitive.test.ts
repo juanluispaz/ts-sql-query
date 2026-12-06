@@ -20,7 +20,7 @@
 // this file exercises both. The exact ORDER BY form for this dialect is
 // pinned by the snapshot below.
 //
-// `_isStringOrderByColumn` is also exercised by the last test, which
+// the order by a text column is also exercised by the last test, which
 // orders by an int column with the insensitive modifier — the modifier
 // is dropped silently on every dialect.
 
@@ -103,7 +103,7 @@ describe(ctx.label, () => {
     })
 
     test('collation-set: order-by-on-non-string-column-drops-modifier', async () => {
-        // `tIssue.priority` is an int column — `_isStringOrderByColumn`
+        // `tIssue.priority` is an int column — the order by a text column
         // returns false, so the `'insensitive'` modifier is dropped
         // before any collate / lower / wrapper is emitted. The output
         // is identical to a plain `.orderBy(tIssue.priority)`.

@@ -87,7 +87,7 @@ describe(ctx.label, () => {
     test('equivalence/is-and-is-not', async () => {
         // `is` / `isNot` are the null-safe equality operators, dispatched
         // distinctly from equals/notEquals and special-cased in the
-        // builder's `_isValue` guard so they survive even on null input.
+        // check of a value so they survive even on null input.
         ctx.mockNext([])
         sync(ctx.conn.selectFrom(tIssue)
             .where(tIssue.priority.is(2).and(tIssue.status.isNot('closed')))
@@ -984,7 +984,7 @@ describe(ctx.label, () => {
     })
 
     test('equivalence/is-and-is-not-with-explicit-null', async () => {
-        // `is` / `isNot` are special-cased in the builder's `_isValue` guard
+        // `is` / `isNot` are special-cased in the check of a value
         // so they survive an explicit `null` value where the other
         // non-`*IfValue` operators short-circuit. `{ col: { is: null } }`
         // therefore still emits a null-safe predicate, identical to the
@@ -2561,10 +2561,10 @@ describe(ctx.label, () => {
     })
 
     test('dyn/int-notin-empty-array', async () => {
-        // `notIn: []` — an empty array fails `_isValue`, so the operator is
+        // `notIn: []` — an empty array is no value, so the operator is
         // skipped entirely (the whole WHERE collapses to empty), mirroring the
         // documented `in: []` collapse. Dynamic-only: the direct `.notIn([])`
-        // path is not gated by `_isValue`, so only the dynamic dispatcher
+        // path is not gated by the check of a value, so only the dynamic dispatcher
         // exhibits the skip.
         ctx.mockNext([])
         sync(ctx.conn.selectFrom(tIssue)

@@ -8,9 +8,9 @@
 //     `SqlOperationConstValueSource`; passes `ValueSource` args
 //     through unchanged.
 //   - `FragmentFunctionBuilderIfValue.as` — same, plus the
-//     value+optional + `_isValue` check that puts the neutral
+//     value+optional + the check of a value that puts the neutral
 //     boolean in place of the whole fragment when the arg is
-//     present but rejected by `_isValue`. The neutral keeps the
+//     present but not a value. The neutral keeps the
 //     optional type of the boolean the fragment builds.
 //   - `FragmentFunctionBuilderMaybeOptional.as` — coerces args while
 //     tracking the merged `optionalType` (via `mergeOptional`
@@ -77,7 +77,7 @@ describe(ctx.label, () => {
 
     test('build-fragment-with-args-if-value-emits-when-value-present', async () => {
         // First arg literal 1 (required → coerce). Second arg is
-        // valueArg+optional → `_isValue(2) = true` → coerce and
+        // valueArg+optional → `2` is a value → coerce and
         // dispatch normally. The fragment is used in WHERE which is
         // the canonical surface for IfValue fragments.
         ctx.mockNext([{ x: 1 }])
@@ -98,7 +98,7 @@ describe(ctx.label, () => {
 
     test('build-fragment-with-args-if-value-short-circuits-noop-on-undefined', async () => {
         // First arg literal 1 (required). Second arg is `undefined`
-        // — `_isValue(undefined)` returns false → the dispatcher
+        // — `undefined` is no value → the dispatcher
         // returns the neutral boolean in place of the fragment.
         // Used in WHERE it drops the
         // entire clause from the emitted SQL. The plain SELECT that
@@ -142,7 +142,7 @@ describe(ctx.label, () => {
 
     test('build-fragment-with-maybe-optional-args-tracks-optional-on-undefined', async () => {
         // Passing `undefined` to an optional arg makes
-        // `_isValue(undefined)` false → that arg's argOptionalType is
+        // `undefined` is no value → that arg's argOptionalType is
         // marked `optional`. The result inherits `mergeOptional`'s
         // computation over both args.
         ctx.mockNext([{ r: null }])
@@ -260,7 +260,7 @@ describe(ctx.label, () => {
 
     test('build-fragment-with-args-if-value-arity-1-emits-when-present', async () => {
         // A 1-ary `buildFragmentWithArgsIfValue` over a `valueArg`. Value 5 is
-        // present -> `_isValue` true -> the predicate is emitted.
+        // present -> a value -> the predicate is emitted.
         ctx.mockNext([{ x: 1 }])
         await ctx.conn.selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
@@ -276,7 +276,7 @@ describe(ctx.label, () => {
     })
 
     test('build-fragment-with-args-if-value-arity-1-skips-on-undefined', async () => {
-        // The same 1-ary IfValue with `undefined` -> `_isValue` false -> the
+        // The same 1-ary IfValue with `undefined` -> no value -> the
         // whole predicate drops, leaving a bare valid SELECT.
         ctx.mockNext([{ x: 1 }])
         await ctx.conn.selectFromNoTable()

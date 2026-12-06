@@ -1,5 +1,5 @@
 // Coverage of the CONST-receiver arm of the temporal date-part getters.
-// `AbstractSqlBuilder._appendSqlForDatePartArgument` has two arms: a
+// the argument of a date part has two arms: a
 // `isConstValue()` -> `forceTypeCast = true` arm that wraps the placeholder in
 // a `::date`/`::time`/`::timestamp` cast inside `extract(...)`, and a plain
 // column arm with no cast (the const-cast arm exists so an untyped `$1` inside

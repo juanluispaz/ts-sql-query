@@ -1,7 +1,7 @@
 // Coverage of multi-row insert shapes
 // The single-row `.values({...})` path is already covered widely; this
 // file walks the array-arg surface that drives the SqlBuilder's
-// `_buildInsertMultiple` per-dialect branch:
+// the insert of several rows per-dialect branch:
 //
 //   - `.values([row1, row2])` with the same keys in both rows
 //   - `.values([row1, row2, row3])` where some rows omit an optional
@@ -13,7 +13,7 @@
 //   - `.dynamicValues({...})` — single-object form (degenerates into
 //     `.values({...})`)
 //
-// Dialect-specific note: Oracle's `_buildInsertMultiple` wraps the
+// Dialect-specific note: Oracle's insert of several rows wraps the
 // rows in `begin ... end;` with a separate `insert` per row; every
 // other supported dialect emits the standard `values (...), (...)`.
 // The snapshot is what catches the difference.
@@ -296,7 +296,7 @@ describe(ctx.label, () => {
 
     test('single-element-values-array-emits-single-row-returns-multiple-type', async () => {
         // `.values([oneRow])` — a single-element array. The builder routes through
-        // the multi-row node (`_buildInsertMultiple`) but emits a single VALUES
+        // the multi-row node (the insert of several rows) but emits a single VALUES
         // tuple (one placeholder group). executeInsert returns the affected-row
         // count. The array form yields the MULTIPLE set node — `setForAll(...)`
         // (present only on the multi-row builder) is callable on it and overrides

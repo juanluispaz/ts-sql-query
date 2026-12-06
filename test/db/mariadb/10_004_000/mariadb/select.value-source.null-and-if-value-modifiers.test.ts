@@ -17,7 +17,7 @@
 //     non-empty array it behaves like `in`; with `undefined` *or* `[]`
 //     it elides (the "IfValue" suffix is the only rule that applies).
 //     Distinct from `.in([])`, which short-circuits to the FALSE
-//     constant via `_falseValueForCondition` (see
+//     constant via the false condition (see
 //     `select.where.empty-in.test.ts`).
 //
 // All assertions pin both the emitted SQL (so dialect-specific

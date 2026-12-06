@@ -13,12 +13,12 @@
 //
 //   1. Scalar correlated subquery in `ORDER BY` — sort by a derived
 //      per-row value (e.g. "order issues by their project's name").
-//      Lands on `_appendOrderBy` with a non-column source.
+//      Lands on the order by with a non-column source.
 //   2. Scalar correlated subquery in `GROUP BY` — group by a derived
-//      key. Pins `_appendGroupBy` with a value-source key instead of
+//      key. Pins the group by with a value-source key instead of
 //      a plain column.
 //   3. Scalar subquery comparison in `HAVING` — `HAVING <agg> >
-//      <scalar-subquery>`. Pins `_appendHaving` with a subquery RHS.
+//      <scalar-subquery>`. Pins the having with a subquery RHS.
 //   4. Two correlated subqueries side-by-side in the projection —
 //      `subSelectUsing(t).from(...)` for each per-row derived field.
 //   5. Two CTEs in `WITH` where the second one selects FROM the first

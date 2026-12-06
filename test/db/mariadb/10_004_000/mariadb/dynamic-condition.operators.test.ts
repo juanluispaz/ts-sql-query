@@ -193,7 +193,7 @@ describe(ctx.label, () => {
         // The `*IfValue` family is the documented "skip on
         // null/undefined" entry point. Every base operator has an
         // `equalsIfValue` / `greaterThanIfValue` etc. twin that
-        // silently no-ops when the value fails `_isValue`. With every
+        // silently no-ops when the value is no value. With every
         // value here null/undefined, the WHERE clause comes out empty.
         const maybeId: number | null = null
         const maybeP:  number | undefined = undefined

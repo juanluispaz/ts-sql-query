@@ -19,7 +19,7 @@
 //   4. `returningOneColumn(col) + executeDeleteMany()` — pins the
 //      one-column-many path of `executeDeleteMany`.
 //   5. `with(cte) ... deleteFrom(...).returning(...)` — pins the CTE
-//      bubble-up walk through `_buildDeleteReturning` (distinct from
+//      bubble-up walk through the returning of the delete (distinct from
 //      `delete.using.variants.test.ts` test 3 which puts the CTE in
 //      USING; here the CTE lives in a WHERE-in-subquery).
 //   6. `returningOneColumn(int) + executeDeleteOne()` when the one-column

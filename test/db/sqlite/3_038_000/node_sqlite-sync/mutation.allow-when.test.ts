@@ -230,7 +230,7 @@ describe(ctx.label, () => {
     test('delete-where-in-subquery-with-gated-column-throws', async () => {
         // Composite: DELETE … WHERE id IN (subquery selecting a gated
         // column). The throw originates in the subquery's render via
-        // `_inlineSelectAsValue` → `_buildSelect` → leaf. Proves the
+        // the select used as a value → the select → leaf. Proves the
         // mutation path inherits the security backstop through the
         // subquery boundary.
         const connection = ctx.conn

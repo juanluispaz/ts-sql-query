@@ -151,7 +151,7 @@ describe(ctx.label, () => {
     test('int-receiver-modulo-double-column-promotes-result-to-double', async () => {
         // `priority.modulo(estimatedHours)` — the int-side mirror of the
         // `double % x` arm. The right operand is a `double` column, so the
-        // dispatcher promotes the receiver to double and the dialect's `_modulo`
+        // dispatcher promotes the receiver to double and the dialect's `modulo`
         // override wraps both operands in a numeric cast. With
         // estimated_hours = 1.5, issue 1 priority 2 mod 1.5 = 0.5; the fraction
         // survives only because the operation is carried as double.

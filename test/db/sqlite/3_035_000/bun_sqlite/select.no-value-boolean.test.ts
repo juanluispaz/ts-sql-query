@@ -55,7 +55,7 @@ describe(ctx.label, () => {
     })
     test('negated-neutral-marks-as-sole-where-emit-no-where-clause', async () => {
         // `.negate()` on a neutral (no-value) boolean hits the empty-string
-        // branch of `_negate`: negating a no-op is still a no-op, so as the sole
+        // branch of `negate`: negating a no-op is still a no-op, so as the sole
         // WHERE it emits no WHERE clause at all. Two producers of the neutral
         // mark: `noValueBoolean()` directly, and an elided `equalsIfValue(
         // undefined)`.

@@ -5,7 +5,7 @@
 // methods that BOTH wrap each side in `lower(...)` (default collation)
 // AND elide on undefined/empty string. These map to distinct branches
 // in `SqlOperation1ValueSourceIfValueOrNoop` plus the
-// `_appendInsensitive*` paths in `AbstractSqlBuilder`. The family is:
+// the insensitive paths in `AbstractSqlBuilder`. The family is:
 //
 //   - `equalsInsensitiveIfValue` / `notEqualsInsensitiveIfValue`
 //   - `likeInsensitiveIfValue` / `notLikeInsensitiveIfValue`

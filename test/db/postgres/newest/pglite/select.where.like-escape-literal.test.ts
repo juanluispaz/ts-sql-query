@@ -1,4 +1,4 @@
-// Coverage of the LITERAL-string branch of `_escapeLikeWildcard`: an affix
+// Coverage of the LITERAL-string branch of the escape of the like wildcards: an affix
 // predicate (contains / startsWith / endsWith and their not / Insensitive /
 // IfValue twins) fed a literal that CONTAINS `%` / `_`, so the `.replace()`
 // calls in the string arm escape them in the BOUND PARAM. The exact escaped

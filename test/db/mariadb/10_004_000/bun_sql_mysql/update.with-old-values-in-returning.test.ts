@@ -1,6 +1,6 @@
 // `tTable.oldValues()` exposes the row state BEFORE the UPDATE is applied,
 // so a single statement can `RETURNING { old: oldX, new: newX }` for
-// audit / event-sourcing flows. `_buildOldValuesForUpdate` emits a
+// audit / event-sourcing flows. the old values of the update emits a
 // synthetic FROM-subquery that pre-projects the target table aliased as
 // `_old_` so the RETURNING clause can refer to its columns alongside the
 // freshly-updated row. The exact emitted form is pinned per cell by the

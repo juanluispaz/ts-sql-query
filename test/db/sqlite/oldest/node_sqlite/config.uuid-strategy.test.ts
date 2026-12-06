@@ -6,10 +6,10 @@
 //     the shared test connection overrides the default to `'string'` —
 //     see test/db/sqlite/domain/connection.ts): assumes the SQLite `uuid_blob` /
 //     `uuid_str` functions are loaded. Inputs are wrapped with
-//     `uuid_blob(?)` in `_appendParam`, outputs at the outermost query
-//     get a `uuid_str(...)` wrapper in `_appendColumnValue`, and
+//     `uuid_blob(?)` in the parameter, outputs at the outermost query
+//     get a `uuid_str(...)` wrapper in the value of a column, and
 //     `.asString()` on a uuid column / value source emits
-//     `uuid_str(...)` via `_asString`.
+//     `uuid_str(...)` via `asString()`.
 //   - `'string'`: inputs and outputs are plain TEXT — every dialect
 //     hook returns the underlying SQL unchanged.
 //
@@ -82,7 +82,7 @@ describe(ctx.label, () => {
         await conn.selectFromNoTable()
             .selectOneColumn(conn.const(UUID_VALUE, 'uuid').asString())
             .executeSelectOne()
-        // _asString wraps with uuid_str; _appendParam also wraps the
+        // `asString()` wraps with uuid_str; the parameter also wraps the
         // bound literal with uuid_blob so the round-trip through the
         // ext-UUID storage stays consistent.
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select uuid_str(uuid_blob(?1)) as result"`)
@@ -94,7 +94,7 @@ describe(ctx.label, () => {
     })
 
     test('uuid-strategy: outermost-column projection wraps uuid value with uuid_str on uuid-extension', async () => {
-        // Runs end-to-end here — see file header. `_appendColumnValue`
+        // Runs end-to-end here — see file header. the value of a column
         // adds a `uuid_str(...)` wrapper at the outermost query for any
         // uuid value source when strategy is `'uuid-extension'`; the
         // resulting SQL executes on this connector's real engine.

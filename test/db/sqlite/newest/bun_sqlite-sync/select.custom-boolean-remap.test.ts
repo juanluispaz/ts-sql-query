@@ -1,4 +1,4 @@
-// Behavioral coverage of `_appendCustomBooleanRemapForColumnIfRequired`
+// Behavioral coverage of the remap of a custom boolean column
 // for the column-to-column case: comparing two `CustomBooleanTypeAdapter`
 // columns whose true/false values agree (no remap needed) and whose
 // values disagree (remap with case). The existing
@@ -99,8 +99,8 @@ describe(ctx.label, () => {
     })
 
     test('update set: custom boolean column from a boolean expression', async () => {
-        // The SET path (`_appendValueForColumn` →
-        // `_appendCustomBooleanRemapForColumnIfRequired`, the
+        // The SET path (the value of a column →
+        // the remap of a custom boolean column, the
         // `isValueSource` branch — the
         // existing tests only reach the remap from a WHERE comparison.
         // `project.published` stores t/f; setting it from a boolean
@@ -143,7 +143,7 @@ describe(ctx.label, () => {
     })
 
     test('insert set: custom boolean column from a boolean expression', async () => {
-        // Same `_appendValueForColumn` remap, reached through the INSERT
+        // The same remap of the value of a column, reached through the INSERT
         // builder rather than UPDATE. A new project sets `published`
         // (t/f) from a boolean expression.
         ctx.mockNext(1)
@@ -1381,9 +1381,9 @@ describe(ctx.label, () => {
 
     test('paren-and-with-or-right-operand-remaps-custom-boolean', async () => {
         // `id.greaterThan(0).and(verified.or(plan.equals('pro')))` — the right operand
-        // is an `_or` whose left arm is a custom-boolean remap, so the whole `_or` is
+        // is an `or` whose left arm is a custom-boolean remap, so the whole `or` is
         // parenthesised as the RHS of the `and`. Org 1 (verified 'Y') matches via the
-        // remap; org 2 (verified 'N', plan 'free' ≠ 'pro') fails both `_or` arms.
+        // remap; org 2 (verified 'N', plan 'free' ≠ 'pro') fails both `or` arms.
         const expected = [{ id: 1 }]
         ctx.mockNext(expected)
         const rows = sync(ctx.conn.selectFrom(tOrganization)

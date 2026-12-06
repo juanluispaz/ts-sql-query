@@ -5434,7 +5434,7 @@ describe(ctx.label, () => {
     })
     // Bare-column operand overload per leaf. Each operator
     // takes another COLUMN (here the receiver itself) as its operand, so the
-    // RHS renders as a bare column reference via `_appendSql` (`col <op> col`)
+    // RHS renders as a bare column reference as an expression (`col <op> col`)
     // rather than the bound-literal `$1` form or the subquery `(select ...)`
     // form the sibling tests above cover. A self-comparison keeps the emitted
     // SQL param-free and the row result deterministic from the column's NULL

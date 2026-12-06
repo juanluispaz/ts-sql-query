@@ -1,5 +1,5 @@
 // Coverage of the numeric cast surface on value sources. Each cast
-// lands on a distinct `_asXxx` operator; the dialect renders the
+// lands on a distinct `asXxx()` operator; the dialect renders the
 // concrete SQL — the snapshots are the source of truth for that
 // per-dialect rendering.
 //
@@ -10,7 +10,7 @@
 //
 // `.asString()` is only typed on UUID/CustomUuid value sources, so it
 // is not exercised here; the seed schema has no UUID column. The wider
-// `_asString` path is covered indirectly through aggregation tests
+// `asString()` path is covered indirectly through aggregation tests
 // (`select.aggregation*` for UUID dialects when added).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -119,7 +119,7 @@ describe(ctx.label, () => {
     })
 
     test('asBigint-on-double-uses-round', async () => {
-        // Mirror of the above — same `_round` operator emitted when
+        // Mirror of the above — same `round` operator emitted when
         // the source is a double, just with a `bigint` TS-level type.
         ctx.mockNext([{ id: 1, rounded: 1 }])
         const result = await ctx.conn.selectFrom(tIssue)
@@ -142,7 +142,7 @@ describe(ctx.label, () => {
 
     test('asDouble-chain-roundtrips-int', async () => {
         // `.asDouble().asInt()` on an int column: the first cast goes
-        // through a real `_asDouble` operator (renders as
+        // through a real `asDouble()` operator (renders as
         // `cast(... as real)` on sqlite), the second emits `round(...)`
         // because the source is now typed `double`.
         const expected = [{ id: 1, p: 2 }]

@@ -627,7 +627,7 @@ describe(ctx.label, () => {
 
     test('shaped-set-if-not-set-if-value', async () => {
         // `.setIfNotSetIfValue({...})` fills only renamed keys NOT already staged
-        // whose incoming passes `_isValue`. `projectName` staged → dropped;
+        // whose incoming is a value. `projectName` staged → dropped;
         // `archived` not staged but incoming `undefined` → value-gate skips; a
         // second call supplies a real `archived` → filled.
         ctx.mockNext(1)
@@ -691,7 +691,7 @@ describe(ctx.label, () => {
 
     test('shaped-set-if-has-value-if-value', async () => {
         // `.setIfHasValueIfValue({...})` needs BOTH the staged value non-null AND
-        // the incoming passing `_isValue`. `projectName` qualifies → overwritten;
+        // the incoming with a value. `projectName` qualifies → overwritten;
         // `archived` is staged with a value but its incoming is `undefined`, so the
         // value-gate keeps the originally staged date.
         ctx.mockNext(1)
@@ -754,7 +754,7 @@ describe(ctx.label, () => {
 
     test('shaped-set-if-has-no-value-if-value', async () => {
         // `.setIfHasNoValueIfValue({...})` needs BOTH the staged value null AND the
-        // incoming passing `_isValue`. `archived` (archived_at) is staged null +
+        // incoming with a value. `archived` (archived_at) is staged null +
         // real incoming → filled; `projectName` (name) has a value so the
         // HasNoValue gate skips it.
         ctx.mockNext(1)

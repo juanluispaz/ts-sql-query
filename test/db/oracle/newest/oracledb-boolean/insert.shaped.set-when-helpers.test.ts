@@ -284,7 +284,7 @@ describe(ctx.label, () => {
 
     test('shaped-set-if-set-if-value-when-dispatches-on-true', async () => {
         // `setIfSetIfValueWhen(true)` -> `setIfSetIfValue`: only assigns renamed
-        // keys BOTH already staged AND passing `_isValue`. `ttl` (title) is staged
+        // keys BOTH already staged AND with a value. `ttl` (title) is staged
         // and the value is real, so the true arm overwrites it.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -326,7 +326,7 @@ describe(ctx.label, () => {
 
     test('shaped-set-if-not-set-if-value-when-dispatches-on-true', async () => {
         // `setIfNotSetIfValueWhen(true)` -> `setIfNotSetIfValue`: only assigns
-        // renamed keys NOT already staged whose incoming value passes `_isValue`.
+        // renamed keys NOT already staged whose incoming value is a value.
         // `desc` (body) is unstaged, so the true arm adds the `body` column.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -398,7 +398,7 @@ describe(ctx.label, () => {
 
     test('shaped-set-if-has-value-if-value-when-dispatches-on-true', async () => {
         // `setIfHasValueIfValueWhen(true)` -> `setIfHasValueIfValue`: the staged
-        // value must be non-null AND the incoming must pass `_isValue`. `ttl`
+        // value must be non-null AND the incoming must be a value. `ttl`
         // (title) qualifies, so the true arm overwrites it.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -635,7 +635,7 @@ describe(ctx.label, () => {
 
     test('shaped-disallow-if-value-when-dispatches-on-true', async () => {
         // `disallowIfValueWhen(true, msg, 'ttl')` -> `disallowIfValue`: throws when
-        // the renamed `ttl` (title) is staged with a value passing `_isValue`. The
+        // the renamed `ttl` (title) is staged with a value. The
         // `when=false` arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {

@@ -7,8 +7,8 @@
 // column-on-column) path.
 //
 // Why this matters: the SqlBuilder routes literals through
-// `_appendValue` (which calls `_appendParam`) and value sources
-// through `_appendSql`. The two paths emit different SQL shapes —
+// a parameter and value sources
+// as an expression. The two paths emit different SQL shapes —
 // `col + ?` vs `col + col` — and on dialects with column-type
 // inference (postgres especially) the latter is the one that
 // occasionally surfaces type-mismatch bugs.
@@ -83,8 +83,8 @@ describe(ctx.label, () => {
     })
 
     test('greater-than-column', async () => {
-        // priority > id — proves the `_greaterThan` operator binds the
-        // RHS through `_appendSql`, not `_appendParam`.
+        // priority > id — proves the `greaterThan` operator binds the
+        // RHS as an expression, not as a parameter.
         ctx.mockNext([{ id: 3 }])
         const result = await ctx.conn.selectFrom(tIssue)
             .where(tIssue.priority.greaterThan(tIssue.id))
@@ -122,7 +122,7 @@ describe(ctx.label, () => {
 
     test('between-with-column-bounds', async () => {
         // `priority BETWEEN id AND id+1` — two value-source bounds.
-        // The `_between` operator must `_appendSql` both bounds.
+        // The `between` operator must write both bounds as expressions.
         ctx.mockNext([{ id: 2 }, { id: 3 }])
         const result = await ctx.conn.selectFrom(tIssue)
             .where(tIssue.priority.between(tIssue.id, tIssue.id.add(1)))
@@ -169,7 +169,7 @@ describe(ctx.label, () => {
     })
 
     test('modulo-column-by-column', async () => {
-        // priority % id — covers the `_modulo` operator's column-rhs
+        // priority % id — covers the `modulo` operator's column-rhs
         // path. Each dialect picks `%` or `mod(...)`.
         const expected = [{ id: 2, m: 1 }]
         ctx.mockNext(expected)

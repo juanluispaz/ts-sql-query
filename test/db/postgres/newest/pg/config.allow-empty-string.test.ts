@@ -3,7 +3,7 @@
 // The flag defaults to `false`, in which arm an empty string is treated as
 // "no value" by three guards: `transformValueToDB` collapses `'' -> null`
 // while building a param, `transformValueFromDB` collapses `'' -> null`
-// while reading a column, and the SqlBuilder's `_isValue` guard (behind
+// while reading a column, and the check of a value (behind
 // `setIfValue`) treats `''` as absent so the entry is dropped. This file
 // covers the `true` arm, where all three guards step aside and `''` is sent,
 // stored and read back verbatim.

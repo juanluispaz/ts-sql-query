@@ -5,7 +5,7 @@
 //     calls go to the update-set of the conflict instead of the regular
 //     regular sets.
 //   - `.onConflictOn(col).doUpdateSetIfValue({...})` is the one-shot
-//     value-gated variant — properties whose values fail `_isValue` are
+//     value-gated variant — properties without a value are
 //     dropped before the SET clause is emitted.
 //   - The bare-form siblings (`.onConflictDoUpdateDynamicSet({…?})` and
 //     `.onConflictDoUpdateSetIfValue({...})`) are commented out for
@@ -63,7 +63,7 @@ describe(ctx.label, () => {
         // `doUpdateDynamicSet()` (no-arg form) opens an empty update-set;
         // a chained `.set({name})` adds the only surviving entry; the
         // following `.setIfValue({slug: undefined})` is dropped because
-        // `undefined` fails `_isValue`.
+        // `undefined` is no value.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             await ctx.conn.insertInto(tProject)
@@ -90,7 +90,7 @@ describe(ctx.label, () => {
         // Initial-columns form: `doUpdateDynamicSet({...})`
         // seeds the on-conflict update-set in one shot (delegates to
         // `doUpdateSet`); the chained `setIfValue({slug: undefined})`
-        // is dropped via `_isValue`
+        // is dropped as no value
         // Same emitted SQL as the no-arg variant above; the difference
         // is purely the entry point.
         ctx.mockNext(1)
@@ -116,7 +116,7 @@ describe(ctx.label, () => {
 
     test('do-update-set-if-value-keeps-only-properties-passing-value-gate', async () => {
         // One-shot `doUpdateSetIfValue({...})`
-        // each property is tested with `_isValue` before being added to
+        // each property is checked to be a value before being added to
         // the update-set. `archivedAt: undefined` is filtered out, the
         // two real values survive.
         ctx.mockNext(1)
@@ -212,7 +212,7 @@ describe(ctx.label, () => {
 
     test('set-if-set-if-value-keeps-staged-slug-when-new-value-missing-on-conflict', async () => {
         // `setIfSetIfValue(...)` overwrites a staged column only when the
-        // NEW value also passes `_isValue`. `name` gets a real new value so
+        // NEW value is also a value. `name` gets a real new value so
         // it is overwritten; `slug` is staged but its new value is
         // `undefined`, so the staged 'mktg-site-keep' is kept untouched.
         ctx.mockNext(1)
@@ -269,7 +269,7 @@ describe(ctx.label, () => {
 
     test('set-if-not-set-if-value-adds-unstaged-column-only-with-a-value-on-conflict', async () => {
         // `setIfNotSetIfValue(...)` sets an unstaged column only when its
-        // new value passes `_isValue`. `slug` is unstaged with a real value
+        // new value is a value. `slug` is unstaged with a real value
         // so it is added; `archivedAt` is unstaged but `undefined` so it is
         // dropped before the SET clause.
         ctx.mockNext(1)
@@ -351,7 +351,7 @@ describe(ctx.label, () => {
 
     test('set-if-has-value-overwrites-only-columns-with-a-staged-value-on-conflict', async () => {
         // `setIfHasValue(...)` overwrites a column only when its CURRENT
-        // staged value passes `_isValue`. `name` has a staged value so it is
+        // staged value is a value. `name` has a staged value so it is
         // overwritten; `slug` was never staged (no value) so it is skipped.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -378,7 +378,7 @@ describe(ctx.label, () => {
 
     test('set-if-has-value-if-value-keeps-staged-slug-when-new-value-missing-on-conflict', async () => {
         // `setIfHasValueIfValue(...)` overwrites a column only when its
-        // staged value AND the new value both pass `_isValue`. `name` is
+        // staged value AND the new value both are values. `name` is
         // overwritten; `slug` has a staged value but its new value is
         // `undefined`, so the staged 'mktg-site-keep' survives.
         ctx.mockNext(1)
@@ -435,7 +435,7 @@ describe(ctx.label, () => {
 
     test('set-if-has-no-value-if-value-fills-unvalued-column-only-with-a-value-on-conflict', async () => {
         // `setIfHasNoValueIfValue(...)` fills a no-value column only when the
-        // new value passes `_isValue`. `slug` (no staged value) gets a real
+        // new value is a value. `slug` (no staged value) gets a real
         // value; `archivedAt` (no staged value) is offered `undefined`, which
         // fails the value gate and is dropped.
         ctx.mockNext(1)
@@ -464,7 +464,7 @@ describe(ctx.label, () => {
 
     test('ignore-if-has-value-drops-a-column-with-a-staged-value-on-conflict', async () => {
         // `ignoreIfHasValue(...)` removes a column from the update-set when
-        // its staged value passes `_isValue`. The staged `slug` is dropped;
+        // its staged value is a value. The staged `slug` is dropped;
         // `name` survives.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -632,7 +632,7 @@ describe(ctx.label, () => {
         // `onConflictOnConstraint(rawFragment`name`).doUpdateSetIfValue({...})` --
         // the value-gated one-shot update-set reached through the CONSTRAINT-target
         // opener (the column-target opener reaches it elsewhere). Each property is
-        // tested with `_isValue` before being added; both `fullName` and `verified`
+        // checked to be a value before being added; both `fullName` and `verified`
         // carry real values, so both survive the gate. The unique constraint
         // `app_user_email_key` is PostgreSQL's default name for the inline
         // `email ... UNIQUE` declaration in domain/schema.sql; (email

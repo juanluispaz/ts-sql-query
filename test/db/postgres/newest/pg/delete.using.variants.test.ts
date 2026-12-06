@@ -1,7 +1,7 @@
 // Extra coverage for `DELETE ... USING other-table` on top of the lone
 // scenario already pinned in `delete.using.test.ts`. Each test walks a
 // code path through `DeleteQueryBuilder.using(...)` /
-// `AbstractSqlBuilder._buildDeleteUsing` that the canonical leaves
+// the delete with using that the canonical leaves
 // alone:
 //
 //   1. USING + an additional WHERE filter only on the USING table —

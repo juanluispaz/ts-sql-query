@@ -1,6 +1,6 @@
 // Coverage of `.customizeQuery({...})` on **compound** queries
 // (UNION / UNION ALL / INTERSECT / EXCEPT). Compound queries land on a
-// different code path in `AbstractSqlBuilder._buildSelectWithColumnsInfo`
+// different code path in the select
 // (the branch of a compound select)
 // than ordinary SELECTs, and accept a narrower
 // — only `beforeQuery`, `afterQuery`, `beforeWithQuery`, `afterWithQuery`,
@@ -66,7 +66,7 @@ describe(ctx.label, () => {
         // compound the compound is NOT itself a with-view, so these hooks have no
         // attachment point and render NOTHING — the snapshot is unchanged (they DO
         // render when the compound is materialised as a CTE). Lands on
-        // `_buildWith` → `customization.beforeWithQuery / afterWithQuery`
+        // the `with` → `customization.beforeWithQuery / afterWithQuery`
         // at AbstractSqlBuilder.
         const connection = ctx.conn
         const openIssues = connection.selectFrom(tIssue)
@@ -330,7 +330,7 @@ describe(ctx.label, () => {
 
     test('customize-compound-as-cte-with-query-hooks-render-around-cte-parens', async () => {
         // A CUSTOMIZED compound consumed as a CTE via forUseInQueryAs, carrying ALL
-        // FOUR hooks. When the compound is materialised as a with-view, `_buildWith`
+        // FOUR hooks. When the compound is materialised as a with-view, the `with`
         // reads the with-view's own customization, so beforeWithQuery / afterWithQuery
         // DO render — bracketing the CTE definition (`with combined as /* with-head */
         // (...) /* with-tail */`); beforeQuery / afterQuery bracket the union INSIDE the
@@ -485,7 +485,7 @@ describe(ctx.label, () => {
     test('customize-compound-directly-executed-with-query-hooks-are-a-no-op-boundary', async () => {
         // the boundary pin on a directly-executed COMPOUND with no CTE in play.
         // `beforeWithQuery` / `afterWithQuery` render only from a WITH-view's OWN
-        // customization (`_buildWith`); the compound root is not itself a with-view, so
+        // customization (the `with`); the compound root is not itself a with-view, so
         // the hooks have no attachment point and are silently dropped. Distinct from
         // `customize-compound-with-query-hooks-wrap-cte`, whose left arm reads a CTE (a
         // `with` clause exists there, yet the compound-root hooks still don't attach);

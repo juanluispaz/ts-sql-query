@@ -1,4 +1,4 @@
-// Behavioural coverage of `_escapeLikeWildcard`: when an affix predicate's
+// Behavioural coverage of the escape of the like wildcards: when an affix predicate's
 // needle contains a LIKE metacharacter (`_` / `%`) it must be escaped so the
 // engine matches it LITERALLY, not as a wildcard. The `like-escape*` tests pin
 // the emitted param STRING; a mock never runs the LIKE, so only inserting a
@@ -465,7 +465,7 @@ describe(ctx.label, () => {
             expect(emails).toEqual(['ifvq\\z'])
         })
     })
-    // Row-selection proof of `_escapeLikeWildcard` across the affix grid: each
+    // Row-selection proof of the escape of the like wildcards across the affix grid: each
     // test inserts a probe holding a LITERAL metachar and a decoy where that
     // metachar is replaced by a char a wildcard would match, then asserts which
     // rows come back. On native-sqlite/docker the LIKE + ESCAPE actually run, so

@@ -113,7 +113,7 @@ describe(ctx.label, () => {
         // average is 1.5 on every supported engine. SQL Server's native
         // `AVG(int)` would truncate the result to 1, so the SqlServerSqlBuilder
         // wraps the operand in `cast(<expr> as float)`
-        // `_average`); every other dialect produces the fractional result
+        // `average`); every other dialect produces the fractional result
         // natively. The `averageDistinct` flavour has its own twin in
         // `select.aggregate-distinct.test.ts`.
         ctx.mockNext({ avgPriority: 1.5 })

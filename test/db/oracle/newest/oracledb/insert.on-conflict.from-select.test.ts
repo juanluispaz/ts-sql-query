@@ -76,7 +76,7 @@ describe(ctx.label, () => {
     test('from-select-on-conflict-on-columns-do-update-dynamic-set-then-set-if-value', async () => {
         // `from(select).onConflictOn(cols).doUpdateDynamicSet({name})` opens the
         // conflict update-set, then a chained `.setIfValue({slug: undefined})` is
-        // dropped via `_isValue` — the dynamic update-set routing
+        // dropped as no value — the dynamic update-set routing
         // (the update-set of the conflict) on the from-select upsert.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {

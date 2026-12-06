@@ -3,7 +3,7 @@
 // `'binary'` (exercised by the regular uuid tests, which emit
 // `uuid_to_bin(...)` / `bin_to_uuid(...)`). This file pins the NON-default branch:
 //
-//   - `'string'`: uuids are plain TEXT — `_asString` and the param/column
+//   - `'string'`: uuids are plain TEXT — `asString()` and the param/column
 //     hooks return the underlying SQL unchanged (no `uuid_to_bin` /
 //     `bin_to_uuid` wrapping).
 //

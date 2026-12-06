@@ -36,7 +36,7 @@ describe(ctx.label, () => {
     test('update-from-with-set-to-column-only', async () => {
         // The SET assigns a bare column reference from the FROM table
         // (no concat, no expression). Pins the simplest shape of
-        // `_buildSetValueOf` when the RHS is a column from a joined
+        // the set of the update when the RHS is a column from a joined
         // table.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {

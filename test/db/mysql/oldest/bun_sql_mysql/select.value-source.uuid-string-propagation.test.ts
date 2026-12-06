@@ -4,7 +4,7 @@
 // `uniqueidentifier` to a string function — here `.concat(...)`. The marker has
 // to be COPIED when the string value source is wrapped by another builder
 // method; if a wrapper dropped it, SQL Server would feed the raw
-// `uniqueidentifier` to `+` (via the uuid-aware branch of `_concat`) and the
+// `uniqueidentifier` to `+` (via the uuid-aware branch of `concat`) and the
 // query would silently mis-compile.
 //
 // Each test wraps `tIssue.externalRef.asString()` with one wrapper, then applies

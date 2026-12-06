@@ -1,6 +1,6 @@
 // Coverage of `connection.sequence(name, type).nextValue()` and
 // `.currentValue`. The dispatcher constructs a `SequenceValueSource`
-// tagged with `_nextSequenceValue` / `_currentSequenceValue`; each
+// tagged with `nextSequenceValue` / `currentSequenceValue`; each
 // dialect's SqlBuilder renders that pair its own way, pinned per cell
 // by the snapshot below. Where the dialect has no `CREATE SEQUENCE` and
 // the `sequence()` API isn't exposed at the type level, the test is
@@ -38,8 +38,8 @@ describe(ctx.label, () => {
 
     test('sequence-next-value-in-select', async () => {
         // `seq.nextValue()` returns a SequenceValueSource tagged
-        // `_nextSequenceValue`; SelectQueryBuilder dispatches it
-        // through the dialect's `_nextSequenceValue(...)` override.
+        // `nextSequenceValue`; SelectQueryBuilder dispatches it
+        // through the dialect.
         ctx.mockNext(42)
         const next = await ctx.conn.selectFromNoTable()
             .selectOneColumn(ctx.conn.issueIdSeq.nextValue())
@@ -57,7 +57,7 @@ describe(ctx.label, () => {
     /*
     test('sequence-current-value-in-select', async () => {
         // `seq.currentValue()` mirrors nextValue but dispatches to
-        // `_currentSequenceValue`, pinned per cell by the snapshot
+        // `currentSequenceValue`, pinned per cell by the snapshot
         // below. Some engines require `nextValue` to have been called in
         // the same session before `currentValue`, so the test calls
         // `nextValue` first when running against a real DB.

@@ -1,6 +1,6 @@
 // Coverage of the `DISTINCT` flavour of aggregate functions —
-// `sumDistinct` and `averageDistinct` lights up the `_sumDistinct` and
-// `_averageDistinct` paths in the dialect builders (the regular
+// `sumDistinct` and `averageDistinct` lights up the `sumDistinct` and
+// `averageDistinct` paths in the dialect builders (the regular
 // `count`/`sum`/`average` and `countDistinct` already have coverage in
 // select.aggregation.test.ts).
 
@@ -59,7 +59,7 @@ describe(ctx.label, () => {
         // average is 1.5 on every supported engine. SQL Server's native
         // `AVG(int)` would truncate the result to 1, so the SqlServerSqlBuilder
         // wraps the operand in `cast(<expr> as float)`
-        // `_average`); every other dialect produces the fractional result
+        // `average`); every other dialect produces the fractional result
         // natively.
         ctx.mockNext({ avgPriority: 1.5 })
 

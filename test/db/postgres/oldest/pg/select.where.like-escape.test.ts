@@ -1,4 +1,4 @@
-// Coverage of the non-literal branch of `_escapeLikeWildcard` in every
+// Coverage of the non-literal branch of the escape of the like wildcards in every
 // SqlBuilder. The literal-string branch is exercised by every existing
 // `.contains('foo')` / `.startsWith('foo')` test; this file uses a
 // value source (a column) as the like-argument so the builder takes the

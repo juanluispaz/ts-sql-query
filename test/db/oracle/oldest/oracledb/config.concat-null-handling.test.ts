@@ -120,7 +120,7 @@ describe(ctx.label, () => {
     test('default: a nested concatIfValue(undefined) does not crash the concat walk', async () => {
         // `title.concatIfValue(undefined).concat(title)`: `undefined` is ignored, so `concatIfValue`
         // is a no-op rendering as just `title`, and the chain is `title || title`. Both operands are
-        // required, so no poison CASE. The pre-fix walk fed the ignored `undefined` to `_isNull` and
+        // required, so no poison CASE. The pre-fix walk fed the ignored `undefined` to `isNull` and
         // threw `Cannot read properties of undefined (reading 'toSql')` on this type-checkable query.
         const expected = [{ id: 2, v: 'Redesign navbarRedesign navbar' }]
         ctx.mockNext(expected)

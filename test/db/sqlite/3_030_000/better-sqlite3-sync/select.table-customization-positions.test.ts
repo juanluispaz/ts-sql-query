@@ -2,7 +2,7 @@
 // used in positions BEYOND the plain `selectFrom` / `innerJoin` arms that
 // select.table-customization.test.ts already pins. The wrapper is the same
 // FROM-clause customization (a `/*+ hint */` comment prepended via
-// `_rawFragmentTableName` + `_rawFragmentTableAlias`); here it is driven as:
+// the name of a table in a raw fragment + the alias of a table in a raw fragment); here it is driven as:
 //
 //   - a LEFT JOIN target (`withSqlHint(t).forUseInLeftJoin()`): the
 //        customized table participates as the optional side of a left join,

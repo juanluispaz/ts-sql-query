@@ -1,6 +1,6 @@
 // Coverage of `connection.default()` — the typed reference to the SQL
 // `DEFAULT` keyword that survives until the SqlBuilder dispatches it
-// through `_default(...)`. It is only typed on columns declared with
+// through the default. It is only typed on columns declared with
 // `columnWithDefaultValue` — the per-table optional vs `Default` branch.
 //
 // `default-on-custom-boolean-column` covers the boolean-remap
@@ -130,7 +130,7 @@ describe(ctx.label, () => {
     })
     test('default-on-custom-boolean-column', async () => {
         // Regression: `verified` carries a `CustomBooleanTypeAdapter`,
-        // so `_appendCustomBooleanRemapForColumnIfRequired` used to
+        // so the remap of a custom boolean column used to
         // wrap `connection.default()` in
         // `case when default then 'Y' else 'N' end` — invalid SQL. The
         // builder now detects the `Default` sentinel and short-circuits

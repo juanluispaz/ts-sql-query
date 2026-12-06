@@ -506,7 +506,7 @@ describe(ctx.label, () => {
         // Wrapped (object-shape) `aggregateAsArray({...})` mixing
         // `bigint` + optional `uuid` + optional `double`. Pins the
         // `bigint`/`uuid`/`double` cases in
-        // `_appendJsonValueForWrappedAggregate` simultaneously
+        // the JSON of a wrapped aggregate simultaneously
         // On PG and the other
         // JSON-native dialects the per-property cast is absent.
         //
@@ -585,7 +585,7 @@ describe(ctx.label, () => {
     test('aggregate-of-object-with-boolean-and-local-date-time', async () => {
         // Object-shape `aggregateAsArray({...})` mixing a boolean and
         // a localDateTime column. On SqlServer this exercises
-        // `_appendJsonValueForWrappedAggregate` with the per-property
+        // the JSON of a wrapped aggregate with the per-property
         // switch over `boolean` and `localDateTime` cases
         ctx.mockNext([
             {
@@ -1123,7 +1123,7 @@ describe(ctx.label, () => {
 
     test('aggregate-of-wrapped-object-with-uuid-column', async () => {
         // WRAPPED-object aggregate whose object carries a uuid column, grouped so the
-        // inline aggregate takes the wrapped path (`_needAggregateArrayWrapper` wraps
+        // inline aggregate takes the wrapped path (the wrapper of an aggregate as array wraps
         // unconditionally on `group by`). On MySQL under the default `binary` uuid
         // strategy the WRAPPED object emits `bin_to_uuid(a_1_.ref)` for the uuid
         // property (the non-wrapped object form is covered separately); other dialects

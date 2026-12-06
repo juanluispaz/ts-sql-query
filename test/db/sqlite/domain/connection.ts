@@ -25,7 +25,7 @@ abstract class ReleaseTagIntegersType extends IntegersType<number, 'ReleaseTag'>
 
 // Two separate `CustomBooleanTypeAdapter` mappings live on the shared
 // schema so tests can exercise the same / different remap branches of
-// `_appendCustomBooleanRemapForColumnIfRequired`:
+// the remap of a custom boolean column:
 //   - `verified` (organization, app_user) stored as 'Y' / 'N'
 //   - `published` (project)               stored as 't' / 'f'
 const verifiedAdapter  = new CustomBooleanTypeAdapter('Y', 'N')
@@ -464,7 +464,7 @@ export class DBConnection extends SqliteConnection<'DBConnection'> {
     //
     // `withSqlHint` is exercised by select.table-customization.test.ts.
     // The template prepends a SQL comment so the snapshot can pin both
-    // `_rawFragmentTableName` (`${table}`) and `_rawFragmentTableAlias`
+    // the name of a table in a raw fragment (`${table}`) and the alias of a table in a raw fragment
     // (`${alias}`) in one place; the comment is valid SQL on every
     // dialect, so the customized table runs end-to-end against the real DB.
     withSqlHint = this.createTableOrViewCustomization(

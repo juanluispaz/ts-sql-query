@@ -79,7 +79,7 @@ describe(ctx.label, () => {
     test('set-if-value-when-false-is-noop-true-overrides', async () => {
         // setIfValueWhen(false) returns `this` so the staged `projectName`
         // stays. setIfValueWhen(true) → setIfValue: the new value passes
-        // `_isValue` so it overwrites `name`. Same column list, param differs.
+        // the check of a value so it overwrites `name`. Same column list, param differs.
         ctx.mockNext(1)
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
@@ -171,7 +171,7 @@ describe(ctx.label, () => {
 
     test('set-if-set-if-value-when-dispatches-on-true', async () => {
         // setIfSetIfValueWhen(true) → setIfSetIfValue: overwrites a staged
-        // renamed key only when the NEW value also passes `_isValue`.
+        // renamed key only when the NEW value is also a value.
         // `projectName` is staged with a real new value → overwritten true arm.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -246,7 +246,7 @@ describe(ctx.label, () => {
 
     test('set-if-not-set-if-value-when-dispatches-on-true', async () => {
         // setIfNotSetIfValueWhen(true) → setIfNotSetIfValue: adds an unstaged
-        // renamed key only when its new value passes `_isValue`. `projectSlug`
+        // renamed key only when its new value is a value. `projectSlug`
         // is unstaged with a real value → added in the true arm.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -339,7 +339,7 @@ describe(ctx.label, () => {
 
     test('set-if-has-value-when-dispatches-on-true', async () => {
         // setIfHasValueWhen(true) → setIfHasValue: overwrites a renamed key
-        // only when its CURRENT staged value passes `_isValue`. `projectName`
+        // only when its CURRENT staged value is a value. `projectName`
         // has a staged value → overwritten in the true arm.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -383,7 +383,7 @@ describe(ctx.label, () => {
 
     test('set-if-has-value-if-value-when-dispatches-on-true', async () => {
         // setIfHasValueIfValueWhen(true) → setIfHasValueIfValue: staged value
-        // AND new value must both pass `_isValue`. `projectName` is overwritten
+        // AND new value must both be values. `projectName` is overwritten
         // in the true arm.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -458,7 +458,7 @@ describe(ctx.label, () => {
 
     test('set-if-has-no-value-if-value-when-dispatches-on-true', async () => {
         // setIfHasNoValueIfValueWhen(true) → setIfHasNoValueIfValue: fills a
-        // no-value renamed key only when the new value passes `_isValue`.
+        // no-value renamed key only when the new value is a value.
         // `projectSlug` (no staged value) gets a real value → added true arm.
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -489,7 +489,7 @@ describe(ctx.label, () => {
 
     test('ignore-if-has-value-when-dispatches-on-true', async () => {
         // ignoreIfHasValueWhen(true, 'projectSlug') → ignoreIfHasValue: drops
-        // `slug` because its staged value passes `_isValue`. The false arm
+        // `slug` because its staged value is a value. The false arm
         // keeps the staged `slug` (extra column in the SET list).
         ctx.mockNext(1)
         ctx.mockNext(1)
@@ -642,7 +642,7 @@ describe(ctx.label, () => {
 
     test('disallow-if-value-when-dispatches-on-true', async () => {
         // disallowIfValueWhen(true, error, 'projectName') → disallowIfValue:
-        // throws because the staged `projectName` passes `_isValue`. The false
+        // throws because the staged `projectName` is a value. The false
         // arm is silent.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {

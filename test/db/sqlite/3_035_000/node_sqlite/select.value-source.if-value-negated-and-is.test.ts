@@ -223,8 +223,8 @@ describe(ctx.label, () => {
 
     test('in-n-positive-variadic-spread', async () => {
         // Companion to the negative `notInN` test — pins the positive
-        // `inN(1, 3)` predicate that lands on `_in` rather than
-        // `_notIn` in `SqlOperationInValueSource`.
+        // `inN(1, 3)` predicate that lands on `in` rather than
+        // `notIn`.
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
 

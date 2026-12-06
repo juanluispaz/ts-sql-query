@@ -360,7 +360,7 @@ describe(ctx.label, () => {
 
     test('length-on-gated-column-fires-and-introspects-disallowed', async () => {
         // `tCol.allowWhen(false, ...).length()` builds a
-        // `SqlOperation0ValueSource('_length', ...)` wrapping the
+        // `length()` wrapping the
         // AllowWhen. The walker delegates from the 0-arg op into the
         // wrapped value source.
         const connection = ctx.conn
@@ -438,7 +438,7 @@ describe(ctx.label, () => {
 
     test('concat-on-gated-string-fires-and-introspects-disallowed', async () => {
         // `tStr.allowWhen(false, ...).concat(suffix)` builds
-        // `SqlOperation1ValueSourceIfValueOrIgnore('_concat', ...)` —
+        // `concatIfValue(...)` —
         // the "IgnoreIfNull" 1-arg variant, distinct from the
         // "NoopIfNull" one. The walker delegates into the wrapped LHS.
         const connection = ctx.conn
@@ -479,7 +479,7 @@ describe(ctx.label, () => {
 
     test('replace-all-on-gated-string-fires-and-introspects-disallowed', async () => {
         // `tStr.allowWhen(false, ...).replaceAll(find, replace)` builds
-        // `SqlOperation2ValueSourceIfValueOrIgnore('_replaceAll', ...)` —
+        // `replaceAllIfValue(...)` —
         // the "IgnoreIfNull" 2-arg variant. Walker delegates into LHS.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
@@ -501,7 +501,7 @@ describe(ctx.label, () => {
 
     test('string-concat-aggregate-on-gated-column-fires-and-introspects-disallowed', async () => {
         // `connection.stringConcat(separator, tCol.allowWhen(false, ...))`
-        // builds `AggregateFunctions1or2ValueSource('_stringConcat', ...)`
+        // builds a `stringConcat(...)` aggregate
         // — the 2-arg aggregate variant (separator + value). Walker
         // delegates into the wrapped value column.
         const connection = ctx.conn

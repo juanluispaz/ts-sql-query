@@ -2,7 +2,7 @@
 // The gated value source itself
 // is the *only* enforcement point — it throws during SQL construction when
 // the gate is closed. Every composite shape that renders SQL recursively
-// (subquery-as-value via `_inlineSelectAsValue`, CTE via `_buildSelect`,
+// (subquery-as-value via the select used as a value, CTE via the select,
 // join.on / having / groupBy / orderBy via the usual recursion of the SQL)
 // inherits the throw automatically because each composite's own SQL
 // recurses into the gated leaf when it has to render it.
@@ -49,7 +49,7 @@ describe(ctx.label, () => {
 
     test('subquery-as-value-allow-when-true-passes', async () => {
         // Subquery used as the RHS of `IN(...)` — the inner SELECT
-        // renders via `_inlineSelectAsValue` → `_buildSelect`, which
+        // renders via the select used as a value → the select, which
         // recurses into every projected column's SQL. The gated
         // `tProject.id.allowWhen(true, ...)` rides through that path
         // unchanged: open gate ⇒ transparent wrapper.
@@ -78,7 +78,7 @@ describe(ctx.label, () => {
     test('subquery-as-value-allow-when-false-throws', async () => {
         // Same composition, gate closed. The throw fires from the
         // leaf during the subquery's own render — it bubbles up through
-        // `_inlineSelectAsValue` and the outer `_buildSelect` before
+        // the select used as a value and the outer select before
         // any SQL is dispatched.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
@@ -104,7 +104,7 @@ describe(ctx.label, () => {
         // `connection.exists(subSelectUsing(...).from(...))` renders the
         // correlated subquery inline. The gated column sits inside the
         // correlated body; its SQL is written during the outer
-        // `_buildSelect`'s walk over the WHERE expression.
+        // the select's walk over the WHERE expression.
         const connection = ctx.conn
         const query = connection.selectFrom(tIssue)
             .where(connection.exists(
@@ -156,7 +156,7 @@ describe(ctx.label, () => {
 
     test('cte-using-gated-column-allow-when-false-throws', async () => {
         // Same CTE shape, gate closed. The throw originates in the CTE
-        // body's render and propagates through `_buildSelect` of the
+        // body's render and propagates through the select of the
         // outer query.
         const connection = ctx.conn
 

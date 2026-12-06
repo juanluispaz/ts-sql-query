@@ -1,7 +1,7 @@
 // Coverage of the PostgreSQL type a parameter gets for the
 // `forceTypeCast = true` branch. When a
 // const value source is projected as a SELECT column,
-// `PostgreSqlSqlBuilder._appendColumnValue` forwards through
+// the value of a column forwards through
 // the SQL of the value with its type forced; each typed const triggers the
 // matching `::<pg-type>` placeholder cast (pg, Bun SQL), or the matching
 // typed parameter (postgres.js, PGlite).

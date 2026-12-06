@@ -8,7 +8,7 @@
 //   - `.recursiveUnionAll(...)` with an extra column on the inner
 //     arm (alias preservation through the JOIN).
 //
-// Hits the `_buildRecursiveSelect` branch
+// Hits the recursive select branch
 // that switches between `union` and `union all`.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'

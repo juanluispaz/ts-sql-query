@@ -9,7 +9,7 @@
 //  - an empty `returning({})` projection: the `output` clause collapses to
 //    nothing.
 //  - `isNotNull()` on a non-column, non-boolean expression: the fallback
-//    `<expr> is not null` branch (the `_isNull` twin is already covered).
+//    `<expr> is not null` branch (the `isNull` twin is already covered).
 //
 // Values come from the shared seed (issues 1-4; bodies present only on 2 and 4).
 

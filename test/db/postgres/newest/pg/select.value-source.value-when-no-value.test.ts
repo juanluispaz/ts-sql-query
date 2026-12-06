@@ -9,7 +9,7 @@
 //   - `BooleanValueWhenNoValueValueSource` — `.trueWhenNoValue()` /
 //     `.falseWhenNoValue()` on an IfValue predicate. When the IfValue
 //     elides (it writes no SQL), the wrapper substitutes the
-//     `_true`/`_false` literal of the dialect.
+//     `true`/`false` literal of the dialect.
 //   - `ValueWhenNoValueValueSource` — `.valueWhenNoValue(other)` on an
 //     IfValue predicate where the default is itself another IfValue /
 //     boolean expression (not a literal). Distinct from the
@@ -21,7 +21,7 @@
 //     covered too; this file pins the
 //     `valueWhenNull(connection.const('X', 'string', 'required'))`
 //     shape that goes through the *parameterised* RHS path of
-//     `_valueWhenNull`).
+//     `valueWhenNull`).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'

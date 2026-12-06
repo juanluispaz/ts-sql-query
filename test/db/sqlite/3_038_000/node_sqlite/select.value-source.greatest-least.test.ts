@@ -76,8 +76,8 @@ describe(ctx.label, () => {
 
     test('minValue-column-vs-column', async () => {
         // Both sides come from `tIssue`, no parameter binding — the
-        // SqlBuilder routes the second arg through `_appendSql` rather
-        // than `_appendValue`. Seeded `(priority, number)` pairs:
+        // SqlBuilder writes the second argument as an expression rather
+        // than the parameter. Seeded `(priority, number)` pairs:
         // (2,1), (1,2), (3,1), (2,1). `.minValue(number)` = floor priority
         // at number → max(priority, number) → 2, 2, 3, 2.
         const expected = [
@@ -102,7 +102,7 @@ describe(ctx.label, () => {
     })
 
     test('maxValue-on-nullable-column-keeps-optional', async () => {
-        // `assigneeId` is `optionalColumn`. The `_minimumBetweenTwoValues`
+        // `assigneeId` is `optionalColumn`. The `maxValue` (`least`)
         // operator inherits the optional flag from the value source —
         // the TS result type retains the `?` on `capped` even when the
         // runtime values are all non-null.

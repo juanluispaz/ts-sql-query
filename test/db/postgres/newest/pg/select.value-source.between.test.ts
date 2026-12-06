@@ -1,9 +1,9 @@
 // Coverage of `.between(lo, hi)` / `.notBetween(lo, hi)` on numeric,
 // optional and date value sources — the 3-arg SQL operators that land
-// on `AbstractSqlBuilder._between` / `_notBetween`. Both lo/hi sides
+// on `between` / `notBetween`. Both lo/hi sides
 // support literal or value-source overloads (4 typed variants each);
 // this file exercises the literal-literal, value-value and
-// mixed-shape branches so the `_appendValue` vs `_appendSql` routing
+// mixed-shape branches so the parameter vs expression writing
 // is locked per dialect.
 //
 // The emitted SQL is uniform across dialects (`<col> between <lo> and
@@ -71,8 +71,8 @@ describe(ctx.label, () => {
 
     test('between-column-column-no-params', async () => {
         // Both bounds come from `tIssue`, no parameter binding — the
-        // SqlBuilder routes each through `_appendSql` rather than
-        // `_appendValue`. `priority between number and id`:
+        // SqlBuilder writes each as an expression rather than
+        // the parameter. `priority between number and id`:
         //   id=1: 2 between 1 and 1 → false
         //   id=2: 1 between 2 and 2 → false
         //   id=3: 3 between 1 and 3 → true
@@ -96,8 +96,8 @@ describe(ctx.label, () => {
 
     test('between-mixed-literal-column', async () => {
         // Mixed-shape: literal `lo`, column `hi`. Exercises the
-        // overload where the first arg routes through `_appendValue`
-        // and the second through `_appendSql`. `priority between 1
+        // overload where the first argument is a parameter
+        // and the second as an expression. `priority between 1
         // and number`:
         //   id=1: 2 between 1 and 1 → false
         //   id=2: 1 between 1 and 2 → true
@@ -124,7 +124,7 @@ describe(ctx.label, () => {
     test('notBetween-mixed-literal-column', async () => {
         // The `.notBetween(VALUE, TYPE)` mixed overload: literal `lo`, column
         // `hi` — the twin of `between-mixed-literal-column`, routing the first
-        // bound through `_appendValue` and the second through `_appendSql` on the
+        // bound as a parameter and the second as an expression on the
         // NOT-BETWEEN emitter. `priority not between 1 and number`:
         //   id=1: 2 not between 1 and 1 → true
         //   id=2: 1 not between 1 and 2 → false
@@ -155,7 +155,7 @@ describe(ctx.label, () => {
     test('notBetween-mixed-column-literal', async () => {
         // The `.notBetween(TYPE, VALUE)` mixed overload: column `lo`, literal
         // `hi` — the mirror of the test above, routing the first bound through
-        // `_appendSql` and the second through `_appendValue`. `priority not
+        // an expression and the second a parameter. `priority not
         // between number and 3`:
         //   id=1: 2 not between 1 and 3 → false
         //   id=2: 1 not between 2 and 3 → true
@@ -180,7 +180,7 @@ describe(ctx.label, () => {
     })
 
     test('between-on-nullable-column-keeps-optional', async () => {
-        // `assigneeId` is `optionalColumn`. The `_between` operator
+        // `assigneeId` is `optionalColumn`. The `between` operator
         // produces a boolean — NULL on the left in `NULL between …`
         // evaluates to UNKNOWN, which the WHERE clause treats as
         // false. Seeded `(id, assignee_id)`: (1,1), (2,2), (3,null),

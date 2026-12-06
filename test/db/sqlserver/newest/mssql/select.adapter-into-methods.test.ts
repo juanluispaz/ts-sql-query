@@ -251,7 +251,7 @@ describe(ctx.label, () => {
 
     test('custom-boolean-string-column-as-equals-if-value-receiver', async () => {
         // `published.equalsIfValue(true)` — the receiver is a custom-boolean
-        // column (t/f) and `true` passes `_isValue`, so the predicate is
+        // column (t/f) and `true` is a value, so the predicate is
         // active; the adapter remaps the comparison to the column's stored
         // representation. Project 1 (published 't') matches.
         const expected = [{ id: 1, name: 'Marketing site' }]
@@ -276,7 +276,7 @@ describe(ctx.label, () => {
     test('custom-boolean-numeric-column-as-is-if-value-receiver', async () => {
         // `invoiced.isIfValue(true)` — the receiver is a NUMERIC custom-boolean
         // column (1/0) and `is` is the null-safe equality; `true` passes
-        // `_isValue` so the predicate is active and the adapter remaps the
+        // the check of a value so the predicate is active and the adapter remaps the
         // comparison to the stored int. Worklog 1 (invoiced 1) matches.
         const expected = [{ id: 1, issueId: 1 }]
         ctx.mockNext(expected)
@@ -326,14 +326,14 @@ describe(ctx.label, () => {
     })
 
     // ELIDE twins of the two custom-boolean `*IfValue` receivers above. The
-    // `*IfValue` impl short-circuits (`if (!_isValue) return ''`) BEFORE the
+    // `*IfValue` impl short-circuits (no value writes nothing) BEFORE the
     // adapter remap, so an absent value emits NO clause at all — the
     // `(published = 't')` / `(invoiced = 1)` remap never runs. This is a
     // genuinely distinct emission from the present-value half (which the two
     // tests above pin), so it is asserted on its own.
 
     test('custom-boolean-string-column-as-equals-if-value-receiver-elided', async () => {
-        // `published.equalsIfValue(undefined)` — `undefined` fails `_isValue`, so
+        // `published.equalsIfValue(undefined)` — `undefined` is no value, so
         // the predicate is dropped entirely BEFORE the custom-boolean adapter
         // could remap it. The WHERE is left with only the `id` clause: NO
         // `(published = 't') = $n` fragment is emitted.
@@ -356,7 +356,7 @@ describe(ctx.label, () => {
     })
 
     test('custom-boolean-numeric-column-as-is-if-value-receiver-elided', async () => {
-        // `invoiced.isIfValue(undefined)` — `undefined` fails `_isValue`, so the
+        // `invoiced.isIfValue(undefined)` — `undefined` is no value, so the
         // null-safe predicate is dropped BEFORE the numeric custom-boolean adapter
         // could remap it. The WHERE keeps only the `id` clause: NO
         // `(invoiced = 1) is not distinct from $n` fragment is emitted.
@@ -383,7 +383,7 @@ describe(ctx.label, () => {
     // covered above). Fire remaps to `(published = 't') <> $n`; elide drops it.
 
     test('custom-boolean-string-column-as-not-equals-if-value-receiver', async () => {
-        // `published.notEqualsIfValue(false)` — `false` passes `_isValue`, so the
+        // `published.notEqualsIfValue(false)` — `false` is a value, so the
         // predicate fires and the adapter remaps the comparison to the stored
         // representation. Project 1 (published 't' → true) is `<>` false → matches.
         const expected = [{ id: 1, name: 'Marketing site' }]
@@ -406,7 +406,7 @@ describe(ctx.label, () => {
     })
 
     test('custom-boolean-string-column-as-not-equals-if-value-receiver-elided', async () => {
-        // `published.notEqualsIfValue(undefined)` — `undefined` fails `_isValue`,
+        // `published.notEqualsIfValue(undefined)` — `undefined` is no value,
         // so the predicate is dropped BEFORE the adapter remap. The WHERE keeps
         // only the `id` clause: NO `(published = 't') <> $n` fragment is emitted.
         const expected = [{ id: 1, name: 'Marketing site' }]
@@ -1151,7 +1151,7 @@ describe(ctx.label, () => {
     // bracket adapter.
     // The remaining `*IfValue` string predicates on the bracket-adapter column
     // `reviewerCode`, each a FIRE + ELIDE twin: a present needle fires the same
-    // clause as its non-IfValue sibling above, while `undefined` fails `_isValue`
+    // clause as its non-IfValue sibling above, while `undefined` is no value
     // and the predicate is dropped BEFORE the clause is built (the WHERE keeps
     // only the `id` clause). Followed by the affix-escape matrix — startsWith /
     // endsWith / contains fed a literal needle CONTAINING a LIKE metacharacter
@@ -1182,7 +1182,7 @@ describe(ctx.label, () => {
     })
 
     test('equals-insensitive-if-value-elide', async () => {
-        // `equalsInsensitiveIfValue(undefined)` — `undefined` fails `_isValue`, so
+        // `equalsInsensitiveIfValue(undefined)` — `undefined` is no value, so
         // the predicate is dropped BEFORE the case-fold remap: NO
         // `lower(reviewer_code) = lower($n)` fragment. WHERE keeps only `id`.
         const expected = [{ id: 1, reviewer: '[R-7A2]' }]

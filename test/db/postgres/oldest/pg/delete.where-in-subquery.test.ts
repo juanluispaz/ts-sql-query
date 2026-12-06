@@ -45,8 +45,8 @@ describe(ctx.label, () => {
 
     test('delete-where-id-not-in-subquery', async () => {
         // Negation of the same shape — `NOT IN (select ...)`. The
-        // separation matters because the SqlBuilder routes `_in` and
-        // `_notIn` through distinct codepaths.
+        // separation matters because the SqlBuilder routes `in` and
+        // `notIn` through distinct codepaths.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const connection = ctx.conn

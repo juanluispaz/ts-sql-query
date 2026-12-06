@@ -15,7 +15,7 @@
 //
 // The "elided" snapshots (where the optional join produces no FROM
 // fragment at all) are the main signal — they pin the eliminator
-// path through `_buildSelectFromAndJoins` and confirm the join
+// path through the from and the joins and confirm the join
 // drops cleanly when nothing references it.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'

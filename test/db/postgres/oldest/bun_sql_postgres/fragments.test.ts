@@ -9,8 +9,8 @@
 //     the basic `afterSelectKeyword` / `afterQuery` pair
 //
 // Each fragment funnels through
-// and lands on the dialect's `_appendRawFragment` /
-// `_appendFragmentWithType` (or equivalent) — the snapshots are the
+// and lands on the raw fragment of the dialect /
+// the typed fragment (or equivalent) — the snapshots are the
 // authoritative SQL the lib emits, so a per-dialect render
 // difference shows up immediately.
 

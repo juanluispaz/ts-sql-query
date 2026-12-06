@@ -61,7 +61,7 @@ describe(ctx.label, () => {
 
     test('set-if-value-when-dispatches-on-true', async () => {
         // setIfValueWhen(true) → setIfValue: stages only columns whose
-        // incoming value passes `_isValue`. Both branches must keep at
+        // incoming value is a value. Both branches must keep at
         // least one staged column (the base `.set({status})`).
         ctx.mockNext(1)
         ctx.mockNext(1)

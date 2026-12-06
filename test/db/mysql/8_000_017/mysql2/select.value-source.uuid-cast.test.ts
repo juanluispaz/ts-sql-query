@@ -1,5 +1,5 @@
 // Coverage of `.asString()` on a UUID value source — the only call site
-// for the `_asString` emitter on every dialect's SqlBuilder — plus the
+// for the `asString()` emitter on every dialect's SqlBuilder — plus the
 // string operations applied to the resulting `string` value source.
 //
 // `.asString()` erases the value type from `uuid` to `string` but keeps a

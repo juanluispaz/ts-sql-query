@@ -2,7 +2,7 @@
 // `InsertQueryBuilder`). The existing `insert.from-select.test.ts`
 // only pins the canonical `executeInsertMany` + `returning({ id })`
 // branch; this file walks the remaining code paths reached through
-// `_buildInsertFromSelect`:
+// the insert from a select:
 //
 //   1. `.executeInsert()` (no returning) — exercises the count-only
 //      branch of `executeInsert` when the select source is

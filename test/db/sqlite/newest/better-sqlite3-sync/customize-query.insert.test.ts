@@ -106,7 +106,7 @@ describe(ctx.label, () => {
     test('customize-insert-from-select-with-hooks', async () => {
         // INSERT ... FROM (SELECT ...) also accepts `customizeQuery`.
         // Confirms the same three hooks land on the insert-from-select
-        // branch of `_appendInsertSelect`
+        // branch of the insert from a select
         ctx.mockNext(3)
         const connection = ctx.conn
         await ctx.withRollback(async () => {

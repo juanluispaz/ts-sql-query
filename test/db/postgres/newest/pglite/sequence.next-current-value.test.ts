@@ -1,6 +1,6 @@
 // Coverage of `connection.sequence(name, type).nextValue()` and
 // `.currentValue`. The dispatcher constructs a `SequenceValueSource`
-// tagged with `_nextSequenceValue` / `_currentSequenceValue`; each
+// tagged with `nextSequenceValue` / `currentSequenceValue`; each
 // dialect's SqlBuilder renders that pair its own way, pinned per cell
 // by the snapshot below. Where the dialect has no `CREATE SEQUENCE` and
 // the `sequence()` API isn't exposed at the type level, the test is
@@ -36,8 +36,8 @@ describe(ctx.label, () => {
     test('sequence-next-value-in-select', async () => {
         await ctx.withCommit(async () => {
             // `seq.nextValue()` returns a SequenceValueSource tagged
-            // `_nextSequenceValue`; SelectQueryBuilder dispatches it
-            // through the dialect's `_nextSequenceValue(...)` override.
+            // `nextSequenceValue`; SelectQueryBuilder dispatches it
+            // through the dialect.
             ctx.mockNext(42)
             const next = await ctx.conn.selectFromNoTable()
                 .selectOneColumn(ctx.conn.issueIdSeq.nextValue())
@@ -53,7 +53,7 @@ describe(ctx.label, () => {
     test('sequence-current-value-in-select', async () => {
         await ctx.withCommit(async () => {
             // `seq.currentValue()` mirrors nextValue but dispatches to
-            // `_currentSequenceValue`; the form this dialect emits is
+            // `currentSequenceValue`; the form this dialect emits is
             // pinned by the snapshot below. currval / lastval is
             // session-scoped, so the outer `withCommit` (which opens a
             // `connection.transaction` for us) pins the pool's backend

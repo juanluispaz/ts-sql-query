@@ -9,7 +9,7 @@
 //   - `.values([...]).returningLastInsertedId().executeInsert()` — the
 //     multi-row last-inserted-id path
 //     that dispatches through
-//     `_queryRunner.executeInsertReturningMultipleLastInsertedId`.
+//     `queryRunner.executeInsertReturningMultipleLastInsertedId`.
 //   - `executeInsertNoneOrOne()` + `returningOneColumn(...)` — the
 //     `__oneColumn` branch
 //     plus its `value === undefined → null` coercion path.

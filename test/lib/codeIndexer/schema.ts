@@ -295,7 +295,7 @@ CREATE INDEX idx_neg_type_ref_rmem ON neg_type_ref(resolved_member_id);
 
 -- ── version_gate (schema v4): compatibility-version branches in the SqlBuilders ─
 -- One row per comparison against a per-db compatibility-version field (e.g.
--- this._connectionConfiguration.compatibilityVersion < 18_000_000). The navigation
+-- this.connectionConfiguration.compatibilityVersion < 18_000_000). The navigation
 -- target for version/matrix work: which methods branch on which breakpoint. Answers
 -- "how does this codebase gate by version, and at which breakpoints".
 CREATE TABLE version_gate (

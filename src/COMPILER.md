@@ -172,7 +172,11 @@ Only `any` and `unknown` pass `unknown extends X`, and it creates no type; `1 & 
 `X` it is asked with. `SourceOf`, `OptionalityOf`, `DataTypeOf` and `ValueTypeOf` are asked with every value source:
 the order saved **1.85 % of types and instantiations and 1.4 % of memory per cell** (e751e9e06), with identical types.
 Where what the rest gives for `unknown` is what it should give for `any`, the first question alone is enough
-(`SelectColumnsKinds`). A few types asked rarely still ask only `0 extends (1 & X)`; they haven't been measured.
+(`SelectColumnsKinds`). The same order in the types asked less often, `IsColumnsGroupCandidate` (where the first
+question alone is enough), `NarrowedToType` and `CompileErrorInThisState`, saved **0.38 % of types, 0.12 % of
+instantiations and 0.48 % of memory** in `postgres/newest/pg` (0.47 %, 0.23 % and 0.55 % in `postgres/types.negative`);
+in the three members of an insert that ask whether its shape is `any` (`shapedAs`, `defaultValues`, `from`) it saved
+nothing, so they ask only `0 extends (1 & SHAPE)`.
 
 **`'any' extends OP`, never `OP extends 'any'`.** A type that computes an optionality detects `any` by comparing it with
 a value that can't be one of the options. `OP extends 'any'` with `OP = any` gives the union of every branch, and the

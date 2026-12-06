@@ -6,7 +6,7 @@ import type { AnyValueSource, ValueSourceValueType, TypedValueSource } from '../
 import type { RemapIValueSourceType, RemapIValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 
 export type IsColumnsGroupCandidate<V> =
-    0 extends (1 & V) ? false
+    unknown extends V ? false
     : V extends AnyValueSource | HasSource<any> | ReadonlyArray<any> | ((...args: any[]) => any) | Date ? false
     : V extends object ? true
     : false

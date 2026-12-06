@@ -39,7 +39,7 @@ export type NotOnThisDatabase<T extends HasSource<any>, WHAT extends string, AVA
  * where the interface is instantiated with `any` (the classes that implement the fluent interfaces), so the method of
  * the class implements it
  */
-export type CompileErrorInThisState<T, MESSAGE extends string> = 0 extends (1 & T) ? any : CompileError<MESSAGE>
+export type CompileErrorInThisState<T, MESSAGE extends string> = unknown extends T ? (0 extends (1 & T) ? any : CompileError<MESSAGE>) : CompileError<MESSAGE>
 
 /** A method of an update or a delete that needs its where first */
 export type NeedsWhere<T, WHAT extends string, STATEMENT extends 'update' | 'delete'> =

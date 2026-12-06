@@ -8,7 +8,7 @@ import type { AnyValueSource } from './valueSource.js'
  * of another data type, none. A value source of an unknown data type, only the data type asked
  */
 export type NarrowedToType<VALUE, TYPE extends AnyType> =
-    0 extends (1 & VALUE) ? ValueSource<any, TYPE, any> :
+    unknown extends VALUE ? (0 extends (1 & VALUE) ? ValueSource<any, TYPE, any> : TYPE) :
     VALUE extends ValueSourceOfType<infer SOURCE, infer VALUE_TYPE, infer OPTIONAL_TYPE>
         ? (VALUE_TYPE extends TYPE ? VALUE : TYPE extends VALUE_TYPE ? ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> : never)
         : VALUE & TYPE

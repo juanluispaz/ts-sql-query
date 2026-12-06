@@ -297,6 +297,36 @@ describe(ctx.label, () => {
         expect(issues).toEqual(expected)
     })
 
+    // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
+    /*
+    test('docs:select/limit-value-of-the-query', async () => {
+        // Section "Limit and offset": a subquery that doesn't refer to the query as the limit.
+        // Real seed: 2 organizations, so the first 2 issues.
+        const expected = [
+            { id: 1, title: 'Update hero copy' },
+            { id: 2, title: 'Redesign navbar' },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        // doc-start
+        const firstIssues = await connection.selectFrom(tIssue)
+            .select({
+                id:    tIssue.id,
+                title: tIssue.title,
+            })
+            .orderBy('id')
+            .limit(connection.selectFrom(tOrganization).selectCountAll().forUseAsInlineQueryValue())
+            .executeSelectMany()
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastParams).toMatchInlineSnapshot()
+        assertType<Exact<typeof firstIssues, Array<{ id: number, title: string }>>>()
+        expect(firstIssues).toEqual(expected)
+    })
+    */
+
     test('docs:select/select-distinct', async () => {
         const expected = [{ status: 'closed' }, { status: 'in_progress' }, { status: 'open' }]
         ctx.mockNext(expected)

@@ -10,8 +10,8 @@
 # gives Types and Instantiations that are exact and repeatable.
 #
 # tsc is tsgo, the TypeScript 7 binary of node_modules/.bin (the compiler the
-# library is built with and its users compile with), never tsrs nor the
-# typescript6 alias: tsrs writes no trace and counts other Types, so a baseline
+# library is built with and its users compile with), never tsrs: tsrs writes
+# no trace and counts other Types, so a baseline
 # is of one compiler and one version, which the baseline keeps next to it.
 
 set -e

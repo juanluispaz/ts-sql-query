@@ -64,7 +64,7 @@ function connectionReturning<CONNECTION>(Connection: new (queryRunner: MockQuery
 async function parsedWithAReviver(fn: () => Promise<unknown>): Promise<boolean[]> {
     const parse = JSON.parse
     const withReviver: boolean[] = []
-    JSON.parse = function (text: string, reviver?: (this: any, key: string, value: any) => any) {
+    JSON.parse = function (text: string, reviver?: (this: any, key: string, value: any, context: { source?: string }) => any) {
         withReviver.push(reviver !== undefined)
         return parse(text, reviver)
     }

@@ -310,6 +310,12 @@ type of both) when one of them can be either. A number given as a value (`intCol
 type of the value source for any other. `NumberType` is closed: a class may extend `IntType` or `DoubleType` to add
 methods, and it is still an int or a double.
 
+This alternation exists only because JavaScript has one `number` for both, and only in `NumberType`: no other data
+type mixes two types, and none is planned to. An integer of the user (`IntegersType`) or a real of the user
+(`RealsType`) doesn't promote to a double nor take one: mixing data types gets complicated fast, more so with branded
+and opaque types, and a user who wants it writes the methods with the types they want in their own class. What
+`NumberType` does is not offered outside it.
+
 The other numbers (`bigint`, `stringDecimal`, the ones of the user) work only with themselves, and each level of the
 classes adds what its numbers can do: an integer and an exact decimal have no `divide`, which wouldn't give an exact
 value; only the numbers with decimals are rounded (`ceil`, `floor`, `round`, `roundn`); an

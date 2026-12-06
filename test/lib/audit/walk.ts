@@ -86,3 +86,23 @@ export function outsideMatrixTestFiles(): string[] {
     for (const dir of ['test/runners', 'test/environments']) if (isDir(dir)) walk(dir)
     return out.sort()
 }
+
+// The `.ts` files of `test/` that aren't tests (`*.test.ts`) and may import `src/`: the `setup.ts`, `domain/` and
+// `runners.ts` of the databases, the helpers of `test/lib/` and `test/*/lib/`, the templates of the doc code, the
+// bench and the probes of the environments. Only the `src/` arm of `non-public-api` runs over them. The tools of
+// `test/lib/audit`, `codeIndexer` and `codeSearcher` import nothing of `src/` and aren't walked.
+const NOT_WALKED_TOOLS = new Set(['test/lib/audit', 'test/lib/codeIndexer', 'test/lib/codeSearcher'])
+
+export function supportFiles(): string[] {
+    const out: string[] = []
+    const walk = (d: string): void => {
+        if (NOT_WALKED_TOOLS.has(d)) return
+        for (const fn of readdirSync(d)) {
+            const p = join(d, fn)
+            if (isDir(p)) { walk(p); continue }
+            if (fn.endsWith('.ts') && !fn.endsWith('.test.ts') && !fn.endsWith('.d.ts') && isFile(p)) out.push(p)
+        }
+    }
+    if (isDir('test')) walk('test')
+    return out.sort()
+}

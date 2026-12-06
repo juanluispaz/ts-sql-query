@@ -8,13 +8,13 @@ import { readFileSync } from 'node:fs'
 import ts from 'typescript6'
 
 import { runSymmetryCheck } from './symmetry.js'
-import { cellTestFiles, outsideMatrixTestFiles, typesNegativeTestFiles } from './walk.js'
+import { cellTestFiles, outsideMatrixTestFiles, supportFiles, typesNegativeTestFiles } from './walk.js'
 import { scanIgnores, applyIgnores } from './ignores.js'
 import { checkMirrorImage } from './checks/mirrorImage.js'
 import { checkMockOnlyConnection } from './checks/mockOnlyConnection.js'
 import { checkUuidLiterals } from './checks/uuidLiteral.js'
 import { checkAsAny, checkAnyType, checkAsUnknownAs, checkMeaninglessCast, checkMeaninglessType, checkTypeCast } from './checks/asAny.js'
-import { checkNonPublicApi } from './checks/nonPublicApi.js'
+import { checkNonPublicApi, checkTestingModules } from './checks/nonPublicApi.js'
 import { checkManualConnection } from './checks/manualConnection.js'
 import { checkMarkerPlacement } from './checks/markerPlacement.js'
 import { checkCommentedTests } from './checks/commentedTest.js'
@@ -106,7 +106,7 @@ function auditFile(file: string, only: string | null, produce: (sf: ts.SourceFil
     return [...kept, ...meta]
 }
 
-function runContentChecks(only: string | null, files: string[], negativeFiles: string[], outsideMatrixFiles: string[]): Finding[] {
+function runContentChecks(only: string | null, files: string[], negativeFiles: string[], outsideMatrixFiles: string[], support: string[], testingModules: boolean): Finding[] {
     const findings: Finding[] = []
 
     // checkMirrorImage emits `mock-only` / `mirror-image` / `one-sided-guard`;
@@ -159,6 +159,18 @@ function runContentChecks(only: string | null, files: string[], negativeFiles: s
         findings.push(...auditFile(file, only, (sf) => checkNonPublicApi(sf, file, { srcOnly: true })))
     }
 
+    // The files of test/ that aren't tests (setup.ts, domain/, the helpers of
+    // test/lib/ and test/*/lib/, the templates, the bench) run ONLY the `src/`
+    // arm of `non-public-api`. See walk.ts § supportFiles.
+    for (const file of support) {
+        findings.push(...auditFile(file, only, (sf) => checkNonPublicApi(sf, file, { srcOnly: true })))
+    }
+
+    // The testing modules of src/undistributed/testing/: each export with its reason.
+    if (testingModules && (!only || only === 'non-public-api')) {
+        findings.push(...checkTestingModules())
+    }
+
     return findings
 }
 
@@ -188,9 +200,14 @@ function main(): number {
     // The tests outside the matrix: all of them without coords, else those their
     // own coords (`runners/…`, `environments/…`) select.
     let outsideFiles = outsideMatrixTestFiles()
+    // The files that aren't tests: all of them without coords, else those of
+    // the scoped cells and those the coords outside the matrix select.
+    let support = supportFiles()
     if (args.coords.length > 0) {
         const outsideCoords = args.coords.filter(isOutsideMatrixCoord)
         outsideFiles = outsideFiles.filter(f => outsideCoords.some(c => outsideMatrixCoordMatch(f, c)))
+        const scopedCellDirs = new Set(files.map(f => f.slice(0, f.lastIndexOf('/') + 1)))
+        support = support.filter(f => scopedCellDirs.has(f.slice(0, f.lastIndexOf('/') + 1)) || outsideCoords.some(c => outsideMatrixCoordMatch(f, c)))
     }
 
     // Symmetry is a whole-matrix invariant; it always runs over every cell and
@@ -207,7 +224,7 @@ function main(): number {
 
     console.log('')
     console.log('Audit findings (symmetry + anti-cheat)')
-    const findings = [...symFindings, ...runContentChecks(args.only, files, negFiles, outsideFiles)]
+    const findings = [...symFindings, ...runContentChecks(args.only, files, negFiles, outsideFiles, support, args.coords.length === 0)]
     const { errors } = reportFindings(findings, args)
 
     const ok = errors === 0

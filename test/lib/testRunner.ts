@@ -35,7 +35,6 @@ export {
 export { ApplicationError } from './testContext.js'
 
 declare global {
-    // eslint-disable-next-line no-var
     var Bun: { version: string } | undefined
 }
 

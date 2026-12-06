@@ -42,7 +42,7 @@ export function checkManualConnection(sf: ts.SourceFile, file: string): Finding[
 
     const out: Finding[] = []
     const visit = (n: ts.Node): void => {
-        if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && /Connection$/.test(n.expression.text)) {
+        if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text.endsWith('Connection')) {
             const argCount = n.arguments?.length ?? 0
             // >= 2 args means the compatibilityVersion was passed explicitly — a
             // deliberate, visible choice, not the silent drop this rule bans.

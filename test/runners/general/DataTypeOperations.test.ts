@@ -9,7 +9,6 @@ import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import {
     AdditiveType,
-    BigintType,
     BooleanType,
     ComparableType,
     DecimalsType,
@@ -34,10 +33,11 @@ import {
     type SourceOf,
     type DataTypeOf,
     type ValueSource,
-    type DynamicConditionForModel,
-    extractColumnsFrom,
+    type DynamicConditionForModel
 } from '#ts-sql-query'
-import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '#ts-sql-query'
+import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext ,
+    BigintType,
+    extractColumnsFrom} from '#ts-sql-query'
 import type { DynamicCondition, FilterOf } from '#ts-sql-query'
 import type { DynamicCondition as DynamicConditionOfVersion1 } from '#ts-sql-query/v1/expressions/dynamicConditionUsingFilters'
 

@@ -253,7 +253,7 @@ function isPrimitiveLiteralValue(e: ts.Expression): boolean {
 // An error type: a type reference whose name ends in `Error` (`Error`,
 // `TsSqlError`, …), or an intersection that includes one (`Error & { … }`).
 function isErrorTypeRef(t: ts.TypeNode): boolean {
-    return ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName) && /Error$/.test(t.typeName.text)
+    return ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName) && t.typeName.text.endsWith('Error')
 }
 function isErrorShapeType(t: ts.TypeNode): boolean {
     return isErrorTypeRef(t) || (ts.isIntersectionTypeNode(t) && t.types.some(isErrorTypeRef))

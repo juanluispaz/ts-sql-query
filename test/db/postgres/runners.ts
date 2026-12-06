@@ -594,7 +594,6 @@ export function createPgLiteTestContext(spec: PgLiteTestSpec): PostgresTestConte
 // ---- bun:sql for postgres (docker-backed, bun-only) ---------------------
 
 declare global {
-    // eslint-disable-next-line no-var
     var Bun: { version: string } | undefined
 }
 

@@ -435,7 +435,6 @@ export function createMariaDBPoolTestContext(spec: MariaDBTestSpec): MariaDBTest
 // ---- bun:sql for mariadb (docker-backed, bun-only) ----------------------
 
 declare global {
-    // eslint-disable-next-line no-var
     var Bun: { version: string } | undefined
 }
 

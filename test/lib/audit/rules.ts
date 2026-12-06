@@ -35,8 +35,8 @@ export const RULE_SEVERITY: Record<string, Severity> = {
     'empty-snapshot':         'error',   // an un-baked `toMatchInlineSnapshot()` in live code — pins nothing (commented placeholders are AST-exempt)
     'ts-ignore':              'error',   // `@ts-ignore` / `@ts-nocheck` — silences every error on the line; forbidden everywhere
     'ts-expect-error':        'error',   // `@ts-expect-error` outside a types.negative cell — a type-error bypass
-    'eslint-disable-type':    'error',   // eslint-disable / oxlint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
-    'eslint-disable-other':   'error',   // eslint-disable / oxlint-disable of any other (non-type) lint — tracked separately
+    'eslint-disable-type':    'error',   // an eslint-disable or oxlint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
+    'eslint-disable-other':   'error',   // an eslint-disable or oxlint-disable of any other (non-type) lint — tracked separately
     'skipped-test-reason':    'error',   // `test.skip` / `test.todo` with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason — the .skip twin of commented-test-reason
     'skip-real-db':           'error',   // `test.skipIf(realDbEnabled)` — a mock-only evasion at the registration level
     'misplaced-marker':       'error',   // a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test (file scope, helper, floating)

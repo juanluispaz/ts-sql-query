@@ -477,7 +477,6 @@ export function createMySql2PoolTestContext(spec: MySqlTestSpec): MySqlTestConte
 // ---- bun:sql for mysql (docker-backed, bun-only) ------------------------
 
 declare global {
-    // eslint-disable-next-line no-var
     var Bun: { version: string } | undefined
 }
 

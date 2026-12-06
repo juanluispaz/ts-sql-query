@@ -186,7 +186,6 @@ const SCHEMA_PATH = resolve(__dirname, './domain/schema.sql')
 const SEED_PATH = resolve(__dirname, './domain/seed.sql')
 
 declare global {
-    // eslint-disable-next-line no-var
     var Bun: { version: string } | undefined
 }
 
@@ -511,7 +510,6 @@ export function createNodeSqliteTestContext(spec: SqliteTestSpec, sync = false):
         if (resolvedRealDb !== null) return resolvedRealDb
         try {
             // dynamic require to avoid bundlers complaining
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
             require('node:sqlite')
             resolvedRealDb = true
         } catch {

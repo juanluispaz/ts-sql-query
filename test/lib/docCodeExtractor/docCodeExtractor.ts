@@ -248,8 +248,8 @@ function defaultSeeds(body: string, resultType: string | null): string[] {
     const last = calls?.[calls.length - 1]?.slice(1)
     if (!last) return []
     if (last === 'executeSelectPage') return ['[]', '0']
-    if (/NoneOrOne$/.test(last)) return ['null']
-    if (/One$/.test(last)) { const d = dummyFromResultType(resultType); if (d) return [d] }
+    if (last.endsWith('NoneOrOne')) return ['null']
+    if (last.endsWith('One')) { const d = dummyFromResultType(resultType); if (d) return [d] }
     return []
 }
 

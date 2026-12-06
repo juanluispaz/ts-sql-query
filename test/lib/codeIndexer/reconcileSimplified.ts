@@ -51,8 +51,8 @@ async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<
     const regions: Array<[number, number]> = []
     let begin = -1
     for (let i = 0; i < lines.length; i++) {
-        if (/^\/\/ BEGIN /.test(lines[i]!)) begin = i + 1
-        else if (begin > 0 && /^\/\/ END /.test(lines[i]!)) { regions.push([begin, i + 1]); begin = -1 }
+        if (lines[i]!.startsWith('// BEGIN ')) begin = i + 1
+        else if (begin > 0 && lines[i]!.startsWith('// END ')) { regions.push([begin, i + 1]); begin = -1 }
     }
     const inRegion = (line: number): boolean => regions.some(([a, b]) => line > a && line < b)
     // The decl snippets are emitted nested inside the cell (not all top-level), so recurse.

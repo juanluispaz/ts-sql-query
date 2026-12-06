@@ -1,5 +1,5 @@
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { type TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
 import { PostgresTransactionOutcome } from './postgresTransactionOutcome.js'

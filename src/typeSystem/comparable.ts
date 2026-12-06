@@ -1,6 +1,6 @@
 import type { OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import { EqualableType } from './equalable.js'
-import { type IfValueSource, BooleanConditionType, BooleanType } from './logical.js'
+import { type IfValueSource, BooleanConditionType, type BooleanType } from './logical.js'
 import type { CombinedOptionality, TypedValueSource } from './valueSource.js'
 import type { comparableValueSource } from '../vocabulary/marks.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'

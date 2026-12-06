@@ -2,7 +2,7 @@ import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } fro
 import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
-import { type TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErrorMapper.js'
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'

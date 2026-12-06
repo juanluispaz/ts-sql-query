@@ -3,7 +3,7 @@ import oracleDb, { type Connection, type DbType, type ExecuteOptions, type Fetch
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { type TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getOracleDBErrorReason, isOracleDBError } from './errorMappers/OracleDBErrorMapper.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../processTimeZone.js'

@@ -2,7 +2,7 @@ import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
 import { keptClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
@@ -10,7 +10,7 @@ import { type NodeValueSource, asNodeValueSource, keepAggregatedArrayShape } fro
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { tableOrViewImplOf } from './TableOrViewImpl.js'
 import { isUsableValue } from './queryColumns.js'
-import { type Discovery } from '../nodes/queryPart.js'
+import type { Discovery } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 /**

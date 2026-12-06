@@ -1,10 +1,10 @@
 // ts-sql-query/expressions/dynamicConditionUsingFilters: the path of version 1, kept so that code written for it keeps compiling. Each name says where
 // it is imported from in version 2
 
-import { type BigintType, type BooleanType, type ComparableType, type DecimalsType, type DoubleType, type DynamicCondition as DynamicConditionOfVersion2, type EnumType, type EqualableType, type FilterOf, type IntegersType, type LocalDateTimeType, type LocalDateTimesType, type LocalDateType, type LocalDatesType, type LocalTimeType, type LocalTimesType, type RealsType, type StringType, type UuidsType } from '../../v2/index.js'
-import { type DynamicConditionExtension, type DynamicDefinition } from '../../../expressions/dynamicConditionUsingFilters.js'
-import { type AnyValueSource } from '../../../typeSystem/valueSource.js'
-import { type NullableType } from '../../../typeSystem/nullable.js'
+import type { BigintType, BooleanType, ComparableType, DecimalsType, DoubleType, DynamicCondition as DynamicConditionOfVersion2, EnumType, EqualableType, FilterOf, IntegersType, LocalDateTimeType, LocalDateTimesType, LocalDateType, LocalDatesType, LocalTimeType, LocalTimesType, RealsType, StringType, UuidsType } from '../../v2/index.js'
+import type { DynamicConditionExtension, DynamicDefinition } from '../../../expressions/dynamicConditionUsingFilters.js'
+import type { AnyValueSource } from '../../../typeSystem/valueSource.js'
+import type { NullableType } from '../../../typeSystem/nullable.js'
 
 /** @deprecated Use FilterOf, imported from 'ts-sql-query', with the data type of the column (`FilterOf<IntType>`) */
 export interface Filter {

@@ -5,7 +5,7 @@ import { operation0 } from '../nodes/operations.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { IntType } from './number.js'
 import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } from './dateTimeSqlDataTypes.js'
-import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
+import { type PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { InstantType, plainDateTimeOfInstant } from './instants.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 

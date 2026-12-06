@@ -2,7 +2,7 @@ import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } fro
 import type { Connection, QueryError, ResultSetHeader, RowDataPacket } from 'mysql2'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
-import { type TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
+import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorMapper.js'
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'

@@ -13,11 +13,11 @@ import { dateOfCalendarValue } from '../nodes/dateOfCalendarValue.js'
 import { typeClassOf, computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { plainTemporalFieldsOf } from './temporalOptions/plainTemporalFields.js'
-import { DurationType, durationArgument, yearMonthDurationFieldNames } from './durations.js'
+import { type DurationType, durationArgument, yearMonthDurationFieldNames } from './durations.js'
 import { PlainDateType, isRejectingOverflow, plainTemporalDifference, withFieldsArgument } from './plainDates.js'
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
-import { BooleanConditionType, BooleanType } from './logical.js'
+import { BooleanConditionType, type BooleanType } from './logical.js'
 
 /*
  * A month of a year (plainYearMonth, a Temporal.PlainYearMonth) and a day of a month (plainMonthDay, a

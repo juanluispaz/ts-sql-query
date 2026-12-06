@@ -7,7 +7,7 @@ import { asNodeValueSource, copyOfNode, newValueSourceLike } from './ValueSource
 import { isValueSource } from './valueSourceRoot.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
-import { Argument } from '../typeSystem/arguments.js'
+import type { Argument } from '../typeSystem/arguments.js'
 import { adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 

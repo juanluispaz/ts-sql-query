@@ -110,6 +110,7 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 - `substr`, `substring`, `substrToEnd` and `substringToEnd` follow JavaScript when the index is a number: a negative index counts from the end in `substr` and is 0 in `substring`, and `substring` swaps its arguments when `start > end`. An index that is a value source is not affected.
 - MySQL, MariaDB: `.length()` counts characters, not bytes: `'café'` is 4, not 5.
 - SQL Server: `.valueWhenNull(...)` doesn't cut the fallback to the type of the column.
+- SQL Server: `.is('')` and `.isNot('')` (or with `connection.const('', 'string')`) compare with null on a connection without `allowEmptyString`, which sends the empty text as null, as `is not distinct from` does on the other databases: `body.is('')` is true for a null `body`. It was false.
 
 **Dates:**
 

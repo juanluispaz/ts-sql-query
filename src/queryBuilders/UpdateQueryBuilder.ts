@@ -13,9 +13,9 @@ import { applySets, copySets, disallowOtherSets, disallowSets, ignoreSets, keepO
 import { expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
-import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
+import { andConditionNode } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
@@ -25,7 +25,7 @@ export class UpdateData extends MutationData {
     table: TableLike<any>
     shape?: { [property: string] : DBColumn | string } | undefined
     sets: { [property: string] : any} = {}
-    where?: AlwaysIfValueSource<any, any> | undefined
+    where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     withs: Array<WithViewLike<any>> = []
     customization?: UpdateCustomization<any, any> | undefined
@@ -181,7 +181,7 @@ export class UpdateData extends MutationData {
             return false
         }
         if (this.where) {
-            result = asNodeValueSource(this.where)[impl].isAllowed(discovery)
+            result = this.where.isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -219,7 +219,7 @@ export class UpdateData extends MutationData {
         if (joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
+        if (this.where && this.where.hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
@@ -435,8 +435,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
     where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
-        const where = asAlwaysIfValueSource(condition)
-        result.where = result.where ? result.where.and(where) : where
+        result.where = andConditionNode(result.where, condition)
         return new UpdateQueryBuilderOf(result)
     }
 

@@ -11,7 +11,7 @@ import { priorOf } from '../nodes/operations.js'
 import { createColumnsFrom, projectedColumnClassOf } from '../tables/columnsFrom.js'
 import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { columnsType, resultType, queryState, compoundableColumns, missingGroupBy, recursivePartShape, source, from, using } from '../vocabulary/marks.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
@@ -21,7 +21,7 @@ import { SelectQueryData } from '../nodes/QueryData.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
 import type { LogicalValueSourceLike, ValueSourceLike } from '../typeSystem/base.js'
-import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource } from '../typeSystem/logical.js'
+import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource, andConditionNode } from '../typeSystem/logical.js'
 import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -511,11 +511,11 @@ export class PlainSelectData extends AbstractSelectData {
     distinct: boolean
     tablesOrViews: Array<AnyTableOrView>
     joins: Array<JoinData> = []
-    where?: AlwaysIfValueSource<any, any> | undefined
+    where?: ValueSourceNode | undefined
     startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
     connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
     connectByNoCycle?: boolean | undefined // Oracle
-    having?: AlwaysIfValueSource<any, any> | undefined
+    having?: ValueSourceNode | undefined
     groupBy:  Array<AnyValueSource> = []
     groupByColumnNames?: Set<AnyValueSource> | undefined
     havingColumnNames?: Set<AnyValueSource> | undefined
@@ -784,7 +784,7 @@ export class PlainSelectData extends AbstractSelectData {
         registerTableOrViewOfColumns(this.sqlBuilder.discovery, this.columns, requiredTableOrView)
         const where = this.where
         if (where) {
-            asNodeValueSource(where)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            where.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const startWith = this.startWith
         if (startWith) {
@@ -801,7 +801,7 @@ export class PlainSelectData extends AbstractSelectData {
         }
         const having = this.having
         if (having) {
-            asNodeValueSource(having)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            having.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const orderBy = this.orderBy
         if (orderBy) {
@@ -956,7 +956,7 @@ export class PlainSelectData extends AbstractSelectData {
             return false
         }
         if (this.where) {
-            result = asNodeValueSource(this.where)[impl].isAllowed(discovery)
+            result = this.where.isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -974,7 +974,7 @@ export class PlainSelectData extends AbstractSelectData {
             }
         }
         if (this.having) {
-            result = asNodeValueSource(this.having)[impl].isAllowed(discovery)
+            result = this.having.isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -1062,7 +1062,7 @@ export class PlainSelectData extends AbstractSelectData {
         if (joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
+        if (this.where && this.where.hasAggregation(discovery)) {
             return true
         }
         if (this.startWith && asNodeValueSource(this.startWith)[impl].hasAggregation(discovery)) {
@@ -1071,7 +1071,7 @@ export class PlainSelectData extends AbstractSelectData {
         if (this.connectBy && asNodeValueSource(this.connectBy)[impl].hasAggregation(discovery)) {
             return true
         }
-        if (this.having && asNodeValueSource(this.having)[impl].hasAggregation(discovery)) {
+        if (this.having && this.having.hasAggregation(discovery)) {
             return true
         }
         const groupBy = this.groupBy
@@ -1170,8 +1170,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implemen
     }
     where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
-        const where = asAlwaysIfValueSource(condition)
-        result.where = this[impl].where ? this[impl].where.and(where) : where
+        result.where = andConditionNode(this[impl].where, condition)
         return new SelectQueryBuilderOf(result)
     }
     having(condition: LogicalValueSourceLike<any, any> | ((columns: any) => LogicalValueSourceLike<any, any>)): any {
@@ -1182,8 +1181,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implemen
             }
             condition = condition(result.createSelectColumnReferences(this[impl].columns))
         }
-        const having = asAlwaysIfValueSource(condition)
-        result.having = this[impl].having ? this[impl].having.and(having) : having
+        result.having = andConditionNode(this[impl].having, condition)
         return new SelectQueryBuilderOf(result)
     }
     groupBy(...columns: Array<string | AnyValueSource>): any {

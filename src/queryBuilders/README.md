@@ -135,8 +135,11 @@ The copy **shares** every value of the query it comes from: the projection (`col
 tables, of joins, of the order by, the values to set, the customization. A method that changes one of them **replaces
 it with a new one on the copy, never changes it in place**:
 
-- a condition: `result.where = this.where ? this.where.and(where) : where` (a value source is never changed
-  once created; see the [README of the nodes](../nodes/README.md));
+- a condition: `result.where = andConditionNode(this.where, condition)`, the node of the `and` of both (a value source
+  is never changed once created; see the [README of the nodes](../nodes/README.md)). The `where` of a select, an
+  update or a delete and the `having` of a select are kept as the node of the condition, classified where it enters
+  ([`CONVENTIONS.md` §1](../CONVENTIONS.md#1-library-objects-and-their-protocol)); the `on` of a join, the `start with`
+  and `connect by` of Oracle and the `where` of an `on conflict` are still kept as the value source the user gave;
 - a list: `concat` or `slice` before adding (`from`, `join`, `orderBy`, `groupBy`, the `from` of the update, the
   `using` of the delete); the `Set`s of the select (`groupByColumnNames`, `havingColumnNames`) are copied before
   adding to them;

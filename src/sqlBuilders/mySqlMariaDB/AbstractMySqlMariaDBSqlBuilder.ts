@@ -16,7 +16,6 @@ import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import type { LogicalValueSourceLike } from '../../typeSystem/base.js'
 import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
@@ -92,7 +91,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return super._buildSelectGroupBy(query, context, isOutermostQuery, selectColumnsSql)
     }
-    protected override _appendHavingCondition(having: LogicalValueSourceLike<any, any>, context: SqlBuildContext): string {
+    protected override _appendHavingCondition(having: ValueSourceNode, context: SqlBuildContext): string {
         // In a having, MySQL and MariaDB resolve a bare name to an alias of the select before a column of the table
         // that isn't grouped: the columns of the tables are written with the table name, so they never take an alias
         const oldSafeTableOrView = context.safeTableOrView

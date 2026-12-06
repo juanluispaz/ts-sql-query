@@ -9,8 +9,8 @@ import { type QueryCopyConstructor, executionParamsOf, resultColumnsOf, facadeCo
 import { AbstractMutationQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
-import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { andConditionNode } from '../typeSystem/logical.js'
+import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, addWithsOf, hasAggregationIn, isAllowedIn } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
@@ -18,7 +18,7 @@ import { impl } from '../nodes/impl.js'
 /** The data of a delete */
 export class DeleteData extends MutationData {
     table: TableLike<any>
-    where?: AlwaysIfValueSource<any, any> | undefined
+    where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     withs: Array<WithViewLike<any>> = []
     customization?: DeleteCustomization<any, any> | undefined
@@ -115,7 +115,7 @@ export class DeleteData extends MutationData {
             return false
         }
         if (this.where) {
-            result = asNodeValueSource(this.where)[impl].isAllowed(discovery)
+            result = this.where.isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -147,7 +147,7 @@ export class DeleteData extends MutationData {
         if (joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
+        if (this.where && this.where.hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
@@ -238,8 +238,7 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
 
     where(condition: LogicalValueSourceLike<any, any>): any {
         const result = this[impl].derive()
-        const where = asAlwaysIfValueSource(condition)
-        result.where = result.where ? result.where.and(where) : where
+        result.where = andConditionNode(result.where, condition)
         return new DeleteQueryBuilderOf(result)
     }
 

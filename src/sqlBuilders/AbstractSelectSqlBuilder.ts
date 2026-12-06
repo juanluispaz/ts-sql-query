@@ -18,7 +18,6 @@ import { SqlOperation0Node } from '../nodes/operations.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
 import { isBooleanValueSource, isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
-import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { isUuidTextValueSource } from './uuidTextSql.js'
 import { classOf, adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { isDurationClass, isUuidTextClass, isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
@@ -716,7 +715,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
 
         const where = query.where
         if (where) {
-            const whereCondition = this._appendCondition(where, context)
+            const whereCondition = this._appendConditionSql(where, context, false)
             if (whereCondition) {
                 selectQuery += ' where ' + whereCondition
             }
@@ -1213,8 +1212,8 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return order.startsWith('asc nulls last') || order.startsWith('desc nulls first')
     }
-    protected _appendHavingCondition(having: LogicalValueSourceLike<any, any>, context: SqlBuildContext): string {
-        return this._appendCondition(having, context)
+    protected _appendHavingCondition(having: ValueSourceNode, context: SqlBuildContext): string {
+        return this._appendConditionSql(having, context, false)
     }
     /** The column an order-by entry names, written as the select list writes it (see `orderBySafeTableOrView` in README.md) */
     protected _appendOrderByColumnSourceAsInSelect(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {

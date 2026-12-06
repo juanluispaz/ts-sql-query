@@ -10,7 +10,8 @@ import { newValueWhenNoValueValueSource, newBooleanValueWhenNoValueValueSource, 
 import { getOptionalType2 } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, operation0 } from '../nodes/operations.js'
 import { keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, nodeOf, ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { impl } from '../nodes/impl.js'
 
 /** What a position that takes a boolean value accepts */
@@ -270,4 +271,19 @@ export type AlwaysIfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends Op
 /** A condition, or a boolean value, used as a condition that always applies (the where of a query, the on of a join) */
 export function asAlwaysIfValueSource<VALUE extends LogicalOperand>(valueSource: VALUE): AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>> {
     return valueSource as any
+}
+
+/** The node of a condition that always applies, and-ed with the one the query already has (its where, its having) */
+export function andConditionNode(current: ValueSourceNode | undefined, condition: LogicalOperand | undefined): ValueSourceNode | undefined {
+    if (condition === undefined || condition === null) {
+        return current
+    }
+    const node = nodeOf(condition)
+    if (!(node instanceof ValueSourceNode)) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid value source' }, 'The condition is not a value source of the library')
+    }
+    if (!current) {
+        return node
+    }
+    return nodeOf((current.valueSource as unknown as AlwaysIfValueSource<any, any>).and(asAlwaysIfValueSource(condition)))
 }

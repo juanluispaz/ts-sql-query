@@ -686,7 +686,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             context.forceAliasFor = oldForceAliasFor
             context.forceAliasAs = oldForceAliasAs
         } else if (query.where) {
-            const whereCondition = this._appendCondition(query.where, context)
+            const whereCondition = this._appendConditionSql(query.where, context, false)
             if (whereCondition) {
                 updateQuery += ' where ' + whereCondition
             } else if (!query.allowNoWhere) {
@@ -892,7 +892,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
 
         if (query.where) {
-            const whereCondition = this._appendCondition(query.where, context)
+            const whereCondition = this._appendConditionSql(query.where, context, false)
             if (whereCondition) {
                 from += ' where ' + whereCondition
             } else if (!query.allowNoWhere) {
@@ -959,7 +959,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         deleteQuery += this._buildDeleteUsing(query, context)
 
         if (query.where) {
-            const whereCondition = this._appendCondition(query.where, context)
+            const whereCondition = this._appendConditionSql(query.where, context, false)
             if (whereCondition) {
                 deleteQuery += ' where ' + whereCondition
             } else if (!query.allowNoWhere) {

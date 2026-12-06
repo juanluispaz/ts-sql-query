@@ -15,6 +15,7 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
+import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
@@ -68,11 +69,11 @@ export interface PlainSelectData extends WithQueryData {
     oneColumn: boolean
     tablesOrViews: Array<AnyTableOrView>
     joins: Array<JoinData>
-    where?: AlwaysIfValueSource<any, any> | undefined
+    where?: ValueSourceNode | undefined
     startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
     connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
     connectByNoCycle?: boolean | undefined // Oracle
-    having?: AlwaysIfValueSource<any, any> | undefined
+    having?: ValueSourceNode | undefined
     groupBy:  Array<AnyValueSource>
     /** The group by entries the user named by their select column name (`groupBy('alias')`) */
     groupByColumnNames?: Set<AnyValueSource> | undefined
@@ -126,7 +127,7 @@ export interface UpdateData extends WithQueryData {
     table: TableLike<any>
     shape?: { [property: string] : DBColumn | string } | undefined
     sets: { [property: string] : any}
-    where?: AlwaysIfValueSource<any, any> | undefined
+    where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     customization?: UpdateCustomization<any, any> | undefined
     columns?: QueryColumns | undefined
@@ -138,7 +139,7 @@ export interface UpdateData extends WithQueryData {
 
 export interface DeleteData extends WithQueryData {
     table: TableLike<any>,
-    where?: AlwaysIfValueSource<any, any> | undefined
+    where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     customization?: DeleteCustomization<any, any> | undefined
     columns?: QueryColumns | undefined

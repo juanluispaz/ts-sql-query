@@ -216,7 +216,10 @@ function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undef
     const connectionSettings = (connection as { options?: { connection?: unknown } }).options?.connection
     let session: SessionTimeZone | undefined
     if (connectionSettings && typeof connectionSettings === 'object') {
-        for (const [key, value] of Object.entries(connectionSettings)) {
+        const keys = Object.keys(connectionSettings)
+        for (let i = 0, length = keys.length; i < length; i++) {
+            const key = keys[i]!
+            const value: unknown = (connectionSettings as Record<string, unknown>)[key]
             const name = key.toLowerCase()
             const timeZone = name === 'timezone' ? (value === undefined || value === null ? undefined : String(value)) : name === 'options' ? postgreSqlOptionsTimeZone(value) : undefined
             if (timeZone !== undefined) {

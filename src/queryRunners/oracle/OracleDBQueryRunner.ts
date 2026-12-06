@@ -605,7 +605,9 @@ function hasLobs(outBinds: any): boolean {
 function readLobsOfOutBinds(outBinds: any): Promise<any> {
     const reads: Promise<void>[] = []
     const result: Record<string, any> = { ...outBinds }
-    for (const key of Object.keys(result)) {
+    const keys = Object.keys(result)
+    for (let i = 0, length = keys.length; i < length; i++) {
+        const key = keys[i]!
         const value = result[key]
         if (isLob(value)) {
             reads.push(value.getData().then((data: unknown) => { result[key] = data }))

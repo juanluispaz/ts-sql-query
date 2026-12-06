@@ -13,7 +13,7 @@ export function __dateOfCalendarValue<T>(valueSource: T): T {
     const node = (valueSource as unknown as NodeValueSource)[impl]
     const operation = node.operationName()
     if ((operation === '_toPlainYearMonth' || operation === '_toPlainMonthDay') && node instanceof ReceiverNode) {
-        return node.receiver as unknown as T
+        return node.receiver.valueSource as unknown as T
     }
     return valueSource
 }

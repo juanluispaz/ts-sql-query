@@ -2,6 +2,7 @@ import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
+import { impl } from './impl.js'
 
 export interface ToSql {
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
@@ -89,6 +90,51 @@ export abstract class SqlPart extends LibraryObject implements ToSql {
     __operationName(): keyof SqlOperation | undefined {
         return undefined
     }
+}
+
+/**
+ * The part of an object of the library that is still its own part, with the names of the protocol of the facade (a
+ * query, a raw fragment, `Default`), until it keeps it under `[impl]`
+ */
+class LibraryObjectPart extends QueryPart {
+    private readonly object: LibraryObject
+
+    constructor(object: LibraryObject) {
+        super()
+        this.object = object
+    }
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        this.object.__addWiths(discovery, withs)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.object.__registerTableOrView(discovery, requiredTablesOrViews)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.object.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.object.__getOldValues(discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.object.__getValuesForInsert(discovery)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        return this.object.__isAllowed(discovery)
+    }
+    override hasAggregation(discovery: Discovery): boolean {
+        return this.object.__hasAggregation(discovery)
+    }
+}
+
+/**
+ * The part of a value a node keeps, classified once where the value enters (see src/CONVENTIONS.md, section 1): the
+ * `[impl]` of an object of the library, or undefined for a value of the user, which reaches nothing
+ */
+export function queryPartOf(value: unknown): QueryPart | undefined {
+    if (value instanceof LibraryObject) {
+        return (value as { readonly [impl]?: QueryPart | undefined })[impl] ?? new LibraryObjectPart(value)
+    }
+    return undefined
 }
 
 /** The value is an object of the library that writes its own SQL; anything else is a value, sent as a parameter */

@@ -205,7 +205,7 @@ export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
     }
     const node = __asNodeValueSource(valueSource)[impl]
     if (node instanceof SqlOperation0Node && (node.operation === '_durationNegated' || node.operation === '_durationAbs')) {
-        return node.receiver
+        return node.receiver.valueSource
     }
     return undefined
 }

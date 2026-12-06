@@ -124,7 +124,7 @@ function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[]
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns).__addWiths(discovery, withs)
+        __asNodeValueSource(aggregatedArrayColumns)[impl].addWiths(discovery, withs)
     } else {
         for (let prop in aggregatedArrayColumns) {
             aggregatedColumnsAddWiths(discovery, withs, aggregatedArrayColumns[prop])
@@ -136,7 +136,7 @@ function aggregatedColumnsRegisterTableOrView(discovery: Discovery, requiredTabl
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns).__registerTableOrView(discovery, requiredTablesOrViews)
+        __asNodeValueSource(aggregatedArrayColumns)[impl].registerTableOrView(discovery, requiredTablesOrViews)
     } else {
         for (let prop in aggregatedArrayColumns) {
             aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, aggregatedArrayColumns[prop])
@@ -148,7 +148,7 @@ function aggregatedColumnsRegisterRequiredColumn(discovery: Discovery, requiredC
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns).__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        __asNodeValueSource(aggregatedArrayColumns)[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     } else {
         for (let prop in aggregatedArrayColumns) {
             aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, aggregatedArrayColumns[prop])
@@ -160,7 +160,7 @@ function aggregatedColumnsGetOldValues(discovery: Discovery, aggregatedArrayColu
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns).__getOldValues(discovery)
+        return __asNodeValueSource(aggregatedArrayColumns)[impl].getOldValues(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
             const result = aggregatedColumnsGetOldValues(discovery, aggregatedArrayColumns[prop])
@@ -176,7 +176,7 @@ function aggregatedColumnsGetValuesForInsert(discovery: Discovery, aggregatedArr
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns).__getValuesForInsert(discovery)
+        return __asNodeValueSource(aggregatedArrayColumns)[impl].getValuesForInsert(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
             const result = aggregatedColumnsGetValuesForInsert(discovery, aggregatedArrayColumns[prop])
@@ -192,7 +192,7 @@ function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns
     if (!aggregatedArrayColumns) {
         return true
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns).__isAllowed(discovery)
+        return __asNodeValueSource(aggregatedArrayColumns)[impl].isAllowed(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
             if (!aggregatedColumnsIsAllowed(discovery, aggregatedArrayColumns[prop])) {

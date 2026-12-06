@@ -550,11 +550,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 case '_zonedSubtractDurationRejecting':
                 case '_zonedRoundToDay':
                 case '_zonedOperandReference':
-                    valueSource = (node as ReceiverNode).receiver
+                    valueSource = (node as ReceiverNode).receiver.valueSource
                     continue
             }
             if (node instanceof NoopNode) {
-                valueSource = node.receiver
+                valueSource = node.receiver.valueSource
                 continue
             }
             break

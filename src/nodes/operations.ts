@@ -11,7 +11,7 @@ import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from './queryPart.js'
+import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type QueryPart, queryPartOf } from './queryPart.js'
 
 /**
  * The class the values given to an operation are converted with: the one of its result when it is of the data type of
@@ -51,7 +51,7 @@ export class SqlOperation0Node extends ReceiverNode {
         this.operation = operation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, this.receiver)
+        return sqlBuilder[this.operation](context, this.receiver.valueSource)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -73,7 +73,7 @@ class SqlOperationCollateNode extends ReceiverNode {
         this.collation = collation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._collate(context, this.receiver, this.collation)
+        return sqlBuilder._collate(context, this.receiver.valueSource, this.collation)
     }
     override operationName(): keyof SqlOperation {
         return '_collate'
@@ -93,7 +93,7 @@ class SqlOperationIsNullNode extends ReceiverNode {
         this.operation = operation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, this.receiver)
+        return sqlBuilder[this.operation](context, this.receiver.valueSource)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -108,41 +108,43 @@ export function __newSqlOperationIsNullValueSource(operation: keyof SqlComparato
 export abstract class SqlOperation1BaseNode extends ReceiverNode {
     readonly operation: keyof SqlOperation1
     readonly value: any
+    readonly valuePart: QueryPart | undefined
 
     constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: any) {
         super(optionalType, receiver)
         this.operation = operation
         this.value = value
+        this.valuePart = queryPartOf(value)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver.valueSource, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.receiver.__addWiths(discovery, withs)
-        __addWiths(this.value, discovery, withs)
+        this.receiver.addWiths(discovery, withs)
+        this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
-        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getOldValues(discovery) || __getOldValues(this.value, discovery)
+        return this.receiver.getOldValues(discovery) || this.valuePart?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getValuesForInsert(discovery) || __getValuesForInsert(this.value, discovery)
+        return this.receiver.getValuesForInsert(discovery) || this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.__isAllowed(discovery) && __isAllowed(this.value, discovery)
+        return this.receiver.isAllowed(discovery) && (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.__hasAggregation(discovery) || __hasAggregation(this.value, discovery)
+        return this.receiver.hasAggregation(discovery) || (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
     }
 }
 
@@ -167,13 +169,13 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         this.value = value
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver.valueSource, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.receiver.__addWiths(discovery, withs)
+        this.receiver.addWiths(discovery, withs)
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
@@ -188,7 +190,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
@@ -199,7 +201,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
@@ -210,7 +212,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        let result = this.receiver.__getOldValues(discovery)
+        let result = this.receiver.getOldValues(discovery)
         if (result) {
             return result
         }
@@ -228,7 +230,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         return undefined
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        let result = this.receiver.__getValuesForInsert(discovery)
+        let result = this.receiver.getValuesForInsert(discovery)
         if (result) {
             return result
         }
@@ -246,7 +248,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         return undefined
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = this.receiver.__isAllowed(discovery)
+        let result = this.receiver.isAllowed(discovery)
         if (!result) {
             return false
         }
@@ -264,7 +266,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         return true
     }
     override hasAggregation(discovery: Discovery): boolean {
-        if (this.receiver.__hasAggregation(discovery)) {
+        if (this.receiver.hasAggregation(discovery)) {
             return true
         }
         const values = this.value
@@ -293,45 +295,49 @@ export abstract class SqlOperation2BaseNode extends ReceiverNode {
     readonly operation: keyof SqlOperation2
     readonly value: any
     readonly value2: any
+    readonly valuePart: QueryPart | undefined
+    readonly value2Part: QueryPart | undefined
 
     constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: any, value2: any) {
         super(optionalType, receiver)
         this.operation = operation
         this.value = value
         this.value2 = value2
+        this.valuePart = queryPartOf(value)
+        this.value2Part = queryPartOf(value2)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2), this.value, this.value2, argumentClassOf(this, this.receiver, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver.valueSource, this.operation, this.value, this.value2), this.value, this.value2, argumentClassOf(this, this.receiver.valueSource, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.receiver.__addWiths(discovery, withs)
-        __addWiths(this.value, discovery, withs)
-        __addWiths(this.value2, discovery, withs)
+        this.receiver.addWiths(discovery, withs)
+        this.valuePart?.addWiths(discovery, withs)
+        this.value2Part?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
-        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
-        __registerTableOrView(this.value2, discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+        this.value2Part?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(this.value2, discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.value2Part?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getOldValues(discovery) || __getOldValues(this.value, discovery) || __getOldValues(this.value2, discovery)
+        return this.receiver.getOldValues(discovery) || this.valuePart?.getOldValues(discovery) || this.value2Part?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getValuesForInsert(discovery) || __getValuesForInsert(this.value, discovery) || __getValuesForInsert(this.value2, discovery)
+        return this.receiver.getValuesForInsert(discovery) || this.valuePart?.getValuesForInsert(discovery) || this.value2Part?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.__isAllowed(discovery) && __isAllowed(this.value, discovery) && __isAllowed(this.value2, discovery)
+        return this.receiver.isAllowed(discovery) && (this.valuePart === undefined || this.valuePart.isAllowed(discovery)) && (this.value2Part === undefined || this.value2Part.isAllowed(discovery))
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.__hasAggregation(discovery) || __hasAggregation(this.value, discovery) || __hasAggregation(this.value2, discovery)
+        return this.receiver.hasAggregation(discovery) || (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)) || (this.value2Part !== undefined && this.value2Part.hasAggregation(discovery))
     }
 }
 
@@ -348,7 +354,7 @@ export function __newSqlOperation2ValueSource(operation: keyof SqlOperation2, va
 /** The SQL of the receiver as it is, with another optionality or class */
 export class NoopNode extends ReceiverNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
     }
 }
 

@@ -1990,7 +1990,7 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
         if (!(operation instanceof SqlOperation2Node) || (operation.operation !== '_until' && operation.operation !== '_since')) {
             return undefined
         }
-        const d = this._differenceSqlOf(operation.receiver, operation.value, operation.value2, operation.operation === '_since')
+        const d = this._differenceSqlOf(operation.receiver.valueSource, operation.value, operation.value2, operation.operation === '_since')
         return this._differenceIsRoundedToTheCalendar(d) ? undefined : d
     }
     /**

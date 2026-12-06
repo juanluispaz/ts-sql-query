@@ -149,7 +149,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     private _concatChainIsNull(valueSource: any, value: any, dropValue: boolean): boolean {
         if (this._isConcatChainNode(valueSource)) {
-            if (this._concatChainIsNull(valueSource[impl].receiver, valueSource[impl].value, this._concatChainDropsValue(valueSource))) {
+            if (this._concatChainIsNull(valueSource[impl].receiver.valueSource, valueSource[impl].value, this._concatChainDropsValue(valueSource))) {
                 return true
             }
         } else if (this._isNullValue(valueSource)) {
@@ -159,14 +159,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return false
         }
         if (this._isConcatChainNode(value)) {
-            return this._concatChainIsNull(value[impl].receiver, value[impl].value, this._concatChainDropsValue(value))
+            return this._concatChainIsNull(value[impl].receiver.valueSource, value[impl].value, this._concatChainDropsValue(value))
         }
         return this._isNullValue(value)
     }
     private _appendConcatNullCheck(context: SqlBuildContext, valueSource: any, value: any, dropValue: boolean): string {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
-            left = this._appendConcatNullCheck(context, valueSource[impl].receiver, valueSource[impl].value, this._concatChainDropsValue(valueSource))
+            left = this._appendConcatNullCheck(context, valueSource[impl].receiver.valueSource, valueSource[impl].value, this._concatChainDropsValue(valueSource))
         } else if (this._canBeNullWhenTheQueryRuns(valueSource)) {
             left = this._isNull(context, valueSource)
         } else {
@@ -177,7 +177,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         let right: string
         if (this._isConcatChainNode(value)) {
-            right = this._appendConcatNullCheck(context, value[impl].receiver, value[impl].value, this._concatChainDropsValue(value))
+            right = this._appendConcatNullCheck(context, value[impl].receiver.valueSource, value[impl].value, this._concatChainDropsValue(value))
         } else if (this._canBeNullWhenTheQueryRuns(value)) {
             right = this._isNull(context, value)
         } else {
@@ -194,7 +194,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     private _concatChainSql(context: SqlBuildContext, valueSource: ToSql, value: any, dropValue: boolean): string {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
-            left = this._concatChainSql(context, valueSource[impl].receiver, valueSource[impl].value, this._concatChainDropsValue(valueSource))
+            left = this._concatChainSql(context, valueSource[impl].receiver.valueSource, valueSource[impl].value, this._concatChainDropsValue(valueSource))
         } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
             left = ''
         } else {
@@ -205,7 +205,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         let right: string
         if (this._isConcatChainNode(value)) {
-            right = this._concatChainSql(context, value[impl].receiver, value[impl].value, this._concatChainDropsValue(value))
+            right = this._concatChainSql(context, value[impl].receiver.valueSource, value[impl].value, this._concatChainDropsValue(value))
         } else {
             const nodeLeft = (valueSource as NodeValueSource)
             right = this._appendValueParenthesisExcluding(value, context, __classOf(nodeLeft), '_concat', false)

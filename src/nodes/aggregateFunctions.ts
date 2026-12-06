@@ -5,7 +5,7 @@ import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, newValueSource } from './NodeStrategy.js'
-import { type Discovery, __getOldValues, __getValuesForInsert, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from './queryPart.js'
+import { type Discovery, type QueryPart, queryPartOf } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
 class AggregateFunctions0Node extends ValueSourceNode {
@@ -34,11 +34,13 @@ export function __newAggregateFunctions0ValueSource(operation: keyof AggregateFu
 class AggregateFunctions1Node extends ValueSourceNode {
     readonly operation: keyof AggregateFunctions1
     readonly value: any
+    readonly valuePart: QueryPart | undefined
 
     constructor(optionalType: OptionalType, operation: keyof AggregateFunctions1, value: any) {
         super(optionalType)
         this.operation = operation
         this.value = value
+        this.valuePart = queryPartOf(value)
     }
     override hasAggregation(_discovery: Discovery): boolean {
         return true
@@ -50,25 +52,25 @@ class AggregateFunctions1Node extends ValueSourceNode {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        __addWiths(this.value, discovery, withs)
+        this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return __getOldValues(this.value, discovery)
+        return this.valuePart?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return __getValuesForInsert(this.value, discovery)
+        return this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return __isAllowed(this.value, discovery)
+        return (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
     }
 }
 
@@ -81,12 +83,14 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
     readonly operation: keyof AggregateFunctions1or2
     readonly separator: string | undefined
     readonly value: any
+    readonly valuePart: QueryPart | undefined
 
     constructor(optionalType: OptionalType, operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any) {
         super(optionalType)
         this.operation = operation
         this.separator = separator
         this.value = value
+        this.valuePart = queryPartOf(value)
     }
     override hasAggregation(_discovery: Discovery): boolean {
         return true
@@ -98,25 +102,25 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        __addWiths(this.value, discovery, withs)
+        this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return __getOldValues(this.value, discovery)
+        return this.valuePart?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return __getValuesForInsert(this.value, discovery)
+        return this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return __isAllowed(this.value, discovery)
+        return (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
     }
 }
 

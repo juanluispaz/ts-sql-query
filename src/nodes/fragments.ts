@@ -12,6 +12,7 @@ import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { __internalDataType, __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { hasToSql, type Discovery } from './queryPart.js'
+import { impl } from './impl.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `isAggregate` */
 export class FragmentNode extends ValueSourceNode {
@@ -32,15 +33,15 @@ export class FragmentNode extends ValueSourceNode {
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            value.__addWiths(discovery, withs)
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            value.addWiths(discovery, withs)
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            value.__registerTableOrView(discovery, requiredTablesOrViews)
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            value.registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
@@ -49,15 +50,15 @@ export class FragmentNode extends ValueSourceNode {
         }
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            value.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            const result = value.__getOldValues(discovery)
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const result = value.getOldValues(discovery)
             if (result) {
                 return result
             }
@@ -67,8 +68,8 @@ export class FragmentNode extends ValueSourceNode {
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            const result = value.__getValuesForInsert(discovery)
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const result = value.getValuesForInsert(discovery)
             if (result) {
                 return result
             }
@@ -78,8 +79,8 @@ export class FragmentNode extends ValueSourceNode {
     override isAllowed(discovery: Discovery): boolean {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            const result = value.__isAllowed(discovery)
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const result = value.isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -94,8 +95,8 @@ export class FragmentNode extends ValueSourceNode {
         }
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = __asNodeValueSource(sqlParams[i]!)
-            if (value.__hasAggregation(discovery)) {
+            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            if (value.hasAggregation(discovery)) {
                 return true
             }
         }

@@ -9,6 +9,7 @@ import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode } 
 import type { AnyType } from '../typeSystem/base.js'
 import { __internalDataType } from '../typeSystem/dataTypeRegistry.js'
 import type { Discovery } from './queryPart.js'
+import { impl } from './impl.js'
 
 // The operations that disappear when an operand is not a value (`*IfValue`): the operation when its operands are values
 // (`discovery.isValue`, decided when the SQL is written, as `allowEmptyString` only the connection knows); without one,
@@ -35,52 +36,52 @@ export class SqlOperation1IfValueNode extends SqlOperation1BaseNode {
         if (this.hasValue(sqlBuilder.discovery)) {
             return super.toSql(sqlBuilder, context, forceTypeCast)
         }
-        return this.receiverWhenNoValue ? this.receiver.__toSql(sqlBuilder, context, forceTypeCast) : ''
+        return this.receiverWhenNoValue ? this.receiver.toSql(sqlBuilder, context, forceTypeCast) : ''
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         if (this.hasValue(discovery)) {
             super.addWiths(discovery, withs)
         } else if (this.receiverWhenNoValue) {
-            this.receiver.__addWiths(discovery, withs)
+            this.receiver.addWiths(discovery, withs)
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         if (this.hasValue(discovery)) {
             super.registerTableOrView(discovery, requiredTablesOrViews)
         } else if (this.receiverWhenNoValue) {
-            this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+            this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (this.hasValue(discovery)) {
             super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         } else if (this.receiverWhenNoValue) {
-            this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         if (this.hasValue(discovery)) {
             return super.getOldValues(discovery)
         }
-        return this.receiverWhenNoValue ? this.receiver.__getOldValues(discovery) : undefined
+        return this.receiverWhenNoValue ? this.receiver.getOldValues(discovery) : undefined
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
         if (this.hasValue(discovery)) {
             return super.getValuesForInsert(discovery)
         }
-        return this.receiverWhenNoValue ? this.receiver.__getValuesForInsert(discovery) : undefined
+        return this.receiverWhenNoValue ? this.receiver.getValuesForInsert(discovery) : undefined
     }
     override isAllowed(discovery: Discovery): boolean {
         if (this.hasValue(discovery)) {
             return super.isAllowed(discovery)
         }
-        return this.receiverWhenNoValue ? this.receiver.__isAllowed(discovery) : true
+        return this.receiverWhenNoValue ? this.receiver.isAllowed(discovery) : true
     }
     override hasAggregation(discovery: Discovery): boolean {
         if (this.hasValue(discovery)) {
             return super.hasAggregation(discovery)
         }
-        return this.receiverWhenNoValue ? this.receiver.__hasAggregation(discovery) : false
+        return this.receiverWhenNoValue ? this.receiver.hasAggregation(discovery) : false
     }
 }
 
@@ -159,52 +160,52 @@ class SqlOperation2IfValueNode extends SqlOperation2BaseNode {
         if (this.hasValue(sqlBuilder.discovery)) {
             return super.toSql(sqlBuilder, context, forceTypeCast)
         }
-        return this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         if (this.hasValue(discovery)) {
             super.addWiths(discovery, withs)
         } else {
-            this.receiver.__addWiths(discovery, withs)
+            this.receiver.addWiths(discovery, withs)
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         if (this.hasValue(discovery)) {
             super.registerTableOrView(discovery, requiredTablesOrViews)
         } else {
-            this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+            this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (this.hasValue(discovery)) {
             super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         } else {
-            this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         if (this.hasValue(discovery)) {
             return super.getOldValues(discovery)
         }
-        return this.receiver.__getOldValues(discovery)
+        return this.receiver.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
         if (this.hasValue(discovery)) {
             return super.getValuesForInsert(discovery)
         }
-        return this.receiver.__getValuesForInsert(discovery)
+        return this.receiver.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
         if (this.hasValue(discovery)) {
             return super.isAllowed(discovery)
         }
-        return this.receiver.__isAllowed(discovery)
+        return this.receiver.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
         if (this.hasValue(discovery)) {
             return super.hasAggregation(discovery)
         }
-        return this.receiver.__hasAggregation(discovery)
+        return this.receiver.hasAggregation(discovery)
     }
 }
 
@@ -221,7 +222,7 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
         this.operation = operation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const sql = this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        const sql = this.receiver.toSql(sqlBuilder, context, forceTypeCast)
         if (sql) {
             return sql
         }
@@ -230,7 +231,7 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
         return sqlBuilder[this.operation](context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const sql = this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        const sql = this.receiver.toSql(sqlBuilder, context, forceTypeCast)
         if (sql) {
             return sql
         }
@@ -254,13 +255,15 @@ export function __newBooleanValueWhenNoValueValueSource(operation: '_true' | '_f
 /** A condition replaced by another one when it is the neutral (`valueWhenNoValue`) */
 class ValueWhenNoValueNode extends ReceiverNode {
     readonly valueWhenNoValueSource: NodeValueSource
+    readonly valueWhenNoValueNode: ValueSourceNode
 
     constructor(optionalType: OptionalType, receiver: NodeValueSource, valueWhenNoValue: NodeValueSource) {
         super(optionalType, receiver)
         this.valueWhenNoValueSource = valueWhenNoValue
+        this.valueWhenNoValueNode = valueWhenNoValue[impl]
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const sql = this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        const sql = this.receiver.toSql(sqlBuilder, context, forceTypeCast)
         if (sql) {
             return sql
         }
@@ -269,7 +272,7 @@ class ValueWhenNoValueNode extends ReceiverNode {
         return this.valueWhenNoValueSource.__toSql(sqlBuilder, context, forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const sql = this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        const sql = this.receiver.toSql(sqlBuilder, context, forceTypeCast)
         if (sql) {
             return sql
         }
@@ -278,28 +281,28 @@ class ValueWhenNoValueNode extends ReceiverNode {
         return this.valueWhenNoValueSource.__toSqlForCondition(sqlBuilder, context, forceTypeCast)
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.receiver.__addWiths(discovery, withs)
-        this.valueWhenNoValueSource.__addWiths(discovery, withs)
+        this.receiver.addWiths(discovery, withs)
+        this.valueWhenNoValueNode.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
-        this.valueWhenNoValueSource.__registerTableOrView(discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+        this.valueWhenNoValueNode.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        this.valueWhenNoValueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.valueWhenNoValueNode.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getOldValues(discovery) || this.valueWhenNoValueSource.__getOldValues(discovery)
+        return this.receiver.getOldValues(discovery) || this.valueWhenNoValueNode.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getValuesForInsert(discovery) || this.valueWhenNoValueSource.__getValuesForInsert(discovery)
+        return this.receiver.getValuesForInsert(discovery) || this.valueWhenNoValueNode.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.__isAllowed(discovery) && this.valueWhenNoValueSource.__isAllowed(discovery)
+        return this.receiver.isAllowed(discovery) && this.valueWhenNoValueNode.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.__hasAggregation(discovery) || this.valueWhenNoValueSource.__hasAggregation(discovery)
+        return this.receiver.hasAggregation(discovery) || this.valueWhenNoValueNode.hasAggregation(discovery)
     }
 }
 

@@ -17,19 +17,19 @@ class SelectColumnReferenceNode extends ReceiverNode {
         this.aggregatedArray = columnNode.aggregatedArray
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendSelectColumnReference(this.receiver, context)
+        return sqlBuilder._appendSelectColumnReference(this.receiver.valueSource, context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendSelectColumnReferenceForCondition(this.receiver, context)
+        return sqlBuilder._appendSelectColumnReferenceForCondition(this.receiver.valueSource, context)
     }
     override operationName(): keyof SqlOperation | undefined {
-        return this.receiver[impl].operationName()
+        return this.receiver.operationName()
     }
     override isConstValue(): boolean {
-        return this.receiver[impl].isConstValue()
+        return this.receiver.isConstValue()
     }
     override getConstValue(): any {
-        return this.receiver[impl].getConstValue()
+        return this.receiver.getConstValue()
     }
 }
 

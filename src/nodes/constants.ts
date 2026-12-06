@@ -8,7 +8,7 @@ import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSour
 import { __classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from './queryPart.js'
+import { type Discovery, type QueryPart, queryPartOf } from './queryPart.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
 class SqlOperationStatic0Node extends ValueSourceNode {
@@ -57,11 +57,13 @@ class SqlOperationStaticBooleanNode extends ValueSourceNode {
 class SqlOperationStatic1Node extends ValueSourceNode {
     readonly operation: keyof SqlOperationStatic1
     readonly value: any
+    readonly valuePart: QueryPart | undefined
 
     constructor(optionalType: OptionalType, operation: keyof SqlOperationStatic1, value: any) {
         super(optionalType)
         this.operation = operation
         this.value = value
+        this.valuePart = queryPartOf(value)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](context, this.value, __classOf(this.valueSource), forceTypeCast)
@@ -70,25 +72,25 @@ class SqlOperationStatic1Node extends ValueSourceNode {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        __addWiths(this.value, discovery, withs)
+        this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return __getOldValues(this.value, discovery)
+        return this.valuePart?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return __getValuesForInsert(this.value, discovery)
+        return this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return __isAllowed(this.value, discovery)
+        return (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return __hasAggregation(this.value, discovery)
+        return (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
     }
 }
 
@@ -103,11 +105,13 @@ export function __newSqlOperationStatic1ValueSource(operation: keyof SqlOperatio
  */
 abstract class ConstBaseNode extends ValueSourceNode {
     readonly value: any
+    readonly valuePart: QueryPart | undefined
     forceTypeCast: boolean
 
     constructor(optionalType: OptionalType, value: any, forceTypeCast: boolean) {
         super(optionalType)
         this.value = value
+        this.valuePart = queryPartOf(value)
         this.forceTypeCast = forceTypeCast
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
@@ -132,25 +136,25 @@ abstract class ConstBaseNode extends ValueSourceNode {
         return this.value
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        __addWiths(this.value, discovery, withs)
+        this.valuePart?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return __getOldValues(this.value, discovery)
+        return this.valuePart?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return __getValuesForInsert(this.value, discovery)
+        return this.valuePart?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return __isAllowed(this.value, discovery)
+        return (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return __hasAggregation(this.value, discovery)
+        return (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
     }
 }
 

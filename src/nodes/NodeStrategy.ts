@@ -97,35 +97,38 @@ export abstract class ValueSourceNode extends QueryPart {
     }
 }
 
-/** A node that wraps another value source, its receiver: it reaches what its receiver reaches */
+/**
+ * A node that wraps another value source, its receiver: it reaches what its receiver reaches. It keeps the node of its
+ * receiver, which the walks ask; the SQL builder receives its value source (`receiver.valueSource`)
+ */
 export abstract class ReceiverNode extends ValueSourceNode {
-    readonly receiver: NodeValueSource
+    readonly receiver: ValueSourceNode
 
     constructor(optionalType: OptionalType, receiver: NodeValueSource) {
         super(optionalType)
-        this.receiver = receiver
+        this.receiver = receiver[impl]
     }
 
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.receiver.__addWiths(discovery, withs)
+        this.receiver.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getOldValues(discovery)
+        return this.receiver.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.__getValuesForInsert(discovery)
+        return this.receiver.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.__isAllowed(discovery)
+        return this.receiver.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.__hasAggregation(discovery)
+        return this.receiver.hasAggregation(discovery)
     }
 }
 

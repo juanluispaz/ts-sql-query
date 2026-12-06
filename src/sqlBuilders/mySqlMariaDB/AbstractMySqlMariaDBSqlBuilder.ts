@@ -848,7 +848,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     _appendMaybeInnerConcat(valueSource: AnyValueSource, context: SqlBuildContext): string {
         if (__isOperation1(valueSource) && valueSource[impl].operation === '_concat') {
-            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver, context)
+            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver.valueSource, context)
             const value = valueSource[impl].value
             result += ', '
             if (isValueSource(value)) {
@@ -861,7 +861,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return result
         }
         if (__isOperation1IfValueOrIgnore(valueSource) && valueSource[impl].operation === '_concat') {
-            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver, context)
+            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver.valueSource, context)
             const value = valueSource[impl].value
             if (this._isValue(value)) {
                 result += ', '

@@ -23,19 +23,19 @@ class AllowWhenNode extends ReceiverNode {
         if (!this.allowed) {
             throw this.error
         }
-        return this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+        return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this.allowed) {
             throw this.error
         }
-        return this.receiver.__toSqlForCondition(sqlBuilder, context, forceTypeCast)
+        return this.receiver.toSqlForCondition(sqlBuilder, context, forceTypeCast)
     }
     override isAllowed(discovery: Discovery): boolean {
         if (!this.allowed) {
             return false
         }
-        return this.receiver.__isAllowed(discovery)
+        return this.receiver.isAllowed(discovery)
     }
     // hasAggregation is the receiver's: a disallowed expression still contains its aggregate
 }

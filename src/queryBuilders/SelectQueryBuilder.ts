@@ -27,7 +27,7 @@ import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
 import { addJoin, addOnToLastJoin, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
-import { type Discovery, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf } from '../nodes/queryPart.js'
+import { type Discovery, type SqlPart, operandOf, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
 
 /** The data of a select and of a compound select */
@@ -35,8 +35,8 @@ export abstract class AbstractSelectData extends SelectQueryData {
     override columns: QueryColumns = {}
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
-    limit?: number | undefined
-    offset?: number | undefined
+    limit?: number | SqlPart | undefined
+    offset?: number | SqlPart | undefined
     withs: Array<WithViewLike<any>> = []
     customization?: SelectCustomization<any> | undefined
 
@@ -261,6 +261,8 @@ export abstract class AbstractSelectData extends SelectQueryData {
 
         registerRequiredColumnOfColumns(this.sqlBuilder.discovery, this.columns, requiredColumns, newOnly)
         registerRequiredColumnOf(this.orderBy, discovery, requiredColumns, newOnly)
+        registerRequiredColumnOf(this.limit, discovery, requiredColumns, newOnly)
+        registerRequiredColumnOf(this.offset, discovery, requiredColumns, newOnly)
 
         const customization = this.customization
         if (customization) {
@@ -409,9 +411,9 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         result.orderingSiblingsOnly = true
         return this.facadeOf(result)
     }
-    limit(limit: number): any {
+    limit(limit: unknown): any {
         const result = this[impl].derive()
-        result.limit = limit
+        result.limit = operandOf(limit) as number | SqlPart
         return this.facadeOf(result)
     }
     limitIfValue(limit: number | null | undefined): any {
@@ -421,9 +423,9 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
             return this.facadeOf(this[impl].derive())
         }
     }
-    offset(offset: number): any {
+    offset(offset: unknown): any {
         const result = this[impl].derive()
-        result.offset = offset
+        result.offset = operandOf(offset) as number | SqlPart
         return this.facadeOf(result)
     }
     offsetIfValue(offset: number | null | undefined): any {
@@ -885,6 +887,8 @@ export class PlainSelectData extends AbstractSelectData {
                 addWithsOf(orderBy[i]!.expression, discovery, withs)
             }
         }
+        addWithsOf(this.limit, discovery, withs)
+        addWithsOf(this.offset, discovery, withs)
         const customization = this.customization
         if (customization) {
             addWithsOf(customization.beforeWithQuery, discovery, withs)
@@ -1002,6 +1006,14 @@ export class PlainSelectData extends AbstractSelectData {
                 return false
             }
         }
+        result = isAllowedIn(this.limit, discovery)
+        if (!result) {
+            return false
+        }
+        result = isAllowedIn(this.offset, discovery)
+        if (!result) {
+            return false
+        }
         if (this.customization) {
             result = isAllowedIn(this.customization.beforeWithQuery, discovery)
             if (!result) {
@@ -1080,6 +1092,9 @@ export class PlainSelectData extends AbstractSelectData {
             }
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
+            return true
+        }
+        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
             return true
         }
         const c = this.customization
@@ -1475,6 +1490,8 @@ export class CompoundSelectData extends AbstractSelectData {
                 addWithsOf(orderBy[i]!.expression, discovery, withs)
             }
         }
+        addWithsOf(this.limit, discovery, withs)
+        addWithsOf(this.offset, discovery, withs)
         const customization = this.customization
         if (customization) {
             addWithsOf(customization.beforeWithQuery, discovery, withs)
@@ -1524,6 +1541,14 @@ export class CompoundSelectData extends AbstractSelectData {
                     }
                 }
             }
+        }
+        result = isAllowedIn(this.limit, discovery)
+        if (!result) {
+            return false
+        }
+        result = isAllowedIn(this.offset, discovery)
+        if (!result) {
+            return false
         }
         if (this.customization) {
             result = isAllowedIn(this.customization.beforeWithQuery, discovery)
@@ -1581,6 +1606,9 @@ export class CompoundSelectData extends AbstractSelectData {
                     return true
                 }
             }
+        }
+        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
+            return true
         }
         const c = this.customization
         if (c) {

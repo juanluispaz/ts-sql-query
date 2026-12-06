@@ -5,7 +5,7 @@ import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
 import { BigintType } from './bigint.js'
 import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, AnyType } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
-import type { operandTypeName, typeName } from '../vocabulary/marks.js'
+import type { integerValueSource, operandTypeName, typeName } from '../vocabulary/marks.js'
 import { arithmeticOperandClass, valueOperandClass } from './dataTypeClasses.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
@@ -316,6 +316,7 @@ export abstract class IntType extends NumberType {
     static override readonly type = 'int'
     static override readonly sqlDataType: SqlDataType = intSqlDataType
     declare [typeName]: 'type:int:number:'
+    declare [integerValueSource]: 'IntegerValueSource'
 
     /** A value with a fraction compared with an int (or given as its fallback, ...) is a double; with a list or two bounds, any of them */
     static [valueOperandClass](value: unknown): DataTypeClass | undefined {

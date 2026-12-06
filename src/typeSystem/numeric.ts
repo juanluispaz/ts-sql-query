@@ -3,7 +3,7 @@ import { ComparableType } from './comparable.js'
 import type { IntType } from './number.js'
 import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality, TypedValueSource } from './valueSource.js'
-import type { additiveValueSource } from '../vocabulary/marks.js'
+import type { additiveValueSource, integerValueSource } from '../vocabulary/marks.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { registeredDataType } from './dataTypeRegistry.js'
 import { typeClassOf, computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
@@ -14,6 +14,14 @@ import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
 /** What a position that takes a value source of any number that works only with itself accepts (sum, average) */
 export interface AdditiveValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, any> {
     [additiveValueSource]: 'AdditiveValueSource'
+}
+
+/**
+ * What a position that takes an integer of the query that is never null accepts (limit, offset): an int, a bigint or an
+ * integer of the user, of that source
+ */
+export interface IntegerValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, 'required'> {
+    [integerValueSource]: 'IntegerValueSource'
 }
 
 /** A number: the root of the numbers */
@@ -118,6 +126,7 @@ export abstract class MultipliableType<VALUE_TYPE, TYPE_NAME extends string> ext
 export abstract class IntegersType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableType<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]) => DataTypeOfClass<IntegersType<VALUE_TYPE, TYPE_NAME>>
+    declare [integerValueSource]: 'IntegerValueSource'
     static override readonly sqlDataType: SqlDataType | undefined = intSqlDataType
 }
 

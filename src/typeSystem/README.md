@@ -241,6 +241,7 @@ what each one saves, measured: [`COMPILER.md`](../COMPILER.md#light-shapes-a-pos
 | `LogicalValueSourceLike<S, O>`, `LogicalOperand` (= `LogicalValueSourceLike<any, any>`) | a boolean or a condition (`and`, `or`) |
 | `ComparableValueSourceLike<S>` | a value source of any data type with an order (`max`, `min`) |
 | `AdditiveValueSourceLike<S>` | a value source of any number that works only with itself (`sum`, `average`) |
+| `IntegerValueSourceLike<S>` | a value source of an integer (an int, a bigint, an integer of the user) that is never null (`limit`, `offset`): the mark `[integerValueSource]` of `IntType` and `IntegersType`, which share no class nor NType |
 | `AnyNullableType` (on a data type, not a value source) | a data type whose value can be null, not a condition (`column`, `const`, `fragmentWithType`, `sequence`, ...): the mark `[nullableType]` of `NullableType`, not its methods |
 
 - **The operand NType** (`[operandTypeName]`) is the NType itself, or the pattern of the group for a number

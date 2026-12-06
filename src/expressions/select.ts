@@ -11,6 +11,7 @@ import type { ColumnsForCompound } from '../complexProjections/compound.js'
 import type { ColumnsForWithView } from '../complexProjections/asWithView.js'
 import type { ValueSource, LogicalValueSourceLike, ValueSourceLike, RemapValueSourceLikeType, RemapValueSourceType, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
 import type { IntType } from '../typeSystem/number.js'
+import type { IntegerValueSourceLike } from '../typeSystem/numeric.js'
 import type { AnyValueSource, ExecutableSelectQueryLike, ValueSourceOf, ValueSourceValueTypeForResult, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { BooleanType } from '../typeSystem/logical.js'
@@ -100,6 +101,14 @@ type Gate<CLAUSES, MESSAGE extends string, MEMBER> = IsAny<CLAUSES> extends true
 type IsAny<CLAUSES> = boolean extends (CLAUSES extends never ? true : false) ? true : false
 type First<A extends string, B extends string> = [A] extends [never] ? B : A
 
+/**
+ * What limit and offset take besides a number: an integer of the query of no table that is never null. Not on MySQL and
+ * MariaDB, whose limit takes only a number or a parameter: a value source there can't tell a const from an operation
+ */
+type LimitValueSource<REQUIRED extends HasSource<any>> =
+    [REQUIRED] extends [OfDB<'mySql' | 'mariaDB'>]
+    ? NotOnThisDatabase<REQUIRED, 'a value of the query in limit or offset', 'Oracle, PostgreSQL, SQLite and SQL Server', 'Give it a number'>
+    : IntegerValueSourceLike<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>
 type NeedsColumns<CLAUSES, WHAT extends string> = 'select' extends CLAUSES ? never : `${WHAT} needs the columns first: add select(...), selectOneColumn(...) or selectCountAll()`
 type Once<CLAUSES, CLAUSE extends SelectClause, WHAT extends string> = CLAUSE extends CLAUSES ? `${WHAT} is already in the query: it is given once` : never
 type NotAfterRecursive<CLAUSES, WHAT extends string> = 'recursive' extends CLAUSES ? `${WHAT} after recursiveUnion is not available: what follows recursiveUnion applies to the recursive query; write it before recursiveUnion(...)` : never
@@ -329,19 +338,22 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
     orderingSiblingsOnly: OrderingSiblingsOnlyFn<FROM, REQUIRED, CLAUSES, RESULT, COLUMNS>
     /**
      * Returns at most that number of rows. It applies after the order: without an `orderBy`, the database decides which
-     * rows. Written once
+     * rows. A number, or an integer of the query that refers to no table and is never null (a `const`, an operation of
+     * them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number. Written once
      */
     limit: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
-        (limit: number) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'limit', RESULT, COLUMNS>>
+        (limit: number | LimitValueSource<REQUIRED>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'limit', RESULT, COLUMNS>>
     /** As `limit`, but null or undefined add no limit. Written once, counting `limit` */
     limitIfValue: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
         (limit: number | null | undefined) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'limit', RESULT, COLUMNS>>
     /**
      * Skips that number of rows. It applies after the order: without an `orderBy`, the database decides which rows. It
-     * doesn't need a `limit`. Written once
+     * doesn't need a `limit`. A number, or an integer of the query that refers to no table and is never null (a
+     * `const`, an operation of them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number.
+     * Written once
      */
     offset: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
-        (offset: number) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'offset', RESULT, COLUMNS>>
+        (offset: number | LimitValueSource<REQUIRED>) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'offset', RESULT, COLUMNS>>
     /** As `offset`, but null or undefined add no offset. Written once, counting `offset` */
     offsetIfValue: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number | null | undefined) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'offset', RESULT, COLUMNS>>
@@ -552,19 +564,23 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
         (orderBy: string | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>>
     /**
      * Returns at most that number of rows. It applies after the order: without an `orderBy`, the database decides which
-     * rows. Written once. It applies to the whole compound select
+     * rows. A number, or an integer of the query that refers to no table and is never null (a `const`, an operation of
+     * them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number. Written once. It applies
+     * to the whole compound select
      */
     limit: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
-        (limit: number) => CompoundSelectExpression<REQUIRED, CLAUSES | 'limit', RESULT, COLUMNS>>
+        (limit: number | LimitValueSource<REQUIRED>) => CompoundSelectExpression<REQUIRED, CLAUSES | 'limit', RESULT, COLUMNS>>
     /** As `limit`, but null or undefined add no limit. Written once, counting `limit` */
     limitIfValue: Gate<CLAUSES, Once<CLAUSES, 'limit', 'limit'>,
         (limit: number | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'limit', RESULT, COLUMNS>>
     /**
      * Skips that number of rows. It applies after the order: without an `orderBy`, the database decides which rows. It
-     * doesn't need a `limit`. Written once. It applies to the whole compound select
+     * doesn't need a `limit`. A number, or an integer of the query that refers to no table and is never null (a
+     * `const`, an operation of them, a subquery that doesn't refer to this query); MySQL and MariaDB take only a number.
+     * Written once. It applies to the whole compound select
      */
     offset: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
-        (offset: number) => CompoundSelectExpression<REQUIRED, CLAUSES | 'offset', RESULT, COLUMNS>>
+        (offset: number | LimitValueSource<REQUIRED>) => CompoundSelectExpression<REQUIRED, CLAUSES | 'offset', RESULT, COLUMNS>>
     /** As `offset`, but null or undefined add no offset. Written once, counting `offset` */
     offsetIfValue: Gate<CLAUSES, Once<CLAUSES, 'offset', 'offset'>,
         (offset: number | null | undefined) => CompoundSelectExpression<REQUIRED, CLAUSES | 'offset', RESULT, COLUMNS>>

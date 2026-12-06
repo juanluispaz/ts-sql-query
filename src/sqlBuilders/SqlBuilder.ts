@@ -80,8 +80,8 @@ export interface PlainSelectData extends WithQueryData {
     havingColumnNames?: Set<AnyValueSource> | undefined
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
-    limit?: number | undefined
-    offset?: number | undefined
+    limit?: number | SqlPart | undefined
+    offset?: number | SqlPart | undefined
     requiredTablesOrViews?: Set<AnyTableOrView> | undefined
     asInlineAggregatedArrayValue?: boolean | undefined
 }
@@ -97,8 +97,8 @@ export interface CompoundSelectData extends WithQueryData {
     oneColumn: boolean
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
-    limit?: number | undefined
-    offset?: number | undefined
+    limit?: number | SqlPart | undefined
+    offset?: number | SqlPart | undefined
     asInlineAggregatedArrayValue?: boolean | undefined
 }
 

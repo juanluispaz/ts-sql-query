@@ -1114,7 +1114,6 @@ export class PlainSelectData extends AbstractSelectData {
 }
 
 export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> implements SelectExpression<any, any, any, any, any>, SubSelectExpression<any, any>, ConnectByExpression<any, any, any, any, any> {
-
     protected facadeOf(data: PlainSelectData): this {
         return new SelectQueryBuilderOf(data) as this
     }
@@ -1628,11 +1627,9 @@ export class CompoundSelectData extends AbstractSelectData {
 }
 
 class CompoundSelectQueryBuilder extends AbstractSelect<CompoundSelectData> implements Omit<CompoundSelectExpression<any, any, any, any>, 'where' | 'select' | 'join' | 'groupBy' | 'having'> {
-
     protected facadeOf(data: CompoundSelectData): this {
         return new CompoundSelectQueryBuilderOf(data) as this
     }
-
 }
 
 const CompoundSelectQueryBuilderOf = facadeConstructorOf<CompoundSelectData, CompoundSelectQueryBuilder>(CompoundSelectQueryBuilder)

@@ -26,8 +26,8 @@
  * lands.
  *
  * **Usage shape.** Each helper takes the built (not-yet-executed)
- * query object only — every query builder carries its own
- * `__sqlBuilder` reference, so no connection argument is needed.
+ * query object only — the data of every query carries its own
+ * `sqlBuilder` reference, so no connection argument is needed.
  * Store the builder in a variable, ask the question, then
  * (optionally) execute:
  *

@@ -6,7 +6,7 @@ import type { typeName } from '../vocabulary/marks.js'
  * for), or undefined when the class doesn't expose it; the instance declares its type, so the filter of the data type
  * knows its names
  */
-export const filterOperation: unique symbol = Symbol('filterOperation')
+export const filterOperation: unique symbol = Symbol('ts-sql-query.filterOperation')
 
 /** The names of the operations a class (or an instance of it) exposes to a dynamic filter: the parameter of its function */
 export type FilterOperationNamesOf<CLASS> = CLASS extends { [filterOperation]: (operation: infer NAME extends string) => unknown } ? NAME : never
@@ -37,7 +37,7 @@ type ExposableNamesIn<INSTANCE> = {
  * ```
  */
 export function exposeFilterOperations<CLASS extends { prototype: object }, FAMILY extends { [filterOperation]: (operation: never) => unknown } | undefined, const NAMES extends readonly ExposableNamesIn<CLASS['prototype']>[]>(_dataType: CLASS, family: FAMILY, names: NAMES, aliases?: { readonly [alias: string]: FilterOperationNamesOf<FAMILY> | NAMES[number] }): (operation: FilterOperationNamesOf<FAMILY> | NAMES[number]) => string | undefined {
-    const methods = new Map<string, string>(family === undefined ? undefined : (family[filterOperation] as unknown as FilterOperationsOfClass)[filterOperationMethods])
+    const methods = new Map<string, string>(family === undefined ? undefined : (family[filterOperation] as unknown as FilterOperationsOfClass)[filterOperationMethodsKey])
     for (let i = 0, length = names.length; i < length; i++) {
         const name = names[i]!
         methods.set(name, name)
@@ -51,14 +51,14 @@ export function exposeFilterOperations<CLASS extends { prototype: object }, FAMI
     }
     const methodOf = (operation: string) => methods.get(operation)
     // The names of the class and its family with the method each one calls, for a class that extends it
-    Object.defineProperty(methodOf, filterOperationMethods, { value: methods })
+    Object.defineProperty(methodOf, filterOperationMethodsKey, { value: methods })
     return methodOf
 }
 
 /** The method each name of a filter calls, of a class and its family: kept on the function exposeFilterOperations gives */
-const filterOperationMethods: unique symbol = Symbol('filterOperationMethods')
+const filterOperationMethodsKey: unique symbol = Symbol('ts-sql-query.filterOperationMethodsKey')
 
 /** The function exposeFilterOperations gives, as a class that extends the class asks it for its names */
 interface FilterOperationsOfClass {
-    [filterOperationMethods]: ReadonlyMap<string, string>
+    [filterOperationMethodsKey]: ReadonlyMap<string, string>
 }

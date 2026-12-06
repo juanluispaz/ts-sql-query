@@ -1,5 +1,12 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { ofStatics, typesOfName } from '../vocabulary/marks.js'
+
+/**
+ * The statics a family gives the class `of` makes for its options (the values of an enum, the scale of a scaled bigint):
+ * a static of the family
+ */
+export const ofStatics: unique symbol = Symbol('ts-sql-query.ofStatics')
+/** The classes made on a family, by their type name */
+const typesOfNameKey: unique symbol = Symbol('ts-sql-query.typesOfNameKey')
 
 /** The statics a family gives the class `of` makes for the options given, by their names */
 export type OfStatics = { readonly [name: string]: unknown }
@@ -9,7 +16,7 @@ interface OfFamily {
     readonly name: string
     readonly type: string
     [ofStatics](options: readonly unknown[]): OfStatics | undefined
-    [typesOfName]?: { [typeName: string]: Function | undefined }
+    [typesOfNameKey]?: { [typeName: string]: Function | undefined }
 }
 
 /** The class of the data type of that type name on that family, made the first time */
@@ -21,10 +28,10 @@ export function dataTypeOfName(family: OfFamily, typeName: unknown, options: rea
         throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'typeName', value: typeName }, 'Invalid type name of a data type of ' + family.name + ': ' + String(typeName))
     }
     const statics = family[ofStatics](options)
-    let types = Object.hasOwn(family, typesOfName) ? family[typesOfName] : undefined
+    let types = Object.hasOwn(family, typesOfNameKey) ? family[typesOfNameKey] : undefined
     if (!types) {
         types = Object.create(null) as { [typeName: string]: Function | undefined }
-        Object.defineProperty(family, typesOfName, { value: types })
+        Object.defineProperty(family, typesOfNameKey, { value: types })
     }
     const made = types[typeName]
     if (made) {

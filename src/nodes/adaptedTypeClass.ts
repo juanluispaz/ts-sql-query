@@ -1,22 +1,24 @@
 import type { CharacterStringSqlDataType, SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { unadaptedClass } from '../vocabulary/marks.js'
+
+/** The class a subclass that carries a type adapter extends: the class of the data type without the adapter */
+export const unadaptedClass: unique symbol = Symbol('ts-sql-query.unadaptedClass')
 
 /** The type adapter of an adapted class */
-const typeAdapterOfClass: unique symbol = Symbol('typeAdapterOfClass')
+const typeAdapterOfClassKey: unique symbol = Symbol('ts-sql-query.typeAdapterOfClassKey')
 /** Whether an adapted class says the SQL data type of its adapter (a computed value has only its conversions) */
-const keepsSqlDataType: unique symbol = Symbol('keepsSqlDataType')
+const keepsSqlDataTypeKey: unique symbol = Symbol('ts-sql-query.keepsSqlDataTypeKey')
 /** The number given to a class of a data type, to index the subclasses kept in an adapter */
-const classIdKey: unique symbol = Symbol('dataTypeClassId')
+const classIdKey: unique symbol = Symbol('ts-sql-query.classIdKey')
 /** The subclasses an adapter made, by the number of the class they extend */
-const adaptedClassesKey: unique symbol = Symbol('adaptedClasses')
+const adaptedClassesKey: unique symbol = Symbol('ts-sql-query.adaptedClassesKey')
 
 let lastClassId = 0
 
 interface AdaptableClass {
-    [typeAdapterOfClass]?: TypeAdapter | undefined
-    [keepsSqlDataType]?: boolean | undefined
+    [typeAdapterOfClassKey]?: TypeAdapter | undefined
+    [keepsSqlDataTypeKey]?: boolean | undefined
     [unadaptedClass]?: DataTypeClass | undefined
     [classIdKey]?: number | undefined
 }
@@ -73,9 +75,9 @@ function createAdaptedClass(base: DataTypeClass, typeAdapter: TypeAdapter, withS
     const Base = base as unknown as abstract new () => object
     const adapted = class extends Base {} as unknown as AdaptableClass
     Object.defineProperty(adapted, 'name', { value: (base as unknown as { name: string }).name })
-    Object.defineProperty(adapted, typeAdapterOfClass, { value: typeAdapter })
+    Object.defineProperty(adapted, typeAdapterOfClassKey, { value: typeAdapter })
     Object.defineProperty(adapted, unadaptedClass, { value: base })
-    Object.defineProperty(adapted, keepsSqlDataType, { value: withSqlDataType })
+    Object.defineProperty(adapted, keepsSqlDataTypeKey, { value: withSqlDataType })
     return adapted as unknown as DataTypeClass
 }
 
@@ -85,18 +87,18 @@ export function classOf(valueSource: object & { readonly toSql?: never }): DataT
 }
 
 export function typeAdapterOf(typeClass: DataTypeClass): TypeAdapter | undefined {
-    return (typeClass as AdaptableClass)[typeAdapterOfClass]
+    return (typeClass as AdaptableClass)[typeAdapterOfClassKey]
 }
 
 /** The type adapter of a value source: the one of its class */
 export function typeAdapterOfValueSource(valueSource: object): TypeAdapter | undefined {
-    return (valueSource.constructor as AdaptableClass)[typeAdapterOfClass]
+    return (valueSource.constructor as AdaptableClass)[typeAdapterOfClassKey]
 }
 
 /** The SQL data type a class of a data type says: the one of its type adapter, unless it is a computed value */
 export function sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefined {
     const adaptable = typeClass as AdaptableClass
-    return adaptable[keepsSqlDataType] ? adaptable[typeAdapterOfClass]?.sqlDataType : undefined
+    return adaptable[keepsSqlDataTypeKey] ? adaptable[typeAdapterOfClassKey]?.sqlDataType : undefined
 }
 
 /**
@@ -105,7 +107,7 @@ export function sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefined
  */
 export function keptClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
     const adaptable = valueSource.constructor as AdaptableClass
-    return adaptedTypeClassOf(typeClass, adaptable[typeAdapterOfClass], adaptable[keepsSqlDataType] ?? true)
+    return adaptedTypeClassOf(typeClass, adaptable[typeAdapterOfClassKey], adaptable[keepsSqlDataTypeKey] ?? true)
 }
 
 /**
@@ -113,7 +115,7 @@ export function keptClassOf(valueSource: object, typeClass: DataTypeClass): Data
  * conversions of its type adapter, without its SQL data type
  */
 export function computedClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
-    return adaptedTypeClassOf(typeClass, (valueSource.constructor as AdaptableClass)[typeAdapterOfClass], false)
+    return adaptedTypeClassOf(typeClass, (valueSource.constructor as AdaptableClass)[typeAdapterOfClassKey], false)
 }
 
 /**
@@ -139,7 +141,7 @@ export function computedTextClassOf(typeClass: DataTypeClass, receiver: object, 
 
 /** Whether the class is the one of a computed text that says it is a large object or a national text */
 export function isComputedTextClass(typeClass: DataTypeClass): boolean {
-    return (typeClass as AdaptableClass)[typeAdapterOfClass] instanceof ComputedTextAdapter
+    return (typeClass as AdaptableClass)[typeAdapterOfClassKey] instanceof ComputedTextAdapter
 }
 
 /**

@@ -9,7 +9,7 @@ import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregate
 import { ConnectionImpl } from '../ConnectionImpl.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
-import { source, valueType } from '../../vocabulary/marks.js'
+import type { source, valueType } from '../../vocabulary/marks.js'
 import { aggregateAsArrayDistinctOf, aggregateAsArrayOfOneColumnDistinctOf, beginTransactionOptsOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'

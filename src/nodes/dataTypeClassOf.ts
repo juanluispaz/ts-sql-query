@@ -1,10 +1,15 @@
 import { classOf, computedClassOf, unadaptedClassOf } from './adaptedTypeClass.js'
-import { computedType } from '../vocabulary/marks.js'
 import { impl } from './impl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { type NodeValueSource, ValueSourceNode } from './ValueSourceNode.js'
 import type { AnyType } from '../typeSystem/base.js'
+
+/**
+ * The class a value source computed from one of this data type gets, when it is not the same (the text of a uuid gives a
+ * text): a static of the class
+ */
+export const computedType: unique symbol = Symbol('ts-sql-query.computedType')
 
 /** How a value source is created from the class of its data type, which extends ValueSourceRoot at run time */
 export type ValueSourceConstructor = new (node: ValueSourceNode) => NodeValueSource

@@ -58,7 +58,7 @@ export interface ColumnsInfo {
  * Where a shape, an object of the user, keeps its columns info once computed: in the object itself, hidden (not
  * enumerable, under a symbol). A table, a view or values keeps it in its `[impl]`
  */
-const columnsInfoOfShapeKey: unique symbol = Symbol('ts-sql-query.columnsInfoOfShape')
+const columnsInfoOfShapeKey: unique symbol = Symbol('ts-sql-query.columnsInfoOfShapeKey')
 
 /** The columns info kept in the object under that key, not inherited */
 function keptColumnsInfo(object: object, key: symbol): ColumnsInfo | undefined {

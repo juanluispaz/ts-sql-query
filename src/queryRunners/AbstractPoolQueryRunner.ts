@@ -228,7 +228,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     }
 }
 
-const connectionUseKey = Symbol('connectionUse')
+const connectionUseKey: unique symbol = Symbol('ts-sql-query.connectionUseKey')
 
 /**
  * A connection taken from the pool by a pool runner, and the queries running on it, which keep it until the last one
@@ -259,11 +259,11 @@ class ConnectionUse {
 export function ignoreReleaseFailure(): void {
 }
 
-const queryRunnerOfTheConnection = Symbol('queryRunnerOfTheConnection')
+const queryRunnerOfTheConnectionKey: unique symbol = Symbol('ts-sql-query.queryRunnerOfTheConnectionKey')
 
 /** The query runner an earlier query kept on the connection of the pool with keepQueryRunnerOn */
 export function queryRunnerKeptOn(connection: object): QueryRunner | undefined {
-    return (connection as { [queryRunnerOfTheConnection]?: QueryRunner | undefined })[queryRunnerOfTheConnection]
+    return (connection as { [queryRunnerOfTheConnectionKey]?: QueryRunner | undefined })[queryRunnerOfTheConnectionKey]
 }
 
 /**
@@ -272,6 +272,6 @@ export function queryRunnerKeptOn(connection: object): QueryRunner | undefined {
  */
 export function keepQueryRunnerOn(connection: object, queryRunner: QueryRunner): void {
     if (Object.isExtensible(connection)) {
-        Object.defineProperty(connection, queryRunnerOfTheConnection, { value: queryRunner, writable: true, configurable: true })
+        Object.defineProperty(connection, queryRunnerOfTheConnectionKey, { value: queryRunner, writable: true, configurable: true })
     }
 }

@@ -44,7 +44,7 @@ const fixedOids: { readonly [cast: string]: number | undefined } = {
 }
 
 /** Where a SQL data type keeps, hidden, the PostgreSQL type of a parameter derived from it, for each class of connection */
-const paramTypeOfSqlDataTypeKey: unique symbol = Symbol('postgreSqlParamTypeOfSqlDataType')
+const paramTypeOfSqlDataTypeKey: unique symbol = Symbol('ts-sql-query.paramTypeOfSqlDataTypeKey')
 
 /**
  * The PostgreSQL type of the parameter at that index from the SQL data type requested for it, when it describes the

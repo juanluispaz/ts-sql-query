@@ -1,5 +1,5 @@
 import { StringType } from './strings.js'
-import { computedType } from '../vocabulary/marks.js'
+import { computedType } from '../nodes/dataTypeClassOf.js'
 
 /**
  * The text of a uuid (`asString()`), for the run time only: TypeScript sees a `StringType`. Its SQL is still the uuid

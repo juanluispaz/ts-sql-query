@@ -1,5 +1,4 @@
 import type { DataTypeClass } from './dataTypeClass.js'
-import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/marks.js'
 import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
 import { unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
@@ -20,7 +19,16 @@ export function projectedTypeClassOf(valueSource: NodeValueSource): DataTypeClas
     return typeClass === internalDataType('condition') ? registeredDataType('boolean') : typeClass
 }
 
-/** The data type class with the operand class hooks (statics of the class, see vocabulary/marks.ts) */
+/**
+ * The class a value given to an operation of a value source of this data type is sent with, when it is not the data
+ * type of the value source (the fraction compared with an int is a double): a static of the class, with the value, which
+ * gives undefined when the value is of the data type. For a value of the data type (`equals`, `valueWhenNull`, ...):
+ */
+export const valueOperandClass: unique symbol = Symbol('ts-sql-query.valueOperandClass')
+/** For a number given to an arithmetic operation (`add`, `minValue`, `power`, the decimals of `roundn`, ...): */
+export const arithmeticOperandClass: unique symbol = Symbol('ts-sql-query.arithmeticOperandClass')
+
+/** The data type class with the operand class hooks */
 interface OperandClassHooks {
     [valueOperandClass]?: (value: unknown) => DataTypeClass | undefined
     [arithmeticOperandClass]?: (value: unknown) => DataTypeClass | undefined

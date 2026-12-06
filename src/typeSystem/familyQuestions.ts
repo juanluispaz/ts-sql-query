@@ -48,7 +48,7 @@ const BOOLEAN_CONDITIONS = 1 << 23
 const UUID_TEXTS = 1 << 24
 
 /** Where a class keeps its families; the class it was computed for, since a class inherits the statics of the class it extends */
-const familiesKey: unique symbol = Symbol('dataTypeFamilies')
+const familiesKey: unique symbol = Symbol('ts-sql-query.familiesKey')
 
 interface ClassFamilies {
     readonly typeClass: DataTypeClass

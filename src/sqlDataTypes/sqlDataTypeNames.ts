@@ -132,8 +132,8 @@ export function integerDigits(bytes: 1 | 2 | 3 | 4 | 8, unsigned: boolean): numb
 }
 
 /** Where a SQL data type keeps, hidden, the native name each class of connection resolved for it */
-const nativeCacheKey: unique symbol = Symbol('nativeSqlDataTypes')
-const connectionClassIdKey: unique symbol = Symbol('sqlDataTypeConnectionClassId')
+const nativeCacheKey: unique symbol = Symbol('ts-sql-query.nativeCacheKey')
+const connectionClassIdKey: unique symbol = Symbol('ts-sql-query.connectionClassIdKey')
 let nextConnectionClassId = 0
 
 export function connectionClassIdOf(connection: object): number {

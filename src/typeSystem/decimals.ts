@@ -6,7 +6,7 @@ import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { operation0, operation1 } from '../nodes/operations.js'
 import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
-import { arithmeticOperandClass } from '../vocabulary/marks.js'
+import { arithmeticOperandClass } from './dataTypeClasses.js'
 import { DoubleType, IntType } from './number.js'
 
 /**

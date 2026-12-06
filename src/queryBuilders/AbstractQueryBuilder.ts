@@ -16,7 +16,6 @@ import { PlainMonthDayType, PlainYearMonthType } from '../typeSystem/plainYearMo
 import { DurationType } from '../typeSystem/durations.js'
 import { InstantType } from '../typeSystem/instants.js'
 import { ZonedDateTimeType } from '../typeSystem/zonedDateTimes.js'
-import { libraryConversionFromDB } from '../vocabulary/marks.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
@@ -494,7 +493,7 @@ interface ProjectedObjectInfo {
     allFromSameLeftJoin: boolean
 }
 
-const projectedObjectInfoKey: unique symbol = Symbol('projectedObjectInfo')
+const projectedObjectInfoKey: unique symbol = Symbol('ts-sql-query.projectedObjectInfoKey')
 
 let readNumber = 0
 
@@ -613,6 +612,12 @@ function connectionConvertsFromDB(sqlBuilder: SqlBuilder): boolean {
     }
     return result
 }
+
+/**
+ * A static of a connection of the library that overrides transformValueFromDB (SqliteConnection): its conversion is the
+ * library's, not the user's (see README.md, "parseJsonPreservingNumbers")
+ */
+export const libraryConversionFromDB: unique symbol = Symbol('ts-sql-query.libraryConversionFromDB')
 
 function overridesTransformValueFromDB(connection: object): boolean {
     let prototype: object | null = Object.getPrototypeOf(connection)

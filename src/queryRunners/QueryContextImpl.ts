@@ -4,7 +4,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
 
-const queryContextKey: unique symbol = Symbol('queryContext')
+const queryContextKey: unique symbol = Symbol('ts-sql-query.queryContextKey')
 
 /** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
 export class QueryParamContextImpl implements QueryParamContext {

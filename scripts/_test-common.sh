@@ -29,13 +29,17 @@ detect_runtime() {
 write_scoped_bunfig() {
     local scope="$1" patterns entry name
     case "$scope" in
-        all) patterns='"test/**"' ;;
+        all) patterns='"test/**", "src/undistributed/**"' ;;
         runners)
             patterns='"test/**", "src/queryRunners/errorMappers/**", "src/queryRunners/*/errorMappers/**"'
             for entry in src/*; do
                 name="${entry#src/}"
                 [ "$name" = "queryRunners" ] && continue
                 if [ -d "$entry" ]; then patterns="$patterns, \"src/$name/**\""; else patterns="$patterns, \"src/$name\""; fi
+            done
+            # The files of src/queryRunners/ that aren't a runner are the library's.
+            for entry in src/queryRunners/*.ts; do
+                case "$entry" in *QueryRunner.ts) ;; *) patterns="$patterns, \"$entry\"" ;; esac
             done ;;
         mappers)
             patterns='"test/**", "src/queryRunners/*.ts"'

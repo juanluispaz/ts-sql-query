@@ -19,16 +19,19 @@
 // matching pattern wins. Negative entries come first so they
 // pre-empt the catch-all at the bottom.
 const scope = process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] ?? 'library'
+// The runners are excluded from `library` file by file (`*QueryRunner.ts` and the folders of
+// src/queryRunners/); the other files of src/queryRunners/ are the library's.
 const filter = {
     '**/node_modules/**': false,
     '**/test/**': false,
+    '**/src/undistributed/**': false,
     ...(scope === 'runners'
-        ? { '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/**': true, '**/src/**': false }
+        ? { '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/*QueryRunner.ts': true, '**/src/queryRunners/*/**': true, '**/src/**': false }
         : scope === 'mappers'
             ? { '**/src/queryRunners/**/errorMappers/**': true, '**/src/**': false }
         : scope === 'all'
             ? { '**/src/**': true }
-            : { '**/src/queryRunners/**': false, '**/src/**': true }),
+            : { '**/src/queryRunners/*QueryRunner.ts': false, '**/src/queryRunners/*/**': false, '**/src/**': true }),
 }
 
 /** @type {import('monocart-coverage-reports').CoverageReportOptions} */

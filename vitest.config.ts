@@ -67,24 +67,28 @@ export default defineConfig({
         coverage: {
             // Coverage scope, chosen by the tests CLI's `--coverage-scope`
             // (TS_SQL_QUERY_COVERAGE_SCOPE).
-            //   * library (default): the library without its query runners,
-            //     the legacy examples and the test infrastructure. Mirrored in
-            //     bunfig.toml's `coveragePathIgnorePatterns` so both runners
-            //     report on the same set of files. The runners are excluded
-            //     because their driver code would dilute the library's signal.
+            //   * library (default): the library without its query runners
+            //     and the test infrastructure. Mirrored in bunfig.toml's
+            //     `coveragePathIgnorePatterns` so both runners report on the
+            //     same set of files. The runners are excluded file by file
+            //     (`*QueryRunner.ts` and the folders of src/queryRunners/),
+            //     because their driver code would dilute the library's signal;
+            //     the files of src/queryRunners/ every query runs through
+            //     (QueryContextImpl, queryRunnerParams, …) are the library's.
             //   * runners: the query runners and what only they use (the
             //     errorMappers/ folders are not part of it), as a separate
             //     report.
             //   * mappers: the errorMappers/ folders alone, as a separate
             //     report.
-            //   * all: every file under src/ but the legacy examples.
+            //   * all: every file under src/.
+            // src/undistributed/ isn't distributed: no scope measures it.
             ...(process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'runners'
-                ? { include: ['src/queryRunners/**/*.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
+                ? { include: ['src/queryRunners/*QueryRunner.ts', 'src/queryRunners/*/**/*.ts'], exclude: ['src/queryRunners/**/errorMappers/**'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'mappers'
                     ? { include: ['src/queryRunners/**/errorMappers/*.ts'] }
                 : process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] === 'all'
-                    ? { include: ['src/**/*.ts'] }
-                    : { exclude: ['test/**', 'src/queryRunners/**'] }),
+                    ? { include: ['src/**/*.ts'], exclude: ['src/undistributed/**'] }
+                    : { exclude: ['test/**', 'src/undistributed/**', 'src/queryRunners/*QueryRunner.ts', 'src/queryRunners/*/**'] }),
             reportsDirectory: '.test-report/coverage',
         },
     },

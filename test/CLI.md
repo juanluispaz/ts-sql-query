@@ -183,7 +183,7 @@ the main vitest process, see [Coverage](#coverage)) has no flag.
 | `--report-format <name>` | Repeatable. See [Test-execution report formats](#test-execution-report-formats). | runtime-dependent |
 | `--coverage` | Emit coverage report under `.test-report/coverage/`. | off |
 | `--coverage-format <name>` | Repeatable. See [Coverage report formats](#coverage-report-formats). | `html` |
-| `--coverage-scope <library\|runners\|mappers\|all>` | Which source the coverage report measures: the library without its query runners, the query runners alone, the error mappers alone, or all of `src/` but the legacy examples. See [Scope](#scope-which-source-files-end-up-in-the-report). | `library` |
+| `--coverage-scope <library\|runners\|mappers\|all>` | Which source the coverage report measures: the library without its query runners, the query runners alone, the error mappers alone, or all of `src/`. See [Scope](#scope-which-source-files-end-up-in-the-report). | `library` |
 | `--open` | After a green run, open the richest available HTML report. | off |
 | **Narrowing (runtime-agnostic — translated to the active runner's spelling)** | | |
 | `--update-snapshots` | Refresh the snapshots of the tests this run executes. Translated to bun's `--update-snapshots` / vitest's `--update` for you. | off |
@@ -767,7 +767,7 @@ Node gets two heap settings of 8 GB:
 
 For **src** coverage specifically, `coverage:report` (mock-only, parallel,
 one connector per db) is enough: the only source that runs differently
-under a real DB is `src/queryRunners/**`, which is **excluded** from the
+under a real DB is the query runners, which are **excluded** from the
 default coverage scope (see "Scope" below). Adding `--docker` / `--wasm`
 therefore adds coverage only to out-of-scope driver code while costing far
 more time and memory — reach for a real-backend pass only when you
@@ -791,8 +791,8 @@ faster than vitest on Bun for the mock-only library passes. `--ui` implies
 
 ### Coverage of the query runners
 
-The query runners (`src/queryRunners/**/*.ts`) are out of the default scope on
-purpose: their driver code only runs against a real engine and would dilute
+The query runners (`src/queryRunners/*QueryRunner.ts` and the folders of
+`src/queryRunners/`) are out of the default scope on purpose: their driver code only runs against a real engine and would dilute
 the library's report. They have a report of their own:
 
 ```bash
@@ -882,12 +882,12 @@ both write `index.html`).
 
 | Scope | Measures |
 |---|---|
-| `library` (default) | `src/` without the query runners, what only they use and their error mappers (`src/queryRunners/**`) — the library's own code |
-| `runners` | the query runners and what only they use (`src/queryRunners/**/*.ts`, without the `errorMappers/` folders: the parameters of each database, the context of the query, the zones, the isolation levels, the functions of SQLite) — see [Coverage of the query runners](#coverage-of-the-query-runners) |
+| `library` (default) | `src/` without the query runners, what only they use and their error mappers (`src/queryRunners/*QueryRunner.ts` and the folders of `src/queryRunners/`) — the library's own code, with the files of `src/queryRunners/` every query runs through (the context of the query, the binding of the parameters, the zone of the process, the isolation levels, the outcome of a transaction, the plain temporal values) |
+| `runners` | the query runners and what only they use (`src/queryRunners/*QueryRunner.ts` and the folders of `src/queryRunners/` without their `errorMappers/` folders: the parameters of each database, its zones, the functions of SQLite) — see [Coverage of the query runners](#coverage-of-the-query-runners) |
 | `mappers` | the `errorMappers/` folders of `src/queryRunners/` alone — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
-| `all` | every file under `src/` but the legacy examples |
+| `all` | every file under `src/` |
 
-`test/**` is never measured. The scopes live in three project config files
+`test/**` and `src/undistributed/**` (not distributed) are never measured. The scopes live in three project config files
 (kept in sync), which read the scope from `TS_SQL_QUERY_COVERAGE_SCOPE`:
 
 - [`vitest.config.ts`](../vitest.config.ts): `test.coverage.include` / `exclude`

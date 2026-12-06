@@ -35,22 +35,24 @@ async function main(): Promise<void> {
     const t0 = performance.now()
     setResolveEnabled(false)   // structural smoke — keep it cheap
     const ids = new Ids()
-    const api = await openTsApi()
-    const ip = await buildProgram(api)
-    const src = await extractSrc(ip, ids)
-    const recon = await reconcileSimplified(src, ip)
-    src.heritage.push(...recon.heritage)
     // Plain arrays satisfy RowSink: this structural check wants every row in hand to verify
     // referential integrity, so it accumulates where the build streams.
     const testBlocks: TestBlockRow[] = []
     const testRefs: TestRefRow[] = []
-    await extractTests(ip, src.resolver, ids, testBlocks, testRefs)
-    const docs = await extractDocTests(ip, src.resolver, ids)
-    const negTypes = await extractNegTypeTests(ip, src.resolver, ids)
-    const extras = await extractExtras(ip, src.resolver, src.declMap, src.modules, ids)
-    const todos = extractTodoMarkers(ip, ids)
-    const emittedSql = await extractEmittedSql(ip, ids)
-    await api.close()
+    const api = await openTsApi()
+    const { src, recon, docs, negTypes, extras, todos, emittedSql } = await (async () => {
+        const ip = await buildProgram(api)
+        const src = await extractSrc(ip, ids)
+        const recon = await reconcileSimplified(src, ip)
+        src.heritage.push(...recon.heritage)
+        await extractTests(ip, src.resolver, ids, testBlocks, testRefs)
+        const docs = await extractDocTests(ip, src.resolver, ids)
+        const negTypes = await extractNegTypeTests(ip, src.resolver, ids)
+        const extras = await extractExtras(ip, src.resolver, src.declMap, src.modules, ids)
+        const todos = extractTodoMarkers(ip, ids)
+        const emittedSql = await extractEmittedSql(ip, ids)
+        return { src, recon, docs, negTypes, extras, todos, emittedSql }
+    })().finally(() => api.close())
     console.log(`code-indexer verify (name-based) — extracted in ${((performance.now() - t0) / 1000).toFixed(1)} s\n`)
 
     // ── counts in a sane range (catch an extractor that silently went empty) ──

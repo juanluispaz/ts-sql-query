@@ -20,8 +20,9 @@ its symbols and its types live in the server and every question is a request.
 
 - **The server is chosen in one place.** `openTsApi()` starts **tsrs** (the port of TypeScript 7 to Rust, the
   `tsrs` package) by default, and **tsgo** (the `tsc` of `typescript`) with `openTsApi('tsgo')`;
-  `tests:index` takes `--ts-server tsgo`. Both answer the same API from the same compiler version: they gave the
-  same index, row for row. tsrs is 3–4 times faster and holds half the memory.
+  `tests:index` takes `--ts-server tsgo`. The client is the `typescript` package (7.1.1-rc), and so is the
+  tsgo server; tsrs (7.1.0-rc.1) is its port to Rust, a release behind on the version number, serving the same
+  API: the two servers gave the same index, row for row. tsrs is 3–4 times faster and holds half the memory.
 - **The asynchronous API, on Bun and Node.** The synchronous one (`typescript/sync`) doesn't start on Bun (it
   reads an internal of the pipes of Node), and these tools run on both.
 - **The options of a program come from the server.** `openProgram` reads the tsconfig with `parseConfigFile`
@@ -34,8 +35,16 @@ its symbols and its types live in the server and every question is a request.
   `getSymbolAtLocation` for every reference of a file at once, and maps each symbol to its row once
   (`Resolver` in [`codeIndexer/resolve.ts`](./codeIndexer/resolve.ts)): millions of references asked one by
   one would cost tens of minutes of round trips.
-- **Close what you open.** The server is a child process: a command line closes its API at the end
-  (`api.close()`, or `closeSharedTsApi()` for the one `sharedTsApi()` opens on first use).
+- **Close what you open.** The server is a child process: a command line closes its API at the end, in a
+  `finally` (`api.close()`, or `closeSharedTsApi()` for the one `sharedTsApi()` opens on first use).
+- **A server that dies is an error, not a hang.** When the server exits before `close()` (killed, out of
+  memory), the client of `typescript/async` doesn't reject the requests in flight: on Bun the tool waits for
+  ever, on Node it may end with code 0 and its work half done. `openTsApi` starts the server at once and
+  watches it: its exit rejects every pending and later request with `The server of the TypeScript API (tsrs,
+  pid N) exited during the work (signal …)`, and sets the exit code of the process to 1, so a tool that
+  catches the error still fails. It reads three internals of the client (`process`, `connection`,
+  `sendRequestWithTiming`) and refuses to open if they are gone;
+  [`TsApiServerExit.test.ts`](../runners/general/TsApiServerExit.test.ts) kills a server on Bun and on Node.
 
 Differences of the syntax tree of TypeScript 7 a tool meets (the 6 → 7.1 port changed these and nothing else):
 `node.forEachChild(cb)` and `node.getModifiers()` are methods; `EndOfFileToken` is `EndOfFile`; the guards

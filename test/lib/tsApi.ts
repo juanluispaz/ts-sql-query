@@ -2,6 +2,7 @@
 // the audit, the authoring tools, the code indexer and the tests of test/runners/general.
 // How it works, which server it talks to and why: test/lib/TS_API.md.
 
+import type { ChildProcess } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -38,10 +39,48 @@ async function tsrsBinary(): Promise<string> {
     })
 }
 
+// The parts of the client of `typescript/async` the watch of the server reads: not public, so checked
+// when the API opens (test/runners/general/TsApiServerExit.test.ts kills a server to prove it).
+interface ClientInternals {
+    connect(): Promise<void>
+    process?: ChildProcess
+    connection?: { dispose(): void }
+    sendRequestWithTiming(type: unknown, params: unknown): Promise<unknown>
+}
+
+// When the server exits before `close()`, the pipe closes without rejecting the requests in flight, and a
+// tool would wait for ever, or end with exit code 0 with its work half done. So the exit of the server
+// disposes the connection (which rejects them) and every request fails from then on with an error that
+// says what happened; the process ends with a code other than 0 even if a tool swallows that error.
+function watchServer(api: API, server: TsServer, client: ClientInternals): void {
+    const child = client.process
+    if (!child || !client.connection || typeof client.sendRequestWithTiming !== 'function') {
+        throw new Error('test/lib/tsApi.ts: the client of typescript/async no longer has the internals it watches (process, connection, sendRequestWithTiming); see test/lib/TS_API.md')
+    }
+    let closing = false
+    let death: Error | undefined
+    const send = client.sendRequestWithTiming.bind(client)
+    client.sendRequestWithTiming = (type, params) => death ? Promise.reject(death) : send(type, params).catch((e: unknown) => { throw death ?? e })
+    child.once('exit', (code, signal) => {
+        if (closing) return
+        death = new Error(`The server of the TypeScript API (${server}, pid ${child.pid}) exited during the work (${signal ? `signal ${signal}` : `exit code ${code}`}); its pending requests are rejected`)
+        process.exitCode = 1
+        console.error(death.message)
+        child.stdin?.on('error', () => {})   // the close() a tool still calls writes to a pipe nobody reads
+        client.connection?.dispose()
+    })
+    const close = api.close.bind(api)
+    api.close = () => { closing = true; return close() }
+}
+
 /** Start the server and its client. Close it with `api.close()` when done: the server is a child process. */
 export async function openTsApi(server: TsServer = DEFAULT_TS_SERVER): Promise<API> {
     const tsserverPath = server === 'tsrs' ? await tsrsBinary() : undefined
-    return new API(tsserverPath ? { cwd: process.cwd(), tsserverPath } : { cwd: process.cwd() })
+    const api = new API(tsserverPath ? { cwd: process.cwd(), tsserverPath } : { cwd: process.cwd() })
+    const client = (api as unknown as { client: ClientInternals }).client
+    await client.connect()
+    watchServer(api, server, client)
+    return api
 }
 
 /** Run `fn` over `items` with at most `limit` calls in flight, keeping the order of the results. */

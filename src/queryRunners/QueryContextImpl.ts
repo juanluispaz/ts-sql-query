@@ -8,13 +8,23 @@ const queryContextKey: unique symbol = Symbol('ts-sql-query.queryContextKey')
 
 /** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
 export class QueryParamContextImpl implements QueryParamContext {
-    originalType: DataTypeClass | undefined = undefined
-    requestedType: DataTypeClass | undefined = undefined
-    forceTypeCast: boolean | undefined = undefined
-    isValueForColumn: boolean = false
-    originalSqlDataType: SqlDataType | undefined = undefined
-    requestedSqlDataType: SqlDataType | undefined = undefined
-    private metadata: Map<symbol, unknown> | undefined = undefined
+    originalType: DataTypeClass | undefined
+    requestedType: DataTypeClass | undefined
+    forceTypeCast: boolean | undefined
+    isValueForColumn: boolean
+    originalSqlDataType: SqlDataType | undefined
+    requestedSqlDataType: SqlDataType | undefined
+    private metadata: Map<symbol, unknown> | undefined
+
+    constructor() {
+        this.originalType = undefined
+        this.requestedType = undefined
+        this.forceTypeCast = undefined
+        this.isValueForColumn = false
+        this.originalSqlDataType = undefined
+        this.requestedSqlDataType = undefined
+        this.metadata = undefined
+    }
 
     /** Sets the original type of the parameter, which is also the one requested until a type adapter requests another */
     setOriginalType(type: DataTypeClass): void {
@@ -44,23 +54,37 @@ export class QueryParamContextImpl implements QueryParamContext {
  * runners (the fields below it)
  */
 export class QueryContextImpl implements QueryContext {
-    executionName: string | undefined = undefined
-    executionMetadata: unknown = undefined
-    executionSource: QueryExecutionSource | undefined = undefined
-    isSelectPageCount: boolean = false
-    resultColumns: readonly QueryResultColumn[] | undefined = undefined
-    connectionConfiguration: ConnectionConfiguration | undefined = undefined
-    private readonly params: (QueryParamContextImpl | undefined)[] = []
+    executionName: string | undefined
+    executionMetadata: unknown
+    executionSource: QueryExecutionSource | undefined
+    isSelectPageCount: boolean
+    resultColumns: readonly QueryResultColumn[] | undefined
+    connectionConfiguration: ConnectionConfiguration | undefined
+    private readonly params: (QueryParamContextImpl | undefined)[]
 
     /** The query has an insert with a returning clause (the SQL builder writes it, the query runner reads it) */
-    containsInsertReturningClause: boolean | undefined = undefined
+    containsInsertReturningClause: boolean | undefined
     /** The query has an insert, update or delete with a returning clause, or false when it has none */
-    containsMutationReturningClause: boolean | undefined = undefined
+    containsMutationReturningClause: boolean | undefined
     /** The number of affected rows the query runner gives, whatever the database says */
-    forcedAffectedRowCount: number | undefined = undefined
+    forcedAffectedRowCount: number | undefined
 
     /** What the type adapters kept of the query, under a symbol of their own */
-    private metadata: Map<symbol, unknown> | undefined = undefined
+    private metadata: Map<symbol, unknown> | undefined
+
+    constructor() {
+        this.executionName = undefined
+        this.executionMetadata = undefined
+        this.executionSource = undefined
+        this.isSelectPageCount = false
+        this.resultColumns = undefined
+        this.connectionConfiguration = undefined
+        this.params = []
+        this.containsInsertReturningClause = undefined
+        this.containsMutationReturningClause = undefined
+        this.forcedAffectedRowCount = undefined
+        this.metadata = undefined
+    }
 
     getMetadata(key: symbol): unknown {
         return this.metadata?.get(key)

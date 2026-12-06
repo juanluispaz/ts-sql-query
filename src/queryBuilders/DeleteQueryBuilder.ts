@@ -20,7 +20,7 @@ export class DeleteData extends MutationData {
     table: TableLike<any>
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    withs: Array<WithViewLike<any>> = []
+    withs: Array<WithViewLike<any>>
     customization?: DeleteCustomization<any, any> | undefined
     using?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined
@@ -30,7 +30,13 @@ export class DeleteData extends MutationData {
     constructor(sqlBuilder: SqlBuilder, table: TableLike<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
         this.table = table
+        this.where = undefined
         this.allowNoWhere = allowNoWhere
+        this.withs = []
+        this.customization = undefined
+        this.using = undefined
+        this.joins = undefined
+        this.oneColumn = undefined
     }
 
     buildQuery(): string {

@@ -32,15 +32,15 @@ import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
 
 /** The data of a select and of a compound select */
 export abstract class AbstractSelectData extends SelectQueryData {
-    override columns: QueryColumns = {}
+    declare columns: QueryColumns
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
     limit?: number | SqlPart | undefined
     offset?: number | SqlPart | undefined
-    withs: Array<WithViewLike<any>> = []
+    withs: Array<WithViewLike<any>>
     customization?: SelectCustomization<any> | undefined
 
-    oneColumn = false
+    oneColumn: boolean
     requiredResult?: boolean | undefined
 
 
@@ -50,6 +50,17 @@ export abstract class AbstractSelectData extends SelectQueryData {
 
     constructor(sqlBuilder: SqlBuilder) {
         super(sqlBuilder)
+        this.columns = {}
+        this.orderBy = undefined
+        this.orderingSiblingsOnly = undefined
+        this.limit = undefined
+        this.offset = undefined
+        this.withs = []
+        this.customization = undefined
+        this.oneColumn = false
+        this.requiredResult = undefined
+        this.subSelectUsing = undefined
+        this.asInlineAggregatedArrayValue = undefined
     }
 
     buildQuery(): string {
@@ -510,18 +521,18 @@ export class PlainSelectData extends AbstractSelectData {
     type: 'plain' = 'plain'
     distinct: boolean
     tablesOrViews: Array<AnyTableOrView>
-    joins: Array<JoinData> = []
+    joins: Array<JoinData>
     where?: ValueSourceNode | undefined
     startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
     connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
     connectByNoCycle?: boolean | undefined // Oracle
     having?: ValueSourceNode | undefined
-    groupBy:  Array<AnyValueSource> = []
+    groupBy:  Array<AnyValueSource>
     groupByColumnNames?: Set<AnyValueSource> | undefined
     havingColumnNames?: Set<AnyValueSource> | undefined
     requiredTablesOrViews?: Set<AnyTableOrView> | undefined
 
-    hasOptionalJoin = false
+    hasOptionalJoin: boolean
 
     // See README.md, "Building the SQL" (the recursive select)
     recursiveAnchor?: PlainSelectData | undefined
@@ -532,8 +543,24 @@ export class PlainSelectData extends AbstractSelectData {
 
     constructor(sqlBuilder: SqlBuilder, tables: Array<AnyTableOrView>, distinct: boolean) {
         super(sqlBuilder)
-        this.tablesOrViews = tables
         this.distinct = distinct
+        this.tablesOrViews = tables
+        this.joins = []
+        this.where = undefined
+        this.startWith = undefined
+        this.connectBy = undefined
+        this.connectByNoCycle = undefined
+        this.having = undefined
+        this.groupBy = []
+        this.groupByColumnNames = undefined
+        this.havingColumnNames = undefined
+        this.requiredTablesOrViews = undefined
+        this.hasOptionalJoin = false
+        this.recursiveAnchor = undefined
+        this.recursiveFn = undefined
+        this.recursiveOn = undefined
+        this.recursiveUnionAll = undefined
+        this.recursiveSelect = undefined
     }
 
     override derive(): this {

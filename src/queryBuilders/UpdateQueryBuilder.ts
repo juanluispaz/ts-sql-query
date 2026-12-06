@@ -24,10 +24,10 @@ import { impl } from '../nodes/impl.js'
 export class UpdateData extends MutationData {
     table: TableLike<any>
     shape?: { [property: string] : DBColumn | string } | undefined
-    sets: { [property: string] : any} = {}
+    sets: { [property: string] : any}
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    withs: Array<WithViewLike<any>> = []
+    withs: Array<WithViewLike<any>>
     customization?: UpdateCustomization<any, any> | undefined
     oldValues?: AnyTableOrView | undefined
     froms?: Array<AnyTableOrView> | undefined
@@ -38,7 +38,16 @@ export class UpdateData extends MutationData {
     constructor(sqlBuilder: SqlBuilder, table: TableLike<any>, allowNoWhere: boolean) {
         super(sqlBuilder)
         this.table = table
+        this.shape = undefined
+        this.sets = {}
+        this.where = undefined
         this.allowNoWhere = allowNoWhere
+        this.withs = []
+        this.customization = undefined
+        this.oldValues = undefined
+        this.froms = undefined
+        this.joins = undefined
+        this.oneColumn = undefined
     }
     buildQuery(): string {
         if (this.query) {

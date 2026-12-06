@@ -26,12 +26,12 @@ import { type HasImpl, impl } from '../nodes/impl.js'
 export class InsertData extends MutationData {
     table: TableLike<any>
     shape?: { [property: string] : string } | undefined
-    sets: { [property: string]: any } = {}
+    sets: { [property: string]: any }
     multiple?: { [property: string]: any }[] | undefined
-    isMultiple: boolean = false
+    isMultiple: boolean
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
-    withs: Array<WithViewLike<any>> = []
+    withs: Array<WithViewLike<any>>
     customization?: InsertCustomization<any, any> | undefined
     onConflictOnConstraint?: RawFragment<any> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
@@ -47,6 +47,23 @@ export class InsertData extends MutationData {
     constructor(sqlBuilder: SqlBuilder, table: TableLike<any>) {
         super(sqlBuilder)
         this.table = table
+        this.shape = undefined
+        this.sets = {}
+        this.multiple = undefined
+        this.isMultiple = false
+        this.idColumn = undefined
+        this.from = undefined
+        this.withs = []
+        this.customization = undefined
+        this.onConflictOnConstraint = undefined
+        this.onConflictOnColumns = undefined
+        this.onConflictOnColumnsWhere = undefined
+        this.onConflictDoNothing = undefined
+        this.onConflictUpdateShape = undefined
+        this.onConflictUpdateSets = undefined
+        this.onConflictUpdateWhere = undefined
+        this.valuesForInsert = undefined
+        this.oneColumn = undefined
     }
 
     override derive(): this {

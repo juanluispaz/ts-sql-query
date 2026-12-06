@@ -12,38 +12,63 @@ export type SelectColumnSql = { sql: string, name: string, position: number, par
 export class SqlBuildContext {
     readonly params: any[]
 
-    safeTableOrView: AnyTableOrView | undefined = undefined
-    orderBySafeTableOrView: AnyTableOrView | undefined = undefined
-    selectColumnsSql: Map<AnyValueSource, SelectColumnSql> | undefined = undefined
-    resultConversionDeferred: boolean = false
-    resultConversionWrapperAlias: string | undefined = undefined
-    resultConversionWithAllColumns: boolean = false
-    orderByOnWrapper: boolean = false
-    forceAliasFor: AnyTableOrView | undefined = undefined
-    forceAliasAs: string | undefined = undefined
-    fakeNamesOf: Set<AnyTableOrView> | undefined = undefined
-    generateExternalWith: boolean = false
-    withGenerated: boolean = false
-    withGeneratedFinished: boolean = false
-    aggregateArrayWrapped: boolean = false
-    resultingOperation: '_and' | '_or' | undefined = undefined
-    rootQuery: object | undefined = undefined
-    assigningValueToColumn: boolean = false
-    updateOldRowColumns: Set<DBColumn> | undefined = undefined
-    uuidTextsAsText: Set<AnyValueSource> | undefined = undefined
-    orderByDecimalAsReal: boolean = false
-    orderByZonedAsInstant: boolean = false
-    orderByUuidTextAsText: boolean = false
+    safeTableOrView: AnyTableOrView | undefined
+    orderBySafeTableOrView: AnyTableOrView | undefined
+    selectColumnsSql: Map<AnyValueSource, SelectColumnSql> | undefined
+    resultConversionDeferred: boolean
+    resultConversionWrapperAlias: string | undefined
+    resultConversionWithAllColumns: boolean
+    orderByOnWrapper: boolean
+    forceAliasFor: AnyTableOrView | undefined
+    forceAliasAs: string | undefined
+    fakeNamesOf: Set<AnyTableOrView> | undefined
+    generateExternalWith: boolean
+    withGenerated: boolean
+    withGeneratedFinished: boolean
+    aggregateArrayWrapped: boolean
+    resultingOperation: '_and' | '_or' | undefined
+    rootQuery: object | undefined
+    assigningValueToColumn: boolean
+    updateOldRowColumns: Set<DBColumn> | undefined
+    uuidTextsAsText: Set<AnyValueSource> | undefined
+    orderByDecimalAsReal: boolean
+    orderByZonedAsInstant: boolean
+    orderByUuidTextAsText: boolean
 
-    private unique = 0
+    private unique: number
     /** The name in this query of each generated name (generatedNameOf) */
-    private generatedNames: Map<string, string> | undefined = undefined
+    private generatedNames: Map<string, string> | undefined
 
-    typeAdapterContext: TypeAdapterContextImpl | undefined = undefined
+    typeAdapterContext: TypeAdapterContextImpl | undefined
     readonly queryContext: QueryContextImpl
 
     constructor(params: any[] = []) {
         this.params = params
+        this.safeTableOrView = undefined
+        this.orderBySafeTableOrView = undefined
+        this.selectColumnsSql = undefined
+        this.resultConversionDeferred = false
+        this.resultConversionWrapperAlias = undefined
+        this.resultConversionWithAllColumns = false
+        this.orderByOnWrapper = false
+        this.forceAliasFor = undefined
+        this.forceAliasAs = undefined
+        this.fakeNamesOf = undefined
+        this.generateExternalWith = false
+        this.withGenerated = false
+        this.withGeneratedFinished = false
+        this.aggregateArrayWrapped = false
+        this.resultingOperation = undefined
+        this.rootQuery = undefined
+        this.assigningValueToColumn = false
+        this.updateOldRowColumns = undefined
+        this.uuidTextsAsText = undefined
+        this.orderByDecimalAsReal = false
+        this.orderByZonedAsInstant = false
+        this.orderByUuidTextAsText = false
+        this.unique = 0
+        this.generatedNames = undefined
+        this.typeAdapterContext = undefined
         this.queryContext = queryContextOf(params)
     }
 

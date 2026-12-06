@@ -16,12 +16,11 @@
 // no-ops here — they are the parts this interceptor does not care about.
 
 import { InterceptorQueryRunner, type BeginTransactionOpts, type QueryRunner, type QueryType, getQueryContext } from '#ts-sql-query'
-import { BaseType } from '#testing'
 
-// A type is the class of a data type, with its type name: a built-in one, one of the user, or one only the library
-// uses (the boolean of a condition, an aggregated array)
+// A type is the class of a data type, with its type name and its `is`: a built-in one, one of the user, or one only
+// the library uses (the boolean of a condition, an aggregated array)
 function isKnownType(typeClass: unknown): boolean {
-    return typeof typeClass === 'function' && typeClass.prototype instanceof BaseType && typeof (typeClass as { type?: unknown }).type === 'string'
+    return typeof typeClass === 'function' && typeof (typeClass as { type?: unknown }).type === 'string' && typeof (typeClass as { is?: unknown }).is === 'function'
 }
 
 // Every parameter the library adds goes with its original type, the one requested for it and its forceTypeCast, kept

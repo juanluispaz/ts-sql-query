@@ -25,10 +25,10 @@ import {
     EqualableType,
     UuidsType,
     LocalDatesType,
+    type OptionalityOf,
     type SourceOf,
     type ValueSource,
 } from '#ts-sql-query'
-import { NumberType, NullableType, StringsType, AggregatedArraysType, AggregatedArrayType } from '#testing'
 
 type Money = number & { readonly __brand: 'Money' }
 type Status = 'open' | 'closed'
@@ -99,7 +99,6 @@ describe('DataTypeClasses', () => {
         expect(accepted(UuidType)).toEqual(['uuid'])
         expect(accepted(LocalDateType)).toEqual(['localDate'])
         expect(accepted(StringDecimalType)).toEqual(['stringDecimal'])
-        expect(accepted(AggregatedArrayType)).toEqual(['aggregatedArray'])
     })
 
     test('is-of-a-type-of-the-user-says-yes-only-to-its-class', () => {
@@ -118,20 +117,16 @@ describe('DataTypeClasses', () => {
     })
 
     test('is-of-a-group-says-yes-to-each-data-type-it-groups', () => {
-        expect(accepted(NumberType)).toEqual(['int', 'double'])
         expect(accepted(ArithmeticType)).toEqual(['int', 'double', 'bigint', 'stringDecimal', 'money', 'price'])
         expect(accepted(AdditiveType)).toEqual(['bigint', 'stringDecimal', 'money', 'price'])
         expect(accepted(IntegersType)).toEqual(['bigint', 'money'])
         expect(accepted(RealsType)).toEqual([])
         expect(accepted(DecimalsType)).toEqual(['stringDecimal', 'price'])
         expect(accepted(UuidsType)).toEqual(['uuid'])
-        expect(accepted(StringsType)).toEqual(['string'])
-        expect(accepted(AggregatedArraysType)).toEqual(['aggregatedArray'])
         expect(accepted(LocalDatesType)).toEqual(['localDate'])
         expect(accepted(ComparableType)).toEqual(['int', 'double', 'bigint', 'string', 'uuid', 'localDate', 'stringDecimal', 'money', 'price', 'version'])
         const equalable = ['int', 'double', 'bigint', 'string', 'boolean', 'uuid', 'localDate', 'stringDecimal', 'money', 'price', 'status', 'version', 'condition', 'neutral']
         expect(accepted(EqualableType)).toEqual(equalable)
-        expect(accepted(NullableType)).toEqual(equalable)
     })
 
     test('is-of-boolean-says-yes-to-a-condition-and-to-the-neutral-which-are-booleans-at-run-time', () => {
@@ -139,8 +134,8 @@ describe('DataTypeClasses', () => {
     })
 
     test('is-narrows-a-value-source-keeping-its-source-and-optionality', () => {
-        // Of a union, the value sources of the data type; of a data type it extends, the data type asked with the
-        // source and the optionality of the value source
+        // Of a union, the value sources of the data type; of the sum of a column, whose data type groups int and
+        // double, the data type asked with the source and the optionality of the value source
         function isMoney(value: typeof tThing.money | typeof tThing.double): boolean {
             if (MoneyType.is(value)) {
                 assertType<Exact<typeof value, typeof tThing.money>>()
@@ -148,17 +143,20 @@ describe('DataTypeClasses', () => {
             }
             return false
         }
-        function isInt(value: ValueSource<SourceOf<typeof tThing.int>, NumberType, 'required'>): boolean {
+        const total = conn.sum(tThing.int)
+        type Total = typeof total
+        function isInt(value: Total): boolean {
             if (IntType.is(value)) {
-                assertType<Exact<typeof value, ValueSource<SourceOf<typeof tThing.int>, IntType, 'required'>>>()
+                assertType<Exact<typeof value, ValueSource<SourceOf<Total>, IntType, OptionalityOf<Total>>>>()
                 return true
             }
             return false
         }
         expect(isMoney(tThing.money)).toBe(true)
         expect(isMoney(tThing.double)).toBe(false)
-        expect(isInt(tThing.int.add(1))).toBe(true)
-        expect(isInt(tThing.double.add(1))).toBe(false)
+        expect(isInt(total)).toBe(true)
+        expect(isInt(conn.sum(tThing.double))).toBe(false)
+        expect(DoubleType.is(conn.sum(tThing.double))).toBe(true)
     })
 
     test('each-declaration-is-a-class-of-its-own', () => {
@@ -171,7 +169,6 @@ describe('DataTypeClasses', () => {
         expect(tThing.money).toBeInstanceOf(MoneyType)
         expect(tThing.money).toBeInstanceOf(IntegersType)
         expect(tThing.int).toBeInstanceOf(IntType)
-        expect(tThing.int).toBeInstanceOf(NumberType)
         expect(tThing.int).not.toBeInstanceOf(DoubleType)
         expect(conn.const(5, 'int')).toBeInstanceOf(IntType)
         expect(tThing.money.add(tThing.money)).toBeInstanceOf(MoneyType)
@@ -183,9 +180,6 @@ describe('DataTypeClasses', () => {
         expect(tThing.uuid.asString()).toBeInstanceOf(StringType)
         expect(tThing.stringDecimal.sqrt()).toBeInstanceOf(DoubleType)
         expect(tThing.version.valueWhenNull('1')).toBeInstanceOf(VersionType)
-        expect(conn.aggregateAsArrayOfOneColumn(tThing.int)).toBeInstanceOf(AggregatedArrayType)
-        expect(conn.selectFrom(tThing).select({ int: tThing.int }).forUseAsInlineAggregatedArrayValue()).toBeInstanceOf(AggregatedArrayType)
-        expect(conn.aggregateAsArrayOfOneColumn(tThing.int).onlyWhenOrNull(false)).toBeInstanceOf(AggregatedArrayType)
     })
 
     test('the-text-of-a-uuid-keeps-its-class-only-where-its-sql-is-kept', () => {

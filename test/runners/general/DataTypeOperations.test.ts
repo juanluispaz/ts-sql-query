@@ -35,9 +35,9 @@ import {
     type DataTypeOf,
     type ValueSource,
     type DynamicConditionForModel,
+    extractColumnsFrom,
 } from '#ts-sql-query'
 import type { DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '#ts-sql-query'
-import { NumberType, IfType, type AlwaysIfValueSource, type MergeRequired, type OptionalTypeRequiredOrAny, type TypedValueSource, type RemapIValueSourceType, type RemapValueSourceType, type RemapValueSourceTypeWithOptionalType, type Argument, type ArgForFn, type MapArgumentToValueSource, type TypeOfArgument, type AggregatedArrayProjectableAsNullableType, type AggregatedArrayType, type Column, type typeName } from '#testing'
 import type { DynamicCondition, FilterOf } from '#ts-sql-query'
 import type { DynamicCondition as DynamicConditionOfVersion1 } from '#ts-sql-query/v1/expressions/dynamicConditionUsingFilters'
 
@@ -69,6 +69,16 @@ abstract class OwnStatusType extends EqualableType<Status, 'Status'> { }
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     moneyArg = this.arg(MoneyType, 'optional')
+    // A fragment of an int, an optional money and a text that takes only a value: inside it, each argument is a value
+    // source of its data type and optionality
+    intMoneyAndText = this.buildFragmentWithArgs(this.arg('int', 'required'), this.moneyArg, this.valueArg('string', 'required')).as((int, money, text) => {
+        assertType<Exact<DataTypeOf<typeof int>, IntType>>()
+        assertType<Exact<OptionalityOf<typeof int>, 'required'>>()
+        assertType<Exact<DataTypeOf<typeof money>, MoneyType>>()
+        assertType<Exact<OptionalityOf<typeof money>, 'optional'>>()
+        assertType<Exact<DataTypeOf<typeof text>, StringType>>()
+        return this.fragmentWithType('int', 'optional').sql`${int} + ${money} + length(${text})`
+    })
 }
 
 class TFirst extends Table<DBConnection, 'TFirst'> {
@@ -113,10 +123,13 @@ const { anInt, aString, aMoney, anOther, intNamedMoney, aBoolean, aBigint, aDeci
 const { aDouble, otherMoney, otherDecimal, optionalString } = tSecond
 // A number whose data type TypeScript doesn't know: int or double
 const aNumber = tSecond.anInt.add(1)
+// The data type of such a number, the group of int and double, as the sum of an int gives it
+const sumOfAnInt = conn.sum(tFirst.anInt)
+type NumberGroupType = DataTypeOf<typeof sumOfAnInt>
 
 describe('The operations of the data types', () => {
     test('int-and-double-work-together-through-their-group', () => {
-        assertType<Exact<typeof aNumber, ValueSource<S2, NumberType, 'required'>>>()
+        assertType<Exact<typeof aNumber, ValueSource<S2, NumberGroupType, 'required'>>>()
         const intEqualsDouble = anInt.equals(aDouble)
         assertType<Exact<typeof intEqualsDouble, ValueSource<S1 | S2, BooleanType, 'optional'>>>()
         const intEqualsNumber = anInt.equals(5)
@@ -169,12 +182,16 @@ describe('The operations of the data types', () => {
         assertType<typeof ifAndAlwaysIf extends IfValueSource<any, any> ? true : false>()
         const alwaysIfOrIf = anAlwaysIf.or(anIf)
         assertType<Exact<SourceOf<typeof alwaysIfOrIf>, S0 | S2>>()
-        assertType<typeof alwaysIfOrIf extends AlwaysIfValueSource<any, any> ? true : false>()
+        // What an always-if gives stays one; what an if gives doesn't become one
+        const anAlwaysIfOfBoth = conn.dynamicBooleanExpressionUsing(tFirst, tSecond)
+        assertType<typeof alwaysIfOrIf extends typeof anAlwaysIfOfBoth ? true : false>()
+        assertType<typeof ifAndAlwaysIf extends typeof anAlwaysIfOfBoth ? false : true>()
         // @ts-expect-error a number is not logical
         aBoolean.and(anInt)
-        // A condition is not a value source; a boolean is
-        assertType<typeof anIf extends TypedValueSource<any, any, any> ? false : true>()
-        assertType<typeof aBoolean extends TypedValueSource<any, any, any> ? true : false>()
+        // A condition is not a value to select; a boolean is
+        // @ts-expect-error a condition is not a value
+        conn.selectFrom(tSecond).select({ anIf })
+        conn.selectFrom(tFirst).select({ aBoolean })
         expect(BooleanType.is(booleanAndIf)).toBe(true)
     })
 
@@ -184,11 +201,11 @@ describe('The operations of the data types', () => {
         const intPlusDouble = anInt.add(aDouble)
         assertType<Exact<typeof intPlusDouble, ValueSource<S1 | S2, DoubleType, 'optional'>>>()
         const intPlusValue = anInt.add(1)
-        assertType<Exact<typeof intPlusValue, ValueSource<S1, NumberType, 'required'>>>()
+        assertType<Exact<typeof intPlusValue, ValueSource<S1, NumberGroupType, 'required'>>>()
         const doublePlusValue = aDouble.add(1)
         assertType<Exact<typeof doublePlusValue, ValueSource<S2, DoubleType, 'optional'>>>()
         const intPlusNumber = anInt.add(aNumber)
-        assertType<Exact<typeof intPlusNumber, ValueSource<S1 | S2, NumberType, 'required'>>>()
+        assertType<Exact<typeof intPlusNumber, ValueSource<S1 | S2, NumberGroupType, 'required'>>>()
         const numberTimesDouble = aNumber.multiply(aDouble)
         assertType<Exact<typeof numberTimesDouble, ValueSource<S2, DoubleType, 'optional'>>>()
         const intCeil = aDouble.ceil()
@@ -202,7 +219,7 @@ describe('The operations of the data types', () => {
         const intWhenNullDouble = anInt.valueWhenNull(aDouble)
         assertType<Exact<typeof intWhenNullDouble, ValueSource<S1 | S2, DoubleType, 'optional'>>>()
         const intWhenNullValue = anInt.valueWhenNull(0)
-        assertType<Exact<typeof intWhenNullValue, ValueSource<S1, NumberType, 'required'>>>()
+        assertType<Exact<typeof intWhenNullValue, ValueSource<S1, NumberGroupType, 'required'>>>()
         const intWhenNullInt = anInt.valueWhenNull(anInt)
         assertType<Exact<typeof intWhenNullInt, ValueSource<S1, IntType, 'required'>>>()
         const stringWhenNull = aString.valueWhenNull('')
@@ -210,7 +227,7 @@ describe('The operations of the data types', () => {
         const moneyWhenNull = aMoney.valueWhenNull(otherMoney)
         assertType<Exact<typeof moneyWhenNull, ValueSource<S1 | S2, MoneyType, 'optional'>>>()
         expect(DoubleType.is(intPlusDouble)).toBe(true)
-        expect(NumberType.is(intPlusValue)).toBe(true)
+        expect(IntType.is(intPlusValue)).toBe(true)
     })
 
     test('the-other-numbers-work-only-with-themselves', () => {
@@ -306,7 +323,7 @@ describe('The operations of the data types', () => {
     test('aggregated-arrays', () => {
         const anArray = conn.aggregateAsArray({ a: aDate })
         type SA = SourceOf<typeof anArray>
-        type ArrayType = AggregatedArrayProjectableAsNullableType<{ a?: Date }[], { a: Date | null }[]>
+        type ArrayType = DataTypeOf<typeof anArray>
         assertType<Exact<typeof anArray, ValueSource<SA, ArrayType, 'required'>>>()
         // An inline select of one value has no value when it gives no rows
         const optionalArray = conn.selectFrom(tFirst).selectOneColumn(anArray).forUseAsInlineQueryValue()
@@ -315,33 +332,51 @@ describe('The operations of the data types', () => {
         const emptyForNoValue = optionalArray.useEmptyArrayForNoValue()
         assertType<Exact<typeof emptyForNoValue, ValueSource<SO, ArrayType, 'required'>>>()
         const asNullable = optionalArray.projectingOptionalValuesAsNullable()
-        assertType<Exact<typeof asNullable, ValueSource<SO, AggregatedArrayType<{ a: Date | null }[]>, 'optional'>>>()
+        assertType<Exact<OptionalityOf<typeof asNullable>, 'optional'>>()
+        // The rows: the optional values of each element left out, or projected as null
+        const withEmptyArray = conn.selectFrom(tSecond).select({ dates: emptyForNoValue })
+        assertType<Exact<Awaited<ReturnType<typeof withEmptyArray.executeSelectOne>>, { dates: { a?: Date }[] }>>()
+        const withNullable = conn.selectFrom(tSecond).select({ dates: asNullable })
+        assertType<Exact<Awaited<ReturnType<typeof withNullable.executeSelectOne>>, { dates?: { a: Date | null }[] }>>()
         expect(conn.selectFrom(tSecond).select({ dates: emptyForNoValue }).query()).toBe("select ((select json_agg(json_build_object('a', a_date)) as result from first))::text as dates from second")
     })
 
     test('another-source-for-a-value-source', () => {
-        assertType<Exact<RemapValueSourceType<'x/', typeof anInt>, ValueSource<'x/', IntType, 'required'>>>()
-        assertType<Exact<RemapValueSourceTypeWithOptionalType<'x/', typeof aMoney, 'optional'>, ValueSource<'x/', MoneyType, 'optional'>>>()
+        // A column of a select used as a view keeps its data type and its optionality, with the source of the view
+        const asView = conn.selectFrom(tFirst).select({ anInt, aMoney: aMoney.asOptional() }).forUseInQueryAs('x')
+        type SX = SourceOf<typeof asView.anInt>
+        assertType<Exact<DataTypeOf<typeof asView.anInt>, IntType>>()
+        assertType<Exact<OptionalityOf<typeof asView.anInt>, 'required'>>()
+        assertType<Exact<DataTypeOf<typeof asView.aMoney>, MoneyType>>()
+        assertType<Exact<OptionalityOf<typeof asView.aMoney>, 'optional'>>()
+        assertType<Exact<SourceOf<typeof asView.aMoney>, SX>>()
+        assertType<S1 extends SX ? false : true>()
+        // An int position takes a number of another source, and not a text
         const doubleInput: ValueSource<S2, DoubleType, 'required'> = aDouble.valueWhenNull(0)
-        const intInput: RemapIValueSourceType<S2, typeof anInt> = doubleInput
+        const intEqualsDouble = anInt.equals(doubleInput)
+        assertType<Exact<SourceOf<typeof intEqualsDouble>, S1 | S2>>()
         // @ts-expect-error a text is not what an int position accepts
-        const notAnIntInput: RemapIValueSourceType<S1, typeof anInt> = aString
-        expect([intInput, notAnIntInput].length).toBe(2)
+        const intEqualsText = anInt.equals(aString)
+        expect([intEqualsDouble, intEqualsText].length).toBe(2)
     })
 
     test('the-arguments-and-the-fragments-of-a-data-type', () => {
-        type IntArg = Argument<IntType, 'required', 'combined'>
-        type OptionalMoneyArg = Argument<MoneyType, 'optional', 'combined'>
-        type ValueArg = Argument<StringType, 'required', 'value'>
-        assertType<Exact<TypeOfArgument<IntArg>, number>>()
-        assertType<Exact<TypeOfArgument<OptionalMoneyArg>, Money | null | undefined>>()
-        assertType<Exact<MapArgumentToValueSource<'n/', IntArg>, ValueSource<'n/', IntType, 'required'>>>()
-        assertType<Exact<ArgForFn<S1, ValueArg>, never>>()
-        assertType<Exact<typeof conn.moneyArg, Argument<MoneyType, 'optional', 'combined'>>>()
-        const moneyForArg: ArgForFn<S2, OptionalMoneyArg> = otherMoney
-        // @ts-expect-error a value argument of another type name
-        const otherForArg: ArgForFn<S1, OptionalMoneyArg> = anOther
-        expect([moneyForArg, otherForArg].length).toBe(2)
+        // An int takes a number or an int value source; an optional money a money, null, undefined or a money value
+        // source; the text that takes only a value, a text
+        const ofValues = conn.intMoneyAndText(5, 5 as Money, 'x')
+        assertType<Exact<DataTypeOf<typeof ofValues>, IntType>>()
+        const ofValueSources = conn.intMoneyAndText(anInt, otherMoney, 'x')
+        assertType<Exact<SourceOf<typeof ofValueSources>, S1 | S2>>()
+        const withoutMoney = [conn.intMoneyAndText(anInt, null, 'x'), conn.intMoneyAndText(anInt, undefined, 'x')]
+        // @ts-expect-error a text is not an int
+        const textForInt = conn.intMoneyAndText('5', null, 'x')
+        // @ts-expect-error a value source of another type name
+        const otherForMoney = conn.intMoneyAndText(5, anOther, 'x')
+        // @ts-expect-error an argument that takes only a value takes no value source
+        const valueSourceForValue = conn.intMoneyAndText(5, null, aString)
+        expect([ofValues, ofValueSources, ...withoutMoney, textForInt, otherForMoney, valueSourceForValue].length).toBe(7)
+        expect(conn.selectFrom(tFirst).join(tSecond).on(anInt.equals(tSecond.anInt)).selectOneColumn(ofValueSources).query())
+            .toBe('select first.an_int + second.other_money + length($1) as result from first join second on first.an_int = second.an_int')
 
         const fragmentOfOne = conn.fragmentWithType('int', 'optional').sql`${aString} + 1`
         assertType<Exact<typeof fragmentOfOne, ValueSource<S1, IntType, 'optional'>>>()
@@ -355,9 +390,6 @@ describe('The operations of the data types', () => {
         if (anything instanceof IntType) {
             assertType<Exact<typeof anything, IntType>>()
         }
-        // A condition is a boolean at run time: its data type has no type guard
-        // @ts-expect-error it has none
-        expect(() => IfType.is(anInt)).toThrow(TypeError)
         expect(anything instanceof IntType).toBe(true)
     })
 
@@ -366,8 +398,6 @@ describe('The operations of the data types', () => {
             byClass = this.column('amount', MoneyType)
             builtInByClass = this.optionalColumn('id', IntType)
             builtInByName = this.optionalColumn('id', 'int')
-            // @ts-expect-error a class that groups data types has no type of its own
-            group = this.column('id', NumberType)
             // @ts-expect-error a family has no type name
             family = this.column('id', IntegersType)
             constructor() {
@@ -378,7 +408,8 @@ describe('The operations of the data types', () => {
         assertType<Exact<SourceOf<typeof tProbe.byClass>, SourceOf<typeof tProbe.builtInByName>>>()
         assertType<Exact<DataTypeOf<typeof tProbe.byClass>, MoneyType>>()
         assertType<Exact<OptionalityOf<typeof tProbe.byClass>, 'required'>>()
-        assertType<typeof tProbe.byClass extends Column ? true : false>()
+        // A column: extractColumnsFrom takes it
+        assertType<Exact<ReturnType<typeof extractColumnsFrom<TProbe>>['byClass'], typeof tProbe.byClass>>()
         assertType<Exact<typeof tProbe.builtInByClass, typeof tProbe.builtInByName>>()
         const moneyConst = conn.const(5 as Money, MoneyType)
         const intConst = conn.const(5, 'int')
@@ -462,8 +493,17 @@ describe('The operations of the data types', () => {
             }
         }
         const families = new TFamilies()
-        assertType<Exact<typeof families.cash[typeof typeName], 'type:Cash:'>>()
-        assertType<Exact<typeof families.quantity[typeof typeName], 'type:Quantity:'>>()
+        // The type name is part of the data type: a value source of the same family and another type name isn't one
+        abstract class OtherCashType extends AdditiveType<Cash, 'OtherCash'> { static override readonly type = 'OtherCash' }
+        abstract class OtherQuantityType extends IntegersType<number, 'OtherQuantity'> { static override readonly type = 'OtherQuantity' }
+        type SF = SourceOf<typeof families.cash>
+        const sameCash: ValueSource<SF, CashType, 'required'> = families.cash
+        // @ts-expect-error another type name
+        const otherCash: ValueSource<SF, OtherCashType, 'required'> = families.cash
+        const sameQuantity: ValueSource<SF, QuantityType, 'required'> = families.quantity
+        // @ts-expect-error another type name
+        const otherQuantity: ValueSource<SF, OtherQuantityType, 'required'> = families.quantity
+        expect([sameCash, otherCash, sameQuantity, otherQuantity].length).toBe(4)
         assertType<Exact<DataTypeOf<typeof families.cash>, CashType>>()
 
         const cashSum = families.cash.add(families.cash)
@@ -546,14 +586,24 @@ describe('The operations of the data types', () => {
         assertType<Exact<CombinedOptionality<any, 'required'>, 'optional'>>()
         assertType<Exact<CombinedOptionality<'required', any>, 'optional'>>()
         assertType<Exact<CombinedOptionality<any, any>, 'optional'>>()
-        assertType<Exact<MergeRequired<any, 'required'>, 'optional'>>()
-        assertType<Exact<MergeRequired<'required', any>, 'optional'>>()
-        assertType<Exact<OptionalTypeRequiredOrAny<any>, any>>()
+        const anyText: ValueSource<S1, StringType, any> = aString
+        const anyConcatRequired = anyText.concatIgnoringNull(aString)
+        assertType<Exact<OptionalityOf<typeof anyConcatRequired>, 'optional'>>()
+        const requiredConcatAny = aString.concatIgnoringNull(anyText)
+        assertType<Exact<OptionalityOf<typeof requiredConcatAny>, 'optional'>>()
+        // The two queries of a compound select agree on a column of an unknown optionality, whatever the other one is
+        conn.selectFrom(tFirst).select({ text: anyText }).union(conn.selectFrom(tSecond).select({ text: optionalString }))
+        conn.selectFrom(tSecond).select({ text: optionalString }).union(conn.selectFrom(tFirst).select({ text: anyText }))
         // The other optionalities are not taken as any
         assertType<Exact<CombinedOptionality<'required', 'required'>, 'required'>>()
         assertType<Exact<CombinedOptionality<'requiredInOptionalObject', 'required'>, 'requiredInOptionalObject'>>()
-        assertType<Exact<MergeRequired<'optional', 'required'>, 'required'>>()
-        assertType<Exact<OptionalTypeRequiredOrAny<'required'>, 'required'>>()
-        expect(true).toBe(true)
+        const optionalConcatRequired = optionalString.concatIgnoringNull(aString)
+        assertType<Exact<OptionalityOf<typeof optionalConcatRequired>, 'required'>>()
+        // A required column of a compound select is required in both queries
+        // @ts-expect-error an optional column where the other query has a required one
+        conn.selectFrom(tFirst).select({ text: aString }).union(conn.selectFrom(tSecond).select({ text: optionalString }))
+        const requiredCompound = conn.selectFrom(tFirst).select({ text: aString }).union(conn.selectFrom(tFirst).select({ text: aString })).forUseInQueryAs('c')
+        assertType<Exact<OptionalityOf<typeof requiredCompound.text>, 'required'>>()
+        expect(conn.selectFrom(requiredCompound).select({ text: requiredCompound.text }).query()).toBe('with c as (select a_string as text from first union select a_string as text from first) select text as text from c')
     })
 })

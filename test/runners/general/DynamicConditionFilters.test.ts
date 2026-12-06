@@ -1,11 +1,11 @@
 // The filter a dynamic condition gives to each data type is derived from the operations its class exposes (FilterOf):
-// it is the same filter the library wrote by hand for each data type before, written out here, except for the three
+// it is the same filter the library wrote by hand for each data type before, written out here, except for the
 // corrections at the end. The names of version 1 (NumberFilter, ...) are those same filters.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
-import { IntegersType, exposeFilterOperations, filterOperation, type ValueSource, type BooleanType, type LocalDateTimeType, type LocalDateType, type LocalTimeType, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type DoubleType, type IntType, type BigintType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type DataTypeName, type FilterOf } from '#ts-sql-query'
-import type { AnyValueSource, TypedValueSource, AnyType, IValueSource, AggregatedArrayType, AlwaysIfType, BooleanConditionType, ConditionType, IfType, NumberType, StringsType, valueSourceType, DataTypeOfName, FilterTypeOf, MapValueSourceToFilter } from '#testing'
+import { IntegersType, NoopQueryRunner, Table, exposeFilterOperations, filterOperation, type DataTypeOf, type DynamicCondition, type LocalDatesType, type LocalDateTimesType, type LocalTimesType, type IntType, type DecimalsType, type StringDecimalType, type RealsType, type StringType, type UuidsType, type ComparableType, type EqualableType, type EnumType, type FilterOf } from '#ts-sql-query'
+import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import type {
     BigintFilter, BooleanFilter, ComparableFilter, DateFilter, DateTimeFilter, EqualableFilter, Filter, NullableFilter,
     NumberFilter, StringFilter, TimeFilter,
@@ -89,42 +89,6 @@ interface ExpectedTimeFilter extends ExpectedComparableFilter<Date> { }
 interface ExpectedDateTimeFilter extends ExpectedComparableFilter<Date> { }
 interface ExpectedUuidsFilter<TYPE> extends ExpectedComparableFilter<TYPE>, ExpectedTextFilter<TYPE> { }
 
-type ExpectedFilterTypeOf<TYPE> =
-    TYPE extends 'boolean' ? ExpectedBooleanFilter :
-    TYPE extends 'int' ? ExpectedNumberFilter :
-    TYPE extends 'bigint' ? ExpectedBigintFilter :
-    TYPE extends 'double' ? ExpectedNumberFilter :
-    TYPE extends 'string' ? ExpectedStringFilter :
-    TYPE extends 'uuid' ? ExpectedStringFilter :
-    TYPE extends 'stringDecimal' ? ExpectedStringDecimalFilter :
-    TYPE extends 'localDate' ? ExpectedDateFilter :
-    TYPE extends 'localTime' ? ExpectedTimeFilter :
-    TYPE extends 'localDateTime' ? ExpectedDateTimeFilter :
-    TYPE extends DataTypeName ? ExpectedMapValueSourceToFilter<ValueSource<any, DataTypeOfName<TYPE>, 'required'>> :
-    TYPE extends AnyValueSource ? ExpectedMapValueSourceToFilter<TYPE> :
-    TYPE extends AnyType ? ExpectedMapValueSourceToFilter<ValueSource<any, TYPE, 'required'>> :
-    never
-
-type ExpectedMapValueSourceToFilter<TYPE> =
-    TYPE extends TypedValueSource<any, infer T, any> ? (
-        TYPE extends IValueSource<any, BooleanType, any> ? ExpectedBooleanFilter :
-        TYPE extends IValueSource<any, BigintType, any> ? ExpectedBigintFilter :
-        TYPE extends IValueSource<any, NumberType, any> ? ExpectedNumberFilter :
-        TYPE extends IValueSource<any, StringType, any> ? ExpectedStringFilter :
-        TYPE extends IValueSource<any, UuidType, any> ? ExpectedStringFilter :
-        TYPE extends IValueSource<any, StringDecimalType, any> ? ExpectedStringDecimalFilter :
-        TYPE extends IValueSource<any, LocalDateTimeType, any> ? ExpectedDateTimeFilter :
-        TYPE extends IValueSource<any, LocalDateType, any> ? ExpectedDateFilter :
-        TYPE extends IValueSource<any, LocalTimeType, any> ? ExpectedTimeFilter :
-        TYPE extends IValueSource<any, AggregatedArrayType<any>, any>  ? Filter | Array<Filter> :
-        TYPE extends { [valueSourceType]: infer DATA_TYPE } ? (
-            DATA_TYPE extends UuidsType<any, any> ? ExpectedUuidsFilter<T> :
-            DATA_TYPE extends ComparableType<any, any> ? ExpectedComparableFilter<T> :
-            DATA_TYPE extends EqualableType<any, any> ? ExpectedEqualableFilter<T> :
-            Filter
-        ) : Filter
-    ) : never
-
 // ---- The checks -----------------------------------------------------------------------------------------------------
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
@@ -140,7 +104,6 @@ type Ratio = number & { readonly __ratio: true }
 type Day = string & { readonly __day: true }
 type Hour = string & { readonly __hour: true }
 type Moment = string & { readonly __moment: true }
-type Email = string & { readonly __email: true }
 type CustomerId = string & { readonly __customerId: true }
 declare abstract class StatusType extends EnumType<Status, 'Status'> { }
 declare abstract class CodeType extends EqualableType<Code, 'Code'> { }
@@ -151,55 +114,23 @@ declare abstract class RatioType extends RealsType<Ratio, 'Ratio'> { }
 declare abstract class DayType extends LocalDatesType<Day, 'Day'> { }
 declare abstract class HourType extends LocalTimesType<Hour, 'Hour'> { }
 declare abstract class MomentType extends LocalDateTimesType<Moment, 'Moment'> { }
-declare abstract class EmailType extends StringsType<Email> { }
 declare abstract class CustomerIdType extends UuidsType<CustomerId, 'CustomerId'> { }
 declare abstract class CentsType extends IntType { }
 declare abstract class NameType extends StringType { }
 
-type VS<TYPE extends AnyType> = ValueSource<any, TYPE, 'required'>
-
-type IdenticalByName = [
-    Assert<Equal<FilterTypeOf<'boolean'>, ExpectedFilterTypeOf<'boolean'>>>,
-    Assert<Equal<FilterTypeOf<'int'>, ExpectedFilterTypeOf<'int'>>>,
-    Assert<Equal<FilterTypeOf<'bigint'>, ExpectedFilterTypeOf<'bigint'>>>,
-    Assert<Equal<FilterTypeOf<'double'>, ExpectedFilterTypeOf<'double'>>>,
-    Assert<Equal<FilterTypeOf<'string'>, ExpectedFilterTypeOf<'string'>>>,
-    Assert<Equal<FilterTypeOf<'uuid'>, ExpectedFilterTypeOf<'uuid'>>>,
-    Assert<Equal<FilterTypeOf<'stringDecimal'>, ExpectedFilterTypeOf<'stringDecimal'>>>,
-    Assert<Equal<FilterTypeOf<'localDate'>, ExpectedFilterTypeOf<'localDate'>>>,
-    Assert<Equal<FilterTypeOf<'localTime'>, ExpectedFilterTypeOf<'localTime'>>>,
-    Assert<Equal<FilterTypeOf<'localDateTime'>, ExpectedFilterTypeOf<'localDateTime'>>>,
-]
-
-type IdenticalByValueSource = [
-    Assert<Equal<MapValueSourceToFilter<VS<BooleanType>>, ExpectedMapValueSourceToFilter<VS<BooleanType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<BooleanConditionType>>, ExpectedMapValueSourceToFilter<VS<BooleanConditionType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<IntType>>, ExpectedMapValueSourceToFilter<VS<IntType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<DoubleType>>, ExpectedMapValueSourceToFilter<VS<DoubleType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<NumberType>>, ExpectedMapValueSourceToFilter<VS<NumberType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<BigintType>>, ExpectedMapValueSourceToFilter<VS<BigintType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<StringType>>, ExpectedMapValueSourceToFilter<VS<StringType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<UuidType>>, ExpectedMapValueSourceToFilter<VS<UuidType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<StringDecimalType>>, ExpectedMapValueSourceToFilter<VS<StringDecimalType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<LocalDateType>>, ExpectedMapValueSourceToFilter<VS<LocalDateType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<LocalTimeType>>, ExpectedMapValueSourceToFilter<VS<LocalTimeType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<LocalDateTimeType>>, ExpectedMapValueSourceToFilter<VS<LocalDateTimeType>>>>,
-]
-
+// The data types of the user: the filter of the family each one extends, with the type of its values
 type IdenticalOfTheUser = [
-    Assert<Equal<FilterTypeOf<StatusType>, ExpectedFilterTypeOf<StatusType>>>,
-    Assert<Equal<FilterTypeOf<CodeType>, ExpectedFilterTypeOf<CodeType>>>,
-    Assert<Equal<FilterTypeOf<VersionType>, ExpectedFilterTypeOf<VersionType>>>,
-    Assert<Equal<FilterTypeOf<MoneyType>, ExpectedFilterTypeOf<MoneyType>>>,
-    Assert<Equal<FilterTypeOf<AmountType>, ExpectedFilterTypeOf<AmountType>>>,
-    Assert<Equal<FilterTypeOf<RatioType>, ExpectedFilterTypeOf<RatioType>>>,
-    Assert<Equal<FilterTypeOf<DayType>, ExpectedFilterTypeOf<DayType>>>,
-    Assert<Equal<FilterTypeOf<HourType>, ExpectedFilterTypeOf<HourType>>>,
-    Assert<Equal<FilterTypeOf<MomentType>, ExpectedFilterTypeOf<MomentType>>>,
-    Assert<Equal<FilterTypeOf<CentsType>, ExpectedFilterTypeOf<CentsType>>>,
-    Assert<Equal<FilterTypeOf<NameType>, ExpectedFilterTypeOf<NameType>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<MoneyType>>, ExpectedMapValueSourceToFilter<VS<MoneyType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<StatusType>>, ExpectedMapValueSourceToFilter<VS<StatusType>>>>,
+    Assert<Equal<FilterOf<StatusType>, ExpectedEqualableFilter<Status>>>,
+    Assert<Equal<FilterOf<CodeType>, ExpectedEqualableFilter<Code>>>,
+    Assert<Equal<FilterOf<VersionType>, ExpectedComparableFilter<Version>>>,
+    Assert<Equal<FilterOf<MoneyType>, ExpectedComparableFilter<Money>>>,
+    Assert<Equal<FilterOf<AmountType>, ExpectedComparableFilter<Amount>>>,
+    Assert<Equal<FilterOf<RatioType>, ExpectedComparableFilter<Ratio>>>,
+    Assert<Equal<FilterOf<DayType>, ExpectedComparableFilter<Day>>>,
+    Assert<Equal<FilterOf<HourType>, ExpectedComparableFilter<Hour>>>,
+    Assert<Equal<FilterOf<MomentType>, ExpectedComparableFilter<Moment>>>,
+    Assert<Equal<FilterOf<CentsType>, ExpectedNumberFilter>>,
+    Assert<Equal<FilterOf<NameType>, ExpectedStringFilter>>,
 ]
 
 // The names of version 1, and the filters of the data types they named
@@ -218,11 +149,26 @@ type IdenticalPublicNames = [
     Assert<Equal<FilterOf<UuidsType<string, string>>, ExpectedUuidsFilter<string>>>,
 ]
 
-// The conditions: no operation exposed. Is the empty mapped type identical to Filter?
-type Conditions = [
-    Assert<Equal<MapValueSourceToFilter<VS<ConditionType>>, ExpectedMapValueSourceToFilter<VS<ConditionType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<IfType>>, ExpectedMapValueSourceToFilter<VS<IfType>>>>,
-    Assert<Equal<MapValueSourceToFilter<VS<AlwaysIfType>>, ExpectedMapValueSourceToFilter<VS<AlwaysIfType>>>>,
+// The columns of a dynamic condition built from value sources of the queries
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
+const conn = new DBConnection(new NoopQueryRunner())
+const tThing = new class TThing extends Table<DBConnection, 'TThing'> {
+    int = this.column('int', 'int')
+    constructor() { super('thing') }
+}()
+const aCondition = tThing.int.equals(1)
+const anIf = tThing.int.equalsIfValue(1)
+const anAlwaysIf = conn.dynamicBooleanExpressionUsing(tThing)
+const aNumber = conn.sum(tThing.int)
+const anAggregatedArray = conn.aggregateAsArrayOfOneColumn(tThing.int)
+type OfValueSources = DynamicCondition<{ condition: typeof aCondition, if: typeof anIf, alwaysIf: typeof anAlwaysIf, number: typeof aNumber, array: typeof anAggregatedArray }>
+type FromValueSources = [
+    // A condition is a boolean; an if and an always-if expose no operation
+    Assert<Equal<NonNullable<OfValueSources['condition']>, ExpectedBooleanFilter>>,
+    Assert<Equal<keyof NonNullable<OfValueSources['if']>, never>>,
+    Assert<Equal<keyof NonNullable<OfValueSources['alwaysIf']>, never>>,
+    // A number that may be an int or a double: the filter of the numbers
+    Assert<Equal<NonNullable<OfValueSources['number']>, ExpectedNumberFilter>>,
 ]
 
 // ---- The known differences, accepted as corrections -----------------------------------------------------------------
@@ -230,21 +176,13 @@ type Conditions = [
 // 1. A uuid of the user: the text operators take a text (they apply to asString()), not the value of the uuid
 interface UserUuidFilter extends ExpectedComparableFilter<CustomerId>, ExpectedTextFilter<string> { }
 type UuidOfTheUser = [
-    AssertNot<Equal<FilterTypeOf<CustomerIdType>, ExpectedFilterTypeOf<CustomerIdType>>>,
-    Assert<Equal<FilterTypeOf<CustomerIdType>, UserUuidFilter>>,
+    Assert<Equal<FilterOf<CustomerIdType>, UserUuidFilter>>,
     AssertNot<Equal<FilterOf<UuidsType<CustomerId, string>>, ExpectedUuidsFilter<CustomerId>>>,
 ]
 // 2. An aggregated array: an empty filter, no longer `Filter | Array<Filter>`
 type AggregatedArray = [
-    AssertNot<Equal<MapValueSourceToFilter<VS<AggregatedArrayType<any>>>, ExpectedMapValueSourceToFilter<VS<AggregatedArrayType<any>>>>>,
-    Assert<Equal<keyof MapValueSourceToFilter<VS<AggregatedArrayType<any>>>, never>>,
-]
-// 3. A text of the user (StringsType): also the text operators
-interface UserTextFilter extends ExpectedComparableFilter<Email>, ExpectedTextFilter<string> { }
-type TextOfTheUser = [
-    AssertNot<Equal<FilterTypeOf<EmailType>, ExpectedFilterTypeOf<EmailType>>>,
-    Assert<Equal<ExpectedFilterTypeOf<EmailType>, ExpectedComparableFilter<Email>>>,
-    Assert<Equal<FilterTypeOf<EmailType>, UserTextFilter>>,
+    Assert<Equal<keyof FilterOf<DataTypeOf<typeof anAggregatedArray>>, never>>,
+    Assert<Equal<keyof NonNullable<OfValueSources['array']>, never>>,
 ]
 
 // What exposeFilterOperations accepts: a method that gives a condition and has no parameters or one that is required
@@ -299,8 +237,8 @@ describe('The filters of the data types', () => {
         assertType<Exact<keyof FilterOf<LevelType>, keyof FilterOf<IntegersType<number, 'Level'>> | 'isHigh' | 'atLeast'>>()
     })
 
-    test('each-filter-is-the-one-written-by-hand-before-except-the-three-corrections', () => {
-        type Checked = [IdenticalByName, IdenticalByValueSource, IdenticalOfTheUser, IdenticalPublicNames, Conditions, UuidOfTheUser, AggregatedArray, TextOfTheUser]
+    test('each-filter-is-the-one-written-by-hand-before-except-the-corrections', () => {
+        type Checked = [IdenticalOfTheUser, IdenticalPublicNames, FromValueSources, UuidOfTheUser, AggregatedArray]
         assertType<Checked extends unknown[] ? true : false>()
         expect(true).toBe(true)
     })

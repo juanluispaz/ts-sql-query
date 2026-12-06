@@ -10,7 +10,7 @@ import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { Table, MockQueryRunner } from '#ts-sql-query'
-import { parseZonedDateTimeText, oraclePlainTemporalForm, offsetNanosecondsOf } from '#testing'
+import { oraclePlainTemporalForm, offsetNanosecondsOf } from '#testing'
 
 let queries = 0
 const runner = () => new MockQueryRunner(() => {
@@ -51,23 +51,34 @@ async function reasonOf(code: () => unknown): Promise<string> {
     }
 }
 
+/** The text of the zoned date and time the library reads of the text a database gives for a column, or the reason it rejects it */
+async function readZoned(text: string): Promise<string> {
+    const connection = new PostgreSqlDBConnection(new MockQueryRunner(() => text))
+    try {
+        const value = await connection.selectFrom(tPostgreSqlEvent).selectOneColumn(tPostgreSqlEvent.zoned).executeSelectOne()
+        return String(value)
+    } catch (error) {
+        return (error as { errorReason?: { reason?: string } }).errorReason?.reason ?? String(error)
+    }
+}
+
 describe('ZonedDateTimeValues', () => {
-    test('the-text-of-a-zoned-date-and-time-is-read', () => {
+    test('the-text-of-a-zoned-date-and-time-is-read', async () => {
         const madrid = Temporal.ZonedDateTime.from('2024-10-27T02:30:00.123456789+02:00[Europe/Madrid]')
         // As Temporal writes it, and as Oracle gives it: the wall clock with its offset and its era and the region in
         // capitals, or the instant in UTC
-        expect(parseZonedDateTimeText(madrid.toString(), 'zonedDateTime')?.toString()).toBe(madrid.toString())
-        expect(parseZonedDateTimeText('2024-10-27T02:30:00.123456789+02:00 AD[EUROPE/MADRID]', 'zonedDateTime')?.toString()).toBe(madrid.toString())
-        expect(parseZonedDateTimeText('2024-10-27T02:30:00.123456789+01:00 AD[EUROPE/MADRID]', 'zonedDateTime')?.toString()).toBe(madrid.add({ hours: 1 }).toString())
-        expect(parseZonedDateTimeText('0044-03-15T14:45:30.000000000+05:30 BC[+05:30]', 'zonedDateTime')?.toString()).toBe(Temporal.Instant.from('-000043-03-15T09:15:30Z').toZonedDateTimeISO('+05:30').toString())
-        expect(parseZonedDateTimeText('2024-10-27T00:30:00.123456789Z AD[EUROPE/MADRID]', 'zonedDateTime')?.toString()).toBe(madrid.toString())
-        expect(parseZonedDateTimeText('0044-03-15T09:15:30.000000000Z BC[+05:30]', 'zonedDateTime')?.toString()).toBe(Temporal.Instant.from('-000043-03-15T09:15:30Z').toZonedDateTimeISO('+05:30').toString())
+        expect(await readZoned(madrid.toString())).toBe(madrid.toString())
+        expect(await readZoned('2024-10-27T02:30:00.123456789+02:00 AD[EUROPE/MADRID]')).toBe(madrid.toString())
+        expect(await readZoned('2024-10-27T02:30:00.123456789+01:00 AD[EUROPE/MADRID]')).toBe(madrid.add({ hours: 1 }).toString())
+        expect(await readZoned('0044-03-15T14:45:30.000000000+05:30 BC[+05:30]')).toBe(Temporal.Instant.from('-000043-03-15T09:15:30Z').toZonedDateTimeISO('+05:30').toString())
+        expect(await readZoned('2024-10-27T00:30:00.123456789Z AD[EUROPE/MADRID]')).toBe(madrid.toString())
+        expect(await readZoned('0044-03-15T09:15:30.000000000Z BC[+05:30]')).toBe(Temporal.Instant.from('-000043-03-15T09:15:30Z').toZonedDateTimeISO('+05:30').toString())
         // Not one: without a zone, with a zone Temporal doesn't know, or not a date and time
         expect([
-            parseZonedDateTimeText('2024-10-27T00:30:00Z', 'zonedDateTime'),
-            parseZonedDateTimeText('2024-10-27T00:30:00Z[Nowhere/City]', 'zonedDateTime'),
-            parseZonedDateTimeText('soon[Europe/Madrid]', 'zonedDateTime'),
-        ]).toEqual([undefined, undefined, undefined])
+            await readZoned('2024-10-27T00:30:00Z'),
+            await readZoned('2024-10-27T00:30:00Z[Nowhere/City]'),
+            await readZoned('soon[Europe/Madrid]'),
+        ]).toEqual(['INVALID_VALUE_RECEIVED_FROM_DATABASE', 'INVALID_VALUE_RECEIVED_FROM_DATABASE', 'INVALID_VALUE_RECEIVED_FROM_DATABASE'])
     })
 
     test('the-zone-and-the-options-of-a-value-are-checked-as-temporal-checks-them', async () => {

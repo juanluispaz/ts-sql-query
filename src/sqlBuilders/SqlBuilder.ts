@@ -12,9 +12,7 @@ import type { RawFragment } from '../nodes/RawFragment.js'
 import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { IValueSource } from '../typeSystem/base.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
-import type { NumberType } from '../typeSystem/number.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 
@@ -82,8 +80,8 @@ export interface PlainSelectData extends WithQueryData {
     havingColumnNames?: Set<AnyValueSource> | undefined
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
-    limit?: number | IValueSource<any, NumberType, any> | undefined
-    offset?: number | IValueSource<any, NumberType, any> | undefined
+    limit?: number | undefined
+    offset?: number | undefined
     requiredTablesOrViews?: Set<AnyTableOrView> | undefined
     asInlineAggregatedArrayValue?: boolean | undefined
 }
@@ -99,8 +97,8 @@ export interface CompoundSelectData extends WithQueryData {
     oneColumn: boolean
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
-    limit?: number | IValueSource<any, NumberType, any> | undefined
-    offset?: number | IValueSource<any, NumberType, any> | undefined
+    limit?: number | undefined
+    offset?: number | undefined
     asInlineAggregatedArrayValue?: boolean | undefined
 }
 

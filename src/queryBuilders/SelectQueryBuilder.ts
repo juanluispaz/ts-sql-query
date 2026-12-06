@@ -22,7 +22,7 @@ import type { DBColumn } from '../tables/Column.js'
 import type { AnyValueSource, IExecutableSelectQuery } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource, IValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { type NumberType, IntType } from '../typeSystem/number.js'
+import { IntType } from '../typeSystem/number.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
@@ -35,8 +35,8 @@ export abstract class AbstractSelectData extends SelectQueryData {
     override columns: QueryColumns = {}
     orderBy?: OrderByEntry[] | undefined
     orderingSiblingsOnly?: boolean | undefined // Oracle
-    limit?: number | IValueSource<any, NumberType, any> | undefined
-    offset?: number | IValueSource<any, NumberType, any> | undefined
+    limit?: number | undefined
+    offset?: number | undefined
     withs: Array<IWithView<any>> = []
     customization?: SelectCustomization<any> | undefined
 
@@ -261,8 +261,6 @@ export abstract class AbstractSelectData extends SelectQueryData {
 
         registerRequiredColumnOfColumns(this.sqlBuilder.discovery, this.columns, requiredColumns, newOnly)
         registerRequiredColumnOf(this.orderBy, discovery, requiredColumns, newOnly)
-        registerRequiredColumnOf(this.limit, discovery, requiredColumns, newOnly)
-        registerRequiredColumnOf(this.offset, discovery, requiredColumns, newOnly)
 
         const customization = this.customization
         if (customization) {
@@ -411,7 +409,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         result.orderingSiblingsOnly = true
         return this.facadeOf(result)
     }
-    limit(limit: number | IValueSource<any, NumberType, any>): any {
+    limit(limit: number): any {
         const result = this[impl].derive()
         result.limit = limit
         return this.facadeOf(result)
@@ -423,7 +421,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
             return this.facadeOf(this[impl].derive())
         }
     }
-    offset(offset: number | IValueSource<any, NumberType, any>): any {
+    offset(offset: number): any {
         const result = this[impl].derive()
         result.offset = offset
         return this.facadeOf(result)
@@ -887,8 +885,6 @@ export class PlainSelectData extends AbstractSelectData {
                 addWithsOf(orderBy[i]!.expression, discovery, withs)
             }
         }
-        addWithsOf(this.limit, discovery, withs)
-        addWithsOf(this.offset, discovery, withs)
         const customization = this.customization
         if (customization) {
             addWithsOf(customization.beforeWithQuery, discovery, withs)
@@ -1006,14 +1002,6 @@ export class PlainSelectData extends AbstractSelectData {
                 return false
             }
         }
-        result = isAllowedIn(this.limit, discovery)
-        if (!result) {
-            return false
-        }
-        result = isAllowedIn(this.offset, discovery)
-        if (!result) {
-            return false
-        }
         if (this.customization) {
             result = isAllowedIn(this.customization.beforeWithQuery, discovery)
             if (!result) {
@@ -1092,9 +1080,6 @@ export class PlainSelectData extends AbstractSelectData {
             }
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
-            return true
-        }
-        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
             return true
         }
         const c = this.customization
@@ -1490,8 +1475,6 @@ export class CompoundSelectData extends AbstractSelectData {
                 addWithsOf(orderBy[i]!.expression, discovery, withs)
             }
         }
-        addWithsOf(this.limit, discovery, withs)
-        addWithsOf(this.offset, discovery, withs)
         const customization = this.customization
         if (customization) {
             addWithsOf(customization.beforeWithQuery, discovery, withs)
@@ -1541,14 +1524,6 @@ export class CompoundSelectData extends AbstractSelectData {
                     }
                 }
             }
-        }
-        result = isAllowedIn(this.limit, discovery)
-        if (!result) {
-            return false
-        }
-        result = isAllowedIn(this.offset, discovery)
-        if (!result) {
-            return false
         }
         if (this.customization) {
             result = isAllowedIn(this.customization.beforeWithQuery, discovery)
@@ -1606,9 +1581,6 @@ export class CompoundSelectData extends AbstractSelectData {
                     return true
                 }
             }
-        }
-        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
-            return true
         }
         const c = this.customization
         if (c) {

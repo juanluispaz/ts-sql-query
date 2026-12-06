@@ -184,8 +184,8 @@ describe(ctx.label, () => {
 
     test('errors/aggregated-array-operation-reason', () => {
         // An aggregated-array value source rejects ANY operator — the
-        // builder funnels it through the same UNKNOWN_OPERATION guard
-        // `|| valueSourcePrivate.__aggregatedArrayColumns`).
+        // builder funnels it through the same UNKNOWN_OPERATION guard as an
+        // unknown operator.
         const aggFields = {
             id:     tIssue.id,
             titles: ctx.conn.aggregateAsArrayOfOneColumn(tIssue.title),

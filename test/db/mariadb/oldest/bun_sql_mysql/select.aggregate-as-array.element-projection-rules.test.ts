@@ -994,7 +994,7 @@ describe(ctx.label, () => {
     test('inline-element-rule-1-gate-leaf-at-top-default-keeps-element-drops-gate', async () => {
         // Rule-1 at the inline ELEMENT TOP: `ref` is a requiredInOptionalObject gate
         // (issue.body), `assigneeId` an optional leaf. The inline aggregate runtime is
-        // NON-DROPPING (`__transformRootObject`): unlike `aggregateAsArray` — which
+        // NON-DROPPING: unlike `aggregateAsArray` — which
         // drops the whole element when the rule-1 gate is null — the element is KEPT
         // and the null `ref` is ABSENT under the default projector. Project 1: issue 1
         // (body NULL → gate miss, element kept, ref absent) and issue 2 (body present).

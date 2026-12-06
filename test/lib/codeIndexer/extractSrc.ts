@@ -108,7 +108,7 @@ function memberKind(m: ts.ClassElement | ts.TypeElement): string {
 function memberName(m: ts.ClassElement | ts.TypeElement): string | null {
     const n = (m as { name?: ts.Node }).name
     if (n && (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isPrivateIdentifier(n))) return n.text
-    // Computed key `[source]: T` — the phantom/branded-type markers (src/vocabulary/symbols.ts). Indexed
+    // Computed key `[source]: T` — the phantom/branded-type markers (src/vocabulary/marks.ts). Indexed
     // under the bracketed key name `[source]` so the brand shows on its owner's surface; the brand→symbol
     // link is captured separately as a reference (role='brand'). Any identifier-keyed computed property
     // is kept (we index more than we exploit on purpose — the niche is small and uniform).

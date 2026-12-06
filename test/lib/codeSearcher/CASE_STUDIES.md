@@ -1000,7 +1000,7 @@ module-local declarations.
 ## The setup (the real repo)
 
 Reasoning about variance/assignability for the fix, I needed to find `[source]: SOURCE` — the member
-keyed by the `source` **unique symbol** (`src/vocabulary/symbols.ts`) on `HasSource`
+keyed by the `source` **unique symbol** (`src/vocabulary/marks.ts`) on `HasSource`
 (`src/tables/TableOrViewLike.ts:5-6`). I grepped `\[source\]`.
 
 ## L.1 — the index finds the symbol, not the computed-key member
@@ -1011,7 +1011,7 @@ bun run tests:where-is --search source --signature full
 
 ```markdown
 ## Declared
-- internal const `source` — src/vocabulary/symbols.ts:6
+- internal const `source` — src/vocabulary/marks.ts:3
 ## Signature
 - class `TsSqlQueryExecutionError.source: QueryExecutionSource`    — src/errors/TsSqlError.ts:409     ← plain `source` property
 - interface `ErrorContainer.readonly source: QueryExecutionSource` — src/connections/transactionDeferredFunctions.ts:165 ← plain `source` property
@@ -1030,7 +1030,7 @@ indexed as references to the keying symbol.
 
 - **L — indexing computed-symbol-key members: ✅ BUILT (2026-06-06).** Initially parked as a low-frequency
   niche, then reframed: the `[source]`/`[type]` brands are not a niche but the **type-discrimination
-  backbone** — ts-sql-query leans on `unique symbol` brands (`src/vocabulary/symbols.ts`) so the compiler
+  backbone** — ts-sql-query leans on `unique symbol` brands (`src/vocabulary/marks.ts`) so the compiler
   rejects mixing incompatible sources/types, and the index was *blind* to every brand declaration
   (`memberName` returned `null` for a `ComputedPropertyName` → the member was dropped). Two halves shipped,
   both indexer (no schema change — `role` is open text, members are content):

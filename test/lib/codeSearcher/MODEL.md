@@ -154,7 +154,7 @@ flag).
 | `--ref-field` | **none**·summary·full | **references-by-role:** referenced **as a field/property type**; `reference` |
 | `--ref-new` | **none**·summary·full | **references-by-role:** the class referenced **in a construction** (`new This(…)`); `reference` |
 | `--ref-property` | **none**·summary·full | **references-by-role:** the member referenced **via property access** (`x.member`, not a call) — cases B/L; `reference` |
-| `--ref-brand` | **none**·summary·full | **references-by-role:** a `unique symbol` used **as a brand key** (`[sym]: T` — the phantom/branded-type markers the compiler discriminates on, `src/vocabulary/symbols.ts`) — case L; `reference` role=`brand` |
+| `--ref-brand` | **none**·summary·full | **references-by-role:** a `unique symbol` used **as a brand key** (`[sym]: T` — the phantom/branded-type markers the compiler discriminates on, `src/vocabulary/marks.ts`) — case L; `reference` role=`brand` |
 | `--surface` | **none**·own·all·full | the **members of the declaring type(s)**: a TYPE seed → its members; a MEMBER seed → its siblings (one `surfaceOf` query, both entry points). Level = **inheritance scope**: `own`=direct; `all`=+inherited(`extends`)+implemented(`implements`), flat; `full`=broken down by declaring type (incl. interfaces). Every member carries `path:line` + span |
 | `--version-gates` | **none**·summary·full | `compatibilityVersion` comparisons, their breakpoint + the gated method |
 | `--docs` | none·**summary**·by-page·full | where explained (page · heading · line · kind); `full` keeps every occurrence |

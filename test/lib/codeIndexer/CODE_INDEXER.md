@@ -137,7 +137,7 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   a callable overload); for a NON-overloaded method it is the single visible definition. A search uses
   this to land-on-impl → show the whole function, and to mark the catch-all in the by-name signature list.
   Members named by a **computed key** are kept under a bracketed name: `[index]`/`[call]`/`[construct]`
-  for index/call/construct signatures, and `[source]`/`[type]`/… for an **identifier-keyed computed
+  for index/call/construct signatures, and `[source]`/`[sourceKind]`/… for an **identifier-keyed computed
   property** (`[source]: SOURCE`) — the phantom/branded-type pattern (case L). The brand→marker link is
   also captured as a `reference` row (role=`brand`), so the member shows on its owner's surface *and*
   `--ref-brand` lists every type a marker brands.
@@ -242,7 +242,7 @@ Six dimensions the searcher's intents need (see [`../codeSearcher/MODEL.md`](../
   `new X(...)`, `resolved_symbol_id` set — `--ref-new`) and `property` (a MEMBER read/written via
   `x.member`, NOT a call callee — `resolved_member_id` set, `--ref-property`, cases B/L) and `brand` (a
   `unique symbol` used as a computed key `[sym]: T` — the phantom/branded-type markers in
-  `src/vocabulary/symbols.ts`, `resolved_symbol_id` set — `--ref-brand`, case L). The
+  `src/vocabulary/marks.ts`, `resolved_symbol_id` set — `--ref-brand`, case L). The
   return-type position is omitted — `producer` (`--ref-return`) covers it. Resolution-based (uses
   `resolveToken`, honours `--no-resolve` → empty under it); each row carries the resolved FK (what is
   referenced), the site (`module_id`, `line`, `col`) and the **enclosing declaration as a traceable FK**

@@ -3,6 +3,13 @@
 // of the package (src/undistributed is not distributed) and nothing of src/ imports it. The error mappers of each
 // driver are in errorMappers/, one file per driver, because they load their driver.
 
+// The key of the state of a library object: test/lib/queryIntrospection.ts reads the walks of a query (whether it is
+// allowed, whether it has an aggregation, what pseudo-tables it discovers), and QueryBuilderCopies.test.ts checks that
+// a copy of a query keeps every field of its data, in the same order (the shape the hot path relies on)
+export {
+    impl,
+} from '../../nodes/impl.js'
+
 // The context of a query and of its parameters, as the query runners read it
 export {
     queryContextOf,

@@ -882,13 +882,15 @@ both write `index.html`).
 
 | Scope | Measures |
 |---|---|
-| `library` (default) | `src/` without the query runners, what only they use and their error mappers (`src/queryRunners/*QueryRunner.ts` and the folders of `src/queryRunners/`) — the library's own code, with the files of `src/queryRunners/` every query runs through (the context of the query, the binding of the parameters, the zone of the process, the isolation levels, the outcome of a transaction, the plain temporal values) |
-| `runners` | the query runners and what only they use (`src/queryRunners/*QueryRunner.ts` and the folders of `src/queryRunners/` without their `errorMappers/` folders: the parameters of each database, its zones, the functions of SQLite) — see [Coverage of the query runners](#coverage-of-the-query-runners) |
+| `library` (default) | `src/` without the query runners, what only they use and their error mappers (`*QueryRunner.ts` of `src/queryRunners/` and its folders, the `errorMappers/` folders, the functions of SQLite, and the files of the folders of the databases only the runners use: the configuration of `pg`, the zones of the sessions, the outcome of a transaction of PostgreSQL, the rollback of MySQL and MariaDB, the parameters of SQLite) — the library's own code, with the files of `src/queryRunners/` every query runs through: the context of the query, the binding of the parameters, the zone of the process, the isolation levels, the outcome of a transaction, the plain temporal values, and the parameters of each database the binding uses (`postgreSqlParamTypes`, `mySqlMariaDBParamTypes`, `sqlServerParamTypes`, `oracleParamTypes`, `oracleParamMetadata`, and `postgreSqlParamMetadata` and `postgreSqlDateTimeText`, which they and the connection import) |
+| `runners` | the query runners and what only they use (`*QueryRunner.ts` of `src/queryRunners/` and its folders without their `errorMappers/` folders and without the parameters the library binds: the configuration of `pg`, the zones of the sessions, the parameters of SQLite, the functions of SQLite) — see [Coverage of the query runners](#coverage-of-the-query-runners) |
 | `mappers` | the `errorMappers/` folders of `src/queryRunners/` alone — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
 | `all` | every file under `src/` |
 
-`test/**` and `src/undistributed/**` (not distributed) are never measured. The scopes live in three project config files
-(kept in sync), which read the scope from `TS_SQL_QUERY_COVERAGE_SCOPE`:
+`test/**` and `src/undistributed/**` (not distributed) are never measured. No file is in two of `library`, `runners`
+and `mappers`. The scopes live in three project config files and one function of a script (kept in sync: the
+parameters of the databases the library binds are `LIBRARY_FILES_OF_THE_RUNNERS` in `vitest.config.ts`), which read
+the scope from `TS_SQL_QUERY_COVERAGE_SCOPE`:
 
 - [`vitest.config.ts`](../vitest.config.ts): `test.coverage.include` / `exclude`
 - [`mcr.config.mjs`](../mcr.config.mjs): `sourceFilter` / `entryFilter`

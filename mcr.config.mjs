@@ -19,19 +19,39 @@
 // matching pattern wins. Negative entries come first so they
 // pre-empt the catch-all at the bottom.
 const scope = process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] ?? 'library'
-// The runners are excluded from `library` file by file (`*QueryRunner.ts` and the folders of
-// src/queryRunners/); the other files of src/queryRunners/ are the library's.
+// The runners are excluded from `library` file by file (`*QueryRunner.ts`, the errorMappers/ folders,
+// the functions of SQLite and the files only the runners use); the other files of src/queryRunners/ are
+// the library's: the root ones and the parameters of each database queryRunnerParams binds
+// (libraryFilesOfTheRunners). Kept in sync with vitest.config.ts, bunfig.toml and write_scoped_bunfig.
+const libraryFilesOfTheRunners = [
+    'src/queryRunners/postgreSql/postgreSqlParamTypes.ts',
+    'src/queryRunners/postgreSql/postgreSqlParamMetadata.ts',
+    'src/queryRunners/postgreSql/postgreSqlDateTimeText.ts',
+    'src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts',
+    'src/queryRunners/sqlServer/sqlServerParamTypes.ts',
+    'src/queryRunners/oracle/oracleParamTypes.ts',
+    'src/queryRunners/oracle/oracleParamMetadata.ts',
+]
+const runnerOnlyFiles = [
+    'src/queryRunners/postgreSql/pgConfiguration.ts',
+    'src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts',
+    'src/queryRunners/postgreSql/postgresTransactionOutcome.ts',
+    'src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts',
+    'src/queryRunners/oracle/oracleSessionTimeZone.ts',
+    'src/queryRunners/sqlite/sqliteParamTypes.ts',
+]
+const glob = (files, value) => Object.fromEntries(files.map(f => ['**/' + f, value]))
 const filter = {
     '**/node_modules/**': false,
     '**/test/**': false,
     '**/src/undistributed/**': false,
     ...(scope === 'runners'
-        ? { '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/*QueryRunner.ts': true, '**/src/queryRunners/*/**': true, '**/src/**': false }
+        ? { '**/src/queryRunners/**/errorMappers/**': false, ...glob(libraryFilesOfTheRunners, false), '**/src/queryRunners/*QueryRunner.ts': true, '**/src/queryRunners/*/**': true, '**/src/**': false }
         : scope === 'mappers'
             ? { '**/src/queryRunners/**/errorMappers/**': true, '**/src/**': false }
         : scope === 'all'
             ? { '**/src/**': true }
-            : { '**/src/queryRunners/*QueryRunner.ts': false, '**/src/queryRunners/*/**': false, '**/src/**': true }),
+            : { '**/src/queryRunners/*QueryRunner.ts': false, '**/src/queryRunners/*/*QueryRunner.ts': false, '**/src/queryRunners/**/errorMappers/**': false, '**/src/queryRunners/sqlite/functions/**': false, ...glob(runnerOnlyFiles, false), '**/src/**': true }),
 }
 
 /** @type {import('monocart-coverage-reports').CoverageReportOptions} */

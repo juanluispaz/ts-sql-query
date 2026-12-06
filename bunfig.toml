@@ -6,12 +6,18 @@
 #   * test/**          — test infrastructure and the test files
 #                        themselves.
 #   * src/undistributed/** — not distributed, out of every scope.
-#   * src/queryRunners/*QueryRunner.ts and src/queryRunners/*/** (the runners,
-#     what only they use and their errorMappers/ folders) — driver code, measured
-#     on their own by `--coverage-scope runners` / `mappers`. The other files of
-#     src/queryRunners/ (QueryContextImpl, queryRunnerParams, …) run on every
-#     query and are the library's.
+#   * the query runners (src/queryRunners/*QueryRunner.ts and
+#     src/queryRunners/*/*QueryRunner.ts), their error mappers (the errorMappers/
+#     folders), the functions of SQLite (src/queryRunners/sqlite/functions/) and
+#     the files of the folders of the databases only the runners use — driver
+#     code, measured on their own by `--coverage-scope runners` / `mappers`. The
+#     other files of src/queryRunners/ are the library's: the root ones
+#     (QueryContextImpl, queryRunnerParams, …) and the parameters of each
+#     database queryRunnerParams binds on every query (postgreSqlParamTypes,
+#     mySqlMariaDBParamTypes, sqlServerParamTypes, oracleParamTypes,
+#     oracleParamMetadata, and postgreSqlParamMetadata and postgreSqlDateTimeText,
+#     which they and the connection import).
 [test]
 # Force UTC before any test module loads (see test/lib/setupTimezone.ts).
 preload = ["./test/lib/setupTimezone.ts"]
-coveragePathIgnorePatterns = ["test/**", "src/undistributed/**", "src/queryRunners/*QueryRunner.ts", "src/queryRunners/*/**"]
+coveragePathIgnorePatterns = ["test/**", "src/undistributed/**", "src/queryRunners/*QueryRunner.ts", "src/queryRunners/*/*QueryRunner.ts", "src/queryRunners/errorMappers/**", "src/queryRunners/*/errorMappers/**", "src/queryRunners/sqlite/functions/**", "src/queryRunners/postgreSql/pgConfiguration.ts", "src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts", "src/queryRunners/postgreSql/postgresTransactionOutcome.ts", "src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts", "src/queryRunners/oracle/oracleSessionTimeZone.ts", "src/queryRunners/sqlite/sqliteParamTypes.ts"]

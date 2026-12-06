@@ -37,10 +37,13 @@ write_scoped_bunfig() {
                 [ "$name" = "queryRunners" ] && continue
                 if [ -d "$entry" ]; then patterns="$patterns, \"src/$name/**\""; else patterns="$patterns, \"src/$name\""; fi
             done
-            # The files of src/queryRunners/ that aren't a runner are the library's.
+            # The files of src/queryRunners/ that aren't a runner are the library's, and so are the
+            # parameters of each database queryRunnerParams binds (LIBRARY_FILES_OF_THE_RUNNERS of
+            # vitest.config.ts, kept in sync with it).
             for entry in src/queryRunners/*.ts; do
                 case "$entry" in *QueryRunner.ts) ;; *) patterns="$patterns, \"$entry\"" ;; esac
-            done ;;
+            done
+            patterns="$patterns, \"src/queryRunners/postgreSql/postgreSqlParamTypes.ts\", \"src/queryRunners/postgreSql/postgreSqlParamMetadata.ts\", \"src/queryRunners/postgreSql/postgreSqlDateTimeText.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts\", \"src/queryRunners/sqlServer/sqlServerParamTypes.ts\", \"src/queryRunners/oracle/oracleParamTypes.ts\", \"src/queryRunners/oracle/oracleParamMetadata.ts\"" ;;
         mappers)
             patterns='"test/**", "src/queryRunners/*.ts"'
             for entry in src/*; do

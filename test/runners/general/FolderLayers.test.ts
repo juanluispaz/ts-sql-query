@@ -6,11 +6,8 @@
 // re-export outside src/exports/ and src/undistributed/testing/, and on an import of src/undistributed/ from the
 // library.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, normalize, relative, sep } from 'node:path'
 import { describe, expect, test } from '../../lib/testRunner.js'
-
-const SRC = normalize(join(import.meta.dirname, '..', '..', '..', 'src'))
+import { modulesIn, SRC, srcPath, type Statement, statementsOf } from '../lib/srcModules.js'
 
 const LEVELS: Readonly<Record<string, number>> = {
     errors: 1,
@@ -39,50 +36,12 @@ const RE_EXPORTERS = ['exports/', 'undistributed/testing/']
 // The imports that go up and stay, each with its reason; the last test fails when one is no longer needed
 const EXCEPTIONS: Readonly<Record<string, string>> = {}
 
-function modulesIn(folder: string): string[] {
-    const result: string[] = []
-    for (const name of readdirSync(folder)) {
-        const path = join(folder, name)
-        if (statSync(path).isDirectory()) {
-            result.push(...modulesIn(path))
-        } else if (name.endsWith('.ts') && !name.endsWith('.d.ts')) {
-            result.push(path)
-        }
-    }
-    return result
-}
-
-interface Statement {
-    readonly from: string
-    readonly to: string
-    readonly reExport: boolean
-    readonly ofAValue: boolean
-}
-
-const STATEMENT = /^(import|export)\s+(type\s+)?(?:(\*\s+as\s+\w+|\*|\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*(?:from\s+)?['"](\.[^'"]+)['"]/gm
-
-function srcPath(path: string): string {
-    return relative(SRC, path).split(sep).join('/')
-}
-
-function statementsOf(path: string): Statement[] {
-    const text = readFileSync(path, 'utf8')
-    const result: Statement[] = []
-    for (const match of text.matchAll(STATEMENT)) {
-        const names = (match[4] ?? '').split(',').map(name => name.trim()).filter(name => name !== '')
-        const ofAValue = !match[2] && (match[3] !== undefined || names.length === 0 || names.some(name => !name.startsWith('type ')))
-        const to = srcPath(normalize(join(dirname(path), match[5]!.replace(/\.js$/, '.ts'))))
-        result.push({ from: srcPath(path), to, reExport: match[1] === 'export', ofAValue })
-    }
-    return result
-}
-
 function folderOf(path: string): string {
     return path.split('/')[0]!
 }
 
 const modules = modulesIn(SRC).map(srcPath)
-const statements = modulesIn(SRC).flatMap(statementsOf)
+const statements = modulesIn(SRC).flatMap(path => statementsOf(path))
 
 const publicModules = new Set(statements.filter(statement => statement.from.startsWith('exports/v2/')).map(statement => statement.to))
 

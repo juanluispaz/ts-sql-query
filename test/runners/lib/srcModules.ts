@@ -1,0 +1,71 @@
+// The modules of src/ and their import and export statements, read from the text of each module: the parser that the
+// tests of the structure of src/ share (FolderLayers, PublicPathsAndDrivers, SideEffects).
+
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, normalize, relative, sep } from 'node:path'
+
+export const ROOT = normalize(join(import.meta.dirname, '..', '..', '..'))
+export const SRC = join(ROOT, 'src')
+
+/** The paths of the `.ts` modules of the folder and its subfolders (not the `.d.ts`) */
+export function modulesIn(folder: string): string[] {
+    const result: string[] = []
+    for (const name of readdirSync(folder)) {
+        const path = join(folder, name)
+        if (statSync(path).isDirectory()) {
+            result.push(...modulesIn(path))
+        } else if (name.endsWith('.ts') && !name.endsWith('.d.ts')) {
+            result.push(path)
+        }
+    }
+    return result
+}
+
+/** The path of a module relative to src/, with `/` */
+export function srcPath(path: string): string {
+    return relative(SRC, path).split(sep).join('/')
+}
+
+export interface Statement {
+    /** The module, relative to src/ */
+    readonly from: string
+    /** The module it imports, relative to src/ with its `.ts`, or the name of the package (`pg`, `node:crypto`) */
+    readonly to: string
+    /** `to` is a package, not a module of src/ */
+    readonly isPackage: boolean
+    readonly reExport: boolean
+    /** It loads `to` at run time: not an `import type`, nor a list of `type` names only */
+    readonly ofAValue: boolean
+    /** An import without names (`import './x.js'`): it loads the module only for what it does when it is loaded */
+    readonly unassigned: boolean
+}
+
+const STATEMENT = /^(import|export)\s+(type\s+)?(?:(\*\s+as\s+\w+|\*|\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*(?:from\s+)?['"]([^'"]+)['"]/gm
+const DYNAMIC_IMPORT = /\bimport\(\s*['"]([^'"]+)['"]\s*\)|\brequire\(\s*['"]([^'"]+)['"]\s*\)/g
+
+/** The import and export statements of the module; with `packages`, also those of packages and the dynamic imports */
+export function statementsOf(path: string, packages = false): Statement[] {
+    const text = readFileSync(path, 'utf8')
+    const result: Statement[] = []
+    for (const match of text.matchAll(STATEMENT)) {
+        const specifier = match[5]!
+        const isPackage = !specifier.startsWith('.')
+        if (isPackage && !packages) {
+            continue
+        }
+        const names = (match[4] ?? '').split(',').map(name => name.trim()).filter(name => name !== '')
+        const ofAValue = !match[2] && (match[3] !== undefined || names.length === 0 || names.some(name => !name.startsWith('type ')))
+        const to = isPackage ? specifier : srcPath(normalize(join(dirname(path), specifier.replace(/\.js$/, '.ts'))))
+        const unassigned = match[1] === 'import' && !match[2] && match[3] === undefined && match[4] === undefined
+        result.push({ from: srcPath(path), to, isPackage, reExport: match[1] === 'export', ofAValue, unassigned })
+    }
+    if (packages) {
+        for (const match of text.matchAll(DYNAMIC_IMPORT)) {
+            const specifier = (match[1] ?? match[2])!
+            const isPackage = !specifier.startsWith('.')
+            const to = isPackage ? specifier : srcPath(normalize(join(dirname(path), specifier.replace(/\.js$/, '.ts'))))
+            result.push({ from: srcPath(path), to, isPackage, reExport: false, ofAValue: true, unassigned: false })
+        }
+    }
+    return result
+}

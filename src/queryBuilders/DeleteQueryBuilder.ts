@@ -184,8 +184,8 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder<DeleteData>
         try {
             this.query()
             const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, [], this[impl].customization)
-            let result = this[impl].sqlBuilder._queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e) => {
-                throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
+            let result = this[impl].sqlBuilder.queryRunner.executeQuery('delete', this[impl].query, executionParams).catch((e) => {
+                throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
             })
             if (min !== undefined || max !== undefined) {
                 result = result.then((count) => {

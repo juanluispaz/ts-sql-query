@@ -71,7 +71,7 @@ only through the `__UNSUPPORTED__/*` path.
    [sqlBuilders, `SqlBuildContext`](./sqlBuilders/README.md#sqlbuildcontext-the-state-of-one-construction),
    [sqlBuilders, "How a select is written"](./sqlBuilders/README.md#how-a-select-is-written).
 5. **Each parameter.** `_appendValue` converts the value with `_transformParamToDB`, through the chain of
-   conversions (`_nextTypeAdapter`: type adapters, the data type class, the connection's `transformValueToDB`); then
+   conversions (`nextTypeAdapter`: type adapters, the data type class, the connection's `transformValueToDB`); then
    `_appendParam` writes what the library knows of it in the context of the query, asks the query runner for its
    placeholder with `addParam` (each runner's is its binding in `queryRunners/queryRunnerParams.ts`) and passes the
    placeholder through `transformPlaceholder`:
@@ -85,7 +85,7 @@ only through the `__UNSUPPORTED__/*` path.
    column alias: [queryRunners, "Executing a query"](./queryRunners/README.md#executing-a-query),
    [CONTRACT §2.4 and §3.1](./queryRunners/CONTRACT.md#24-at-execution-what-each-runner-gives-its-driver).
 8. **The rows are read.** `transformRow` walks the projection; `transformValueFromDB` converts each value
-   through the same chain (`_nextTypeAdapter.transformValueFromDB`), applied the other way round; nested objects follow the projection rules, aggregated arrays are parsed keeping their numbers:
+   through the same chain (`nextTypeAdapter.transformValueFromDB`), applied the other way round; nested objects follow the projection rules, aggregated arrays are parsed keeping their numbers:
    [queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result),
    [CONTRACT §1 "Reading"](./queryRunners/CONTRACT.md#reading),
    [connections, "The conversion of the values"](./connections/README.md#the-conversion-of-the-values),

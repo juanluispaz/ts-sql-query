@@ -171,16 +171,16 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder, implClass: ConnectionImplClass = ConnectionImpl) {
         this.defaultTypeAdapter = this as any
-        sqlBuilder._defaultTypeAdapter = this.defaultTypeAdapter
-        sqlBuilder._nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)
+        sqlBuilder.defaultTypeAdapter = this.defaultTypeAdapter
+        sqlBuilder.nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)
         // Not enumerable: a connection of the user shows only its own properties
         Object.defineProperty(this, impl, { value: new implClass(this as any, queryRunner, sqlBuilder) })
         this.queryRunner = queryRunner
-        sqlBuilder._queryRunner = queryRunner
-        sqlBuilder._connectionConfiguration = this as any
-        sqlBuilder._connectionClassId = connectionClassIdOf(this)
+        sqlBuilder.queryRunner = queryRunner
+        sqlBuilder.connectionConfiguration = this as any
+        sqlBuilder.connectionClassId = connectionClassIdOf(this)
         // An override of these can depend on the instance: see src/sqlBuilders/README.md, "The escaped names, kept"
-        sqlBuilder._keepsEscapedNames = this.escape === AbstractConnection.prototype.escape
+        sqlBuilder.keepsEscapedNames = this.escape === AbstractConnection.prototype.escape
             && this.isReservedKeyword === AbstractConnection.prototype.isReservedKeyword
             && this.forceAsIdentifier === AbstractConnection.prototype.forceAsIdentifier
     }
@@ -591,11 +591,11 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             const queryParams: any[] = []
             query = sqlBuilder._buildCallProcedure(new SqlBuildContext(queryParams), procedureName, params)
             const executionParams = executionParamsOf(source, queryParams, sqlBuilder, [])
-            return sqlBuilder._queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e) => {
-                throw new TsSqlQueryExecutionError(source, sqlBuilder._queryRunner.getErrorReason(e), e)
+            return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e) => {
+                throw new TsSqlQueryExecutionError(source, sqlBuilder.queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return rejectedExecution(sqlBuilder._queryRunner, source, e, query)
+            return rejectedExecution(sqlBuilder.queryRunner, source, e, query)
         }
     }
 
@@ -638,11 +638,11 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             const queryParams: any[] = []
             query = sqlBuilder._buildCallFunction(new SqlBuildContext(queryParams), functionCall)
             const executionParams = executionParamsOf(source, queryParams, sqlBuilder, unnamedResultColumn(functionCall, sqlBuilder))
-            return sqlBuilder._queryRunner.executeQuery('executeFunction', query, executionParams).then((value) => {
+            return sqlBuilder.queryRunner.executeQuery('executeFunction', query, executionParams).then((value) => {
                 let result
                 try {
                     const adapterContext = sqlBuilder._prepareTypeAdapterReadContext(functionCall, 'resultColumn')
-                    result = sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
+                    result = sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
                 } catch(e) {
                     if (e instanceof TsSqlError) {
                         throw e
@@ -658,10 +658,10 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 }
                 return result
             }).catch((e) => {
-                throw new TsSqlQueryExecutionError(source, sqlBuilder._queryRunner.getErrorReason(e), e)
+                throw new TsSqlQueryExecutionError(source, sqlBuilder.queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return rejectedExecution(sqlBuilder._queryRunner, source, e, query)
+            return rejectedExecution(sqlBuilder.queryRunner, source, e, query)
         }
     }
 

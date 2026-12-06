@@ -102,7 +102,7 @@ class OrderByEntryOperand extends SqlPart {
 }
 
 export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilder {
-    _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
+    protected _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
         let withs = withData.withs
         if (context.withGenerated) {
             if (context.generateExternalWith) {
@@ -162,7 +162,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         context.withGeneratedFinished = true
         return this._appendWithKeyword(recursive) + ' ' + result + ' '
     }
-    _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
+    protected _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.name, false)
         let columns = ''
         const columnNames = columnPathsOf(withValues.tableOrView)
@@ -207,13 +207,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         result += ')'
         return result
     }
-    _withValuesRowConstructorKeyword(): string {
+    protected _withValuesRowConstructorKeyword(): string {
         return ''
     }
-    _appendWithColumns(_withData: WithSelectData, _context: SqlBuildContext): string {
+    protected _appendWithColumns(_withData: WithSelectData, _context: SqlBuildContext): string {
         return ''
     }
-    _appendWithKeyword(recursive: boolean): string {
+    protected _appendWithKeyword(recursive: boolean): string {
         if (recursive) {
             return 'with recursive'
         }
@@ -248,7 +248,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         this._resetRootQuery(query, context)
         return result
     }
-    _appendCompoundOperator(compoundOperator: CompoundOperator, _context: SqlBuildContext): string {
+    private _appendCompoundOperator(compoundOperator: CompoundOperator, _context: SqlBuildContext): string {
         switch(compoundOperator) {
             case 'union':
                 return ' union '
@@ -268,11 +268,11 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid compound operator', operator: compoundOperator }, 'Invalid compound operator: ' + compoundOperator)
         }
     }
-    _exceptKeyword(): string {
+    protected _exceptKeyword(): string {
         return 'except'
     }
     // The operators compose as the code reads, which no database does: README.md, "Compound selects"
-    _compoundOperandNeedsGrouping(operand: SelectData, position: 'first' | 'second', operator: CompoundOperator): boolean {
+    protected _compoundOperandNeedsGrouping(operand: SelectData, position: 'first' | 'second', operator: CompoundOperator): boolean {
         if (operand.type !== 'compound') {
             return false
         }
@@ -281,10 +281,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return this._compoundIntersectHasPrecedence() && isIntersectOperator(operator) && !isIntersectOperator(operand.compoundOperator)
     }
-    _compoundIntersectHasPrecedence(): boolean {
+    protected _compoundIntersectHasPrecedence(): boolean {
         return true
     }
-    _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
+    protected _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
         const result = this._buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         if (needsGrouping || query.limit !== undefined || query.offset !== undefined || this._hasOrderBy(query)) {
             return this._wrapCompoundArm(result, context)
@@ -292,14 +292,14 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return result
     }
     /** An arm of a compound query that must be read apart: it orders, limits, or goes before another operator */
-    _wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
+    protected _wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
         return '(' + arm + ')'
     }
     /** The query has an order by: its entries or a customization of the order by */
-    _hasOrderBy(query: SelectData): boolean {
+    protected _hasOrderBy(query: SelectData): boolean {
         return !!(query.orderBy || query.customization?.beforeOrderByItems || query.customization?.afterOrderByItems)
     }
-    _buildFromJoins(tables: AnyTableOrView[] | undefined, joins: JoinData[] | undefined, requiredTablesOrViews: Set<AnyTableOrView> | undefined, context: SqlBuildContext): string {
+    protected _buildFromJoins(tables: AnyTableOrView[] | undefined, joins: JoinData[] | undefined, requiredTablesOrViews: Set<AnyTableOrView> | undefined, context: SqlBuildContext): string {
         let fromJoins = ''
 
         if (tables && tables.length > 0) {
@@ -358,7 +358,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
 
         return fromJoins
     }
-    _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
+    protected _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
         // A group by entry named by its column of the select (`groupBy('level')`): not by its alias, which the database
         // resolves against the columns of the from first (README.md, "A plain select"). The databases whose placeholders
         // can be repeated override it
@@ -380,14 +380,14 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // a condition too
         return this._appendSelectColumnReference(column, context)
     }
-    _appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, _context: SqlBuildContext): string {
+    protected _appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, _context: SqlBuildContext): string {
         // The same SQL as the select list, with the same parameters: the same expression for the database
         return selectColumn.sql
     }
-    _appendGroupByPosition(selectColumn: SelectColumnSql): string {
+    private _appendGroupByPosition(selectColumn: SelectColumnSql): string {
         return '' + selectColumn.position
     }
-    _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
+    protected _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
         const groupBy = query.groupBy
         if (groupBy.length <= 0) {
             return ''
@@ -409,7 +409,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return result
     }
     /** The two queries of a compound query joined by its operator, without its order by and its limit */
-    _buildCompoundCore(query: CompoundSelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
+    protected _buildCompoundCore(query: CompoundSelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
         if (this._uuidTextKeepsTheUuidType()) {
             const uuidTexts = this._uuidTextsMixedWithOtherTexts(query)
             if (uuidTexts) {
@@ -441,7 +441,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return sql
     }
     /** The uuid texts of the columns of the arms of a compound query where another arm has a text that isn't a uuid */
-    _uuidTextsMixedWithOtherTexts(query: CompoundSelectData): Set<AnyValueSource> | undefined {
+    private _uuidTextsMixedWithOtherTexts(query: CompoundSelectData): Set<AnyValueSource> | undefined {
         const arms: FlatQueryColumns[] = []
         collectFlatColumnsOfArms(query, arms)
         let result: Set<AnyValueSource> | undefined
@@ -472,14 +472,14 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return result
     }
-    _buildCompoundCoreArms(query: CompoundSelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
+    private _buildCompoundCoreArms(query: CompoundSelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
         let compoundCore = ''
         compoundCore += this._buildSelectWithColumnsInfoForCompound(query.firstQuery, context, columnsForInsert, isOutermostQuery, this._compoundOperandNeedsGrouping(query.firstQuery, 'first', query.compoundOperator))
         compoundCore += this._appendCompoundOperator(query.compoundOperator, context)
         compoundCore += this._buildSelectWithColumnsInfoForCompound(query.secondQuery, context, columnsForInsert, isOutermostQuery, this._compoundOperandNeedsGrouping(query.secondQuery, 'second', query.compoundOperator))
         return compoundCore
     }
-    _buildSelectWithColumnsInfo(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
+    protected _buildSelectWithColumnsInfo(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
         const oldSafeTableOrView = context.safeTableOrView
         const oldWithGenerated = context.withGenerated
         const oldWithGeneratedFinished = context.withGeneratedFinished
@@ -670,7 +670,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // The SQL of each column of the select, for the group by, the having, the distinct and the order by that refer to it
         const selectColumnsSql = query.groupBy.length > 0 || query.having || query.distinct || (query.orderBy && query.orderBy.length > 0) ? new Map<AnyValueSource, SelectColumnSql>() : undefined
         if (distinctAggregatedArray) {
-            selectQuery += this._appendDistinctAggregatedArrayValues(distinctAggregatedArray.__aggregatedArrayColumns, context)
+            selectQuery += this._appendDistinctAggregatedArrayValues(distinctAggregatedArray.aggregatedArrayColumns, context)
         } else if (needAggregateArrayWrapper || !this._needAggregateArrayColumnsTransformation(query, context)) {
             let requireComma = false
             let position = 0
@@ -776,7 +776,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             const aggregateId = context.generateUnique()
             const wrapperAlias = 'a_' + aggregateId + '_'
             const property = distinctAggregatedArray.property
-            let aggregate = this._appendAggregateArrayWrappedColumns(distinctAggregatedArray.__aggregatedArrayColumns, context, aggregateId)
+            let aggregate = this._appendAggregateArrayWrappedColumns(distinctAggregatedArray.aggregatedArrayColumns, context, aggregateId)
             if (isOutermostQuery) {
                 aggregate = this._finalizeAggregatedArrayResult(aggregate)
                 if (convertColumns) {
@@ -842,7 +842,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         context.orderByOnWrapper = oldOrderByOnWrapper
         return selectQuery
     }
-    _appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {
+    protected _appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {
         if (columnForInsert) {
             const sql = this._appendCustomBooleanRemapForColumnIfRequired(columnForInsert, nodeOf(value), context, false)
             if (sql) {
@@ -855,7 +855,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return sql
     }
-    _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
+    protected _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
         const customization = query.customization
         let orderByColumns = ''
         if (customization && customization.beforeOrderByItems) {
@@ -878,7 +878,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * The order by clause from the items already written (the customization that goes before them and the entries):
      * it adds the customization that goes after them
      */
-    _completeSelectOrderBy(orderByColumns: string, query: SelectData, context: SqlBuildContext): string {
+    private _completeSelectOrderBy(orderByColumns: string, query: SelectData, context: SqlBuildContext): string {
         const customization = query.customization
         if (customization && customization.afterOrderByItems) {
             if (orderByColumns) {
@@ -897,7 +897,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return ' order by ' + orderByColumns
         }
     }
-    _appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    private _appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const entryExpression = entry.expression
         if (context.orderByOnWrapper && query.type === 'plain' && isValueSource(entryExpression)) {
             // Over the query that wraps the select only its columns are visible: a value source of the select is its column
@@ -942,7 +942,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
         }
     }
-    _supportOrderByNullsFirstLast(): boolean {
+    protected _supportOrderByNullsFirstLast(): boolean {
         return true
     }
     /**
@@ -950,7 +950,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * `nulls last`: the order the database gives the nulls by default is written as a plain `asc` / `desc`, and the
      * other one with a term before the column that puts the nulls on the other side (`_appendOrderByNullsTerm`)
      */
-    _appendOrderByEntryEmulatingNulls(entry: OrderByEntry, order: OrderByMode, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+    protected _appendOrderByEntryEmulatingNulls(entry: OrderByEntry, order: OrderByMode, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         switch (order) {
             case 'asc':
             case 'asc nulls first':
@@ -987,13 +987,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 throw new TsSqlProcessingError({ reason: 'INVALID_ORDER_BY_ORDERING', column: this._appendOrderByColumnAlias(entry, query, context), ordering: order }, 'Invalid order by: ' + order)
         }
     }
-    _appendOrderByEmulatedColumn(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+    private _appendOrderByEmulatedColumn(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         return asExpression ? this._appendOrderByColumnExpression(entry, query, context) : this._appendOrderByColumnAlias(entry, query, context)
     }
-    _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, _asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+    protected _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, _asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         return this._appendOrderByColumnAliasInsensitive(entry, query, context)
     }
-    _appendOrderByEmulatedNullsTerm(entry: OrderByEntry, nullCheck: string, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+    private _appendOrderByEmulatedNullsTerm(entry: OrderByEntry, nullCheck: string, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         // Whether the text of a uuid is null doesn't need it as a text
         const previousUuidTextAsText = context.orderByUuidTextAsText
         context.orderByUuidTextAsText = true
@@ -1007,21 +1007,21 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * The term that puts the nulls of an entry on the other side where the database has no `nulls first` /
      * `nulls last`: the column with the null check (` is null` or ` is not null`), whose false sorts first
      */
-    _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
+    protected _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
         return this._appendOrderByColumnForExpression(entry, query, context) + nullCheck
     }
     /**
      * The terms of the order by for an entry that a dialect orders by several expressions of its own, with the
      * ordering of the entry already applied to each of them; undefined to order it by one expression, as usual
      */
-    _appendOrderByEntryTerms(_entry: OrderByEntry, _query: SelectData, _context: SqlBuildContext): string | undefined {
+    protected _appendOrderByEntryTerms(_entry: OrderByEntry, _query: SelectData, _context: SqlBuildContext): string | undefined {
         return undefined
     }
     /**
      * The order by names a column of the select that is converted in the outermost query
      * (`_isConvertedResultColumn`)
      */
-    _isConvertedOrderByAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
+    private _isConvertedOrderByAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
         const expression = entry.expression
         if (typeof expression !== 'string') {
             return false
@@ -1029,7 +1029,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const column = getQueryColumn(query.columns, expression)
         return !!column && this._isConvertedResultColumn(column, context)
     }
-    _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    protected _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         if (!context.orderByZonedAsInstant && this._isZonedTextOrderByEntry(entry, query)) {
             // Ordered by its instant, as Temporal's compare (its text orders by its wall clock)
             context.orderByZonedAsInstant = true
@@ -1082,8 +1082,8 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return result
         }
     }
-    _appendOrderByColumnAliasInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    private _appendOrderByColumnAliasInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         const stringColumn = this._isStringOrderByColumn(entry, query)
         if (!stringColumn || collation === '') {
             // Non-string column, or the engine handles case-insensitivity by
@@ -1107,7 +1107,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return 'lower(' + wrapped + ')'
     }
     /** What the `collate` of an insensitive order by is applied to (see README.md, "The order by and its wrappers") */
-    _appendInsensitiveOrderByCollateReceiver(wrapped: string, _entry: OrderByEntry, _query: SelectData): string {
+    protected _appendInsensitiveOrderByCollateReceiver(wrapped: string, _entry: OrderByEntry, _query: SelectData): string {
         return wrapped
     }
     /**
@@ -1131,7 +1131,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * The column of the select an order-by entry names, when its SQL carries parameters: written again, the expression
      * would get new parameters, and the database wouldn't take it as the one the query is grouped by.
      */
-    _getOrderBySelectColumnWithParams(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): SelectColumnSql | undefined {
+    protected _getOrderBySelectColumnWithParams(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): SelectColumnSql | undefined {
         const expression = entry.expression
         if (typeof expression !== 'string') {
             return undefined
@@ -1146,12 +1146,12 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return selectColumn
     }
-    _appendOrderBySelectColumnWithParams(selectColumn: SelectColumnSql, _entry: OrderByEntry, _query: SelectData, _context: SqlBuildContext): string {
+    protected _appendOrderBySelectColumnWithParams(selectColumn: SelectColumnSql, _entry: OrderByEntry, _query: SelectData, _context: SqlBuildContext): string {
         // The same SQL as the select list, with the same parameters: the same expression for the database
         return selectColumn.sql
     }
     /** See README.md, "The order by and its wrappers" */
-    _needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
+    protected _needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
         if (query.type !== 'plain' || !query.distinct || !query.orderBy) {
             return false
         }
@@ -1166,14 +1166,14 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * The database orders a distinct select only by the expressions it selects: a term of the order by that wraps a
      * column of the select in an expression (see README.md, "The order by and its wrappers") is rejected
      */
-    _distinctOrdersOnlyBySelectedExpressions(): boolean {
+    protected _distinctOrdersOnlyBySelectedExpressions(): boolean {
         return false
     }
     /**
      * The order by of a distinct select wraps a column of the select in an expression, and each entry is a column of
      * the select (by its name, or the same value source), so it can be written over a query that wraps the select
      */
-    _hasDistinctOrderByTermInExpression(query: PlainSelectData, context: SqlBuildContext): boolean {
+    private _hasDistinctOrderByTermInExpression(query: PlainSelectData, context: SqlBuildContext): boolean {
         const customization = query.customization
         if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
@@ -1202,14 +1202,14 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return result
     }
     /** The ordering of a column of the select wraps it in an expression: the text of a uuid, insensitive, nulls emulated */
-    _isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
+    private _isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
         if (this._uuidTextKeepsTheUuidType() && isUuidTextClass(classOf(column)) && !context.uuidTextsAsText?.has(column)) {
             return true
         }
         if (!order) {
             return false
         }
-        if (order.endsWith('insensitive') && this._connectionConfiguration.insensitiveCollation !== '' && isStringValueSource(asNodeValueSource(column))) {
+        if (order.endsWith('insensitive') && this.connectionConfiguration.insensitiveCollation !== '' && isStringValueSource(asNodeValueSource(column))) {
             return true
         }
         if (this._supportOrderByNullsFirstLast()) {
@@ -1217,18 +1217,18 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return order.startsWith('asc nulls last') || order.startsWith('desc nulls first')
     }
-    _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
+    protected _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         return this._appendCondition(having, context)
     }
     /** The column an order-by entry names, written as the select list writes it (see `orderBySafeTableOrView` in README.md) */
-    _appendOrderByColumnSourceAsInSelect(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    protected _appendOrderByColumnSourceAsInSelect(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const oldSafeTableOrView = context.safeTableOrView
         this._setSafeTableOrView(context, context.orderBySafeTableOrView)
         const result = this._appendOrderByColumnExpression(entry, query, context)
         this._setSafeTableOrView(context, oldSafeTableOrView)
         return result
     }
-    _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    protected _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         if (!context.orderByUuidTextAsText && this._isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
             context.orderByUuidTextAsText = true
             try {
@@ -1250,7 +1250,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return this._appendRawFragment(expression, context)
         }
     }
-    _isStringOrderByColumn(entry: OrderByEntry, query: SelectData): boolean {
+    protected _isStringOrderByColumn(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
         const columns = query.columns
         if (typeof expression === 'string') {
@@ -1266,16 +1266,16 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
     }
     /** The database takes an alias of the select inside an expression of the order by (see README.md, "The order by and its wrappers") */
-    _supportOrderByColumnAliasInExpression(): boolean {
+    protected _supportOrderByColumnAliasInExpression(): boolean {
         return true
     }
-    _supportFunctionInCompoundOrderBy(): boolean {
+    protected _supportFunctionInCompoundOrderBy(): boolean {
         return false
     }
-    _supportCollateInCompoundOrderBy(): boolean {
+    protected _supportCollateInCompoundOrderBy(): boolean {
         return false
     }
-    _needsCompoundInsensitiveOrderByWrap(query: SelectData): boolean {
+    private _needsCompoundInsensitiveOrderByWrap(query: SelectData): boolean {
         if (query.type !== 'compound') {
             return false
         }
@@ -1283,7 +1283,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (!orderBy) {
             return false
         }
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation === '') {
             return false // the insensitive term is ignored entirely, nothing renders as an expression
         }
@@ -1306,7 +1306,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return false
     }
-    _needsCompoundExpressionOrderByWrap(query: SelectData): boolean {
+    private _needsCompoundExpressionOrderByWrap(query: SelectData): boolean {
         if (query.type !== 'compound') {
             return false
         }
@@ -1329,15 +1329,15 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return false
     }
-    _needsCompoundNullsEmulationOrderByWrap(_query: SelectData): boolean {
+    protected _needsCompoundNullsEmulationOrderByWrap(_query: SelectData): boolean {
         return false
     }
     /** See README.md, "The order by and its wrappers" */
-    _needsCompoundOrderByWrap(query: SelectData): boolean {
+    protected _needsCompoundOrderByWrap(query: SelectData): boolean {
         return this._needsCompoundInsensitiveOrderByWrap(query) || this._needsCompoundExpressionOrderByWrap(query) || this._needsCompoundNullsEmulationOrderByWrap(query) || this._needsCompoundZonedOrderByWrap(query) || this._needsCompoundUuidTextOrderByWrap(query)
     }
     /** A compound query can only order by its columns: the text of a uuid is ordered as a text over a query that wraps it */
-    _needsCompoundUuidTextOrderByWrap(query: SelectData): boolean {
+    private _needsCompoundUuidTextOrderByWrap(query: SelectData): boolean {
         const orderBy = query.orderBy
         if (query.type !== 'compound' || !orderBy || this._supportFunctionInCompoundOrderBy()) {
             return false
@@ -1354,7 +1354,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * would order it as a uuid. A column of a compound query is one when it is in every arm; a column already converted
      * to a text (`uuidTextsAsText`) isn't.
      */
-    _isUuidTextOrderByEntry(entry: OrderByEntry, query: SelectData, uuidTextsAsText: Set<AnyValueSource> | undefined): boolean {
+    private _isUuidTextOrderByEntry(entry: OrderByEntry, query: SelectData, uuidTextsAsText: Set<AnyValueSource> | undefined): boolean {
         if (!this._uuidTextKeepsTheUuidType()) {
             return false
         }
@@ -1370,7 +1370,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return column !== undefined && isUuidTextValueSource(column) && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
-    _needsCompoundZonedOrderByWrap(query: SelectData): boolean {
+    private _needsCompoundZonedOrderByWrap(query: SelectData): boolean {
         const orderBy = query.orderBy
         if (query.type !== 'compound' || !orderBy) {
             return false
@@ -1383,7 +1383,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return false
     }
     /** The order by names a zoned date and time kept as text (see _zonedKeptAsText) */
-    _isZonedTextOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
+    private _isZonedTextOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
         if (!this._zonedKeptAsText()) {
             return false
         }
@@ -1391,7 +1391,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const column = typeof expression === 'string' ? getQueryColumn(query.columns, expression) : expression
         return isValueSource(column) && isZonedDateTimeClass(classOf(asNodeValueSource(column as AnyValueSource)))
     }
-    _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
+    protected _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
         const offset = query.offset
@@ -1411,17 +1411,17 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return result
     }
-    _supportFetchWithoutOffset(): boolean {
+    protected _supportFetchWithoutOffset(): boolean {
         return true
     }
-    _needsOffsetToOrderSubquery(): boolean {
+    protected _needsOffsetToOrderSubquery(): boolean {
         return false
     }
     /** Whether the `with` of an insert is written before `insert into`; with `false` (MariaDB, MySQL, Oracle) the select of the insert writes it ([README](./README.md#with)) */
-    _useInsertSupportWith(): boolean {
+    protected _useInsertSupportWith(): boolean {
         return true
     }
-    _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string | null {
+    private _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string | null {
         const nodeColumn = asDBColumnValueSource(column)
         const columnTypeAdapter = typeAdapterOfValueSource(nodeColumn)
 
@@ -1475,18 +1475,18 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return null
     }
     /** The boolean compared in `case <boolean> when true then … when false then … else null end`, which remaps it to an optional custom boolean column */
-    _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendValue(value, context, typeClass, forceTypeCast)
     }
     /** A boolean that isn't a value source, remapped to a custom boolean column, is sent with its type cast */
-    _forceTypeCastOfCustomBooleanLiteral(): boolean {
+    protected _forceTypeCastOfCustomBooleanLiteral(): boolean {
         return false
     }
     /**
      * The value of a property in a set or in a row of a `Values`: an invalid value tells the
      * table, the property, and the row when there are several, as the values received from the database do.
      */
-    _appendSetValue(columnPath: string, rowIndex: number | undefined, column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean = false): string {
+    protected _appendSetValue(columnPath: string, rowIndex: number | undefined, column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean = false): string {
         try {
             // The value is the user's, in a set or a row: classified here, where the SQL builder reads it
             return this._appendValueForColumn(column, operandOf(value), context, forceTypeCast)
@@ -1500,7 +1500,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             throw e
         }
     }
-    _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
+    protected _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = this._appendCustomBooleanRemapForColumnIfRequired(column, value, context, forceTypeCast)
         if (sql) {
             return sql
@@ -1536,16 +1536,16 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * The columns of the select are the values of the JSON of an aggregated array, as the database writes them in the
      * JSON (SQL Server's `for json path`): each one is written as `_appendAggregatedArrayValueProjection` converts it
      */
-    _isSelectOfAggregatedArrayValues(_query: SelectData): boolean {
+    protected _isSelectOfAggregatedArrayValues(_query: SelectData): boolean {
         return false
     }
-    _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
+    protected _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
         return !!query.asInlineAggregatedArrayValue
     }
-    _supportOrderByWhenAggregateArray(): boolean {
+    protected _supportOrderByWhenAggregateArray(): boolean {
         return false
     }
-    _supportLimitWhenAggregateArray(): boolean {
+    protected _supportLimitWhenAggregateArray(): boolean {
         return false
     }
     /**
@@ -1554,14 +1554,14 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      * gives the same as the aggregate of the array over that one row, with one select less, and which, unlike the
      * wrapping select, can refer to the tables of the outer query on MariaDB (and MySQL before 8.0.14)
      */
-    _supportAggregateArrayOfOneRow(): boolean {
+    protected _supportAggregateArrayOfOneRow(): boolean {
         return true
     }
     /**
      * An inline select used as an aggregated array whose columns are aggregates of the select, without group by,
      * having, distinct, order by, limit or offset: it gives exactly one row, as it is
      */
-    _isAggregateArrayOfOneRow(query: SelectData, _context: SqlBuildContext): boolean {
+    private _isAggregateArrayOfOneRow(query: SelectData, _context: SqlBuildContext): boolean {
         if (!this._supportAggregateArrayOfOneRow() || !query.asInlineAggregatedArrayValue || query.type !== 'plain') {
             return false
         }
@@ -1574,10 +1574,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         return hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)
     }
     /** The function that builds the array of an inline select: the aggregate, or the array of the values given for a select of one row */
-    _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
+    private _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
         return query && this._isAggregateArrayOfOneRow(query, context) ? this._jsonArrayFunction() : this._jsonArrayAggregateFunction()
     }
-    _needAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
+    protected _needAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.asInlineAggregatedArrayValue) {
             return false
         }
@@ -1614,10 +1614,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return false
     }
-    _buildSelectAsAggregatedArray(_query: SelectData, _context: SqlBuildContext): string {
+    protected _buildSelectAsAggregatedArray(_query: SelectData, _context: SqlBuildContext): string {
         return ''
     }
-    _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         let aggregatedArrayColumns
         if (query.oneColumn) {
             aggregatedArrayColumns = query.columns['result']
@@ -1629,7 +1629,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return 'select ' +  this._appendAggregateArrayWrappedColumns(aggregatedArrayColumns, context, aggregateId) + ' from ('
     }
-    _appendAggregateArrayWrapperEnd(_query: SelectData, _context: SqlBuildContext, aggregateId: number): string {
+    protected _appendAggregateArrayWrapperEnd(_query: SelectData, _context: SqlBuildContext, aggregateId: number): string {
         let result =  ')'
         if (this._supportTableAliasWithAs()) {
             result += ' as '
@@ -1639,7 +1639,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         result += 'a_' + aggregateId + '_'
         return result
     }
-    _appendAggregateArrayColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
+    protected _appendAggregateArrayColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, query: SelectData | undefined): string {
         const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
         let result = this._aggregateArrayFunction(query, context) + '(' + distinct
         if (isValueSource(aggregatedArrayColumns)) {
@@ -1662,7 +1662,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         return result + this._appendAggregateArrayClauses(query, context) + ')'
     }
-    _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
+    protected _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         if (isValueSource(aggregatedArrayColumns)) {
             return this._jsonArrayAggregateFunction() + '(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._aggregateArrayWrappedValue(aggregatedArrayColumns, 'a_' + aggregateId + '_.result'), context) + ')'
         } else {
@@ -1682,29 +1682,29 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return this._jsonArrayAggregateFunction() + '(' + this._jsonObjectFunction(false) + '(' + result + '))'
         }
     }
-    _jsonArrayAggregateFunction(): string {
+    protected _jsonArrayAggregateFunction(): string {
         return 'json_agg'
     }
-    _jsonArrayFunction(): string {
+    protected _jsonArrayFunction(): string {
         return 'json_build_array'
     }
     /** The function that builds a JSON object with the keys and values given, as an element of an aggregated array that has distinct elements or not */
-    _jsonObjectFunction(_distinct: boolean): string {
+    protected _jsonObjectFunction(_distinct: boolean): string {
         return 'json_build_object'
     }
-    _jsonObjectKeyValueSeparator(): string {
+    protected _jsonObjectKeyValueSeparator(): string {
         return ', '
     }
     /** A value of an aggregated array as the aggregate takes it, before converting it for the JSON; the array has distinct elements or not */
-    _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
+    protected _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
         return this._appendSql(this._typedOperand(nodeOf(value), undefined), context, false)
     }
     /** A value of an aggregated array read from the select of the values it wraps (sql, its column there), before converting it for the JSON */
-    _aggregateArrayWrappedValue(_value: AnyValueSource, sql: string): string {
+    protected _aggregateArrayWrappedValue(_value: AnyValueSource, sql: string): string {
         return sql
     }
     /** The clauses of the select of an aggregated array written inside its aggregate, after the values (its order by, its limit) */
-    _appendAggregateArrayClauses(_query: SelectData | undefined, _context: SqlBuildContext): string {
+    protected _appendAggregateArrayClauses(_query: SelectData | undefined, _context: SqlBuildContext): string {
         return ''
     }
 }

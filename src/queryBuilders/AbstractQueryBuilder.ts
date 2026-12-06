@@ -117,7 +117,7 @@ export function executionParamsOf<PARAMS extends any[]>(source: Error, params: P
     const queryContext = queryContextOf(executionParams)
     queryContext.executionSource = source
     queryContext.resultColumns = resultColumns
-    queryContext.connectionConfiguration = sqlBuilder._connectionConfiguration
+    queryContext.connectionConfiguration = sqlBuilder.connectionConfiguration
     queryContext.executionName = queryMetadata?.queryExecutionName
     queryContext.executionMetadata = queryMetadata?.queryExecutionMetadata
     queryContext.isSelectPageCount = !!isSelectPageCountQuery
@@ -134,7 +134,7 @@ type OneColumnManyRowsQueryType = 'selectOneColumnManyRows' | 'insertReturningOn
 
 // See README.md, "Executing a query and reading its rows"
 export function rejectExecution(data: QueryData, source: QueryExecutionSource, error: unknown, query: string = data.query): Promise<any> {
-    return rejectedExecution(data.sqlBuilder._queryRunner, source, error, query)
+    return rejectedExecution(data.sqlBuilder.queryRunner, source, error, query)
 }
 
 /**
@@ -143,7 +143,7 @@ export function rejectExecution(data: QueryData, source: QueryExecutionSource, e
  */
 export function executeOneRow(data: QueryData, source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnOneRowQueryType, rowQueryType: OneRowQueryType, required: boolean): Promise<any> {
     if (oneColumn) {
-        return data.sqlBuilder._queryRunner.executeQuery(oneColumnQueryType, data.query, executionParams).then((value) => {
+        return data.sqlBuilder.queryRunner.executeQuery(oneColumnQueryType, data.query, executionParams).then((value) => {
             const valueSource = data.columns!['result']!
             if (!isValueSource(valueSource)) {
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
@@ -156,10 +156,10 @@ export function executeOneRow(data: QueryData, source: QueryExecutionSource, exe
             }
             return transformOneColumnValue(data, valueSource, value, ++readNumber)
         }).catch((e) => {
-            throw new TsSqlQueryExecutionError(source, data.sqlBuilder._queryRunner.getErrorReason(e), e)
+            throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
         })
     }
-    return data.sqlBuilder._queryRunner.executeQuery(rowQueryType, data.query, executionParams).then((row) => {
+    return data.sqlBuilder.queryRunner.executeQuery(rowQueryType, data.query, executionParams).then((row) => {
         if (row) {
             return transformRow(data, row, ++readNumber)
         }
@@ -168,14 +168,14 @@ export function executeOneRow(data: QueryData, source: QueryExecutionSource, exe
         }
         return null
     }).catch((e) => {
-        throw new TsSqlQueryExecutionError(source, data.sqlBuilder._queryRunner.getErrorReason(e), e)
+        throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
     })
 }
 
 /** Executes the query that gives many rows: the value of its only column of each one (`oneColumn`), or their objects */
 export function executeManyRows(data: QueryData, source: QueryExecutionSource, executionParams: any[], oneColumn: boolean | undefined, oneColumnQueryType: OneColumnManyRowsQueryType, rowsQueryType: ManyRowsQueryType): Promise<any[]> {
     if (oneColumn) {
-        return data.sqlBuilder._queryRunner.executeQuery(oneColumnQueryType, data.query, executionParams).then((values) => {
+        return data.sqlBuilder.queryRunner.executeQuery(oneColumnQueryType, data.query, executionParams).then((values) => {
             const valueSource = data.columns!['result']!
             if (!isValueSource(valueSource)) {
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
@@ -193,10 +193,10 @@ export function executeManyRows(data: QueryData, source: QueryExecutionSource, e
             }
             return output
         }).catch((e) => {
-            throw new TsSqlQueryExecutionError(source, data.sqlBuilder._queryRunner.getErrorReason(e), e)
+            throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
         })
     }
-    return data.sqlBuilder._queryRunner.executeQuery(rowsQueryType, data.query, executionParams).then((rows) => {
+    return data.sqlBuilder.queryRunner.executeQuery(rowsQueryType, data.query, executionParams).then((rows) => {
         const read = ++readNumber
         const length = rows.length
         const output = new Array(length)
@@ -205,7 +205,7 @@ export function executeManyRows(data: QueryData, source: QueryExecutionSource, e
         }
         return output
     }).catch((e) => {
-        throw new TsSqlQueryExecutionError(source, data.sqlBuilder._queryRunner.getErrorReason(e), e)
+        throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
     })
 }
 
@@ -234,7 +234,7 @@ export function transformValueFromDB(data: QueryData, valueSource: AnyValueSourc
     let result
     try {
         const adapterContext = data.sqlBuilder._prepareTypeAdapterReadContext(valueSource, output)
-        result = data.sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
+        result = data.sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
     } catch(e) {
         if (e instanceof TsSqlError) {
             if (e.errorReason.reason === 'INVALID_VALUE_RECEIVED_FROM_DATABASE' || e.errorReason.reason === 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE' || e.errorReason.reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE') {
@@ -606,10 +606,10 @@ function valueNeedsTheTextOfItsNumber(valueSource: AnyValueSource): boolean {
 const convertsFromDBByConnectionClass: Array<boolean | undefined> = []
 
 function connectionConvertsFromDB(sqlBuilder: SqlBuilder): boolean {
-    const connectionClassId = sqlBuilder._connectionClassId
+    const connectionClassId = sqlBuilder.connectionClassId
     let result = convertsFromDBByConnectionClass[connectionClassId]
     if (result === undefined) {
-        result = convertsFromDBByConnectionClass[connectionClassId] = overridesTransformValueFromDB(sqlBuilder._defaultTypeAdapter)
+        result = convertsFromDBByConnectionClass[connectionClassId] = overridesTransformValueFromDB(sqlBuilder.defaultTypeAdapter)
     }
     return result
 }

@@ -86,7 +86,7 @@ export class InsertData extends MutationData {
     readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
         try {
             const adapterContext = this.sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
-            return this.sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
+            return this.sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
         } catch(e) {
             if (e instanceof TsSqlError) {
                 if (rowIndex !== undefined) {
@@ -489,16 +489,16 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             if (multiple && multiple.length <= 0) {
                 // See README.md, "Executing a query and reading its rows" (nothing to send)
                 if (idColumn) {
-                    result = this[impl].sqlBuilder._queryRunner.createResolvedPromise([])
+                    result = this[impl].sqlBuilder.queryRunner.createResolvedPromise([])
                 } else {
-                    result = this[impl].sqlBuilder._queryRunner.createResolvedPromise(0)
+                    result = this[impl].sqlBuilder.queryRunner.createResolvedPromise(0)
                 }
             } else if (!idColumn) {
-                result = this[impl].sqlBuilder._queryRunner.executeQuery('insert', this[impl].query, executionParams).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
+                result = this[impl].sqlBuilder.queryRunner.executeQuery('insert', this[impl].query, executionParams).catch((e) => {
+                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             } else if (!multiple && !this[impl].from) {
-                result = this[impl].sqlBuilder._queryRunner.executeQuery('insertReturningLastInsertedId', this[impl].query, executionParams).then((value) => {
+                result = this[impl].sqlBuilder.queryRunner.executeQuery('insertReturningLastInsertedId', this[impl].query, executionParams).then((value) => {
                     if (value === undefined) {
                         value = null
                     }
@@ -517,10 +517,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                         return result
                     }
                 }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
+                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             } else {
-                result = this[impl].sqlBuilder._queryRunner.executeQuery('insertReturningMultipleLastInsertedId', this[impl].query, executionParams).then((rows) => {
+                result = this[impl].sqlBuilder.queryRunner.executeQuery('insertReturningMultipleLastInsertedId', this[impl].query, executionParams).then((rows) => {
                     const nodeIdColumn = asDBColumnValueSource(idColumn)
                     const length = rows.length
                     const output = new Array(length)
@@ -533,7 +533,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
                     }
                     return output
                 }).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
+                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             }
             if (min !== undefined || max !== undefined) {
@@ -566,7 +566,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
-                return this[impl].sqlBuilder._queryRunner.createResolvedPromise(null)
+                return this[impl].sqlBuilder.queryRunner.createResolvedPromise(null)
             }
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', false)
         } catch (e) {
@@ -581,7 +581,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             const multiple = this[impl].multiple
             if (multiple && multiple.length <= 0) {
                 const noResult = new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                return this[impl].sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(noResult), noResult))
+                return this[impl].sqlBuilder.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(noResult), noResult))
             }
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnOneRow', 'insertReturningOneRow', true)
         } catch (e) {
@@ -596,7 +596,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             const multiple = this[impl].multiple
             let result
             if (multiple && multiple.length <= 0) {
-                result = this[impl].sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
+                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])
             } else {
                 result = executeManyRows(this[impl], source, executionParams, this[impl].oneColumn, 'insertReturningOneColumnManyRows', 'insertReturningManyRows')
             }

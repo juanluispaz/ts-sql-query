@@ -96,9 +96,9 @@ plain `string`: the shape of `DB` isn't enforced in the type parameters, to make
 Each connection of a database takes the query runner and, as its second argument, an SQL builder, a new one of its
 dialect by default. It calls `super`, and then `queryRunner.useDatabase('<database>')`, which throws when the query
 runner doesn't serve that database. The constructor of `AbstractConnection` wires the SQL builder to the connection
-once (`_queryRunner`, `_connectionConfiguration`, `_defaultTypeAdapter`, `_nextTypeAdapter`), as
+once (`queryRunner`, `connectionConfiguration`, `defaultTypeAdapter`, `nextTypeAdapter`), as
 [the README of the SQL builders](../sqlBuilders/README.md#the-hierarchy-and-how-a-connection-gets-its-builder)
-describes, and exposes the protected conversions as the public `defaultTypeAdapter`. `_connectionConfiguration` and
+describes, and exposes the protected conversions as the public `defaultTypeAdapter`. `connectionConfiguration` and
 `defaultTypeAdapter` are the connection object itself, seen through a public interface: no value is copied.
 
 ### The state of a connection
@@ -356,7 +356,7 @@ in the zone the format of `'dateTime'` says).
 ## The options
 
 The options of a connection are **protected fields and methods** the user overrides in their class
-(`protected override insensitiveCollation = 'acs'`). The SQL builder reads them through `_connectionConfiguration`,
+(`protected override insensitiveCollation = 'acs'`). The SQL builder reads them through `connectionConfiguration`,
 and a query runner through `connectionConfiguration` of the context of the query, both typed as
 `ConnectionConfiguration` of [`QueryRunner.ts`](../queryRunners/QueryRunner.ts); an option a database doesn't have is
 `undefined` there. Their meaning for the user is in [`docs/configuration/`](../../docs/configuration/) and in the JSDoc
@@ -402,7 +402,7 @@ at the top level beyond constants of their own (patterns, tables of names).
 
 ## Invariants and traps
 
-- **The options are read when used, never copied.** `_connectionConfiguration` and the `configuration` of the impl are the connection itself, and the
+- **The options are read when used, never copied.** `connectionConfiguration` and the `configuration` of the impl are the connection itself, and the
   fields of a subclass are set after the constructor of `AbstractConnection` runs: a value copied in a constructor
   would be the default, not the user's.
 - **A member a database doesn't offer is absent**, not narrowed: declare it on each connection that has it, its body in
@@ -452,7 +452,7 @@ at the top level beyond constants of their own (patterns, tables of names).
 
 **An option.** A protected field with its JSDoc on the connections of the databases that have it, its entry in
 `ConnectionConfiguration` of [`QueryRunner.ts`](../queryRunners/QueryRunner.ts), read where it is used
-(`_connectionConfiguration` in the SQL builder, `connectionConfiguration` of the context in a query runner), a
+(`connectionConfiguration` in the SQL builder, `connectionConfiguration` of the context in a query runner), a
 `config.<option>.test.ts` in every cell and its page in `docs/configuration/`.
 
 **A member only some databases offer.** Its body in [`connectionMembers.ts`](./connectionMembers.ts) (or in the SQL

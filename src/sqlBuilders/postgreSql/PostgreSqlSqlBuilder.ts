@@ -73,7 +73,7 @@ const unicodeEscapeClause = /[ \t\n\r\f]+uescape[ \t\n\r\f]+'[^0-9a-f+'"\\ \t\n\
 
 export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     declare postgreSql: true
-    override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
+    protected override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
         // The same SQL as the select list: a numbered placeholder ($1) can be repeated, and it is the same expression
         return selectColumn.sql
     }
@@ -84,7 +84,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return unquotedNameRun
     }
     // `U&"..."` quotes a name with unicode escapes (`U&"d\0061t"`), with its `UESCAPE`
-    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+    protected override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
         const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
         if (end >= 0 || !alternativeQuotes || (identifier[i] !== 'U' && identifier[i] !== 'u') || identifier[i + 1] !== '&') {
             return end
@@ -99,13 +99,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _cbrt(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'cbrt(' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _useUpdateOldValueInFrom(): boolean {
+    protected override _useUpdateOldValueInFrom(): boolean {
         // From PostgreSQL 18 the returning reads the values before the update with `old.`
-        return this._connectionConfiguration.compatibilityVersion < 18_000_000
+        return this.connectionConfiguration.compatibilityVersion < 18_000_000
     }
-    override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
+    protected override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         // From 18 a column of `oldValues()` is `old.col` in the returning; a bare column there is the new value
-        if (this._connectionConfiguration.compatibilityVersion >= 18_000_000) {
+        if (this.connectionConfiguration.compatibilityVersion >= 18_000_000) {
             const nodeColumn = asDBColumnValueSource(column)
             const tableOrView = nodeColumn[impl].tableOrView
             if (tableOrViewImplOf(tableOrView).oldValues) {
@@ -114,10 +114,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendRawColumnName(column, context)
     }
-    override _quoteColumnAliasToKeepItsCase(): boolean {
+    protected override _quoteColumnAliasToKeepItsCase(): boolean {
         return true
     }
-    override _appendColumnAliasKeepingItsCase(name: string): string {
+    protected override _appendColumnAliasKeepingItsCase(name: string): string {
         name = this._resultColumnKey(name)
         if (changesInLowerCase(name)) {
             return this._forceAsIdentifier(name)
@@ -148,7 +148,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return result + '_' + (hash >>> 0).toString(16)
     }
-    override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
+    protected override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         const nodeValueSource = asNodeValueSource(value)
         if (nodeValueSource.isConstValue()) {
             return this._appendSql(nodeOf(value), context, true)
@@ -180,14 +180,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return nodeOf(typedConstOf(nodeOperand)) as T
     }
-    override _typesTemporalConsts(): boolean {
+    protected override _typesTemporalConsts(): boolean {
         // The parts of a const are taken with extract, and two dates subtracted: they need its type
         return true
     }
-    override _integerOfBigint(sql: string): string {
+    protected override _integerOfBigint(sql: string): string {
         return 'cast(' + sql + ' as integer)'
     }
-    _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
+    private _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
         switch (operation) {
             case '_add':
             case '_subtract':
@@ -242,7 +242,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
-    _isTypedOperand(operand: any): boolean {
+    private _isTypedOperand(operand: any): boolean {
         if (Array.isArray(operand)) {
             for (let i = 0, length = operand.length; i < length; i++) {
                 if (this._isTypedOperand(operand[i])) {
@@ -253,12 +253,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return operand instanceof ValueSourceNode && !operand.isConstValue()
     }
-    override _forceTypeCastInCallArguments(): boolean {
+    protected override _forceTypeCastInCallArguments(): boolean {
         // The drivers send the parameters untyped, and PostgreSQL can't choose an overload by an unknown type
         // (`function mod(unknown, unknown) is not unique`)
         return true
     }
-    override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
+    protected override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.name, false)
         let columns = ''
         const columnNames = columnPathsOf(withValues.tableOrView)
@@ -303,7 +303,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         result += ')'
         return result
     }
-    override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
+    protected override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
         const limit = query.limit
@@ -317,40 +317,40 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
-    override _distinctOrdersOnlyBySelectedExpressions(): boolean {
+    protected override _distinctOrdersOnlyBySelectedExpressions(): boolean {
         // for SELECT DISTINCT, ORDER BY expressions must appear in select list
         return true
     }
-    override _supportOrderByColumnAliasInExpression(): boolean {
+    protected override _supportOrderByColumnAliasInExpression(): boolean {
         // A name inside an order by expression is a column of the from, never an alias: `lower(<alias>)` fails with
         // "column does not exist"
         return false
     }
-    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         // PostgreSQL's `REPLACE` ignores collation; fold case with `regexp_replace(..., 'gi')`.
         // The `'gi'` flag is **case-only** — it cannot honour `insensitiveCollation`, a language
         // collation, or accents (a documented per-engine limitation). `g` replaces every match.
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ", 'gi')"
     }
     // An empty pattern of regexp_replace matches at every position, also at the start and at the end
-    override _replaceTextInsensitivePutsEmptyFind(): boolean {
+    protected override _replaceTextInsensitivePutsEmptyFind(): boolean {
         return true
     }
-    override _supportReplaceAllEmptyFind(): boolean {
+    protected override _supportReplaceAllEmptyFind(): boolean {
         return true
     }
-    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ", '', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ", 'g')"
     }
-    override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+    protected override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
         return this._appendValue(value, context, typeClass, false) + " = ''"
     }
-    override _finalizeAggregatedArrayResult(sql: string): string {
+    protected override _finalizeAggregatedArrayResult(sql: string): string {
         // node-postgres, postgres and pglite parse a `json` column with JSON.parse, rounding every integer past 2^53: as
         // text (a json is kept as text, nothing is converted) the driver gives the text
         return '(' + sql + ')::text'
     }
-    override _jsonObjectFunction(distinct: boolean): string {
+    protected override _jsonObjectFunction(distinct: boolean): string {
         if (distinct) {
             // `json` has no equality operator, so `json_agg(distinct json_build_object(...))` fails: the object is built
             // with jsonb_build_object, and json_agg still gives a json array. An array of values needs nothing: a value
@@ -359,16 +359,16 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return 'json_build_object'
     }
-    override _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendCustomBooleanCaseOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this._appendConditionValue(value, context, typeClass, forceTypeCast)
     }
-    override _forceTypeCastOfCustomBooleanLiteral(): boolean {
+    protected override _forceTypeCastOfCustomBooleanLiteral(): boolean {
         return true
     }
-    override _appendCastAsDouble(sql: string): string {
+    protected override _appendCastAsDouble(sql: string): string {
         return sql + '::float'
     }
-    override _appendCastAsInteger(sql: string): string {
+    protected override _appendCastAsInteger(sql: string): string {
         return sql + '::bigint'
     }
     override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -427,20 +427,20 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _round(context: SqlBuildContext, valueSource: SqlPart): string {
         // round(double precision) breaks ties as the platform does (to even on most: round(0.5) is 0), round(numeric)
         // away from zero, the rule of the library on every database: cast to numeric, unless usePlatformDependentRound
-        if (this._connectionConfiguration.usePlatformDependentRound) {
+        if (this.connectionConfiguration.usePlatformDependentRound) {
             return 'round(' + this._appendSql(valueSource, context, false) + ')'
         }
         // The cast also goes on an exact operand: it gives the expression a type, without which an operator next to a
         // parameter doesn't resolve (`round($1) % $2` is `double precision % unknown`)
         return 'round((' + this._appendSql(valueSource, context, false) + ')::numeric)'
     }
-    override _collationName(collation: string): string {
+    protected override _collationName(collation: string): string {
         // PostgreSQL folds an unquoted name to lowercase: the built-in `"C"` / `"POSIX"` / `"ucs_basic"` and any
         // mixed-case ICU name resolve only with the quotes, and `und-x-icu` isn't valid without them.
         return this._forceAsIdentifier(collation)
     }
-    override _supportILike(): boolean {
-        return !this._connectionConfiguration.useLikeInsteadOfIlike
+    protected override _supportILike(): boolean {
+        return !this.connectionConfiguration.useLikeInsteadOfIlike
     }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: any): string {
         if (separator === undefined || separator === null) {
@@ -499,7 +499,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The value of a column of a zoned date and time, its RFC 9557 text: of a value, the text of Temporal's toString; of a
      * value computed in the query, its instant in UTC with a Z, followed by its zone in brackets
      */
-    override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
+    protected override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!isZonedDateTimeClass(classOf(asDBColumnValueSource(column)))) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
@@ -519,7 +519,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * its arithmetic starts from. Any other one (a column, valueWhenNull, a case, an aggregate, a column of a subquery)
      * has no zone the query knows
      */
-    _pgZoneOf(context: SqlBuildContext, zoned: SqlPart): string {
+    private _pgZoneOf(context: SqlBuildContext, zoned: SqlPart): string {
         let node: ValueSourceNode | undefined = zoned instanceof ValueSourceNode ? zoned : undefined
         while (node) {
             if (node instanceof ColumnNode) {
@@ -564,7 +564,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * as an interval (PostgreSQL reads a text like '+05:30' as a POSIX zone, west of UTC); a string of the query as it
      * is (see _pgWallAt)
      */
-    override _zonedTimeZoneSql(context: SqlBuildContext, value: unknown): string {
+    protected override _zonedTimeZoneSql(context: SqlBuildContext, value: unknown): string {
         const zone: unknown = value instanceof ConstNode ? value.value : value
         if (typeof zone === 'string') {
             const id = new (temporalFor('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
@@ -573,14 +573,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._appendSqlParenthesis(value as SqlPart, context, false)
     }
     /** The text of a zone (see _zonedTimeZoneSql): its name, its offset, or the string of the query */
-    _pgZoneText(zone: string): string {
+    private _pgZoneText(zone: string): string {
         return zone.startsWith("interval '") ? zone.slice('interval '.length) : zone
     }
     /**
      * The wall clock of a timestamptz in a zone (see _zonedTimeZoneSql). A string of the query is an offset when it
      * starts with its sign, which PostgreSQL reads as a POSIX zone, west of UTC: its sign is inverted
      */
-    _pgWallAt(timestamptz: string, zone: string): string {
+    private _pgWallAt(timestamptz: string, zone: string): string {
         if (zone.startsWith("'") || zone.startsWith("interval '")) {
             return '(' + timestamptz + ' at time zone ' + zone + ')'
         }
@@ -593,22 +593,22 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * PostgreSQL pulls a subquery up into the query that uses it, writing its value again in each place it is used,
      * unless it has an offset: without it a chain of operations would be planned with an exponential expression
      */
-    override _zonedComputedOnceFence(): string {
+    protected override _zonedComputedOnceFence(): string {
         return ' offset 0'
     }
-    override _zonedZoneOf(context: SqlBuildContext, zoned: SqlPart, _sql: string): string {
+    protected override _zonedZoneOf(context: SqlBuildContext, zoned: SqlPart, _sql: string): string {
         return this._pgZoneOf(context, zoned)
     }
-    override _zonedUtcOf(sql: string): string {
+    protected override _zonedUtcOf(sql: string): string {
         return '(' + sql + " at time zone 'UTC')"
     }
-    override _zonedWallOf(sql: string, zone: string): string {
+    protected override _zonedWallOf(sql: string, zone: string): string {
         return this._pgWallAt(sql, zone)
     }
-    override _zonedWallOfUtc(utc: string, zone: string): string {
+    protected override _zonedWallOfUtc(utc: string, zone: string): string {
         return this._pgWallAt('(' + utc + " at time zone 'UTC')", zone)
     }
-    override _zonedOfUtc(utc: string, _zone: string): string {
+    protected override _zonedOfUtc(utc: string, _zone: string): string {
         return '(' + utc + ") at time zone 'UTC'"
     }
     /**
@@ -619,7 +619,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * interval of time, balanced into days up to a day or a week. An interval of a number that isn't a literal is made of
      * its text: the arithmetic of an interval is of doubles, which keep its microseconds only up to 2^53
      */
-    override _durationOfDifference(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
+    protected override _durationOfDifference(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         if (this._differenceIsRoundedToTheCalendar(d)) {
             return this._durationRoundedToTheCalendar(context, d)
         }
@@ -641,20 +641,20 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return toDays ? 'justify_hours(' + interval + ')' : interval
     }
     /** sign() of an integer is a double precision: an integer, as the other operand */
-    override _signOf(value: string): string {
+    protected override _signOf(value: string): string {
         return 'sign(' + value + ')::integer'
     }
     /**
      * The whole difference of two times or dates and times: the microseconds of their difference, an interval, a bigint
      * (PostgreSQL's interval keeps no more), which / divides as integers
      */
-    override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
+    protected override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         if (d.fields === 'date' || d.fields === 'yearMonth') {
             return super._differenceTotal(context, d)
         }
         return '(extract(epoch from ' + this._appendSqlParenthesis(d.two, context, false) + ' - ' + this._appendSqlParenthesis(d.one, context, false) + ') * 1000000)::bigint'
     }
-    override _durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         return "date_trunc('month', " + this._appendSqlForDatePartArgument(valueSource, context) + ')::date'
     }
     override _toPlainYearMonth(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -663,7 +663,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return "date_trunc('month', " + this._appendSqlForDatePartArgument(valueSource, context) + ')::date' + (day === 1 ? '' : ' + ' + (day - 1))
     }
     /** A time and a timestamp keep microseconds */
-    override _temporalTick(): bigint {
+    protected override _temporalTick(): bigint {
         return 1000n
     }
     /**
@@ -699,7 +699,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * a step less a microsecond; halfEven, at half a step, the even bin (the bin of twice the step). Undefined when the step divides a microsecond, the
      * digits a timestamp keeps: nothing to round
      */
-    _pgRounded(timestamp: string, rounding: PlainTemporalRounding): string | undefined {
+    private _pgRounded(timestamp: string, rounding: PlainTemporalRounding): string | undefined {
         if (1000n % rounding.step === 0n) {
             return undefined
         }
@@ -735,7 +735,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * it. The SQL is the instant, a timestamptz, so the computations of zones of PostgreSQL are written here with it
      */
     /** Whether the functions of the library that compute as Temporal are in the database (`libraryFunctions`) */
-    _pgTemporalFunctions(): boolean {
+    private _pgTemporalFunctions(): boolean {
         return this._libraryFunctionsInstalled()
     }
     /**
@@ -743,7 +743,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * without the functions of the library; with a preferred offset, the wall clock with it when the zone gives it back
      * with it ('prefer' of Temporal's option offset)
      */
-    _pgInstantOfWall(wall: string, zone: string, disambiguation: ZonedDisambiguation, preferredOffset: string | undefined): string {
+    private _pgInstantOfWall(wall: string, zone: string, disambiguation: ZonedDisambiguation, preferredOffset: string | undefined): string {
         if (this._pgTemporalFunctions()) {
             return 'tsq_zoned_of_wall(' + wall + ', ' + this._pgZoneText(zone) + ", '" + disambiguation + "'" + (preferredOffset === undefined ? '' : ', ' + preferredOffset) + ')'
         }
@@ -761,7 +761,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return simple ? sql : '(select ' + sql + ' from (select ' + wall + ' as w offset 0) tsq_w)'
     }
     /** The instant of the start of the day of a zoned date and time in its zone, or of the next day: its midnight, as 'compatible' takes it */
-    _pgStartOfDay(zoned: string, zone: string, nextDay: boolean): string {
+    private _pgStartOfDay(zoned: string, zone: string, nextDay: boolean): string {
         return this._pgInstantOfWall('(' + this._zonedMidnightOf(this._pgWallAt(zoned, zone), nextDay) + ')', zone, 'compatible', undefined)
     }
     override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
@@ -791,7 +791,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * to its wall clock (the day kept in the month, or the query failing when the month hasn't it, with reject), taken
      * back to its zone; then its time to that instant
      */
-    override _appendZonedWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, sign: 1 | -1, reject: boolean): string {
+    protected override _appendZonedWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, sign: 1 | -1, reject: boolean): string {
         const parts = this._zonedDurationParts(context, value, sign)
         if (!parts) {
             return this._appendSql(valueSource, context, this._typesTemporalConsts())
@@ -852,17 +852,17 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return this._zonedComputedOnce(context, rounded, valueSource, 'x')
     }
-    override _zonedSecondsInterval(seconds: string): string {
+    protected override _zonedSecondsInterval(seconds: string): string {
         return 'make_interval(secs => ' + seconds + ')'
     }
-    override _zonedMidnightOf(wall: string, nextDay: boolean): string {
+    protected override _zonedMidnightOf(wall: string, nextDay: boolean): string {
         return "date_trunc('day', " + wall + ')' + (nextDay ? " + interval '1 day'" : '')
     }
-    override _zonedHoursOf(interval: string): string {
+    protected override _zonedHoursOf(interval: string): string {
         return '(extract(epoch from ' + interval + ') / 3600)::float8'
     }
     /** A wall clock plus the months (the day kept in the month, as PostgreSQL adds them, or rejected) and the days of a duration */
-    override _zonedWallPlusDate(context: SqlBuildContext, wall: string, months: string | undefined, days: string | undefined, reject: boolean): string {
+    protected override _zonedWallPlusDate(context: SqlBuildContext, wall: string, months: string | undefined, days: string | undefined, reject: boolean): string {
         let added = wall + ' + make_interval(' + (months === undefined ? '' : 'months => ' + months + (days === undefined ? '' : ', ')) + (days === undefined ? '' : 'days => ' + days) + ')'
         if (reject && months !== undefined) {
             // The day of the value in the month reached, checked, minus the day of the value: no day
@@ -876,7 +876,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The parts of a duration (multiplied by sign) a zoned date and time adds (see ZonedDurationPartsSql): an interval
      * keeps its months, its days and its time apart, so 28 hours are a time, as in Temporal
      */
-    override _zonedDurationParts(context: SqlBuildContext, value: unknown, sign: 1 | -1): ZonedDurationPartsSql | undefined {
+    protected override _zonedDurationParts(context: SqlBuildContext, value: unknown, sign: 1 | -1): ZonedDurationPartsSql | undefined {
         const int = registeredDataType('int')
         if (!(value instanceof ValueSourceNode)) {
             const parts = this._constantDurationParts(value, registeredDataType('zonedDateTime'), 'timestamp', sign)!
@@ -911,14 +911,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         const days = 'extract(day from ' + sql + ')::integer'
         return { months: negative + months, days: negative + days, seconds: negative + '(' + sql + " - date_trunc('day', " + sql + '))', hasDate: months + ' <> 0 or ' + days + ' <> 0' }
     }
-    override _datePlusDurationMonths(context: SqlBuildContext, valueSource: SqlPart, duration: SqlPart, sign: 1 | -1): string {
+    protected override _datePlusDurationMonths(context: SqlBuildContext, valueSource: SqlPart, duration: SqlPart, sign: 1 | -1): string {
         if (this._isDurationKeptAsText(duration) || durationFieldsOf(duration)) {
             return super._datePlusDurationMonths(context, valueSource, duration, sign)
         }
         // An interval that is its months (else the query fails): added as it is, the day kept in the month
         return 'cast(' + this._appendSqlParenthesis(valueSource, context, false) + (sign < 0 ? ' - ' : ' + ') + this._appendSqlParenthesis(duration, context, false) + ' as date)'
     }
-    override _durationIntervalAsText(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _durationIntervalAsText(context: SqlBuildContext, valueSource: SqlPart): string {
         if (durationFieldsOf(valueSource)) {
             // The text of its fields, as given, as the library writes a duration it sends (an interval would balance its time)
             return super._durationOfFields(context, valueSource)
@@ -945,31 +945,31 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return condition === undefined ? value : this._valueOrErrorWhen(context, value, condition, 'timestamp')
     }
     /** The arguments of make_interval given plus the one of a field, when it is given */
-    _makeIntervalArgument(context: SqlBuildContext, interval: string, name: string, field: unknown): string {
+    private _makeIntervalArgument(context: SqlBuildContext, interval: string, name: string, field: unknown): string {
         if (field === undefined) {
             return interval
         }
         return (interval === '' ? '' : interval + ', ') + name + ' => ' + this._durationFieldArgument(context, field)
     }
     /** The seconds with their fraction of the fields of a duration, a double; undefined when none is given */
-    _durationSecondsOfFields(context: SqlBuildContext, fields: { readonly seconds?: unknown, readonly milliseconds?: unknown, readonly microseconds?: unknown, readonly nanoseconds?: unknown }): string | undefined {
+    private _durationSecondsOfFields(context: SqlBuildContext, fields: { readonly seconds?: unknown, readonly milliseconds?: unknown, readonly microseconds?: unknown, readonly nanoseconds?: unknown }): string | undefined {
         let seconds = fields.seconds === undefined ? '' : this._durationFieldArgument(context, fields.seconds)
         if (fields.milliseconds !== undefined) { seconds += (seconds === '' ? '' : ' + ') + this._durationFieldArgument(context, fields.milliseconds) + ' / 1000.0' }
         if (fields.microseconds !== undefined) { seconds += (seconds === '' ? '' : ' + ') + this._durationFieldArgument(context, fields.microseconds) + ' / 1000000.0' }
         if (fields.nanoseconds !== undefined) { seconds += (seconds === '' ? '' : ' + ') + this._durationFieldArgument(context, fields.nanoseconds) + ' / 1000000000.0' }
         return seconds === '' ? undefined : seconds
     }
-    override _durationTextAsInterval(context: SqlBuildContext, valueSource: SqlPart, _column: SqlPart): string {
+    protected override _durationTextAsInterval(context: SqlBuildContext, valueSource: SqlPart, _column: SqlPart): string {
         // The interval of its parts, each with its sign (PostgreSQL reads no sign before the P of an ISO 8601 text)
         return 'make_interval(months => ' + this._durationTextPart(context, valueSource, 'M') + '::integer, days => ' + this._durationTextPart(context, valueSource, 'D')
             + '::integer, secs => ' + this._durationTextPart(context, valueSource, 'S') + ' + ' + this._durationTextPart(context, valueSource, 'N') + ' / 1000000000.0)'
     }
     /** The SQL of a zoned date and time, its instant: a value with its type (a timestamptz) */
-    _pgZonedSql(context: SqlBuildContext, valueSource: SqlPart): string {
+    private _pgZonedSql(context: SqlBuildContext, valueSource: SqlPart): string {
         return this._appendSqlParenthesis(valueSource, context, this._isConstOperand(valueSource))
     }
     /** The instant of a zoned date and time as an argument of a function: without a parenthesis */
-    _pgZonedArgument(context: SqlBuildContext, valueSource: SqlPart): string {
+    private _pgZonedArgument(context: SqlBuildContext, valueSource: SqlPart): string {
         return this._appendSql(valueSource, context, this._isConstOperand(valueSource))
     }
     /** A zoned date and time is its instant, a timestamptz */
@@ -1020,7 +1020,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, _typeClass: DataTypeClass): string {
         return this._pgZonedDifference(context, valueSource, value, value2, true)
     }
-    _pgZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {
+    private _pgZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {
         const difference = plainTemporalDifferenceOf(options, 'timestamp', since, 'hour')
         if (!difference) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'duration' }, 'Invalid options of ' + (since ? 'since' : 'until') + ': ' + JSON.stringify(options))
@@ -1033,7 +1033,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * A zoned date and time leaves the database as the text Temporal reads: its instant in UTC with all its digits and
      * its era, and its zone in brackets (null for a null instant: PostgreSQL concatenates a null as a null)
      */
-    override _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
+    protected override _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
         if (isZonedDateTimeClass(classOf(asNodeValueSource(value)))) {
             if (sql === '') {
                 // Only whether the column is converted is asked
@@ -1047,18 +1047,18 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The parts of an interval for tsq_duration_add: the function of PostgreSQL returns an interval, so of the largest
      * field it only tells the years and months (rejected), the days and the time apart
      */
-    override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
+    protected override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
         // An interval added to a date or an instant, which take its parts or check them: read once by the function
         if (this._isDurationKeptAsText(duration)) {
             return undefined
         }
         return fields === 'date' ? 'tsq_date_plus_duration' : fields === 'instant' ? 'tsq_instant_plus_duration' : undefined
     }
-    override _durationTextLiteral(text: string): string {
+    protected override _durationTextLiteral(text: string): string {
         // A text, not an interval: tsq_duration_sum and tsq_duration_total_of take either
         return "'" + text + "'::text"
     }
-    override _durationPartsForSum(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _durationPartsForSum(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isDurationKeptAsText(valueSource)) {
             return super._durationPartsForSum(context, valueSource)
         }
@@ -1067,7 +1067,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         result += 'cast(extract(day from ' + interval + ') as bigint), cast(extract(hour from ' + interval + ') * 3600 + extract(minute from ' + interval + ') * 60 + trunc(extract(second from ' + interval + ')) as bigint), '
         return result + 'cast(extract(microseconds from ' + interval + ') as bigint) % 1000000 * 1000'
     }
-    _pgZonedText(_value: AnyValueSource, sql: string, zone: string): string {
+    private _pgZonedText(_value: AnyValueSource, sql: string, zone: string): string {
         const instant = /^(?:[\w."]+|\$\d+(?:::timestamptz)?)$/.test(sql) || isWholeBetweenParentheses(sql) ? sql : '(' + sql + ')'
         const bracketed = zone.startsWith("'") ? "'[" + zone.slice(1, -1) + "]'" : "'[' || " + zone + " || ']'"
         return "to_char(" + instant + " at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\" BC') || " + bracketed
@@ -1078,7 +1078,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * where the aggregate reads the column itself (not over the select that orders, limits or makes distinct its values,
      * a_N_, where the text of the column isn't)
      */
-    override _appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
+    protected override _appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
         if (!isValueSource(value) || !isZonedDateTimeClass(classOf(asNodeValueSource(value)))) {
             return super._appendAggregatedArrayValueProjection(value, sql, context)
         }
@@ -1092,7 +1092,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return this._pgZonedText(value, sql, zone)
     }
-    override _supportDatabaseOutsideUtc(): boolean {
+    protected override _supportDatabaseOutsideUtc(): boolean {
         return true
     }
     /**
@@ -1102,20 +1102,20 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _instantInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         return this._appendSqlForDatePartArgument(valueSource, context)
     }
-    override _instantOfUtc(_context: SqlBuildContext, sql: string): string {
+    protected override _instantOfUtc(_context: SqlBuildContext, sql: string): string {
         return this._isDatabaseOutsideUtc() ? '(' + sql + ") at time zone 'UTC'" : sql
     }
     /**
      * With a databaseTimeZone other than UTC, the date functions of a localDateTime or a localTime give the parts in
      * UTC of its instant, which the database completes with its session (see postgreSqlZonedValueSql)
      */
-    override _appendSqlForDatePartArgument(valueSource: SqlPart, context: SqlBuildContext): string {
+    protected override _appendSqlForDatePartArgument(valueSource: SqlPart, context: SqlBuildContext): string {
         const sql = super._appendSqlForDatePartArgument(valueSource, context)
         if (!this._isDatabaseOutsideUtc() || !(valueSource instanceof ValueSourceNode)) {
             return sql
         }
         const nodeValueSource = valueSource.valueSource
-        const zoned = postgreSqlZonedValueSql(sql, classOf(nodeValueSource), this._connectionConfiguration.dateToConvertTimesBetweenZones)
+        const zoned = postgreSqlZonedValueSql(sql, classOf(nodeValueSource), this.connectionConfiguration.dateToConvertTimesBetweenZones)
         return zoned ? '(' + zoned + " at time zone 'UTC')" : sql
     }
 }

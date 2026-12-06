@@ -259,10 +259,10 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             let result: Promise<number>
             if (!this[impl].hasColumnsToSet()) {
                 // See README.md, "Executing a query and reading its rows" (nothing to send)
-                result = this[impl].sqlBuilder._queryRunner.createResolvedPromise(0)
+                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise(0)
             } else {
-                result = this[impl].sqlBuilder._queryRunner.executeQuery('update', this[impl].query, executionParams).catch((e) => {
-                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder._queryRunner.getErrorReason(e), e)
+                result = this[impl].sqlBuilder.queryRunner.executeQuery('update', this[impl].query, executionParams).catch((e) => {
+                    throw new TsSqlQueryExecutionError(source, this[impl].sqlBuilder.queryRunner.getErrorReason(e), e)
                 })
             }
 
@@ -283,7 +283,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             this.query()
             const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             if (!this[impl].hasColumnsToSet()) {
-                return this[impl].sqlBuilder._queryRunner.createResolvedPromise(null)
+                return this[impl].sqlBuilder.queryRunner.createResolvedPromise(null)
             }
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', false)
         } catch (e) {
@@ -296,7 +296,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             this.query()
             const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             if (!this[impl].hasColumnsToSet()) {
-                return this[impl].sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'))
+                return this[impl].sqlBuilder.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'))
             }
             return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
         } catch (e) {
@@ -310,7 +310,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             const executionParams = executionParamsOf(source, this[impl].params!, this[impl].sqlBuilder, resultColumnsOf(this[impl].columns, this[impl].sqlBuilder), this[impl].customization)
             let result
             if (!this[impl].hasColumnsToSet()) {
-                result = this[impl].sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
+                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])
             } else {
                 result = executeManyRows(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
             }

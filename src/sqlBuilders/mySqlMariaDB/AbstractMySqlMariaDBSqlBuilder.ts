@@ -41,17 +41,17 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // The UTC date and time of now with its microseconds, whatever the zone of the session
         return 'utc_timestamp(6)'
     }
-    override _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
+    protected override _buildSelectWithColumnsInfoForCompound(query: SelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean, needsGrouping: boolean): string {
         if (needsGrouping) {
             // MySQL 5.7 and MariaDB 10.3 don't accept a compound in parentheses as an operand of another one
             return 'select * from (' + this._buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery) + ') as _t_' + context.generateUnique() + '_'
         }
         return super._buildSelectWithColumnsInfoForCompound(query, context, columnsForInsert, isOutermostQuery, needsGrouping)
     }
-    override _operationsThatNeedParenthesis() {
+    protected override _operationsThatNeedParenthesis() {
         return mySqlMariaDBOperationsThatNeedParenthesis
     }
-    override _useInsertSupportWith(): boolean {
+    protected override _useInsertSupportWith(): boolean {
         // A leading `with ... insert into` is a parse error (ER_PARSE_ERROR); the with goes inside the select of the insert
         return false
     }
@@ -59,10 +59,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * Whether the engine accepts DOUBLE as a cast target (MySQL 8.0.17, MariaDB 10.4.0). Without it,
      * `_appendCastAsDouble` falls back to a multiplication by an approximate literal.
      */
-    _supportCastAsDouble(): boolean {
+    protected _supportCastAsDouble(): boolean {
         return false
     }
-    override _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
+    protected override _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
         if (selectColumnsSql) {
             // In a having, MySQL and MariaDB resolve a name to a column of the group by written as a bare column
             // before the alias of the select: when they are different values, the alias would silently filter by
@@ -92,7 +92,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return super._buildSelectGroupBy(query, context, isOutermostQuery, selectColumnsSql)
     }
-    override _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
+    protected override _appendHavingCondition(having: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
         // In a having, MySQL and MariaDB resolve a bare name to an alias of the select before a column of the table
         // that isn't grouped: the columns of the tables are written with the table name, so they never take an alias
         const oldSafeTableOrView = context.safeTableOrView
@@ -114,33 +114,33 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendSelectColumnReferenceSql(selectColumn, context)
     }
-    override _needParenthesis(value: any): boolean {
+    protected override _needParenthesis(value: any): boolean {
         if (value instanceof SelectColumnReferenceNode) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
         return super._needParenthesis(value)
     }
-    override _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
+    protected override _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
         if (value instanceof SelectColumnReferenceNode) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
         return super._needParenthesisExcluding(value, excluding)
     }
-    override _appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, context: SqlBuildContext): string {
+    protected override _appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, context: SqlBuildContext): string {
         // In a having, a column outside an aggregate can only be referred to by its alias (written again, the
         // expression refers to columns that aren't grouped as they are: unknown column)
         return this._appendColumnAlias(selectColumn.name, context)
     }
-    override _identifierOpenQuote(): string {
+    protected override _identifierOpenQuote(): string {
         return '`'
     }
-    override _identifierCloseQuote(): string {
+    protected override _identifierCloseQuote(): string {
         return '`'
     }
     // With ANSI_QUOTES `"` quotes a name; without it, a text, where a backslash escapes: a part with one isn't taken
-    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+    protected override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
         const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
         if (end >= 0 || !alternativeQuotes) {
             return end
@@ -153,18 +153,18 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return backslash >= 0 && backslash < ansiEnd ? -1 : ansiEnd
     }
     // MySQL and MariaDB accept both `lower(col)` and `col collate <name>` in the order by of a compound
-    override _supportFunctionInCompoundOrderBy(): boolean {
+    protected override _supportFunctionInCompoundOrderBy(): boolean {
         return true
     }
-    override _supportCollateInCompoundOrderBy(): boolean {
+    protected override _supportCollateInCompoundOrderBy(): boolean {
         return true
     }
-    override _supportOrderByColumnAliasInExpression(): boolean {
+    protected override _supportOrderByColumnAliasInExpression(): boolean {
         // Inside an expression of the order by, MySQL and MariaDB take a column of the from with the same name before
         // the alias
         return false
     }
-    override _appendOrderBySelectColumnWithParams(_selectColumn: SelectColumnSql, entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    protected override _appendOrderBySelectColumnWithParams(_selectColumn: SelectColumnSql, entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         // A parameter can't be repeated (each `?` is a new one): the expression is written again, with new parameters
         return this._appendOrderByColumnSourceAsInSelect(entry, query, context)
     }
@@ -172,7 +172,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * Whether the ordering of the entry wraps the column in an expression: the null check that emulates `nulls first`
      * / `nulls last`, or the insensitive `lower(...)` / `collate`
      */
-    _isOrderByColumnInExpression(entry: OrderByEntry, query: SelectData): boolean {
+    protected _isOrderByColumnInExpression(entry: OrderByEntry, query: SelectData): boolean {
         switch (entry.order) {
             case 'asc nulls last':
             case 'desc nulls first':
@@ -184,15 +184,15 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             case 'desc insensitive':
             case 'asc nulls first insensitive':
             case 'desc nulls last insensitive':
-                return this._connectionConfiguration.insensitiveCollation !== '' && this._isStringOrderByColumn(entry, query)
+                return this.connectionConfiguration.insensitiveCollation !== '' && this._isStringOrderByColumn(entry, query)
             default:
                 return false
         }
     }
-    override _supportOrderByNullsFirstLast(): boolean {
+    protected override _supportOrderByNullsFirstLast(): boolean {
         return false
     }
-    _buildAggregateArrayOrderBy(query: SelectData, context: SqlBuildContext, addSpace: boolean): string {
+    protected _buildAggregateArrayOrderBy(query: SelectData, context: SqlBuildContext, addSpace: boolean): string {
         const orderBy = query.orderBy
         if (!orderBy) {
             let orderByColumns = ''
@@ -251,11 +251,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'order by ' + orderByColumns
         }
     }
-    override _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+    protected override _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         if (!asExpression) {
             return super._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context)
         }
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         const expression = entry.expression
         const stringColumn = this._isStringOrderByColumn(entry, query)
         if (stringColumn && collation) {
@@ -271,7 +271,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendOrderByColumnExpression(entry, query, context)
     }
-    override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
+    protected override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
         const limit = query.limit
@@ -316,7 +316,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         this._resetRootQuery(query, context)
         return insertQuery
     }
-    override _buildInsertOnConflictBeforeInto(query: InsertData, _context: SqlBuildContext): string {
+    protected override _buildInsertOnConflictBeforeInto(query: InsertData, _context: SqlBuildContext): string {
         // An on duplicate key update can't be empty: a do update whose set resolved to nothing is `insert ignore` too
         // (README.md, "Insert")
         if (query.onConflictDoNothing || this._isInsertOnConflictUpdateSetEmpty(query)) {
@@ -325,7 +325,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
 
         return ''
     }
-    override _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
+    protected override _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
         const columns = this._buildInsertOnConflictUpdateSetColumns(query, context)
         if (columns) {
             return ' on duplicate key update ' + columns
@@ -333,11 +333,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return ''
         }
     }
-    override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
+    protected override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         return 'values(' + this._escapedColumnName(nodeColumn) + ')'
     }
-    override _buildAfterUpdateTable(query: UpdateData, context: SqlBuildContext): string {
+    protected override _buildAfterUpdateTable(query: UpdateData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.froms, query.joins, undefined, context)
         if (!result) {
             return ''
@@ -348,8 +348,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return result
     }
     /** See README.md, "Update": the order of the assignments on MariaDB and MySQL */
-    override _updateSetPropertiesInOrder(query: UpdateData, context: SqlBuildContext): string[] | undefined {
-        if (this._connectionConfiguration.useSimultaneousAssignment) {
+    protected override _updateSetPropertiesInOrder(query: UpdateData, context: SqlBuildContext): string[] | undefined {
+        if (this.connectionConfiguration.useSimultaneousAssignment) {
             return undefined
         }
         if (!someValueReadsColumns(query.sets)) {
@@ -381,8 +381,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * are reordered, or the columns involved are read with their value before the insert where the database can do it
      * (_supportOldRowReadInOnDuplicateKeyUpdate)
      */
-    override _buildInsertOnConflictUpdateSetColumns(query: InsertData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.useSimultaneousAssignment) {
+    protected override _buildInsertOnConflictUpdateSetColumns(query: InsertData, context: SqlBuildContext): string {
+        if (this.connectionConfiguration.useSimultaneousAssignment) {
             return super._buildInsertOnConflictUpdateSetColumns(query, context)
         }
         let assignments = this._resolveInsertOnConflictUpdateSetColumns(query)
@@ -410,7 +410,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return columns
     }
     /** The on duplicate key update can read a column of the row with a subquery over a derived table of its table */
-    _supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
+    protected _supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
         return false
     }
     /**
@@ -419,7 +419,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * assignments reordered when that is enough (one table, no cycle); otherwise the columns to read with the value
      * they had before (it needs the primary key of the table)
      */
-    _analyzeAssignments(table: AnyTableOrView, assignments: UpdateAssignment[], multipleTables: boolean): { ordered?: UpdateAssignment[], oldRowColumns: Set<DBColumn> } | undefined {
+    private _analyzeAssignments(table: AnyTableOrView, assignments: UpdateAssignment[], multipleTables: boolean): { ordered?: UpdateAssignment[], oldRowColumns: Set<DBColumn> } | undefined {
         const count = assignments.length
         if (count < 2) {
             return undefined
@@ -486,7 +486,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * The assignments of the set of an update that are columns of the table, in the order given: the properties of
      * the shape that the set has, or the properties of the set
      */
-    _updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
+    private _updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
         const table = query.table
         const sets = query.sets
         const shape = query.shape
@@ -510,7 +510,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * The assignments in an order where each one that reads a column goes before the one that writes it, keeping the
      * given order where it can; undefined when there is no such order (a cycle)
      */
-    _orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Array<Set<DBColumn> | undefined>): UpdateAssignment[] | undefined {
+    private _orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Array<Set<DBColumn> | undefined>): UpdateAssignment[] | undefined {
         const count = assignments.length
         // before[i]: the assignments that must be written before assignment i (they read the column i writes)
         const before: number[][] = []
@@ -558,7 +558,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * (context.updateOldRowColumns, _updateSetPropertiesInOrder): a subquery over a derived table of that table, which the database fills before it
      * changes any row, correlated with the row by its primary key
      */
-    _appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
+    private _appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
@@ -587,7 +587,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return '(select ' + oldAlias + '.' + name + ' from (select ' + keys + name + ' from ' + tableName + ') ' + (this._supportTableAliasWithAs() ? 'as ' : '') + oldAlias + ' where ' + where + ')'
     }
-    override _appendColumnNameForUpdate(column: DBColumn, context: SqlBuildContext): string {
+    protected override _appendColumnNameForUpdate(column: DBColumn, context: SqlBuildContext): string {
         // The column assigned is the one of the table, not its value before the update
         const oldRowColumns = context.updateOldRowColumns
         if (!oldRowColumns) {
@@ -598,13 +598,13 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         context.updateOldRowColumns = oldRowColumns
         return result
     }
-    override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
+    protected override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         if (context.updateOldRowColumns && context.updateOldRowColumns.has(column)) {
             return this._appendUpdateOldRowColumn(column, context)
         }
         return super._appendRawColumnName(column, context)
     }
-    _hasPrimaryKey(table: AnyTableOrView): boolean {
+    private _hasPrimaryKey(table: AnyTableOrView): boolean {
         const properties = columnPathsOf(table)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -617,13 +617,13 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     // No subquery of the old values in a from: the other tables go after the target, and the old values are
     // `old_value(<col>)` of MariaDB (see README.md, "Update")
-    override _useUpdateOldValueInFrom(): boolean {
+    protected override _useUpdateOldValueInFrom(): boolean {
         return false
     }
-    override _buildUpdateFrom(_query: UpdateData, _updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _requiredColumns: Set<DBColumn> | undefined, _context: SqlBuildContext): string {
+    protected override _buildUpdateFrom(_query: UpdateData, _updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _requiredColumns: Set<DBColumn> | undefined, _context: SqlBuildContext): string {
         return ''
     }
-    override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+    protected override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.using, query.joins, undefined, context)
         if (result) {
             if (query.using && query.using.length > 0) {
@@ -657,7 +657,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return 'not (' + this._appendSqlParenthesis(valueSource, context, false) + ' <=> ' + this._appendValueParenthesis(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
-    override _appendCastAsDouble(sql: string): string {
+    protected override _appendCastAsDouble(sql: string): string {
         if (this._supportCastAsDouble()) {
             return 'cast(' + sql + ' as double)'
         }
@@ -667,7 +667,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         // stays DECIMAL, truncated to div_precision_increment decimals on any later division.
         return '(' + sql + ' * 1.0e0)'
     }
-    override _appendCastAsInteger(sql: string): string {
+    protected override _appendCastAsInteger(sql: string): string {
         // MySQL / MariaDB reject `cast(x as bigint)`; SIGNED is how they spell a
         // 64 bits signed integer in a cast.
         return 'cast(' + sql + ' as signed)'
@@ -681,9 +681,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * back to an exact type to keep the tie-breaking rule portable and independent of what
      * came before it in the chain.
      */
-    _appendRoundOperandAsExact(context: SqlBuildContext, valueSource: SqlPart): string {
+    private _appendRoundOperandAsExact(context: SqlBuildContext, valueSource: SqlPart): string {
         const sql = this._appendSql(valueSource, context, false)
-        if (this._connectionConfiguration.usePlatformDependentRound) {
+        if (this.connectionConfiguration.usePlatformDependentRound) {
             return sql
         }
         if (this._numericKindOf(valueSource) === 'exact') {
@@ -702,53 +702,53 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
-    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         // MySQL/MariaDB `REPLACE` ignores collation, so fold case with `REGEXP_REPLACE`, whose
         // operands' collation governs the match (case + accent). The default collation is already
         // case-insensitive; when `insensitiveCollation` names one, force it on the source and the
         // (regex-escaped) search term. `REGEXP_REPLACE` needs MySQL 8.0+ / MariaDB 10.0.5+.
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return 'regexp_replace(' + this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ' collate ' + this._collationName(collation) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
         }
         return 'regexp_replace(' + this._appendSql(valueSource, context, false) + ', ' + this._escapeRegexpForReplace(value, context, typeClass, false) + ', ' + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
     }
-    override _supportReplaceAllEmptyFind(): boolean {
+    protected override _supportReplaceAllEmptyFind(): boolean {
         return true
     }
     /**
      * The replacement after each character, and once more at the start: MySQL rejects an empty pattern, and MariaDB
      * skips the empty matches of a pattern
      */
-    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
         return 'concat(' + this._appendReplaceOperand(value2, context, typeClass) + ', regexp_replace(' + this._appendSql(valueSource, context, false) + ", '(?s)(.)', concat('" + this._regexpReplacementFirstGroup() + "', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')))'
     }
     /** The first group in the replacement of regexp_replace, as it is written in a text of the SQL */
-    _regexpReplacementFirstGroup(): string {
+    protected _regexpReplacementFirstGroup(): string {
         return '\\\\1'
     }
     // A comparison with an empty text ignores the spaces at the end on a PAD SPACE collation
-    override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+    protected override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
         return 'char_length(' + this._appendValue(value, context, typeClass, false) + ') = 0'
     }
     // This dialect family has no `||` operator by default (`PIPES_AS_CONCAT` is not
     // assumed): concatenation is the n-ary `concat(...)` function. It stands alone, so the
     // pattern needs no wrapping parenthesis, and the insensitive arm folds the term inside
     // the call rather than folding the whole pattern.
-    override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? 'concat(lower(' + term + "), '%')" : 'concat(' + term + ", '%')"
     }
-    override _likePatternEndingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternEndingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "concat('%', lower(" + term + '))' : "concat('%', " + term + ')'
     }
-    override _likePatternContaining(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternContaining(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "concat('%', lower(" + term + "), '%')" : "concat('%', " + term + ", '%')"
     }
-    override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
@@ -757,8 +757,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like concat(lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + "), '%')"
         }
     }
-    override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' not like concat(' +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
@@ -767,8 +767,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like concat(lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + "), '%')"
         }
     }
-    override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
         } else if (collation === '') {
@@ -777,8 +777,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like concat('%', lower(" +  this._escapeLikeWildcard(value, context, typeClass, false) + '))'
         }
     }
-    override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
         } else if (collation === '') {
@@ -787,8 +787,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") not like concat('%', lower(" +  this._escapeLikeWildcard(value, context, typeClass, false) + '))'
         }
     }
-    override _containsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _containsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
@@ -797,8 +797,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like concat('%', lower(" +  this._escapeLikeWildcard(value, context, typeClass, false) + "), '%')"
         }
     }
-    override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + " not like concat('%', " +  this._escapeLikeWildcard(value, context, typeClass, false) + ", '%') collate " + this._collationName(collation)
         } else if (collation === '') {
@@ -849,7 +849,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         result += ')'
         return result
     }
-    _appendMaybeInnerConcat(valueSource: ValueSourceNode, context: SqlBuildContext): string {
+    private _appendMaybeInnerConcat(valueSource: ValueSourceNode, context: SqlBuildContext): string {
         if (valueSource instanceof SqlOperation1Node && valueSource.operation === '_concat') {
             let result = this._appendMaybeInnerConcat(valueSource.receiver, context)
             const value = valueSource.value
@@ -890,7 +890,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * separator it needs nothing else: no operand is neutralised, and nesting one call inside
      * another is indistinguishable from one flat call precisely because the separator is empty.
      */
-    override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    protected override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         const left = this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
         const right = this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
         return "concat_ws('', " + left + ', ' + right + ')'
@@ -928,7 +928,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _monthCode(context: SqlBuildContext, valueSource: SqlPart): string {
         return "date_format(" + this._appendSql(valueSource, context, false) + ", 'M%m')"
     }
-    override _durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         return "date_format(" + this._appendSql(valueSource, context, this._isConstOperand(valueSource)) + ", '%Y-%m-01')"
     }
     override _toPlainYearMonth(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -938,7 +938,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _toPlainMonthDay(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'cast(date_format(' + this._appendSql(valueSource, context, false) + ", '" + this._yearOfStoredMonthDays() + "-%m-%d') as date)"
     }
-    override _daysInMonth(context: SqlBuildContext, year: string, month: string): string {
+    protected override _daysInMonth(context: SqlBuildContext, year: string, month: string): string {
         return 'day(last_day(' + this._makeDate(context, year, month, '1') + '))'
     }
     /*
@@ -950,42 +950,42 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     /** The date and time of the text before its zone, `2024-03-02T12:05:00+01:00` (with a `Z` instead of the offset too) */
-    _mySqlZonedTextDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected _mySqlZonedTextDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         return "substring_index(" + this._appendSql(valueSource, context, false) + ", '[', 1)"
     }
-    override _zonedTextWall(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextWall(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._libraryFunctionsInstalled()) {
             return 'tsq_zoned_wall(' + this._appendSql(valueSource, context, false) + ')'
         }
         return "cast(replace(left(" + this._mySqlZonedTextDateTime(context, valueSource) + ', char_length(' + this._mySqlZonedTextDateTime(context, valueSource) + ') - if(' + this._mySqlZonedTextDateTime(context, valueSource) + " like '%Z', 1, 6)), 'T', ' ') as datetime(6))"
     }
     /** The seconds of the offset of the text of a zoned date and time, 0 for a `Z` */
-    _mySqlZonedTextOffsetSeconds(context: SqlBuildContext, valueSource: SqlPart): string {
+    private _mySqlZonedTextOffsetSeconds(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'if(' + this._mySqlZonedTextDateTime(context, valueSource) + " like '%Z', 0, if(substr(" + this._mySqlZonedTextDateTime(context, valueSource) + ", -6, 1) = '-', -1, 1) * (substr(" + this._mySqlZonedTextDateTime(context, valueSource) + ', -5, 2) * 3600 + substr(' + this._mySqlZonedTextDateTime(context, valueSource) + ', -2, 2) * 60))'
     }
-    override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._libraryFunctionsInstalled()) {
             return 'tsq_zoned_utc(' + this._appendSql(valueSource, context, false) + ')'
         }
         return '(' + this._zonedTextWall(context, valueSource) + ' - interval ' + this._mySqlZonedTextOffsetSeconds(context, valueSource) + ' second)'
     }
-    override _zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
+    protected override _zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
         // The instant in UTC with its 6 digits, 26 characters, orders as the instants do
         return 'substr(' + kind + "(concat(date_format(" + this._zonedTextUtc(context, value) + ", '%Y-%m-%d %H:%i:%s.%f'), " + this._appendSql(value, context, false) + ')), 27)'
     }
-    override _zonedTextZone(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextZone(context: SqlBuildContext, valueSource: SqlPart): string {
         return "trim(trailing ']' from substring_index(" + this._appendSql(valueSource, context, false) + ", '[', -1))"
     }
-    override _zonedTextOffset(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextOffset(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'if(' + this._mySqlZonedTextDateTime(context, valueSource) + " like '%Z', '+00:00', right(" + this._mySqlZonedTextDateTime(context, valueSource) + ', 6))'
     }
-    override _zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
         return '(' + this._mySqlZonedTextOffsetSeconds(context, valueSource) + ' * 1000000000)'
     }
-    override _datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
+    protected override _datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
         return 'date_add(' + this._appendSql(valueSource, context, false) + ', interval ' + months + ' month)'
     }
-    override _makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
+    protected override _makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
         // The first day of the year, plus the months, plus the days: in the order of the text, as the parameters
         return 'date_add(date_add(makedate(' + year + ', 1), interval ' + month + ' - 1 month), interval ' + day + ' - 1 day)'
     }
@@ -1014,10 +1014,10 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'timestamp(' + this._appendSql(valueSource, context, false) + ', ' + this._appendPlainTimeOperand(context, value) + ')'
     }
     /** MariaDB and MySQL have no type for a duration: it is kept as its ISO 8601 text */
-    override _supportNativeDurations(): boolean {
+    protected override _supportNativeDurations(): boolean {
         return false
     }
-    override _truncatedDivision(dividend: string, divisor: string): string {
+    protected override _truncatedDivision(dividend: string, divisor: string): string {
         // `div` truncates toward zero
         return dividend + ' div ' + divisor
     }
@@ -1026,11 +1026,11 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * microseconds of the time, as Temporal does. A TIME doesn't go round at midnight: a time is the microseconds of the
      * day plus the ones of the duration, modulo a day
      */
-    override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
+    protected override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
         // A duration kept as its text: its parts read once by the function
         return this._isDurationKeptAsText(duration) ? { date: 'tsq_date_plus_duration', time: 'tsq_time_plus_duration', timestamp: 'tsq_datetime_plus_duration', instant: 'tsq_instant_plus_duration' }[fields] : undefined
     }
-    override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
+    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         const constant = this._constantDurationParts(value, typeClass, fields, sign)
         if (constant && isZeroDuration(constant)) {
@@ -1063,7 +1063,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * The value with the fields given (see AbstractTemporalSqlBuilder._withFields). The parameters are positional: each part of
      * the value is written again, with its parameters, each time it appears, in the order of the text
      */
-    override _appendWithFields(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, reject: boolean, inYear?: number): string {
+    protected override _appendWithFields(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, reject: boolean, inYear?: number): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         const given = plainTemporalFieldsOf(withFieldsOf(value) ?? value, fields, reject, inYear)
         if (!given) {
@@ -1085,7 +1085,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return this._mySqlWithFields(context, valueSource, given, fields, reject)
     }
     /** with built from the parts of the value and the fields given, each written where it is used (see _appendWithFields) */
-    _mySqlWithFields(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, fields: 'date' | 'time' | 'timestamp', reject: boolean): string {
+    private _mySqlWithFields(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, fields: 'date' | 'time' | 'timestamp', reject: boolean): string {
         if (fields === 'time') {
             return this._mySqlTimeWith(context, valueSource, given, reject)
         }
@@ -1106,17 +1106,17 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'timestamp(' + date + ', ' + this._mySqlTimeWith(context, valueSource, given, reject) + ')'
     }
     /** The whole difference of two dates and times: their microseconds apart, as timestampdiff counts them */
-    override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
+    protected override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         if (d.fields !== 'timestamp') {
             return super._differenceTotal(context, d)
         }
         return 'timestampdiff(microsecond, ' + this._appendSql(d.one, context, false) + ', ' + this._appendSql(d.two, context, false) + ')'
     }
     /** Of dates and times, in decimals: the nanoseconds of more than 292 years overflow a bigint, an error */
-    override _nanosecondsOfDifference(ticks: string, d: PlainTemporalDifferenceSql): string {
+    protected override _nanosecondsOfDifference(ticks: string, d: PlainTemporalDifferenceSql): string {
         return d.fields === 'timestamp' ? 'cast(' + ticks + ' as decimal(65)) * ' + d.tick : super._nanosecondsOfDifference(ticks, d)
     }
-    override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, fields: 'time' | 'timestamp'): string {
+    protected override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, fields: 'time' | 'timestamp'): string {
         // The value goes first, as its parameters in the text. addtime reads a text as a time, where date_add reads it
         // as a date and time (null for a time given as a value)
         const value = this._appendSql(valueSource, context, false)
@@ -1125,70 +1125,70 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
         return 'date_add(' + value + ', interval ' + this._withSeconds(context, valueSource, given) + ' second)'
     }
-    override _temporalOperand(operand: SqlPart): SqlPart {
+    protected override _temporalOperand(operand: SqlPart): SqlPart {
         // The parameters are positional: a const is a parameter each time it is written
         return operand
     }
-    override _textWithMinus(text: string): string {
+    protected override _textWithMinus(text: string): string {
         return "concat('-', " + text + ')'
     }
-    override _integerPart(sql: string): string {
+    protected override _integerPart(sql: string): string {
         // year(), month(), day() ... give an unsigned integer, which a subtraction can't take below zero
         return 'cast(' + sql + ' as signed)'
     }
-    override _daysBetween(_context: SqlBuildContext, to: string, from: string): string {
+    protected override _daysBetween(_context: SqlBuildContext, to: string, from: string): string {
         return 'datediff(' + to + ', ' + from + ')'
     }
-    override _addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
+    protected override _addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
         return 'date_add(' + date + ', interval ' + days + ' day)'
     }
-    override _nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         // floor: MariaDB's time_to_sec keeps the fraction of the second, MySQL's drops it. time_to_sec takes the time
         // of a date and time; time() of a text parameter is 00:00:00 through Bun SQL on MySQL 8 (measured)
         return '(floor(time_to_sec(' + this._appendSql(valueSource, context, false) + ')) * 1000000 + microsecond(' + this._appendSql(valueSource, context, false) + ')) * 1000'
     }
-    override _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'date(' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
+    protected override _timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
         return 'sec_to_time(mod(' + nanoseconds + ', 86400000000000) div 1000 * 0.000001)'
     }
-    override _dateTimeOfNanoseconds(_context: SqlBuildContext, date: string, nanoseconds: string): string {
+    protected override _dateTimeOfNanoseconds(_context: SqlBuildContext, date: string, nanoseconds: string): string {
         return 'date_add(' + date + ', interval (' + nanoseconds + ') div 1000 microsecond)'
     }
     /** A time and a date and time keep microseconds */
-    override _temporalTick(): bigint {
+    protected override _temporalTick(): bigint {
         return 1000n
     }
-    override _ticksSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _ticksSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         return '(floor(time_to_sec(' + this._appendSql(valueSource, context, false) + ')) * 1000000 + microsecond(' + this._appendSql(valueSource, context, false) + '))'
     }
-    override _timeOfDatabaseTicks(_context: SqlBuildContext, ticks: string): string {
+    protected override _timeOfDatabaseTicks(_context: SqlBuildContext, ticks: string): string {
         return 'sec_to_time(mod(' + ticks + ', 86400000000) * 0.000001)'
     }
-    override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
+    protected override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
         return 'date_add(' + date + ', interval ' + ticks + ' microsecond)'
     }
-    _mySqlDayWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
+    private _mySqlDayWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
         return given.day === undefined ? 'day(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.day, 'day', reject)
     }
     /**
      * The value plus the duration, or an error of the query when the day of the value isn't in the month the months of
      * the duration reach (a subquery of two rows): each part written again where it appears, in the order of the text
      */
-    override _textOrErrorWhen(_context: SqlBuildContext, text: string, condition: string): string {
+    protected override _textOrErrorWhen(_context: SqlBuildContext, text: string, condition: string): string {
         // A subquery of two rows is the error, after the text, as the parameters appear
         return 'concat(' + text + ", case when " + condition + " then (select 1 union all select 1) else '' end)"
     }
-    override _valueOrErrorWhen(_context: SqlBuildContext, value: string, condition: string, _fields: 'date' | 'time' | 'timestamp'): string {
+    protected override _valueOrErrorWhen(_context: SqlBuildContext, value: string, condition: string, _fields: 'date' | 'time' | 'timestamp'): string {
         // No date fails: a subquery of two rows is the error; the condition after the value, as the parameters appear
         return 'date_add(' + value + ', interval case when ' + condition + ' then (select 1 union all select 1) else 0 end day)'
     }
-    override _bigintOfInteger(sql: string): string {
+    protected override _bigintOfInteger(sql: string): string {
         // The arithmetic of integers is of 64 bits
         return sql
     }
-    override _appendWithDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
+    protected override _appendWithDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         if (fields === 'time' || !this._hasDurationMonths(value, typeClass, fields, sign)) {
             return (this._appendPlusDuration(context, valueSource, value, fields, sign) ?? this._appendWithDuration(context, valueSource, value, typeClass, sign))
@@ -1198,13 +1198,13 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return result + (this._appendPlusDuration(context, valueSource, value, fields, sign) ?? this._appendWithDuration(context, valueSource, value, typeClass, sign)) + ' end'
     }
     /** The first day of the month of the value with the year and the month given */
-    _mySqlFirstOfMonthWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
+    private _mySqlFirstOfMonthWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
         const year = given.year === undefined ? 'year(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.year, 'year', reject)
         const month = given.month === undefined ? 'month(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.month, 'month', reject)
         return 'date_add(makedate(' + year + ', 1), interval ' + month + ' - 1 month)'
     }
     /** The time of the day of the value with the fields of a time given */
-    _mySqlTimeWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
+    private _mySqlTimeWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
         const hour = given.hour === undefined ? 'hour(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.hour, 'hour', reject)
         const minute = given.minute === undefined ? 'minute(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.minute, 'minute', reject)
         const second = given.second === undefined ? 'second(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.second, 'second', reject)
@@ -1241,7 +1241,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     // MySQL and MariaDB read a backslash inside a string literal as an escape character (unless `NO_BACKSLASH_ESCAPES`
     // is set, where a doubled backslash comes out doubled, never unescaped)
-    override _literalBackslash(): string {
+    protected override _literalBackslash(): string {
         return '\\\\'
     }
     // GROUP_CONCAT takes only a literal as SEPARATOR: a server-side prepared statement rejects a placeholder there
@@ -1266,20 +1266,20 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _random(_context: SqlBuildContext): string {
         return 'rand()'
     }
-    override _finalizeAggregatedArrayResult(sql: string): string {
+    protected override _finalizeAggregatedArrayResult(sql: string): string {
         // mysql2 and mariadb parse a JSON column and round every integer past 2^53: as char the driver gives the text
         return 'cast(' + sql + ' as char)'
     }
-    override _jsonArrayAggregateFunction(): string {
+    protected override _jsonArrayAggregateFunction(): string {
         return 'json_arrayagg'
     }
-    override _jsonArrayFunction(): string {
+    protected override _jsonArrayFunction(): string {
         return 'json_array'
     }
-    override _jsonObjectFunction(_distinct: boolean): string {
+    protected override _jsonObjectFunction(_distinct: boolean): string {
         return 'json_object'
     }
-    override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
+    protected override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
         return this._appendSql(nodeOf(value), context, false)
     }
 }

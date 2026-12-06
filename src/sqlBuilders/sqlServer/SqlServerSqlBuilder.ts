@@ -36,14 +36,14 @@ const collationName = /^[\p{L}\p{N}_$#]+$/u
 
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     declare sqlServer: true
-    override _operationsThatNeedParenthesis() {
+    protected override _operationsThatNeedParenthesis() {
         return sqlServerOperationsThatNeedParenthesis
     }
-    override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
+    protected override _appendGroupBySelectColumn(_entry: AnyValueSource, selectColumn: SelectColumnSql, _context: SqlBuildContext, _isOutermostQuery: boolean): string {
         // No alias nor position in a group by: the same SQL, with the same named parameters
         return selectColumn.sql
     }
-    override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
+    protected override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         if (tableOrViewImplOf(tableOrView).oldValues) {
@@ -51,14 +51,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendRawColumnName(column, context)
     }
-    override _identifierOpenQuote(): string {
+    protected override _identifierOpenQuote(): string {
         return '['
     }
-    override _identifierCloseQuote(): string {
+    protected override _identifierCloseQuote(): string {
         return ']'
     }
     // With QUOTED_IDENTIFIER on (the default) `"` quotes a name too
-    override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
+    protected override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
         const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
         if (end >= 0 || !alternativeQuotes) {
             return end
@@ -96,16 +96,16 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return 'bigint'
     }
-    override _trueValue(): string {
+    protected override _trueValue(): string {
         return 'convert(bit, 1)'
     }
-    override _falseValue(): string {
+    protected override _falseValue(): string {
         return 'convert(bit, 0)'
     }
-    override _trueValueForCondition(): string {
+    protected override _trueValueForCondition(): string {
         return '(1=1)'
     }
-    override _falseValueForCondition(): string {
+    protected override _falseValueForCondition(): string {
         return '(0=1)'
     }
     override _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
@@ -127,7 +127,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // boolean value. Only a reference to a column gets here: _appendConditionSql handles the other ones
         return '(' + this._appendSelectColumnReference(column, context) + ' = 1)'
     }
-    override _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+    protected override _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource)) {
@@ -147,7 +147,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendConditionSql(value, context, forceTypeCast)
     }
-    _isUuid(value: any): boolean {
+    private _isUuid(value: any): boolean {
         if (value instanceof ValueSourceNode) {
             const nodeValue = value.valueSource
             if (isUuidValueSource(nodeValue) || isUuidTextClass(classOf(nodeValue))) {
@@ -156,7 +156,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
-    override _uuidTextKeepsTheUuidType(): boolean {
+    protected override _uuidTextKeepsTheUuidType(): boolean {
         return true
     }
     override _appendUuidTextAsText(sql: string): string {
@@ -168,41 +168,41 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * `useUpperCaseUuid`. Where the case can't matter (the length, `lower`, `upper`, a comparison with an insensitive
      * collation) `_appendSqlMaybeUuid` converts it without `lower`.
      */
-    _uuidAsText(sql: string): string {
-        if (this._connectionConfiguration.useUpperCaseUuid) {
+    private _uuidAsText(sql: string): string {
+        if (this.connectionConfiguration.useUpperCaseUuid) {
             return 'convert(nvarchar(36), ' + sql + ')'
         }
         return 'lower(convert(nvarchar(36), ' + sql + '))'
     }
     override _lowerCaseUuidTextReceived(): boolean {
-        return !this._connectionConfiguration.useUpperCaseUuid
+        return !this.connectionConfiguration.useUpperCaseUuid
     }
-    _appendSqlMaybeUuidText(value: SqlPart, context: SqlBuildContext): string {
+    private _appendSqlMaybeUuidText(value: SqlPart, context: SqlBuildContext): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }
         return this._appendSql(value, context, false)
     }
-    _appendSqlMaybeUuidTextParenthesis(value: SqlPart, context: SqlBuildContext): string {
+    private _appendSqlMaybeUuidTextParenthesis(value: SqlPart, context: SqlBuildContext): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }
         return this._appendSqlParenthesis(value, context, false)
     }
-    _appendValueMaybeUuidTextParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    private _appendValueMaybeUuidTextParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendValue(value, context, typeClass, false))
         }
         return this._appendValueParenthesis(value, context, typeClass, false)
     }
-    _appendSqlMaybeUuid(value: SqlPart, context: SqlBuildContext): string {
+    private _appendSqlMaybeUuid(value: SqlPart, context: SqlBuildContext): string {
         if (this._isUuid(value)) {
             return 'convert(nvarchar(36), ' + this._appendSql(value, context, false) + ')'
         } else {
             return this._appendSql(value, context, false)
         }
     }
-    _appendSqlMaybeUuidParenthesis(value: SqlPart, context: SqlBuildContext): string {
+    private _appendSqlMaybeUuidParenthesis(value: SqlPart, context: SqlBuildContext): string {
         // SQL Server rejects `collate` on a `uniqueidentifier` ("Expression type uniqueidentifier is invalid for COLLATE
         // clause"): a uuid receiver is converted to nvarchar(36) first; `convert(...)` needs no parenthesis before it
         if (this._isUuid(value)) {
@@ -210,7 +210,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendSqlParenthesis(value, context, false)
     }
-    _appendValueMaybeUuidParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    private _appendValueMaybeUuidParenthesis(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         // Same as `_appendSqlMaybeUuidParenthesis`, but for a value operand that may be a raw
         // literal (routed through `_appendValue`) rather than a `SqlPart`.
         if (this._isUuid(value)) {
@@ -218,7 +218,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendValueParenthesis(value, context, typeClass, false)
     }
-    override _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (sqlFamilyOf(typeClass) === 'boolean') {
             if (value instanceof ColumnNode) {
                 const typeAdapter = typeAdapterOfValueSource(value.column())
@@ -261,11 +261,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     // No `_inlineSelectAsValueForCondition` override: `_appendConditionSql` adds the `= 1` of a boolean select once, and
     // another one here gives `((<select>) = 1) = 1`, which SQL Server rejects (error 102)
-    override _appendWithKeyword(_recursive: boolean): string {
+    protected override _appendWithKeyword(_recursive: boolean): string {
         // SQL Server doesn't take the recursive keyword
         return 'with'
     }
-    override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
+    protected override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
         let result = this._escape(withValues.name, false)
         result += ' as (select * from (values '
 
@@ -314,10 +314,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         return result
     }
-    override _wrapCompoundArm(arm: string, context: SqlBuildContext): string {
+    protected override _wrapCompoundArm(arm: string, context: SqlBuildContext): string {
         return 'select * from (' + arm + ') _t_' + context.generateUnique() + '_'
     }
-    override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
+    protected override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
         const result = super._buildSelectOrderBy(query, context)
         if (result || query.orderBy) {
             return result
@@ -344,20 +344,20 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return ''
     }
-    override _supportOrderByNullsFirstLast(): boolean {
+    protected override _supportOrderByNullsFirstLast(): boolean {
         return false
     }
-    override _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
+    protected override _appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
         return 'iif(' + this._appendOrderByNullCheckOperand(entry, query, context) + nullCheck + ', 1, 0)'
     }
-    override _supportFetchWithoutOffset(): boolean {
+    protected override _supportFetchWithoutOffset(): boolean {
         return false
     }
-    override _needsOffsetToOrderSubquery(): boolean {
+    protected override _needsOffsetToOrderSubquery(): boolean {
         // An order by in a derived table, a subquery or a CTE is rejected without top, offset or for xml (error 1033)
         return true
     }
-    override _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    protected override _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         // T-SQL does not resolve SELECT aliases inside scalar functions in
         // ORDER BY (only as bare references). When the entry is an alias
         // name, emit the underlying column expression instead.
@@ -371,11 +371,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendOrderByColumnAlias(entry, query, context)
     }
-    override _distinctOrdersOnlyBySelectedExpressions(): boolean {
+    protected override _distinctOrdersOnlyBySelectedExpressions(): boolean {
         // Error 145: ORDER BY items must appear in the select list if SELECT DISTINCT is specified
         return true
     }
-    override _supportOrderByColumnAliasInExpression(): boolean {
+    protected override _supportOrderByColumnAliasInExpression(): boolean {
         // A name inside an order by expression is a column of the from, never an alias: `lower(<alias>)` is error 207
         return false
     }
@@ -394,7 +394,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendOrderByColumnExpression(entry, query, context)
     }
-    override _needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
+    protected override _needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
         // The `iif(<col> is null, …)` of the nulls emulation is rejected in the order by of a compound (Msg 104): the
         // compound goes over a wrapper
         if (query.type !== 'compound') {
@@ -414,7 +414,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
-    override _buildInsertOutput(query: InsertData, context: SqlBuildContext): string {
+    protected override _buildInsertOutput(query: InsertData, context: SqlBuildContext): string {
         const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
@@ -425,29 +425,29 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         this._setContainsInsertReturningClause(context, !!result)
         return result
     }
-    override _buildInsertReturning(_query: InsertData, _context: SqlBuildContext): string {
+    protected override _buildInsertReturning(_query: InsertData, _context: SqlBuildContext): string {
         return ''
     }
-    override _useUpdateOldValueInFrom(): boolean {
+    protected override _useUpdateOldValueInFrom(): boolean {
         return false
     }
-    override _buildUpdateOutput(query: UpdateData, context: SqlBuildContext): string {
+    protected override _buildUpdateOutput(query: UpdateData, context: SqlBuildContext): string {
         return this._buildQueryOutput(query.columns, query.table, 'inserted', context)
     }
-    override _buildUpdateReturning(_query: UpdateData, _context: SqlBuildContext): string {
+    protected override _buildUpdateReturning(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
     }
-    override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+    protected override _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.using, query.joins, undefined, context)
         if (result) {
             return ' from ' + result
         }
         return ''
     }
-    override _buildDeleteOutput(query: DeleteData, context: SqlBuildContext): string {
+    protected override _buildDeleteOutput(query: DeleteData, context: SqlBuildContext): string {
         return this._buildQueryOutput(query.columns, query.table, 'deleted', context)
     }
-    _buildQueryOutput(queryColumns: QueryColumns | undefined, table: ITable<any>, alias: string, context: SqlBuildContext): string {
+    private _buildQueryOutput(queryColumns: QueryColumns | undefined, table: ITable<any>, alias: string, context: SqlBuildContext): string {
         if (!queryColumns) {
             return ''
         }
@@ -480,7 +480,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return ' output ' + result
     }
-    override _buildDeleteReturning(_query: DeleteData, _context: SqlBuildContext): string {
+    protected override _buildDeleteReturning(_query: DeleteData, _context: SqlBuildContext): string {
         return ''
     }
     override _isNull(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -502,7 +502,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._isNull(context, valueSource)
     }
-    _generalIsNull(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
+    private _generalIsNull(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
         if (value instanceof SqlPart) {
             return this._isNull(context, value)
         }
@@ -524,7 +524,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._isNotNull(context, valueSource)
     }
-    _generalIsNotNull(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
+    private _generalIsNotNull(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
         if (value instanceof SqlPart) {
             return this._isNotNull(context, value)
         }
@@ -621,7 +621,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         result += ')'
         return result
     }
-    override _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _escapeLikeWildcard(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
             value = value.replaceAll('[', '[[]')
             value = value.replaceAll('%', '[%]')
@@ -631,77 +631,77 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return "replace(replace(replace(" + this._appendValue(value, context, typeClass, forceTypeCast) + ", '[', '[[]'), '%', '[%]'), '_', '[_]')"
         }
     }
-    override _replaceText(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceText(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         // SQL Server's `REPLACE` follows the collation, so on a case-insensitive one `replaceAll` would replace the other
         // case too: `replaceCollation` (binary by default) is forced on the operands of the match, and the result goes
         // back to `DATABASE_DEFAULT` so it doesn't leak. An empty `replaceCollation` writes the native `replace`
-        const collation = this._connectionConfiguration.replaceCollation
+        const collation = this.connectionConfiguration.replaceCollation
         if (!collation) {
             return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
         }
         return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
     }
-    override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         // With `insensitiveCollation` it is forced (accents too with a `_CI_AI` one) and the result goes back to
         // `DATABASE_DEFAULT`; without it the bare `replace` takes the default collation, case-insensitive on a standard
         // SQL Server
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return 'replace(' + this._appendSqlMaybeUuidTextParenthesis(valueSource, context) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceFindMaybeUuidText(value, context, typeClass) + ' collate ' + this._collationName(collation) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ') collate DATABASE_DEFAULT'
         }
         return this._replaceTextWithTheCollationOfTheDatabase(context, valueSource, value, value2, typeClass)
     }
-    _replaceTextWithTheCollationOfTheDatabase(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
+    private _replaceTextWithTheCollationOfTheDatabase(context: SqlBuildContext, valueSource: SqlPart, value: any, value2: any, typeClass: DataTypeClass): string {
         return 'replace(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendReplaceOperand(value, context, typeClass) + ', ' + this._appendReplaceOperand(value2, context, typeClass) + ')'
     }
     // A uuid in a replace leaves the database as its text, so it is written as its text (lower case unless useUpperCaseUuid)
-    override _appendReplaceOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    protected override _appendReplaceOperand(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendValue(value, context, typeClass, false))
         }
         return super._appendReplaceOperand(value, context, typeClass)
     }
-    override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendValue(value, context, typeClass, forceTypeCast))
         }
         return super._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast)
     }
-    _appendReplaceFindMaybeUuidText(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    private _appendReplaceFindMaybeUuidText(value: any, context: SqlBuildContext, typeClass: DataTypeClass): string {
         if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return "''"
         }
         return this._appendValueMaybeUuidTextParenthesis(value, context, typeClass)
     }
     // regexp_replace came with SQL Server 2025; an empty pattern gives the text as it is, `(?:)` matches at every position
-    override _supportReplaceAllEmptyFind(): boolean {
-        return this._connectionConfiguration.compatibilityVersion >= 17_000_000
+    protected override _supportReplaceAllEmptyFind(): boolean {
+        return this.connectionConfiguration.compatibilityVersion >= 17_000_000
     }
-    override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
+    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: any, typeClass: DataTypeClass): string {
         return 'regexp_replace(' + this._appendSqlMaybeUuidText(valueSource, context) + ", '(?:)', " + this._escapeRegexpReplacement(value2, context, typeClass, false) + ')'
     }
     // len and a comparison with an empty text ignore the spaces at the end
-    override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
+    protected override _emptyTextCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string | undefined {
         return 'datalength(' + this._appendValue(value, context, typeClass, false) + ') = 0'
     }
     // T-SQL concatenates with `+`, not `||`; the insensitive affix predicates are overridden below for a uuid receiver
-    override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternStartingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? 'lower(' + term + " + '%')" : '(' + term + " + '%')"
     }
-    override _likePatternEndingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternEndingWith(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "lower('%' + " + term + ')' : "('%' + " + term + ')'
     }
-    override _likePatternContaining(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
+    protected override _likePatternContaining(context: SqlBuildContext, value: any, typeClass: DataTypeClass, fold: boolean): string {
         const term = this._escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "lower('%' + " + term + " + '%')" : "('%' + " + term + " + '%')"
     }
     // A uuid receiver of the six affix-insensitive predicates below: SQL Server rejects `collate` on a bare
     // `uniqueidentifier`, so with `insensitiveCollation` it is converted to nvarchar(36) first; without it, a
     // `uniqueidentifier like <nvarchar>` converts it implicitly
-    override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _startsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
                 return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
@@ -716,8 +716,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') like lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
                 return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' not like (' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
@@ -732,8 +732,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ') not like lower(' +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _endsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
                 return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
@@ -748,8 +748,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         }
     }
-    override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
                 return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ') collate ' + this._collationName(collation)
@@ -764,8 +764,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") not like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + ')'
         }
     }
-    override _containsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _containsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
                 return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
@@ -780,8 +780,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'lower(' + this._appendSql(valueSource, context, false) + ") like lower('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%')"
         }
     }
-    override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+    protected override _notContainsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (this._isUuid(valueSource)) {
             if (collation) {
                 return this._appendSqlMaybeUuidParenthesis(valueSource, context) + " not like ('%' + " +  this._escapeLikeWildcard(value, context, typeClass, false) + " + '%') collate " + this._collationName(collation)
@@ -801,7 +801,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     // (`uuid.asString()`) goes through `_appendValueMaybeUuidParenthesis`; the left operand has none. `lower(...)` and
     // like accept a uniqueidentifier, so the arms without a collation are the base's
     override _equalsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' = ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + this._collationName(collation) : '')
         }
@@ -811,7 +811,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._equalsInsensitive(context, valueSource, value, typeClass)
     }
     override _notEqualsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation !== undefined && this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._appendSqlMaybeUuidParenthesis(valueSource, context) + ' <> ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + (collation ? ' collate ' + this._collationName(collation) : '')
         }
@@ -821,14 +821,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._notEqualsInsensitive(context, valueSource, value, typeClass)
     }
     override _likeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + this._collationName(collation) + this._likeEscape()
         }
         return super._likeInsensitive(context, valueSource, value, typeClass)
     }
     override _notLikeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
-        const collation = this._connectionConfiguration.insensitiveCollation
+        const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValueMaybeUuidParenthesis(value, context, typeClass) + ' collate ' + this._collationName(collation) + this._likeEscape()
         }
@@ -841,13 +841,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     // The forced `collate` an insensitive `orderBy` applies to a projected `uuid.asString()`
     // alias hits the same rejection; convert the (already-rendered) receiver when the ordered
     // column is a uuid.
-    override _appendInsensitiveOrderByCollateReceiver(wrapped: string, entry: OrderByEntry, query: SelectData): string {
+    protected override _appendInsensitiveOrderByCollateReceiver(wrapped: string, entry: OrderByEntry, query: SelectData): string {
         if (this._isUuidOrderByColumn(entry, query)) {
             return 'convert(nvarchar(36), ' + wrapped + ')'
         }
         return wrapped
     }
-    _isUuidOrderByColumn(entry: OrderByEntry, query: SelectData): boolean {
+    private _isUuidOrderByColumn(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
         if (typeof expression === 'string') {
             const column = getQueryColumn(query.columns, expression)
@@ -882,7 +882,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'reverse(' + this._appendSqlMaybeUuidText(valueSource, context) + ')'
     }
     override _currentDate(): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 17_000_000) {
+        if (this.connectionConfiguration.compatibilityVersion >= 17_000_000) {
             return 'current_date'
         }
         return 'cast(getdate() as date)'
@@ -897,10 +897,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _random(): string {
         return 'rand()'
     }
-    override _appendCastAsDouble(sql: string): string {
+    protected override _appendCastAsDouble(sql: string): string {
         return 'cast(' + sql + ' as float)'
     }
-    override _appendCastAsInteger(sql: string): string {
+    protected override _appendCastAsInteger(sql: string): string {
         return 'cast(' + sql + ' as bigint)'
     }
     override _modulo(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
@@ -935,7 +935,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * operand needs neutralising. It is binary because the build-time NULL check above already
      * removed the operands that contribute nothing, and `concat` here "requires 2 to 254 arguments".
      */
-    override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
+    protected override _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         let left: string
         if (this._isUuid(valueSource)) {
             left = this._uuidAsText(this._appendSql(valueSource, context, false))
@@ -955,7 +955,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'concat(' + left + ', ' + right + ')'
     }
     override _length(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._connectionConfiguration.excludeTrailingBlanksInLength) {
+        if (this.connectionConfiguration.excludeTrailingBlanksInLength) {
             // `excludeTrailingBlanksInLength`: the native `len(x)`, which excludes the trailing blanks (see the flag on
             // SqlServerConnection), without the edge of the form below at the maximum length of the column
             return 'len(' + this._appendSqlMaybeUuid(valueSource, context) + ')'
@@ -975,7 +975,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // single-arg form `round(x)` is rejected.
         return 'round(' + this._appendSql(valueSource, context, false) + ', 0)'
     }
-    override _cbrtRadicand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _cbrtRadicand(context: SqlBuildContext, valueSource: SqlPart): string {
         // T-SQL's POWER returns the data type of the first argument, so
         // `power(int, float)` truncates to int. Cast the radicand to float
         // so the cube-root emulation returns a fractional result.
@@ -1013,8 +1013,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // minValue(x), the larger of the two: as _maxValue. With libraryFunctions, tsq_greatest_strict
         return this._minAndMaxValueBetweenTwoValuesPoisoningNull(context, valueSource, value, typeClass, (this._libraryFunctionsInstalled() ? 'dbo.tsq_greatest_strict' : undefined), 'greatest')
     }
-    override _minAndMaxValueSelection(context: SqlBuildContext, valueSource: SqlPart, value: any, argumentClass: DataTypeClass, functionName: string, argumentNeedsTypeCast: boolean): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 16_000_000) {
+    protected override _minAndMaxValueSelection(context: SqlBuildContext, valueSource: SqlPart, value: any, argumentClass: DataTypeClass, functionName: string, argumentNeedsTypeCast: boolean): string {
+        if (this.connectionConfiguration.compatibilityVersion >= 16_000_000) {
             // SQL Server 2022+ has least and greatest
             return super._minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
         }
@@ -1062,7 +1062,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * a date at a time of the day.
      * A column, a parameter or any other value of an instant may be a datetimeoffset, taken to UTC where it is used
      */
-    _isDateTime2InUtc(valueSource: SqlPart): boolean {
+    private _isDateTime2InUtc(valueSource: SqlPart): boolean {
         if (!(valueSource instanceof ValueSourceNode)) {
             return false
         }
@@ -1117,14 +1117,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'cast(' + this._appendSql(valueSource, context, false) + ' as datetime2)'
     }
     /** SQL Server has no type for a duration: it is kept as its ISO 8601 text */
-    override _supportNativeDurations(): boolean {
+    protected override _supportNativeDurations(): boolean {
         return false
     }
-    override _durationPartFunctionName(): string {
+    protected override _durationPartFunctionName(): string {
         // A function of the user is called with its schema
         return 'dbo.tsq_duration_part'
     }
-    override _truncatedDivision(dividend: string, divisor: string): string {
+    protected override _truncatedDivision(dividend: string, divisor: string): string {
         // The division of integers truncates toward zero
         return dividend + ' / ' + divisor
     }
@@ -1134,14 +1134,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * the seconds are added as days. dateadd takes no nanoseconds on a datetime or a smalldatetime: a value that isn't
      * known to be a datetime2 (a parameter is one) is taken to a datetime2, which keeps its fraction, to add them
      */
-    override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
+    protected override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
         // A duration kept as its text, added to a date and time or an instant: its parts read once by the function
         if (!this._isDurationKeptAsText(duration)) {
             return undefined
         }
         return fields === 'timestamp' ? 'dbo.tsq_datetime_plus_duration' : fields === 'instant' ? 'dbo.tsq_instant_plus_duration' : undefined
     }
-    override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
+    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, sign: 1 | -1): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
         const constant = this._constantDurationParts(value, typeClass, fields, sign)
         if (constant && isZeroDuration(constant)) {
@@ -1201,14 +1201,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return result
     }
-    override _integerPart(sql: string): string {
+    protected override _integerPart(sql: string): string {
         return sql
     }
-    override _leastOf(value: string, other: string): string {
+    protected override _leastOf(value: string, other: string): string {
         // least came in SQL Server 2022
         return 'case when ' + value + ' < ' + other + ' then ' + value + ' else ' + other + ' end'
     }
-    override _greatestOf(value: string, other: string): string {
+    protected override _greatestOf(value: string, other: string): string {
         // greatest came in SQL Server 2022
         return 'case when ' + value + ' > ' + other + ' then ' + value + ' else ' + other + ' end'
     }
@@ -1217,189 +1217,189 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * datetimeoffset (style 127, with an offset or a Z; its fraction kept to 7 digits)
      */
     /** The total of a difference is long here: halfEven writes it once (see AbstractTemporalSqlBuilder) */
-    override _differenceHalfEvenOverTotalOnce(): boolean {
+    protected override _differenceHalfEvenOverTotalOnce(): boolean {
         return true
     }
     override _zonedKeptAsText(): boolean {
         return true
     }
     /** The date and time with its offset of the text of a zoned date and time, a datetimeoffset */
-    _sqlServerZonedTextDateTimeOffset(context: SqlBuildContext, valueSource: SqlPart): string {
+    private _sqlServerZonedTextDateTimeOffset(context: SqlBuildContext, valueSource: SqlPart): string {
         return "convert(datetimeoffset(7), left(" + this._appendSql(valueSource, context, false) + ", charindex('[', " + this._appendSql(valueSource, context, false) + ') - 1), 127)'
     }
-    override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'cast(switchoffset(' + this._sqlServerZonedTextDateTimeOffset(context, valueSource) + ', 0) as datetime2(7))'
     }
-    override _zonedTextWall(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextWall(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'cast(' + this._sqlServerZonedTextDateTimeOffset(context, valueSource) + ' as datetime2(7))'
     }
-    override _zonedTextZone(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextZone(context: SqlBuildContext, valueSource: SqlPart): string {
         return "substring(" + this._appendSql(valueSource, context, false) + ", charindex('[', " + this._appendSql(valueSource, context, false) + ') + 1, len(' + this._appendSql(valueSource, context, false) + ") - charindex('[', " + this._appendSql(valueSource, context, false) + ') - 1)'
     }
-    override _zonedTextOffset(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextOffset(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'datename(tzoffset, ' + this._sqlServerZonedTextDateTimeOffset(context, valueSource) + ')'
     }
-    override _zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
         return '(datepart(tzoffset, ' + this._sqlServerZonedTextDateTimeOffset(context, valueSource) + ') * cast(60000000000 as bigint))'
     }
-    override _zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
+    protected override _zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
         // The instant in UTC with its 7 digits (style 121), 27 characters, orders as the instants do
         return 'substring(' + kind + '(convert(varchar(27), ' + this._zonedTextUtc(context, value) + ', 121) + ' + this._appendSql(value, context, false) + '), 28, 200)'
     }
-    override _daysInMonth(_context: SqlBuildContext, year: string, month: string): string {
+    protected override _daysInMonth(_context: SqlBuildContext, year: string, month: string): string {
         return 'day(eomonth(datefromparts(' + year + ', ' + month + ', 1)))'
     }
-    override _datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
+    protected override _datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
         return 'dateadd(month, ' + months + ', ' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
+    protected override _makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
         return 'datefromparts(' + year + ', ' + month + ', ' + day + ')'
     }
-    override _nanosecondOfSecond(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _nanosecondOfSecond(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'datepart(nanosecond, ' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _makeTime(_context: SqlBuildContext, hour: string, minute: string, second: string, nanoseconds: string): string {
+    protected override _makeTime(_context: SqlBuildContext, hour: string, minute: string, second: string, nanoseconds: string): string {
         // The fraction in hundreds of nanoseconds, the digits a time(7) keeps
         return 'timefromparts(' + hour + ', ' + minute + ', ' + second + ', ' + nanoseconds + ' / 100, 7)'
     }
-    override _makeTimestamp(_context: SqlBuildContext, year: string, month: string, day: string, hour: string, minute: string, second: string, nanoseconds: string): string {
+    protected override _makeTimestamp(_context: SqlBuildContext, year: string, month: string, day: string, hour: string, minute: string, second: string, nanoseconds: string): string {
         return 'datetime2fromparts(' + year + ', ' + month + ', ' + day + ', ' + hour + ', ' + minute + ', ' + second + ', ' + nanoseconds + ' / 100, 7)'
     }
-    override _bigintLiteral(value: bigint): string {
+    protected override _bigintLiteral(value: bigint): string {
         // A literal beyond an int is a numeric, whose division keeps a fraction
         return value > 2147483647n ? 'cast(' + value + ' as bigint)' : String(value)
     }
     /** In decimals: the nanoseconds of more than 292 years overflow a bigint, an error */
-    override _nanosecondsOfDatabaseTicks(ticks: string, tick: bigint): string {
+    protected override _nanosecondsOfDatabaseTicks(ticks: string, tick: bigint): string {
         return '(cast(' + ticks + ' as decimal(38)) * ' + tick + ')'
     }
-    override _differenceDivision(d: PlainTemporalDifferenceSql, dividend: string, divisor: string): string {
+    protected override _differenceDivision(d: PlainTemporalDifferenceSql, dividend: string, divisor: string): string {
         // In nanoseconds, a division of decimals, which keeps a fraction: truncated
         return d.inNanoseconds ? 'round(' + dividend + ' / ' + divisor + ', 0, 1)' : this._truncatedDivision(dividend, divisor)
     }
     /** Of dates and times, in decimals: the nanoseconds of more than 292 years overflow a bigint, an error */
-    override _nanosecondsOfDifference(ticks: string, d: PlainTemporalDifferenceSql): string {
+    protected override _nanosecondsOfDifference(ticks: string, d: PlainTemporalDifferenceSql): string {
         return d.fields === 'timestamp' ? 'cast(' + ticks + ' as decimal(38)) * ' + d.tick : super._nanosecondsOfDifference(ticks, d)
     }
-    override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, _fields: 'time' | 'timestamp'): string {
+    protected override _withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, _fields: 'time' | 'timestamp'): string {
         return 'dateadd(second, ' + this._withSeconds(context, valueSource, given) + ', ' + this._appendSql(valueSource, context, false) + ')'
     }
-    override _durationTextFunctionName(): string {
+    protected override _durationTextFunctionName(): string {
         // A function of the user is called with its schema
         return 'dbo.tsq_duration_text'
     }
-    override _textFirstCharacter(text: string): string {
+    protected override _textFirstCharacter(text: string): string {
         return 'substring(' + text + ', 1, 1)'
     }
-    override _textFromSecondCharacter(text: string): string {
+    protected override _textFromSecondCharacter(text: string): string {
         return 'substring(' + text + ', 2, 100)'
     }
-    override _textWithMinus(text: string): string {
+    protected override _textWithMinus(text: string): string {
         return "'-' + " + text
     }
-    override _durationAddFunctionName(): string {
+    protected override _durationAddFunctionName(): string {
         return 'dbo.tsq_duration_add'
     }
-    override _durationTotalFunctionName(): string {
+    protected override _durationTotalFunctionName(): string {
         return 'dbo.tsq_duration_total'
     }
-    override _durationSumFunctionName(): string {
+    protected override _durationSumFunctionName(): string {
         return 'dbo.tsq_duration_sum'
     }
-    override _durationTotalOfFunctionName(): string {
+    protected override _durationTotalOfFunctionName(): string {
         return 'dbo.tsq_duration_total_of'
     }
-    override _roundToFunction(value: string, step: string, mode: string): string {
+    protected override _roundToFunction(value: string, step: string, mode: string): string {
         // A function of the user is called with its schema
         return 'dbo.tsq_round_to(' + value + ', ' + step + ", '" + mode + "')"
     }
-    override _dayInMonthOrErrorSql(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
+    protected override _dayInMonthOrErrorSql(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
         return 'dbo.tsq_day_in_month_or_error(' + this._appendSql(valueSource, context, this._isConstOperand(valueSource)) + ', ' + months + ')'
     }
-    override _utcOfEpochFunctionName(): string | undefined {
+    protected override _utcOfEpochFunctionName(): string | undefined {
         return 'dbo.tsq_utc_of_epoch'
     }
-    override _dateWithFunction(context: SqlBuildContext, valueSource: SqlPart, fields: string): string {
+    protected override _dateWithFunction(context: SqlBuildContext, valueSource: SqlPart, fields: string): string {
         return 'dbo.tsq_date_with(' + this._appendSql(valueSource, context, this._isConstOperand(valueSource)) + ', ' + fields + ')'
     }
-    override _durationNegatedFunctionName(): string {
+    protected override _durationNegatedFunctionName(): string {
         return 'dbo.tsq_duration_negated'
     }
-    override _durationRoundOfFunctionName(): string {
+    protected override _durationRoundOfFunctionName(): string {
         return 'dbo.tsq_duration_round_of'
     }
     /** A step of hundreds of nanoseconds, the ticks SQL Server keeps; a step of nanoseconds is rounded inline */
-    override _dateTimeRoundFunctionName(tick: bigint): string | undefined {
+    protected override _dateTimeRoundFunctionName(tick: bigint): string | undefined {
         return tick === 100n ? 'dbo.tsq_datetime_round' : undefined
     }
-    override _durationRoundOfOperand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _durationRoundOfOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         // Its date and time in UTC, as its parts are given (see _appendDateTimeInUtc)
         const operand = super._durationRoundOfOperand(context, valueSource)
         return this._mayHaveAnOffset(valueSource) ? 'switchoffset(' + operand + ", '+00:00')" : operand
     }
-    override _durationRoundFunctionName(): string {
+    protected override _durationRoundFunctionName(): string {
         return 'dbo.tsq_duration_round'
     }
-    override _daysBetween(_context: SqlBuildContext, to: string, from: string): string {
+    protected override _daysBetween(_context: SqlBuildContext, to: string, from: string): string {
         return 'datediff(day, ' + from + ', ' + to + ')'
     }
-    override _addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
+    protected override _addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
         return 'dateadd(day, ' + days + ', ' + date + ')'
     }
     // The time of the day and the date of a value, in UTC as its other parts (see _appendDateTimeInUtc)
-    override _nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         return "datediff_big(nanosecond, cast('00:00' as time), cast(" + this._appendDateTimeInUtc(context, valueSource) + ' as time))'
     }
-    override _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'cast(' + this._appendDateTimeInUtc(context, valueSource) + ' as date)'
     }
-    override _timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
+    protected override _timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
         return 'dateadd(nanosecond, (' + nanoseconds + ') % 1000000000, dateadd(second, (' + nanoseconds + ") / 1000000000 % 86400, cast('00:00' as time(7))))"
     }
-    override _dateTimeOfNanoseconds(_context: SqlBuildContext, date: string, nanoseconds: string): string {
+    protected override _dateTimeOfNanoseconds(_context: SqlBuildContext, date: string, nanoseconds: string): string {
         return 'dateadd(nanosecond, (' + nanoseconds + ') % 1000000000, dateadd(second, (' + nanoseconds + ') / 1000000000, cast(' + date + ' as datetime2)))'
     }
     /** A time(7) and a datetime2(7) keep 100 nanoseconds */
-    override _temporalTick(): bigint {
+    protected override _temporalTick(): bigint {
         return 100n
     }
-    override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
+    protected override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         if (this._libraryFunctionsInstalled() && d.fields === 'timestamp') {
             // The days of the dates and the time of the times of the day, each value written once
             return 'dbo.tsq_ticks_between(' + this._dateTimeFunctionOperand(context, d.one) + ', ' + this._dateTimeFunctionOperand(context, d.two) + ')'
         }
         return super._differenceTotal(context, d)
     }
-    override _differenceTime(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
+    protected override _differenceTime(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         // The nanoseconds from one time of the day to the other, less than a day: a bigint
         return '(datediff_big(nanosecond, cast(' + this._appendDateTimeInUtc(context, d.one) + ' as time), cast(' + this._appendDateTimeInUtc(context, d.two) + ' as time)) / 100)'
     }
     /** A date and time as a function of the library takes it whole, a datetime2: in UTC, as its parts (see _appendDateTimeInUtc) */
-    override _dateTimeFunctionOperand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _dateTimeFunctionOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         return this._appendDateTimeInUtc(context, valueSource)
     }
-    override _ticksSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override _ticksSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         return "(datediff_big(nanosecond, cast('00:00' as time), cast(" + this._appendDateTimeInUtc(context, valueSource) + ' as time)) / 100)'
     }
-    override _timeOfDatabaseTicks(_context: SqlBuildContext, ticks: string): string {
+    protected override _timeOfDatabaseTicks(_context: SqlBuildContext, ticks: string): string {
         if (this._libraryFunctionsInstalled()) {
             return 'dbo.tsq_time_of_ticks(' + ticks + ')'
         }
         return 'dateadd(nanosecond, (' + ticks + ') % 10000000 * 100, dateadd(second, (' + ticks + ") / 10000000 % 86400, cast('00:00' as time(7))))"
     }
-    override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
+    protected override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
         if (this._libraryFunctionsInstalled()) {
             return 'dbo.tsq_datetime_of_ticks(' + date + ', ' + ticks + ')'
         }
         return 'dateadd(nanosecond, (' + ticks + ') % 10000000 * 100, dateadd(second, (' + ticks + ') / 10000000, cast(' + date + ' as datetime2)))'
     }
-    override _validDayOrError(_context: SqlBuildContext, year: string, month: string, day: string): string {
+    protected override _validDayOrError(_context: SqlBuildContext, year: string, month: string, day: string): string {
         return 'day(datefromparts(' + year + ', ' + month + ', ' + day + '))'
     }
-    override _shiftDays(_context: SqlBuildContext, value: string, days: string): string {
+    protected override _shiftDays(_context: SqlBuildContext, value: string, days: string): string {
         return 'dateadd(day, ' + days + ', ' + value + ')'
     }
-    override _valueOrErrorWhen(context: SqlBuildContext, value: string, condition: string, fields: 'date' | 'time' | 'timestamp'): string {
+    protected override _valueOrErrorWhen(context: SqlBuildContext, value: string, condition: string, fields: 'date' | 'time' | 'timestamp'): string {
         if (fields !== 'time') {
             return super._valueOrErrorWhen(context, value, condition, fields)
         }
@@ -1407,13 +1407,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const day = 'case when ' + condition + ' then 29 else 28 end'
         return 'dateadd(second, ' + this._validDayOrError(context, '2001', '2', day) + ' - 28, ' + value + ')'
     }
-    override _epochDate(): string {
+    protected override _epochDate(): string {
         return "cast('1970-01-01' as date)"
     }
     /** The type of the database of an operand, by the SQL data type of its column (withSqlDataType), if it says it */
-    _nativeSqlDataTypeOfOperand(operand: SqlPart): string | undefined {
+    private _nativeSqlDataTypeOfOperand(operand: SqlPart): string | undefined {
         const sqlDataType = operand instanceof ValueSourceNode ? sqlDataTypeOf(classOf(operand.valueSource)) : undefined
-        return sqlDataType === undefined ? undefined : this._connectionConfiguration.nativeSqlDataTypeOf(sqlDataType)
+        return sqlDataType === undefined ? undefined : this.connectionConfiguration.nativeSqlDataTypeOf(sqlDataType)
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
         // A time as a datetime2 is on 1900-01-01 (the day 0): the days from it to the date are added to it
@@ -1440,7 +1440,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * of a session (SQL Server has none) takes part, and the digits stay. A localDate or a localTime has no offset, and
      * the seconds and milliseconds don't depend on one (offsets are whole minutes): they are written as they are
      */
-    _appendDateTimeInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
+    private _appendDateTimeInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._mayHaveAnOffset(valueSource)) {
             return 'switchoffset(' + this._appendSql(valueSource, context, false) + ", '+00:00')"
         }
@@ -1451,7 +1451,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * computes, nor the date and time of an instant, which are already a datetime2 of the wall clock in UTC, nor a value
      * sent, which is sent in UTC, nor a column declared without zone (a datetime2, a datetime, a smalldatetime)
      */
-    _mayHaveAnOffset(valueSource: SqlPart): boolean {
+    private _mayHaveAnOffset(valueSource: SqlPart): boolean {
         if (!(valueSource instanceof ValueSourceNode)) {
             return false
         }
@@ -1513,7 +1513,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             // negative start, out-of-range clamp included, and it needs no version gate.
             return 'right(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(-value, context, registeredDataType('int'), false) + ')'
         }
-        if (this._connectionConfiguration.compatibilityVersion >= 17_000_000) {
+        if (this.connectionConfiguration.compatibilityVersion >= 17_000_000) {
             if (typeof value === 'number') {
                 return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ')'
             } else {
@@ -1534,7 +1534,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (typeof value === 'number' && value < 0) {
             value = 0
         }
-        if (this._connectionConfiguration.compatibilityVersion >= 17_000_000) {
+        if (this.connectionConfiguration.compatibilityVersion >= 17_000_000) {
             if (typeof value === 'number') {
                 return 'substring(' + this._appendSqlMaybeUuidText(valueSource, context) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ')'
             } else {
@@ -1578,10 +1578,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     // SQL Server truncates a fractional scale of round, and its round always takes the scale
-    override _roundnTruncatesTheScale(): boolean {
+    protected override _roundnTruncatesTheScale(): boolean {
         return true
     }
-    override _appendRoundToInteger(sql: string): string {
+    protected override _appendRoundToInteger(sql: string): string {
         return 'round(' + sql + ', 0)'
     }
     /**
@@ -1592,10 +1592,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * like the value (`_needsTheValueOfAggregatedArrayValueToOrder`) named by the order by. The leaves are then written
      * by the library, over the select wrapped when it needs it
      */
-    _isForJsonPathAggregatedArray(query: SelectData): boolean {
+    private _isForJsonPathAggregatedArray(query: SelectData): boolean {
         return !!query.asInlineAggregatedArrayValue && !query.oneColumn && query.type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
     }
-    _hasAggregatedArrayValueNeedingTheValue(query: SelectData): boolean {
+    private _hasAggregatedArrayValueNeedingTheValue(query: SelectData): boolean {
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(query.columns, columns, '')
         for (const property in columns) {
@@ -1615,32 +1615,32 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return false
     }
-    override _isSelectOfAggregatedArrayValues(query: SelectData): boolean {
+    protected override _isSelectOfAggregatedArrayValues(query: SelectData): boolean {
         return this._isForJsonPathAggregatedArray(query)
     }
-    override _buildSelectAsAggregatedArray(query: SelectData, _context: SqlBuildContext): string {
+    protected override _buildSelectAsAggregatedArray(query: SelectData, _context: SqlBuildContext): string {
         if (this._isForJsonPathAggregatedArray(query)) {
             return ' for json path'
         }
         return ''
     }
-    override _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
+    protected override _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.asInlineAggregatedArrayValue) {
             return false
         }
         return !this._isForJsonPathAggregatedArray(query)
     }
     // Its object is already built with `for json path`, without a wrapping select
-    override _supportAggregateArrayOfOneRow(): boolean {
+    protected override _supportAggregateArrayOfOneRow(): boolean {
         return false
     }
-    override _needAggregateArrayWrapper(query: SelectData, context: SqlBuildContext): boolean {
+    protected override _needAggregateArrayWrapper(query: SelectData, context: SqlBuildContext): boolean {
         if (this._isForJsonPathAggregatedArray(query)) {
             return false
         }
         return super._needAggregateArrayWrapper(query, context)
     }
-    override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         if (query.type === 'compound' && !query.oneColumn) {
             const columns = query.columns
             let requireComma = false
@@ -1662,7 +1662,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendAggregateArrayWrapperBegin(query, context, aggregateId)
     }
-    override _appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected override _appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         if (query.type === 'compound' && !query.oneColumn) {
             let result =  ')'
             if (this._supportTableAliasWithAs()) {
@@ -1687,10 +1687,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendAggregateArrayWrapperEnd(query, context, aggregateId)
     }
-    _useJsonAggregatesWhenPossible(): boolean {
-        return this._connectionConfiguration.compatibilityVersion >= 17_000_000
+    private _useJsonAggregatesWhenPossible(): boolean {
+        return this.connectionConfiguration.compatibilityVersion >= 17_000_000
     }
-    override _appendAggregateArrayColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
+    protected override _appendAggregateArrayColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
         if (this._useJsonAggregatesWhenPossible() && !aggregatedArrayDistinct) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(nodeOf(aggregatedArrayColumns), context, false), context) + ' null on null)'
@@ -1727,11 +1727,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return `concat('[', string_agg(` + distinct + `concat('{', ` + result + `, '}'), ','), ']')`
         }
     }
-    _appendJsonValueForAggregate(valueSource: AnyValueSource, context: SqlBuildContext): string {
+    private _appendJsonValueForAggregate(valueSource: AnyValueSource, context: SqlBuildContext): string {
         return this._appendJsonValue(valueSource, this._appendSql(nodeOf(valueSource), context, false), context)
     }
     /** A leaf of the JSON written by the library, as JSON text: `sql` is the value */
-    _appendJsonValue(valueSource: AnyValueSource, sql: string, context: SqlBuildContext): string {
+    private _appendJsonValue(valueSource: AnyValueSource, sql: string, context: SqlBuildContext): string {
         const nodeValueSource = asNodeValueSource(valueSource)
         // What the value is, by the SQL data type of its data type
         const typeClass = classOf(nodeValueSource)
@@ -1794,7 +1794,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
 
         return result
     }
-    override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
+    protected override _appendAggregateArrayWrappedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         if (this._useJsonAggregatesWhenPossible()) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.' + this._escape('result', true), context) + ' null on null)'
@@ -1828,17 +1828,17 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return `concat('[', string_agg(concat('{', ` + result + `, '}'), ','), ']')`
         }
     }
-    _appendJsonValueForWrappedAggregate(prop: string, valueSource: AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
+    private _appendJsonValueForWrappedAggregate(prop: string, valueSource: AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         return this._appendJsonValue(valueSource, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
     }
-    override _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
+    protected override _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         if (isUuidText(value)) {
             // The SQL around it is the user's: the text of the uuid is written as it leaves the database
             return this._uuidAsText(this._appendConditionSql(value, context, false))
         }
         return this._appendConditionSql(value, context, false)
     }
-    override _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
+    protected override _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         if (isUuidText(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }

@@ -200,7 +200,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         this._resetRootQuery(query, context)
         return insertQuery
     }
-    _buildInsertStart(query: InsertData, context: SqlBuildContext): string {
+    protected _buildInsertStart(query: InsertData, context: SqlBuildContext): string {
         const customization = query.customization
         let insertQuery = ''
         if (customization && customization.beforeQuery) {
@@ -212,7 +212,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return insertQuery + this._buildInsertInto(query, context)
     }
     /** `insert … into <table>`, with the customization after the keyword and what the on conflict writes before `into` */
-    _buildInsertInto(query: InsertData, context: SqlBuildContext): string {
+    protected _buildInsertInto(query: InsertData, context: SqlBuildContext): string {
         const customization = query.customization
         let insertQuery = 'insert '
         if (customization && customization.afterInsertKeyword) {
@@ -223,7 +223,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         insertQuery += this._appendTableOrViewName(query.table, context)
         return insertQuery
     }
-    _buildInsertEnd(query: InsertData, context: SqlBuildContext): string {
+    protected _buildInsertEnd(query: InsertData, context: SqlBuildContext): string {
         const customization = query.customization
         let insertQuery = this._buildInsertOnConflictBeforeReturning(query, context)
         insertQuery += this._buildInsertReturning(query, context)
@@ -232,7 +232,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return insertQuery
     }
-    _columnsOfInsertShape(query: InsertData): { [columnName: string] : boolean } | undefined {
+    protected _columnsOfInsertShape(query: InsertData): { [columnName: string] : boolean } | undefined {
         const shape = query.shape
         if (!shape) {
             return undefined
@@ -250,7 +250,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * The columns with a sequence that an insert doesn't set (it sets the ones in setColumns), separated by commas:
      * their names, or the next values of their sequences when nextValues is true
      */
-    _appendInsertSequenceColumns(table: ITable<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
+    private _appendInsertSequenceColumns(table: ITable<any>, setColumns: { [columnName: string]: unknown } | undefined, nextValues: boolean, context: SqlBuildContext): string {
         let result = ''
         const columnPaths = columnPathsOf(table)
         for (let i = 0, length = columnPaths.length; i < length; i++) {
@@ -284,7 +284,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * columns with a sequence it doesn't set come first, with the next value of the sequence; the index of the row is
      * undefined when the insert has only one
      */
-    _buildInsertColumnsAndValues(query: InsertData, sets: { [property: string]: any }, rowIndex: number | undefined, columnsInShape: { [columnName: string] : boolean } | undefined, context: SqlBuildContext): string {
+    protected _buildInsertColumnsAndValues(query: InsertData, sets: { [property: string]: any }, rowIndex: number | undefined, columnsInShape: { [columnName: string] : boolean } | undefined, context: SqlBuildContext): string {
         const table = query.table
         const shape = query.shape
         const setColumns = columnsInShape || sets
@@ -401,10 +401,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             this._resetRootQuery(query, context)
         }
     }
-    _buildInsertOutput(_query: InsertData, _context: SqlBuildContext): string {
+    protected _buildInsertOutput(_query: InsertData, _context: SqlBuildContext): string {
         return ''
     }
-    _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
+    protected _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
         const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
@@ -417,7 +417,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         this._setContainsInsertReturningClause(context, !!result)
         return result
     }
-    _buildQueryReturning(queryColumns: QueryColumns | undefined, context: SqlBuildContext, isOutermostQuery: boolean): string {
+    protected _buildQueryReturning(queryColumns: QueryColumns | undefined, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (!queryColumns) {
             if (isOutermostQuery) {
                 this._setContainsMutationReturningClause(context, false)
@@ -448,14 +448,14 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return ' returning ' + result
     }
-    _buildInsertSelectSource(_query: InsertData, from: SelectData, _columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
+    protected _buildInsertSelectSource(_query: InsertData, from: SelectData, _columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
         return this._buildSelectWithColumnsInfo(from, context, columnsForInsert, false)
     }
-    _buildInsertOnConflictBeforeInto(_query: InsertData, _context: SqlBuildContext): string {
+    protected _buildInsertOnConflictBeforeInto(_query: InsertData, _context: SqlBuildContext): string {
         return ''
     }
     /** Writes no SQL and pushes no params: it is asked before the clause is written */
-    _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string, column: DBColumn, value: any }> {
+    protected _resolveInsertOnConflictUpdateSetColumns(query: InsertData): Array<{ property: string, column: DBColumn, value: any }> {
         const result: Array<{ property: string, column: DBColumn, value: any }> = []
         const table = query.table
         const shape = query.onConflictUpdateShape
@@ -480,7 +480,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return this._resolveInsertOnConflictUpdateSetColumns(query).length <= 0
     }
-    _buildInsertOnConflictUpdateSetColumns(query: InsertData, context: SqlBuildContext): string {
+    protected _buildInsertOnConflictUpdateSetColumns(query: InsertData, context: SqlBuildContext): string {
         const resolved = this._resolveInsertOnConflictUpdateSetColumns(query)
         let columns = ''
         for (let i = 0, length = resolved.length; i < length; i++) {
@@ -494,7 +494,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return columns
     }
-    _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
+    protected _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
         if (!query.onConflictDoNothing && !query.onConflictUpdateSets) {
             return ''
         }
@@ -713,10 +713,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
      * Undefined writes the assignments in the order given: every database but MySQL and MariaDB computes all of them with
      * the row before the update (README.md, "Update")
      */
-    _updateSetPropertiesInOrder(_query: UpdateData, _context: SqlBuildContext): string[] | undefined {
+    protected _updateSetPropertiesInOrder(_query: UpdateData, _context: SqlBuildContext): string[] | undefined {
         return undefined
     }
-    _extractAdditionalRequiredTablesForUpdate(query: UpdateData, _context: SqlBuildContext): Set<AnyTableOrView> | undefined {
+    private _extractAdditionalRequiredTablesForUpdate(query: UpdateData, _context: SqlBuildContext): Set<AnyTableOrView> | undefined {
         if (!this._useUpdateOldValueInFrom() || !query.oldValues) {
             return undefined
         }
@@ -750,7 +750,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return result
     }
-    _extractAdditionalRequiredColumnsForUpdate(query: UpdateData, requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext): Set<DBColumn> | undefined {
+    private _extractAdditionalRequiredColumnsForUpdate(query: UpdateData, requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext): Set<DBColumn> | undefined {
         if (!requiredTables) {
             return undefined
         }
@@ -777,17 +777,17 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return result
     }
-    _updateNewAlias(): string {
+    protected _updateNewAlias(): string {
         return '_new_'
     }
-    _useUpdateOldValueInFrom(): boolean {
+    protected _useUpdateOldValueInFrom(): boolean {
         return true
     }
-    _appendColumnNameForUpdate(column: DBColumn, _context: SqlBuildContext) {
+    protected _appendColumnNameForUpdate(column: DBColumn, _context: SqlBuildContext) {
         const nodeColumn = asDBColumnValueSource(column)
         return this._escapedColumnName(nodeColumn)
     }
-    _appendUpdateOldValueForUpdate(query: UpdateData, updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
+    protected _appendUpdateOldValueForUpdate(query: UpdateData, updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
         const oldValues = query.oldValues
         if (!oldValues) {
             return ''
@@ -804,10 +804,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         }
         return result
     }
-    _buildAfterUpdateTable(_query: UpdateData, _context: SqlBuildContext): string {
+    protected _buildAfterUpdateTable(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
     }
-    _buildUpdateFrom(query: UpdateData, updatePrimaryKey: boolean, requiredTables: Set<AnyTableOrView> | undefined, requiredColumns: Set<DBColumn> | undefined, context: SqlBuildContext): string {
+    protected _buildUpdateFrom(query: UpdateData, updatePrimaryKey: boolean, requiredTables: Set<AnyTableOrView> | undefined, requiredColumns: Set<DBColumn> | undefined, context: SqlBuildContext): string {
         if (!this._useUpdateOldValueInFrom()) {
             const from = this._buildFromJoins(query.froms, query.joins, undefined, context)
             if (from) {
@@ -918,10 +918,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         context.fakeNamesOf = oldFakeNameOf
         return from
     }
-    _buildUpdateOutput(_query: UpdateData, _context: SqlBuildContext): string {
+    protected _buildUpdateOutput(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
     }
-    _buildUpdateReturning(query: UpdateData, context: SqlBuildContext): string {
+    protected _buildUpdateReturning(query: UpdateData, context: SqlBuildContext): string {
         const isOutermostQuery = this._isCurrentRootQuery(query, context)
         return this._buildQueryReturning(query.columns, context, isOutermostQuery)
     }
@@ -980,17 +980,17 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         this._resetRootQuery(query, context)
         return deleteQuery
     }
-    _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+    protected _buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
         const result = this._buildFromJoins(query.using, query.joins, undefined, context)
         if (result) {
             return ' using ' + result
         }
         return ''
     }
-    _buildDeleteOutput(_query: DeleteData, _context: SqlBuildContext): string {
+    protected _buildDeleteOutput(_query: DeleteData, _context: SqlBuildContext): string {
         return ''
     }
-    _buildDeleteReturning(query: DeleteData, context: SqlBuildContext): string {
+    protected _buildDeleteReturning(query: DeleteData, context: SqlBuildContext): string {
         const isOutermostQuery = this._isCurrentRootQuery(query, context)
         return this._buildQueryReturning(query.columns, context, isOutermostQuery)
     }

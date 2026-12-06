@@ -148,8 +148,8 @@ export interface DeleteData extends WithQueryData {
 
 /** What the rest of the library calls of the SQL builder (README.md, "The hierarchy, and how a connection gets its builder") */
 export interface SqlBuilder extends SqlOperation {
-    _defaultTypeAdapter: DefaultTypeAdapter
-    _nextTypeAdapter: DefaultTypeAdapter
+    defaultTypeAdapter: DefaultTypeAdapter
+    nextTypeAdapter: DefaultTypeAdapter
     /**
      * Writes in `into` the type of the value the converted SQL of the value gives for output (the one its
      * transformProjection requests), or the original one when it isn't converted
@@ -160,12 +160,12 @@ export interface SqlBuilder extends SqlOperation {
      * as it is without output
      */
     _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined): TypeAdapterContextImpl
-    _queryRunner: QueryRunner
-    _connectionConfiguration: ConnectionConfiguration
+    queryRunner: QueryRunner
+    connectionConfiguration: ConnectionConfiguration
     /** The small id of the class of the connection, the index of what is kept per class of connection */
-    _connectionClassId: number
+    connectionClassId: number
     /** The class of the connection escapes with the library's escape, isReservedKeyword and forceAsIdentifier: the escaped names are kept */
-    _keepsEscapedNames: boolean
+    keepsEscapedNames: boolean
     /** What a walk of the discovery receives: the plain one, and the two that ask for less (see nodes/queryPart.ts) */
     readonly discovery: Discovery
     readonly discoveryOfThisQueryOnly: Discovery

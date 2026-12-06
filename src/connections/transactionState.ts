@@ -271,7 +271,7 @@ export class TransactionState {
             return ofTransaction ? e.attachTransactionSource(source) : e
         }
         if (this.queryRunner.isSqlError(e)) {
-            const error = new TsSqlQueryExecutionError(source, this.sqlBuilder._queryRunner.getErrorReason(e), e)
+            const error = new TsSqlQueryExecutionError(source, this.sqlBuilder.queryRunner.getErrorReason(e), e)
             return ofTransaction ? error.attachTransactionSource(source) : error
         }
         return e

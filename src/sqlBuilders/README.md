@@ -63,12 +63,12 @@ Each connection class takes its builder as the second argument of its constructo
 dialect as the default (`new PostgreSqlConnection(queryRunner)` creates a `PostgreSqlSqlBuilder`). The constructor of
 [`AbstractConnection`](../connections/AbstractConnection.ts) then wires the builder to the connection, once:
 
-- `_queryRunner`: the query runner of the connection, which `_appendParam` asks for each placeholder (`addParam`) and
+- `queryRunner`: the query runner of the connection, which `_appendParam` asks for each placeholder (`addParam`) and
   `_addOutParam` for each out bind;
-- `_connectionConfiguration`: the connection itself, seen through the interface `ConnectionConfiguration` of
+- `connectionConfiguration`: the connection itself, seen through the interface `ConnectionConfiguration` of
   [`QueryRunner.ts`](../queryRunners/QueryRunner.ts): `compatibilityVersion`, `insensitiveCollation`,
   `allowEmptyString`, `uuidStrategy`, `escape`, ... Everything a dialect reads of the configuration comes from here;
-- `_defaultTypeAdapter` and `_nextTypeAdapter`: the conversions of the connection, and the chain a type adapter
+- `defaultTypeAdapter` and `nextTypeAdapter`: the conversions of the connection, and the chain a type adapter
   delegates to.
 
 So a builder belongs to one connection object, and it holds no state of a query: everything of the query being
@@ -171,7 +171,7 @@ A value goes to the database through four steps: the type adapter of the value, 
 type (`transformValueToDB`, ... of `BaseType`), the type adapter of the type requested with one
 (`setRequestedType(type, typeAdapter)`), and the connection; each one calls `next` with what it received, so a value
 read meets them in the same order and each one converts what the next one gives back. `NextTypeAdapter` is that
-`next`: one for each connection, which its constructor sets on the SQL builder (`_nextTypeAdapter`).
+`next`: one for each connection, which its constructor sets on the SQL builder (`nextTypeAdapter`).
 
 - It keeps nothing of a conversion: the step being applied and the class and adapters of the value are in the context
   (`conversionStep`, `conversionClass`, `conversionTypeAdapter`, `requestedTypeAdapter`), and each call gives the step
@@ -258,7 +258,7 @@ A builder keeps no constant of its class in the instance:
   `sqlServer`, `oracle` and `noopDB` make each builder a distinct type, so a connection doesn't accept the builder of
   another database, and nothing reads them at run time.
 - State is a field created in the constructor, always in the same order: with its initial value, or with `!` when
-  another object assigns it right after (the connection wires `_queryRunner`, `_connectionConfiguration` and the
+  another object assigns it right after (the connection wires `queryRunner`, `connectionConfiguration` and the
   type adapters once).
 
 ## `compatibilityVersion`: one dialect, several versions
@@ -268,12 +268,12 @@ connection, `Number.POSITIVE_INFINITY` by default, so the newest SQL). The numbe
 `major * 1_000_000 + minor * 1_000 + patch`: `8_000_019` is MySQL 8.0.19, `10_003_003` MariaDB 10.3.3, `3_035_000`
 SQLite 3.35.
 
-A dialect branches on it **inside a hook**, with one comparison against `this._connectionConfiguration.compatibilityVersion`:
+A dialect branches on it **inside a hook**, with one comparison against `this.connectionConfiguration.compatibilityVersion`:
 
 ```ts
 override _useUpdateOldValueInFrom(): boolean {
     // From PostgreSQL 18 the returning reads the values before the update with `old.`
-    return this._connectionConfiguration.compatibilityVersion < 18_000_000
+    return this.connectionConfiguration.compatibilityVersion < 18_000_000
 }
 ```
 
@@ -728,12 +728,12 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   above).
 - **The escaped names, kept.** The escaped name of a column (`_escapedColumnName`), of a table or view
   (`_escapedTableOrViewName`, not for a generated name) and of its alias (`_escapedTableOrViewAlias`) is computed once
-  and kept in an array indexed by `_connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
+  and kept in an array indexed by `connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
   [sqlDataTypes](../sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)): what the library's `escape` gives depends
   only on the database. The array is a field of the `[impl]` of the table or view (`escapedNames`, `escapedAliases`) and
   of the node of the column (`escapedNames`). A connection whose class overrides `escape`, `isReservedKeyword` or `forceAsIdentifier`
   (the documentation invites it, and an override can depend on the instance, like its `compatibilityVersion`) keeps
-  nothing: `_keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
+  nothing: `keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
   A name used once (a `with`, a forced alias) is escaped each time.
 - **A builder doesn't change the data it reads**, except `_buildInsertFromSelect` (see "Insert"): keep its `finally`.
 - **No text ends early.** Every value goes as a parameter; the text written in the SQL can't close what holds it:

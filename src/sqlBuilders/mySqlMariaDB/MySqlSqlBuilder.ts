@@ -18,35 +18,35 @@ import type { SqlPart } from '../../nodes/queryPart.js'
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     declare mySql: true
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
-    override _supportCastAsDouble(): boolean {
-        return this._connectionConfiguration.compatibilityVersion >= 8_000_017
+    protected override _supportCastAsDouble(): boolean {
+        return this.connectionConfiguration.compatibilityVersion >= 8_000_017
     }
-    _getUuidStrategy(): 'string' | 'binary' {
+    protected _getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
-        const strategy = this._connectionConfiguration.uuidStrategy
+        const strategy = this.connectionConfiguration.uuidStrategy
         return strategy === 'string as sent' ? 'string' : strategy as 'string' | 'binary' | undefined || 'binary'
     }
     override _isReservedKeyword(word: string): boolean {
         return isMySqlReservedWord(word)
     }
-    override _withValuesRowConstructorKeyword(): string {
+    protected override _withValuesRowConstructorKeyword(): string {
         // A table value constructor needs `row(...)`: a bare `values (a, b)` is a parse error
         return 'row'
     }
-    override _buildInsertReturning(_query: InsertData, context: SqlBuildContext): string {
+    protected override _buildInsertReturning(_query: InsertData, context: SqlBuildContext): string {
         this._setContainsInsertReturningClause(context, false)
         return ''
     }
-    override _appendRawColumnNameForValuesForInsert(column: DBColumn, context: SqlBuildContext): string {
+    protected override _appendRawColumnNameForValuesForInsert(column: DBColumn, context: SqlBuildContext): string {
         // MySQL 8.0.19 adds a row alias to insert … on duplicate key update (`as _new_`), and 8.0.20 deprecates values(col)
-        if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
+        if (this.connectionConfiguration.compatibilityVersion >= 8_000_019) {
             const nodeColumn = asDBColumnValueSource(column)
             return this._escape(this._updateNewAlias(), true) + '.' + this._escapedColumnName(nodeColumn)
         }
         return super._appendRawColumnNameForValuesForInsert(column, context)
     }
-    override _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_019) {
+    protected override _buildInsertOnConflictBeforeReturning(query: InsertData, context: SqlBuildContext): string {
+        if (this.connectionConfiguration.compatibilityVersion < 8_000_019) {
             return super._buildInsertOnConflictBeforeReturning(query, context)
         }
 
@@ -75,20 +75,20 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // The row alias must sit between the VALUES clause and ON DUPLICATE KEY UPDATE
         return ' as ' + this._escape(this._updateNewAlias(), true) + result
     }
-    override _buildInsertSelectSource(query: InsertData, from: SelectData, columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
+    protected override _buildInsertSelectSource(query: InsertData, from: SelectData, columns: string, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }): string {
         const select = super._buildInsertSelectSource(query, from, columns, context, columnsForInsert)
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_019 || !query.valuesForInsert) {
+        if (this.connectionConfiguration.compatibilityVersion < 8_000_019 || !query.valuesForInsert) {
             return select
         }
         return 'select * from (' + select + ') as ' + this._escape(this._updateNewAlias(), true) + ' (' + columns + ')'
     }
-    override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'binary') {
             return 'uuid_to_bin(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
         return super._appendParam(value, context, typeClass, forceTypeCast)
     }
-    override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
+    protected override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this._getUuidStrategy() === 'binary') {
             if (isUuidValueSource(asNodeValueSource(value))) {
                 return 'bin_to_uuid(' + this._appendSql(nodeOf(value), context, false) + ')'
@@ -103,21 +103,21 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return 'bin_to_uuid(' + this._appendSql(valueSource, context, false) + ')'
     }
     // regexp_replace came with MySQL 8.0
-    override _supportReplaceAllEmptyFind(): boolean {
-        return this._connectionConfiguration.compatibilityVersion >= 8_000_000
+    protected override _supportReplaceAllEmptyFind(): boolean {
+        return this.connectionConfiguration.compatibilityVersion >= 8_000_000
     }
-    override _regexpReplacementFirstGroup(): string {
+    protected override _regexpReplacementFirstGroup(): string {
         return '$1'
     }
     /** See README.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
-    override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         const sql = this._appendValue(value, context, typeClass, forceTypeCast)
         if (value instanceof ValueSourceNode && value.isConstValue() && !this._isValue(value.getConstValue())) {
             return "concat('', " + sql + ')'
         }
         return sql
     }
-    override _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override _escapeRegexpReplacementText(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // MySQL's regexp_replace (ICU) takes both `$` and `\` as metacharacters of the replacement: both are escaped
         if (typeof value === 'string') {
             return this._appendValue(value.replace(/[\\$]/g, '\\$&'), context, typeClass, forceTypeCast)
@@ -125,28 +125,28 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // The backslash first, so the backslash added for `$` is not doubled again
         return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash() + "$')"
     }
-    override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
+    protected override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
         if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
             return 'bin_to_uuid(' + super._appendAggregateArrayValue(value, distinct, context) + ')'
         }
         return super._appendAggregateArrayValue(value, distinct, context)
     }
-    override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
+    protected override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
         if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
             return 'bin_to_uuid(' + sql + ')'
         }
         return sql
     }
 
-    override _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
+    protected override _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
+        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
             // Before 8.0 MySQL has no with: each one is written inline where it is used
             return ''
         }
         return super._buildWith(withData, context)
     }
-    override _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
+    protected override _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
+        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
             const withData = withDataOf(table)
             if (withData) {
                 if (!isWithValuesData(withData)) {
@@ -161,8 +161,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
         return super._appendTableOrViewNameForFrom(table, context)
     }
-    override _appendTableOrViewNoAliasForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
+    protected override _appendTableOrViewNoAliasForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
+        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
             // The with name must be used as alias
             if (withDataOf(table)) {
                 return this._tableOrViewName(tableOrViewImplOf(table), context)
@@ -171,7 +171,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
 
         return super._appendTableOrViewNoAliasForFrom(table, context)
     }
-    override _needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
+    protected override _needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
         // A column of the select the query is grouped by, whose SQL carries parameters, is in the group by as its
         // position in the select. Written again inside an expression of the order by, it gets new parameters, and
         // MySQL doesn't take it as the grouped column (not in GROUP BY); written as its alias, MySQL takes a column of
@@ -214,8 +214,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         }
         return result
     }
-    override _setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
-        if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
+    protected override _setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
+        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
             // The inline query alias (from the with) always requires explicit name
             if (withDataOf(tableOrView)) {
                 super._setSafeTableOrView(context, undefined)
@@ -229,8 +229,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
      * (UTC), so the cast of the text gives the wall clock in UTC of its instant; before it, the offset is ignored and the
      * instant is computed (see AbstractMySqlMariaDBSqlBuilder)
      */
-    override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
+    protected override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
+        if (this.connectionConfiguration.compatibilityVersion >= 8_000_019) {
             return 'cast(' + this._mySqlZonedTextDateTime(context, valueSource) + ' as datetime(6))'
         }
         return super._zonedTextUtc(context, valueSource)

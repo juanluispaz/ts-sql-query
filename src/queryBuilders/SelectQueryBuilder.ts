@@ -110,10 +110,10 @@ export abstract class AbstractSelectData extends SelectQueryData {
             const params: any[] = []
             query = this.buildSelectCount(countAll, new SqlBuildContext(params))
             const executionParams = executionParamsOf(source, params, this.sqlBuilder, resultColumnsOf({ '': countAll }, this.sqlBuilder), this.customization, true)
-            return this.sqlBuilder._queryRunner.executeQuery('selectOneColumnOneRow', query, executionParams).then((value) => {
+            return this.sqlBuilder.queryRunner.executeQuery('selectOneColumnOneRow', query, executionParams).then((value) => {
                 return transformValueFromDB(this, countAll, value, 'resultColumn', '', undefined, undefined, true)
             }).catch((e) => {
-                throw new TsSqlQueryExecutionError(source, this.sqlBuilder._queryRunner.getErrorReason(e), e)
+                throw new TsSqlQueryExecutionError(source, this.sqlBuilder.queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
             return rejectExecution(this, source, e, query)
@@ -354,7 +354,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
 
         if (extras && (extras.count !== undefined && extras.count !== null)) {
             if (extras.data) {
-                return this[impl].sqlBuilder._queryRunner.createResolvedPromise({...extras, data: extras.data, count: extras.count})
+                return this[impl].sqlBuilder.queryRunner.createResolvedPromise({...extras, data: extras.data, count: extras.count})
             }
             return this[impl].executeSelectMany(source).then((data) => {
                 return {...extras, data, count: extras.count}
@@ -374,7 +374,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
             return this[impl].executeSelectCount(source)
         }
 
-        return this[impl].sqlBuilder._queryRunner.executeCombined(getDataFn, getCountFn).then(([data, count]) => {
+        return this[impl].sqlBuilder.queryRunner.executeCombined(getDataFn, getCountFn).then(([data, count]) => {
             return {...extras, data, count}
         })
     }

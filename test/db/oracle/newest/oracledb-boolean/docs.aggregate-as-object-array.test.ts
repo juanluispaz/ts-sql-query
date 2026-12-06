@@ -201,8 +201,8 @@ describe(ctx.label, () => {
     // Oracle (`ORA-30482: DISTINCT option not allowed for this function`)
     // and the same-query emulation is not portable (it would require
     // restructuring the outer SELECT). The method is therefore only
-    // declared on PostgreSqlConnection, MariaDBConnection,
-    // SqliteConnection and NoopDBConnection, so calling it on an
+    // declared on PostgreSqlConnection, MariaDBConnection and
+    // SqliteConnection, so calling it on an
     // OracleConnection is a TypeScript compile error. The test body is
     // kept commented out for cross-cell symmetry. Documented workaround
     // for users:

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
-import { rejectionOf } from '../lib/runnerContract.js'
+import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 
 const failure = new Error('database failure')
 
@@ -241,7 +241,9 @@ describe('ConsoleLogQueryRunner', () => {
 
     test('console-log-over-a-noop-query-runner', async () => {
         const runner = new ConsoleLogQueryRunner(new NoopQueryRunner())
-        expect(runner.database).toBe('noopDB')
+        let error: unknown
+        try { void runner.database } catch (e) { error = e }
+        expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
         expect(await runner.executeQuery('selectManyRows', 'select 1', [])).toEqual([])
         expect(new ConsoleLogQueryRunner(new NoopQueryRunner({ database: 'sqlite' })).database).toBe('sqlite')
         expect(logged).toEqual([['selectManyRows', 'select 1', []]])

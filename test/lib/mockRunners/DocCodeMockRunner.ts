@@ -131,7 +131,7 @@ export class DocCodeMockRunner extends MockQueryRunner {
     readonly paramsHistory: unknown[][] = []
     private readonly primed: unknown[] = []
 
-    constructor(database: DatabaseType = 'noopDB') {
+    constructor(database?: DatabaseType) {
         let self!: DocCodeMockRunner
         super((type, query, params): unknown => {
             self.lastSql = query

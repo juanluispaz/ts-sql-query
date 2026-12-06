@@ -137,7 +137,7 @@ describe('MockQueryRunner', () => {
     })
 
     const PLACEHOLDERS: [DatabaseType, string, string][] = [
-        ['mariaDB', '?', '?'], ['mySql', '?', '?'], ['noopDB', '$0', '$1'], ['oracle', ':0', ':1'],
+        ['mariaDB', '?', '?'], ['mySql', '?', '?'], ['oracle', ':0', ':1'],
         ['postgreSql', '$1', '$2'], ['sqlite', '?1', '?2'], ['sqlServer', '@0', '@1'],
     ]
     for (const [database, first, second] of PLACEHOLDERS) {
@@ -152,7 +152,7 @@ describe('MockQueryRunner', () => {
 
     // The type a parameter is forced to have: a cast on PostgreSQL, as pg writes it; nothing on the others
     const FORCED: [DatabaseType, string][] = [
-        ['mariaDB', '?'], ['mySql', '?'], ['noopDB', '$0'], ['oracle', ':0'], ['postgreSql', '$1::int4'], ['sqlite', '?1'], ['sqlServer', '@0'],
+        ['mariaDB', '?'], ['mySql', '?'], ['oracle', ':0'], ['postgreSql', '$1::int4'], ['sqlite', '?1'], ['sqlServer', '@0'],
     ]
     for (const [database, placeholder] of FORCED) {
         test(`forced-type-on-${database}`, () => {
@@ -169,6 +169,15 @@ describe('MockQueryRunner', () => {
         for (const [value, type, placeholder] of cases) {
             expect([typeNameOf(type), value, addParam(runner, [], value, type, true)]).toEqual([typeNameOf(type), value, placeholder])
         }
+    })
+
+    test('params-without-a-database', () => {
+        const runner = new MockQueryRunner(() => undefined)
+        let error: unknown
+        try { addParam(runner, [], 1, 'int', false) } catch (e) { error = e }
+        expect(reasonOf(error)).toBe('INVALID_CONFIGURATION')
+        runner.useDatabase('sqlite')
+        expect(addParam(runner, [], 1, 'int', false)).toBe('?1')
     })
 
     test('params-on-an-unknown-database', () => {

@@ -201,8 +201,8 @@ describe(ctx.label, () => {
     // DISTINCT quantifier (`ER_PARSE_ERROR: syntax error near 'distinct …'`)
     // and the same-query emulation is not portable (it would require
     // restructuring the outer SELECT). The method is therefore only
-    // declared on PostgreSqlConnection, MariaDBConnection,
-    // SqliteConnection and NoopDBConnection, so calling it on a
+    // declared on PostgreSqlConnection, MariaDBConnection and
+    // SqliteConnection, so calling it on a
     // MySqlConnection is a TypeScript compile error. The test body is
     // kept commented out for cross-cell symmetry. Documented workaround
     // for users:

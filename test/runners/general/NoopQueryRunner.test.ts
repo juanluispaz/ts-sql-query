@@ -71,7 +71,7 @@ describe('NoopQueryRunner', () => {
     })
 
     const PLACEHOLDERS: [DatabaseType, string, string][] = [
-        ['mariaDB', '?', '?'], ['mySql', '?', '?'], ['noopDB', '$0', '$1'], ['oracle', ':0', ':1'],
+        ['mariaDB', '?', '?'], ['mySql', '?', '?'], ['oracle', ':0', ':1'],
         ['postgreSql', '$1', '$2'], ['sqlite', '?1', '?2'], ['sqlServer', '@0', '@1'],
     ]
     for (const [database, first, second] of PLACEHOLDERS) {
@@ -85,7 +85,7 @@ describe('NoopQueryRunner', () => {
 
     // The type a parameter is forced to have: a cast on PostgreSQL, as pg writes it; nothing on the others
     const FORCED: [DatabaseType, string][] = [
-        ['mariaDB', '?'], ['mySql', '?'], ['noopDB', '$0'], ['oracle', ':0'], ['postgreSql', '$1::int4'], ['sqlite', '?1'], ['sqlServer', '@0'],
+        ['mariaDB', '?'], ['mySql', '?'], ['oracle', ':0'], ['postgreSql', '$1::int4'], ['sqlite', '?1'], ['sqlServer', '@0'],
     ]
     for (const [database, placeholder] of FORCED) {
         test(`forced-type-on-${database}`, () => {

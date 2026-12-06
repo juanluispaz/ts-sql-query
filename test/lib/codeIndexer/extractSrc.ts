@@ -306,8 +306,8 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
             const callee = calleeOf(node.expression)
             record(callee, ts.isPropertyAccessExpression(node.expression) ? 'method' : 'call', node)
             // keyof-dispatch bridge: a node creation stores '_op' as
-            // `__operation: keyof Sql…` and its strategy (src/nodes/) later runs
-            // `sqlBuilder[vs.__operation](…)` via element access — a dynamic index the
+            // `operation: keyof Sql…` and its node (src/nodes/) later runs
+            // `sqlBuilder[this.operation](…)` via element access — a dynamic index the
             // checker CANNOT resolve to a method. Capture '_op' (the exact SqlBuilder
             // method) at the creation site, where the name is statically known, so the
             // call chain can cross the keyof. The creation sites are the

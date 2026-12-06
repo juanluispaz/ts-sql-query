@@ -33,7 +33,7 @@ call resolves to which member, how a type is used, where the same symbol surface
 - **Existence & visibility** — *does this symbol exist? public, public-surface, or internal?* It knows the
   real public surface (a fluent interface vs a class impl), not just that the text appears somewhere.
 - **Reachability** — *what public API reaches this internal helper?* The call-chain is **type-resolved**, so
-  it doesn't conflate a dozen same-named `__toSql` methods the way a name-grep would.
+  it doesn't conflate a dozen same-named `toSql` methods the way a name-grep would.
 - **Type usage by role** — *where is this type used as a type argument / parameter / field / `new` / a brand
   key?* Resolved to the exact indexed type — `grep "Foo"` can't tell a type argument from a comment.
 - **Cross-world joins** — *where is it explained in docs, which simplified def reflects it, how saturated is
@@ -76,7 +76,7 @@ tests:where-is  <door>  [<section> <level>]…  [<filter>]…  [--for <intent>] 
 ```
 
 ```bash
-bun run tests:where-is --search __addOrderBy                              # an exact name
+bun run tests:where-is --search addOrderBy                                # an exact name
 bun run tests:where-is --search-pattern 'orderBy'                         # regex → full reports
 bun run tests:where-is --search-location src/sqlBuilders/AbstractSqlBuilder.ts:1329               # a source line → enclosing fn
 bun run tests:where-is --search-location …:1329 --location-target produces                        # the TYPE it returns → its def (and more: see --location-target)
@@ -90,7 +90,7 @@ bun run tests:where-is --search orderBy --coord postgres --chain full --for cove
 
 | Door | Resolves to |
 |---|---|
-| `--search <name>` | an exact symbol/member name (`orderBy`, `__addOrderBy`) |
+| `--search <name>` | an exact symbol/member name (`orderBy`, `addOrderBy`) |
 | `--search-pattern <regex>` | a JS regex over names → a **full report per** matching name (capped) |
 | `--search-pattern-summary <regex>` | the same regex → a compact **pick-list** (name · kind · visibility counts · decls · sample) |
 | `--search-location <path:line>` | a **source** line → an element near it (the enclosing fn by default; `--location-target` chooses what — see the next section); a **test** line → inverse search (the `test_block` + the public API it exercises) |
@@ -327,11 +327,11 @@ sqlite3 test/lib/codeIndexer/generated/code-index.sqlite "select value from meta
 ## When you'd use it
 
 You're generating tests from a coverage report and you hold a symbol — often an
-**internal** one like `__addOrderBy`, or a public name you're weighing — or just a
+**internal** one like `addOrderBy`, or a public name you're weighing — or just a
 file:line from the report. Ask:
 
 ```bash
-bun run tests:where-is --search __addOrderBy
+bun run tests:where-is --search addOrderBy
 ```
 
 and you get, in one markdown report: does it exist? public or internal? the public
@@ -355,7 +355,7 @@ In a **chain search**, the line shown is the **exact invocation line** (where th
 called), and the labelled range is the body of the calling function:
 
 ```
-- `orderBy` invokes `__addOrderBy` at src/queryBuilders/SelectQueryBuilder.ts:288 (caller body lines 282–290)
+- `orderBy` invokes `addOrderBy` at src/queryBuilders/SelectQueryBuilder.ts:390 (caller body lines 384–392)
 ```
 
 **Public surface vs internal.** Only functions **exposed by a public interface** are public.
@@ -365,10 +365,10 @@ directly-exported symbols. So a member is marked:
 - `[public]` — declared on a public interface (the contract).
 - `[public impl]` — a **class** method that implements a public-interface member (it runs when
   the user calls the public method; public *by implementation*).
-- `[internal]` — declared on no public interface (e.g. `__addOrderBy`, a private helper).
+- `[internal]` — declared on no public interface (e.g. `addOrderBy` of the data of a select, a private helper).
 
 `tests:where-is --search orderBy` shows the contract interfaces as `[public]` and
-`AbstractSelect.orderBy` as `[public impl]`; `tests:where-is --search __addOrderBy` is
+`AbstractSelect.orderBy` as `[public impl]`; `tests:where-is --search addOrderBy` is
 `[internal]` — reachable only *through* the public `orderBy` (see the chain search below).
 
 ### When the symbol is not found
@@ -376,8 +376,8 @@ directly-exported symbols. So a member is marked:
 If `Classification` reads **not found**, the indexed `src/` surface has no symbol by
 that name. Three causes, in order of likelihood:
 
-1. **Typo or wrong casing** — re-check spelling, especially the leading `__` for
-   internals (`addOrderBy` vs `__addOrderBy`) and camelCase boundaries.
+1. **Typo or wrong casing** — re-check spelling and camelCase boundaries; an internal
+   name can differ from the public one (`addOrderBy` of the data vs the public `orderBy`).
 2. **Same behaviour, different name** — try `--search-pattern <regex>` over a likely
    prefix (or a fragment of the documented intent) to surface the actual API.
 3. **Hallucinated API** — the symbol does not exist in the library. If you were
@@ -418,19 +418,19 @@ the emission; use `--emits-keyword` instead (and `--for emission-bug` sets `--ch
 **The chain is type-precise.** It walks the **checker-resolved** call edges (`resolved_member_id` for
 method calls, `resolved_symbol_id` for plain calls/`new`) and keys visited nodes by the caller's resolved
 **identity**, so two distinct methods that happen to share a name never collapse into one node (e.g. the
-dozen-plus distinct `__toSql` implementations stay separate). The level (`strict`/`broad`/`full`) is
-orthogonal — it only controls depth/stopping, not precision. (Seeding is still by name: `--search __toSql`
-walks every `__toSql`; the precision is in the upward walk not conflating *other* names mid-chain.)
+dozen-plus distinct `toSql` implementations stay separate). The level (`strict`/`broad`/`full`) is
+orthogonal — it only controls depth/stopping, not precision. (Seeding is still by name: `--search toSql`
+walks every `toSql`; the precision is in the upward walk not conflating *other* names mid-chain.)
 
 Under `npm run` the flags need a `--` separator (`npm run tests:where-is -- --search <name> --chain full`);
 under `bun run` they pass straight through.
 
 ## Worked example — internal symbol to docs & tests
 
-`__addOrderBy` (an internal method in `src/queryBuilders/SelectQueryBuilder.ts`,
+`addOrderBy` (an internal method of `AbstractSelectData` in `src/queryBuilders/SelectQueryBuilder.ts`,
 the kind of thing a coverage report points you at):
 
-1. `tests:where-is --search __addOrderBy` → the **chain-strict** search shows it's reached by
+1. `tests:where-is --search addOrderBy` → the **chain-strict** search shows it's reached by
    the public `orderBy` / `orderByFromString`.
 2. `tests:where-is --search orderBy` → **Implemented by** `AbstractSelect`, realizing the
    simplified def `SelectExpression`; **Explained in docs** at `docs/api/select.md`

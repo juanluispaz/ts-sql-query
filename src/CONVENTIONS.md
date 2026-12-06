@@ -54,11 +54,13 @@ An object of the library is anything the library made and the user holds: a valu
    ```
 
 4. **A value of the user is classified once, where it enters** (when the node, the fragment or the query is created),
-   with `sqlPartOf`. While writing SQL the only question is `instanceof SqlPart`. It is cheaper than asking on each
-   write, and the writer reads one shape.
+   with `operandOf`: the `[impl]` of an object of the library, or the value as it is. The SQL builder receives parts,
+   never the objects the user holds; while writing SQL the only question is `instanceof SqlPart` (or of the class of
+   the part). It is cheaper than asking on each write, and the writer reads one shape. What the SQL builder reads from
+   what the user declared (a projection, the values of a set) is classified where it reads it.
 
    ```ts
-   this.operand = sqlPartOf(value) ?? value          // at creation
+   this.operand = operandOf(value)                   // at creation
    if (operand instanceof SqlPart) { … } else { … }  // while writing: a part, or a value that goes as a parameter
    ```
 

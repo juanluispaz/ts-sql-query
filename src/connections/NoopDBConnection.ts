@@ -10,7 +10,7 @@ import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '..
 import { source, valueType } from '../vocabulary/symbols.js'
 import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from './connectionMembers.js'
 import type { SameDB } from '../vocabulary/sources.js'
-import { type Default, DefaultImpl } from '../nodes/Default.js'
+import { type Default, defaultObject } from '../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../typeSystem/base.js'
@@ -84,7 +84,7 @@ export abstract class NoopDBConnection<NAME extends string> extends AbstractConn
      * column
      */
     default(): Default {
-        return new DefaultImpl()
+        return defaultObject
     }
 
     /**

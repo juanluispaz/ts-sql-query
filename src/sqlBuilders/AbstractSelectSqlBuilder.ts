@@ -1325,7 +1325,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             if (isValueSource(expression)) {
                 return true
             }
-            if (expression instanceof RawFragmentImpl && expression.__params.length > 0) {
+            if (expression instanceof RawFragmentImpl && expression[impl].params.length > 0) {
                 return true
             }
         }

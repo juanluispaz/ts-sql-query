@@ -11,7 +11,7 @@ import type { TransactionIsolationLevel } from '../Connection.js'
 import type { source } from '../../vocabulary/symbols.js'
 import { __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
-import { type Default, DefaultImpl } from '../../nodes/Default.js'
+import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import { __isBooleanClass, __isDurationClass, __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateTimeClass, __isPlainTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
@@ -248,7 +248,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * column
      */
     default(): Default {
-        return new DefaultImpl()
+        return defaultObject
     }
 
     /**

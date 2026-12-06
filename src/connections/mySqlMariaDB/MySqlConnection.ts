@@ -8,7 +8,7 @@ import { AbstractConnection } from '../AbstractConnection.js'
 import type { source } from '../../vocabulary/symbols.js'
 import { __anyValue, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
-import { type Default, DefaultImpl } from '../../nodes/Default.js'
+import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
@@ -129,7 +129,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      * column
      */
     default(): Default {
-        return new DefaultImpl()
+        return defaultObject
     }
 
     /**

@@ -5,44 +5,45 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { RawFragment } from './RawFragment.js'
 import { source, type } from '../vocabulary/symbols.js'
 import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
-import { type Discovery, SqlPart, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from './queryPart.js'
+import { impl } from './impl.js'
+import { type Discovery, QueryPart, SqlPart, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from './queryPart.js'
 
-export class RawFragmentImpl extends SqlPart implements RawFragment<any> {
-    declare [type]: "rawFragment"
-    declare [source]: any
+export type RawFragmentParam = AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>
 
-    private __template: TemplateStringsArray
-    __params: Array<AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>>
+/** The `[impl]` of a raw fragment: its template and its parameters, which the SQL builder writes */
+export class RawFragmentPart extends QueryPart {
+    readonly template: TemplateStringsArray
+    readonly params: Array<RawFragmentParam>
 
-    constructor(template: TemplateStringsArray, params: Array<AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>>) {
+    constructor(template: TemplateStringsArray, params: Array<RawFragmentParam>) {
         super()
-        this.__template = template
-        this.__params = params
+        this.template = template
+        this.params = params
     }
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._rawFragment(context, this.__template, this.__params)
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder._rawFragment(context, this.template, this.params)
     }
 
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        const params = this.__params
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             __addWiths(params[i], discovery, withs)
         }
     }
-    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const params = this.__params
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             __registerTableOrView(params[i], discovery, requiredTablesOrViews)
         }
     }
-    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const params = this.__params
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             __registerRequiredColumn(params[i], discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
-    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const params = this.__params
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             const result = __getOldValues(params[i], discovery)
             if (result) {
@@ -51,8 +52,8 @@ export class RawFragmentImpl extends SqlPart implements RawFragment<any> {
         }
         return undefined
     }
-    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const params = this.__params
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             const result = __getValuesForInsert(params[i], discovery)
             if (result) {
@@ -61,23 +62,37 @@ export class RawFragmentImpl extends SqlPart implements RawFragment<any> {
         }
         return undefined
     }
-    override __isAllowed(discovery: Discovery): boolean {
-        const params = this.__params
+    override isAllowed(discovery: Discovery): boolean {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
-            const result = __isAllowed(params[i], discovery)
-            if (!result) {
+            if (!__isAllowed(params[i], discovery)) {
                 return false
             }
         }
         return true
     }
-    override __hasAggregation(discovery: Discovery): boolean {
-        const params = this.__params
+    override hasAggregation(discovery: Discovery): boolean {
+        const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             if (__hasAggregation(params[i], discovery)) {
                 return true
             }
         }
         return false
+    }
+}
+
+/** The raw fragment the user holds (`connection.rawFragment`), its state under `[impl]` */
+export class RawFragmentImpl extends SqlPart implements RawFragment<any> {
+    declare [type]: "rawFragment"
+    declare [source]: any
+    declare readonly [impl]: RawFragmentPart
+
+    constructor(template: TemplateStringsArray, params: Array<RawFragmentParam>) {
+        super()
+        this[impl] = new RawFragmentPart(template, params)
+    }
+    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return this[impl].toSql(sqlBuilder, context, forceTypeCast)
     }
 }

@@ -106,8 +106,7 @@ class SqlOperation0Node extends ReceiverNode {
 value operand (`valuePart`, from `queryPartOf` of [`queryPart.ts`](./queryPart.ts): the `[impl]` of an object of the
 library, or nothing for a value of the user). Its walks ask those parts, never the value source nor the value: a walk
 doesn't read the `[impl]` of a value source of many classes (a slow read in V8), nor asks `instanceof` of a value
-again. A query, a raw fragment and `Default`, which don't keep their state under `[impl]` yet, have a transitional
-part (`LibraryObjectPart`) that asks their walks.
+again.
 
 Every node with a receiver extends `ReceiverNode`; a node with operands besides its receiver (the operations of one or
 two operands, `in`, `valueWhenNoValue`) overrides how it reaches both. The operations that disappear without a value
@@ -189,9 +188,8 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
 cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A value source, a table, a view,
-values and a `with` keep their state apart, under `[impl]`; the queries, raw fragments and `Default` are still their
-own part (a `SqlPart`, which `queryPartOf` wraps in a `LibraryObjectPart` for a node that keeps it), and will be apart
-the same way, with the walks keeping these answers.
+values, a `with`, a query (its data), a raw fragment (`RawFragmentPart`) and `Default` (`DefaultPart`, one part shared by
+every `Default`) keep their state apart, under `[impl]`.
 
 ## A value source for TypeScript and at run time
 
@@ -304,9 +302,9 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
 | [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value is a value source of one node (`__isColumn`, `__isConst`, `__isFragment`, `__isInlineSelect`, `__isOperation1`, ...), for the rest of the library |
 | [`fragmentBuilders.ts`](./fragmentBuilders.ts) | the builders of the fragments of the connection (`FragmentQueryBuilder`, `FragmentFunctionBuilder` and their forms with `IfValue` and optional arguments): they create value sources from SQL |
-| [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update, and `DefaultImpl`, which writes it |
+| [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update: `defaultObject`, the one `Default` every connection returns, and `DefaultPart`, its `[impl]`, which writes it |
 | [`RawFragment.ts`](./RawFragment.ts) | `RawFragment<SOURCE>`, the type of a fragment of SQL without a data type (`connection.rawFragment`) |
-| [`RawFragmentImpl.ts`](./RawFragmentImpl.ts) | `RawFragmentImpl`, its implementation (see [Raw fragments](#raw-fragments)) |
+| [`RawFragmentImpl.ts`](./RawFragmentImpl.ts) | `RawFragmentImpl`, the raw fragment the user holds, and `RawFragmentPart`, its `[impl]` (see [Raw fragments](#raw-fragments)) |
 | [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts) | the name or the alias of a table in a raw fragment, guarded or not: the only value source without a data type, an instance of `ValueSourceRoot` itself |
 
 How a value source is written for each database is the SQL builder's (`sqlBuilder._abs(...)`, ...): a node says which
@@ -317,7 +315,7 @@ operation it is and passes its parts, and never writes the SQL of a database.
 `RawFragmentImpl` is `connection.rawFragment\`...\``: SQL without a data type, with value sources and queries inside,
 created by `rawFragment` of the connection. It is not a value source (it has no node): it can't be projected nor
 compared, and goes in an order by, the hooks of `customizeQuery`, a table customization and `onConflictOnConstraint`.
-It is written by `_rawFragment` of the SQL builder, and reaches what its parameters reach. The SQL builder recognises
+Its template and its parameters are in its `[impl]`, a `RawFragmentPart`. It is written by `_rawFragment` of the SQL builder, and reaches what its parameters reach. The SQL builder recognises
 it with `instanceof` where it must (on a database that doesn't take an expression in the order by of a compound
 select, a fragment with parameters there makes the select written over a wrapper). The name or the alias of a table
 inside a raw fragment is a value source of its own, in [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts).

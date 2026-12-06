@@ -10,43 +10,78 @@
 // These pin the introspection walker (the planned `query.isAllowed()`
 // API, exercised here through the `isQueryAllowed` test seam — see
 // test/lib/queryIntrospection.ts) over query shapes it had no coverage for. The
-// walker runs entirely client-side and renders no SQL, so every
-// assertion is a boolean and this file is byte-identical across all 17
-// cells (no per-dialect snapshots).
+// walker runs entirely client-side and renders no SQL. The tests of a gated
+// limit or offset also execute the query: an open gate gives the SQL and the
+// rows, a closed one rejects before any SQL is sent.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { assertType, type Exact } from '../../../../lib/assertType.js'
+import { sync } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => { ctx.reset() })
 
-    test('allow-when/limit-gated-open-reports-allowed', () => {
+    test('allow-when/limit-gated-open-reports-allowed', async () => {
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+        ctx.mockNext(expected)
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })
+            .orderBy('id')
             .limit(connection.const(10, 'int').allowWhen(true, 'limit gate'))
         expect(isQueryAllowed(query)).toBe(true)
+
+        const rows = sync(query.executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project order by id limit ?1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            10,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
     })
 
-    test('allow-when/limit-gated-closed-reports-disallowed', () => {
+    test('allow-when/limit-gated-closed-reports-disallowed', async () => {
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })
             .limit(connection.const(10, 'int').allowWhen(false, 'limit gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
+
+        let thrown: unknown
+        try {
+            sync(query.executeSelectMany())
+        } catch (e) {
+            thrown = e
+        }
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).message).toContain('limit gate blocks')
+        expect(ctx.lastSql).toBe('')
     })
 
-    test('allow-when/offset-gated-closed-reports-disallowed', () => {
+    test('allow-when/offset-gated-closed-reports-disallowed', async () => {
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })
             .limit(10)
             .offset(connection.const(5, 'int').allowWhen(false, 'offset gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
+
+        let thrown: unknown
+        try {
+            sync(query.executeSelectMany())
+        } catch (e) {
+            thrown = e
+        }
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).message).toContain('offset gate blocks')
+        expect(ctx.lastSql).toBe('')
     })
 
     test('allow-when/customize-query-gated-closed-reports-disallowed', () => {
@@ -95,7 +130,7 @@ describe(ctx.label, () => {
         expect(isQueryAllowed(query)).toBe(true)
     })
 
-    test('allow-when/compound-limit-gated-closed-reports-disallowed', () => {
+    test('allow-when/compound-limit-gated-closed-reports-disallowed', async () => {
         // A gated `.limit(...)` applied to the COMPOUND result.
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
@@ -106,6 +141,16 @@ describe(ctx.label, () => {
             )
             .limit(connection.const(10, 'int').allowWhen(false, 'compound limit gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
+
+        let thrown: unknown
+        try {
+            sync(query.executeSelectMany())
+        } catch (e) {
+            thrown = e
+        }
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).message).toContain('compound limit gate blocks')
+        expect(ctx.lastSql).toBe('')
     })
 
     test('allow-when/compound-first-member-gated-closed-reports-disallowed', () => {

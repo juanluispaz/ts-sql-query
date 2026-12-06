@@ -25,35 +25,64 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
     /*
-    test('allow-when/limit-gated-open-reports-allowed', () => {
+    test('allow-when/limit-gated-open-reports-allowed', async () => {
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+        ctx.mockNext(expected)
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })
+            .orderBy('id')
             .limit(connection.const(10, 'int').allowWhen(true, 'limit gate'))
         expect(isQueryAllowed(query)).toBe(true)
+
+        const rows = await query.executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastParams).toMatchInlineSnapshot()
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
     })
     */
 
     // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
     /*
-    test('allow-when/limit-gated-closed-reports-disallowed', () => {
+    test('allow-when/limit-gated-closed-reports-disallowed', async () => {
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })
             .limit(connection.const(10, 'int').allowWhen(false, 'limit gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
+
+        let thrown: unknown
+        try {
+            await query.executeSelectMany()
+        } catch (e) {
+            thrown = e
+        }
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).message).toContain('limit gate blocks')
+        expect(ctx.lastSql).toBe('')
     })
     */
 
     // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
     /*
-    test('allow-when/offset-gated-closed-reports-disallowed', () => {
+    test('allow-when/offset-gated-closed-reports-disallowed', async () => {
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
             .select({ id: tProject.id })
             .limit(10)
             .offset(connection.const(5, 'int').allowWhen(false, 'offset gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
+
+        let thrown: unknown
+        try {
+            await query.executeSelectMany()
+        } catch (e) {
+            thrown = e
+        }
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).message).toContain('offset gate blocks')
+        expect(ctx.lastSql).toBe('')
     })
     */
 
@@ -105,7 +134,7 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: MySQL and MariaDB take only a number in limit and offset: a value of the query is not typed there
     /*
-    test('allow-when/compound-limit-gated-closed-reports-disallowed', () => {
+    test('allow-when/compound-limit-gated-closed-reports-disallowed', async () => {
         // A gated `.limit(...)` applied to the COMPOUND result.
         const connection = ctx.conn
         const query = connection.selectFrom(tProject)
@@ -116,6 +145,16 @@ describe(ctx.label, () => {
             )
             .limit(connection.const(10, 'int').allowWhen(false, 'compound limit gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
+
+        let thrown: unknown
+        try {
+            await query.executeSelectMany()
+        } catch (e) {
+            thrown = e
+        }
+        expect(thrown).toBeInstanceOf(Error)
+        expect((thrown as Error).message).toContain('compound limit gate blocks')
+        expect(ctx.lastSql).toBe('')
     })
     */
 

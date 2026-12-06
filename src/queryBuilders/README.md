@@ -363,9 +363,9 @@ executions, the compound operators, the uses inside another query.
   `count` already given in its argument it sends only the page, with `data` only the count. The count
   (`buildSelectCount`) is the same query without the page: for a select without `distinct`, group by, customization,
   connect by or aggregate it is `select count(*)` over its tables, joins and where; otherwise, and always for a
-  compound, it wraps the select in a `with` named `result_for_count`. The wrapped data is a spread of
-  `asSelectData()` (`{...data}`): a plain object without the methods of the class, whose fields can be changed without
-  touching the select. `dropPaginationForCount` removes from it the limit, the offset, the order by and the
+  compound, it wraps the select in a `with` named `result_for_count`. The wrapped data is a copy made with `derive()`
+  after `asSelectData()`: an object of the same class, whose fields can be changed without touching the select (see
+  [A query is immutable](#a-query-is-immutable)). `dropPaginationForCount` removes from it the limit, the offset, the order by and the
   customizations of the order by (`beforeOrderByItems`, `afterOrderByItems`); the other customizations stay, because
   they decorate the statement.
 

@@ -15,7 +15,7 @@ export function callDeferredFunctionsStoppingOnError<T>(name: 'before next commi
 function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'before next commit' | 'after next commit' | 'after next rollback', fns: Array<() => void | Promise<void>> | null | false | undefined, result: T, source: QueryExecutionSource, transactionError?: Error, throwError?: unknown) : T | Promise<T> {
     if (!fns) {
         if (throwError) {
-            throw throwError
+            throw throwError as unknown
         }
         return result
     }
@@ -53,13 +53,13 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
         // Not then(onFulfilled, onRejected): SynchronousPromise also calls onRejected with what onFulfilled throws
         return promise.then(undefined, (e) => {
             collectError(errorContainer, asDeferredError(errorContainer, e))
-            throw errorContainer.error
+            throw errorContainer.error!
         }).then(() => {
             if (errorContainer.error) {
                 throw errorContainer.error
             }
             if (throwError) {
-                throw throwError
+                throw throwError as unknown
             }
             return result
         })
@@ -68,7 +68,7 @@ function internalCallDeferredFunctions<T>(stopOnFirstError: boolean, name: 'befo
         throw errorContainer.error
     }
     if (throwError) {
-        throw throwError
+        throw throwError as unknown
     }
     return result
 }

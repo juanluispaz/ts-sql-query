@@ -25,7 +25,7 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         if (!this.allowed) {
-            throw this.error
+            throw this.error!
         }
         return sqlBuilder[this.operation](context, this.tableOrView)
     }

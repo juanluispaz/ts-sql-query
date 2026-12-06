@@ -90,7 +90,7 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         if (!this.allowed) {
-            throw this.error
+            throw this.error!
         }
         return sqlBuilder._inlineSelectAsValue(this.selectData, context)
     }
@@ -229,7 +229,7 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         if (!this.allowed) {
-            throw this.error
+            throw this.error!
         }
         // The SQL builder types it as the value source its users see
         return sqlBuilder._aggregateValueAsArray(this, context)
@@ -284,7 +284,7 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         if (!this.allowed) {
-            throw this.error
+            throw this.error!
         }
         return sqlBuilder._asNullValue(context, classOf(this.valueSource))
     }

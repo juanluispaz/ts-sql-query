@@ -169,6 +169,11 @@ faults on. See the `withFaultInjection` comment in
 `commit` / `rollback` leaves the real transaction open, so such a test runs
 through `ctx.withReseed(...)`.
 
+It extends [`PassThroughQueryRunner`](./lib/PassThroughQueryRunner.ts), an
+`InterceptorQueryRunner` with empty hooks: a runner that forwards every call,
+built only on the public surface, for a test that changes one call and leaves
+the rest to the wrapped runner.
+
 ## `switchableRunner.ts` — the mock-only seam
 
 [`SwitchableQueryRunner`](./lib/switchableRunner.ts) is what makes
@@ -192,7 +197,7 @@ and the switch is a no-op.
 every cell registers — calls `useDefault()`, which is what scopes the switch to
 a single test.
 
-It is a hand-written delegator rather than a `ChainedQueryRunner` subclass
+It is a hand-written delegator rather than an `InterceptorQueryRunner` subclass
 because that base class holds its delegate in a `readonly queryRunner`
 PROPERTY, and TypeScript forbids re-declaring a base property as an accessor —
 so there is no type-safe way to make the base's delegate swappable. Writing the

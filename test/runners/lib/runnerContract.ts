@@ -7,7 +7,8 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import { type QueryRunner, QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
-import { ChainedQueryRunner, queryContextOf } from '#testing'
+import { queryContextOf } from '#testing'
+import { PassThroughQueryRunner } from '../../lib/PassThroughQueryRunner.js'
 import type { RunnerDialect } from './dialects.js'
 import { CONNECTION_FAILURES, ERROR_SCENARIOS } from './errorScenarios.js'
 import { DRIVER_NAMED_ERROR_NUMBERS, raisedErrors } from './raisedErrors.js'
@@ -542,7 +543,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             // back and then fails.
             const runner = r()
             const rollbackFailure = new Error('rollback failure')
-            class FailingRollback extends ChainedQueryRunner<QueryRunner> {
+            class FailingRollback extends PassThroughQueryRunner<QueryRunner> {
                 override executeRollback(): Promise<void> {
                     return this.queryRunner.executeRollback().then(() => { throw rollbackFailure })
                 }

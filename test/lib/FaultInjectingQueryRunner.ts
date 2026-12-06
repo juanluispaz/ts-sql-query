@@ -62,7 +62,7 @@
  * infrastructure, not a public API.
  */
 
-import { ChainedQueryRunner } from '#testing'
+import { PassThroughQueryRunner } from './PassThroughQueryRunner.js'
 import type { BeginTransactionOpts, CommitOpts, QueryRunner, RollbackOpts } from '#ts-sql-query'
 
 /** The transaction-lifecycle runner calls this wrapper can fault. */
@@ -101,7 +101,7 @@ export interface FaultInjectingQueryRunnerOptions {
     nestedTransactionsSupported?: boolean
 }
 
-export class FaultInjectingQueryRunner<T extends QueryRunner = QueryRunner> extends ChainedQueryRunner<T> {
+export class FaultInjectingQueryRunner<T extends QueryRunner = QueryRunner> extends PassThroughQueryRunner<T> {
     private readonly faults: { [K in TransactionPhase]?: ArmedFault } = {}
     private readonly nestedSupportedOverride: boolean | undefined
 

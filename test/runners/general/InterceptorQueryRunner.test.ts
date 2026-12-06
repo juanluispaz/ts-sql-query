@@ -1,8 +1,9 @@
-// ChainedQueryRunner forwards every call to the runner it wraps;
-// InterceptorQueryRunner also reports each one, with its result or its error.
+// InterceptorQueryRunner forwards every call to the runner it wraps (with
+// empty hooks it does nothing else), and reports each one, with its result or
+// its error.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { ChainedQueryRunner } from '#testing'
+import { PassThroughQueryRunner } from '../../lib/PassThroughQueryRunner.js'
 import { InterceptorQueryRunner, MockQueryRunner, type QueryRunner, type QueryType } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
@@ -33,15 +34,15 @@ class Recorder<T extends QueryRunner> extends InterceptorQueryRunner<string, T> 
     }
 }
 
-describe('ChainedQueryRunner', () => {
+describe('InterceptorQueryRunner without hooks', () => {
     for (const { type, shape, call } of QUERY_CALLS) {
         test(`${type}-is-forwarded`, async () => {
-            expect(await call(new ChainedQueryRunner(mock()), 'q', [1])).toEqual(sampleResult(shape))
+            expect(await call(new PassThroughQueryRunner(mock()), 'q', [1])).toEqual(sampleResult(shape))
         })
     }
 
     test('calls-without-params-are-forwarded', async () => {
-        const runner = new ChainedQueryRunner(mock())
+        const runner = new PassThroughQueryRunner(mock())
         for (const { shape, call } of QUERY_CALLS) {
             expect(await call(runner, 'q', undefined as any)).toEqual(sampleResult(shape))
         }
@@ -49,7 +50,7 @@ describe('ChainedQueryRunner', () => {
 
     test('the-rest-of-the-interface-is-forwarded', async () => {
         const inner = mock()
-        const runner = new ChainedQueryRunner(inner)
+        const runner = new PassThroughQueryRunner(inner)
         expect(runner.database).toBe('postgreSql')
         runner.useDatabase('sqlite')
         expect(inner.database).toBe('sqlite')

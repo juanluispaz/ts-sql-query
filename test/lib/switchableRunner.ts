@@ -14,7 +14,7 @@
 // `test/db/<db>/runners.ts`) inherits the active target with no extra
 // plumbing.
 //
-// Why a hand-written delegator instead of extending `ChainedQueryRunner`:
+// Why a hand-written delegator instead of extending `InterceptorQueryRunner`:
 // that class holds its delegate in a `readonly queryRunner` PROPERTY, and
 // TypeScript forbids a subclass from re-declaring a base property as an
 // accessor — so there is no type-safe way to make the base's delegate

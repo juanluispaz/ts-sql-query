@@ -188,3 +188,5 @@ These affect logs, test snapshots, mocks and interceptors that read the SQL. The
 | All | `with w as (...)` not used in the query | Left out |
 | All | A column in `beforeOrderByItems` and `afterOrderByItems`, bare | With the name of the table |
 | All | `avg(x)` | `avg(cast(x as float))`, with the floating-point type of each database |
+
+`ConsoleLogQueryRunner` with `logTimestamps` writes one space between the time and the type of the query in the line of a query that begins (`[1234] selectOneRow`), where v1 wrote two.

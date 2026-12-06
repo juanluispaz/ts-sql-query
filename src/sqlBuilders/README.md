@@ -594,7 +594,9 @@ A comparison with null is not a text operation: there an empty text known when t
 connection sends, null without `allowEmptyString` (`_isNullWhenSent`), and on Oracle always, where an empty text is
 null; the conversion of its position decides it (`_emptyTextSent`): a type adapter that sends an empty text as another
 value makes it that value. It decides `isNull` and `isNotNull` of a constant, settled while the query is built, and the null check of the
-`is` and `isNot` of SQL Server, so they give the rows of `is not distinct from` on the other databases.
+`is` and `isNot` of SQL Server, so they give the rows of `is not distinct from` on the other databases. The conversion
+runs while the SQL is built: a type adapter that throws for an empty text throws when the SQL of
+`const('').isNull()` is built, and the query isn't sent.
 
 ### `replaceAll` with an empty text to look for
 

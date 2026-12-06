@@ -351,9 +351,9 @@
         "coverage:mappers:with-matrix": "bash scripts/tests.sh --use-vitest --use-bun --coverage --coverage-scope mappers --coverage-format json --coverage-format json-summary --coverage-format text-summary runners '*/newest' --docker --wasm",
         "coverage:reopen": "bash scripts/tests-reopen.sh",
         "build": "rm -rf dist/*; tsc --version && tsc -p tsconfig.build.json",
-        "dist": "npm run build && cp LICENSE.md package.json README.md dist && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish",
-        "dist-alpha": "npm run build && cp LICENSE.md package.json README.md dist && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish --tag alpha",
-        "dist-beta": "npm run build && cp LICENSE.md package.json README.md dist && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish --tag beta",
+        "dist": "npm run build && cp LICENSE.md README.md dist && node scripts/write-dist-package-json.mjs && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish",
+        "dist-alpha": "npm run build && cp LICENSE.md README.md dist && node scripts/write-dist-package-json.mjs && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish --tag alpha",
+        "dist-beta": "npm run build && cp LICENSE.md README.md dist && node scripts/write-dist-package-json.mjs && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish --tag beta",
         "docs": "mkdocs serve",
         "docs:check": "mkdocs build --strict --site-dir \"$(mktemp -d)\"",
         "docs:sql-tabs": "bash scripts/docs-sql-tabs.sh"

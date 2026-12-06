@@ -18,9 +18,9 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { relative, resolve as resolvePath } from 'node:path'
-import { SymbolFlags } from 'typescript/async'
+import { SymbolFlags, TypeFormatFlags } from 'typescript/async'
 import type { API, Symbol as TsSymbol } from 'typescript/async'
-import type * as ts from 'typescript/ast'
+import * as ts from 'typescript/ast'
 import { mapConcurrent, openProgram, type Checker, type Program } from '../tsApi.js'
 
 /** The program the index is built from: its checker, and its files of the repository by path relative to it. */
@@ -79,7 +79,7 @@ export function isOlderTierTestFile(fileName: string): boolean {
 // has a file with the same text: the program holds one of them, the representative. The cells are
 // symmetric, so most files of a database are twins; the imports of a file (../../domain/…, ./setup.js)
 // resolve within its database, so a twin binds as its representative does.
-function findTwins(fileNames: readonly string[]): Map<string, string[]> {
+export function findTwins(fileNames: readonly string[]): Map<string, string[]> {
     const twins = new Map<string, string[]>()
     const repOf = new Map<string, string>()
     const cells = fileNames.map(f => relative(process.cwd(), f)).filter(rel => {
@@ -97,6 +97,46 @@ function findTwins(fileNames: readonly string[]): Map<string, string[]> {
     return twins
 }
 
+// The type of the `ctx` the setup.ts of a cell exports, or a note of its absence.
+async function ctxTypeOf(program: Program, checker: Checker, cellDir: string): Promise<string> {
+    const sf = await program.getSourceFile(resolvePath(cellDir, 'setup.ts'))
+    if (!sf) return '(no setup.ts)'
+    for (const st of sf.statements) {
+        if (!ts.isVariableStatement(st)) continue
+        for (const d of st.declarationList.declarations) {
+            if (ts.isIdentifier(d.name) && d.name.text === 'ctx') {
+                return checker.typeToString(await checker.getTypeAtLocation(d.name), undefined, TypeFormatFlags.NoTruncation)
+            }
+        }
+    }
+    return '(no ctx in setup.ts)'
+}
+
+// A twin binds as its representative only if the cells of both give `ctx` the same type: the cells of a
+// database export it from their setup.ts, built by the same function of its runners.ts. A cell that
+// changes it would make the rows of its twins wrong, so the build stops and says which.
+async function checkTwinsShareCtx(program: Program, checker: Checker, twins: Map<string, string[]>): Promise<void> {
+    const cellDir = (rel: string): string => rel.split('/').slice(0, 5).join('/')
+    const cells = new Set<string>()
+    for (const [rep, list] of twins) { cells.add(cellDir(rep)); for (const t of list) cells.add(cellDir(t)) }
+    const dirs = [...cells]
+    const types = await mapConcurrent(dirs, 16, dir => ctxTypeOf(program, checker, dir))
+    const typeOf = new Map<string, string>()
+    for (let i = 0; i < dirs.length; i++) typeOf.set(dirs[i]!, types[i]!)
+    const mismatches = new Set<string>()
+    for (const [rep, list] of twins) {
+        for (const t of list) {
+            const a = cellDir(rep), b = cellDir(t)
+            if (typeOf.get(a) !== typeOf.get(b)) mismatches.add(`${a} (${typeOf.get(a)}) and ${b} (${typeOf.get(b)})`)
+        }
+    }
+    if (mismatches.size) {
+        throw new Error('The code index resolves a test file once for every file of its database with the same text, which ' +
+            'requires the setup.ts of each cell of a database to export a `ctx` of the same type (test/lib/codeIndexer/CODE_INDEXER.md). ' +
+            `These cells don't:\n  ${[...mismatches].join('\n  ')}`)
+    }
+}
+
 /** Build the single program over src/ + test/ from test/tsconfig.json. */
 export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Promise<IndexProgram> {
     const parsed = await api.parseConfigFile(resolvePath('test/tsconfig.json'))
@@ -105,6 +145,7 @@ export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Pr
     const twinAbs = new Set<string>()
     for (const list of twins.values()) for (const t of list) twinAbs.add(resolvePath(t))
     const { program, checker } = await openProgram(api, 'test/tsconfig.json', f => !twinAbs.has(resolvePath(f)) && (!opts.newestOnly || !isOlderTierTestFile(f)))
+    await checkTwinsShareCtx(program, checker, twins)
     const relFiles: string[] = []
     const absByRel = new Map<string, string>()
     for (const abs of await program.getSourceFileNames()) {

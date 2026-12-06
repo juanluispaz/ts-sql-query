@@ -163,7 +163,7 @@ to hide it (`--chain none`).
 | `--docs` | none · **summary** · by-page · full | where it's **explained**: doc page + heading + exact line, per db, with the snippet kind |
 | `--simplified` | none · **summary** · full | when the name IS a simplified def: completeness vs the real API per source + drift; and where the member appears **inside** a simplified-def snippet |
 | `--emitted-sql` | **none** · summary · full | the asserted `toMatchInlineSnapshot` SQL the symbol's **tests + docs** produce, de-duped with the asserting cells + the refresh kind |
-| `--tests` | none · **summary** · detail · gaps | matrix coverage — `summary` = `newest/total` per db (`total` counts the indexed cells only: see [Index scope](#index-scope)); `detail` = per-test; `gaps` = who's-**missing** per db |
+| `--tests` | none · **summary** · detail · gaps | matrix coverage — `summary` = `newest/total` per db (`total` counts the indexed cells only: see [Index scope](#index-scope)); `detail` = per-test; `gaps` = who's-**missing** per db. The tests of `test/runners/` and `test/environments/` are counted and listed **apart** (they have no newest tier nor connectors); a suite a helper declares (`describeRunnerContract({ label, … })`) is one entry named after the helper and its label |
 | `--neg-types` | none · **summary** · full | `@ts-expect-error` negative-type assertions — `summary` = count per db; `full` = each assertion's **rule comment + rejected snippet + file:line** (what you model a new lock on) |
 | `--bugs` | **none** · summary · full | `// TODO[BUG]` markers whose text **names the searched symbol** — a **src/ defect** (the library should do this but fails; re-enabled in this cell once fixed) |
 | `--limitation` | **none** · summary · full | `// TODO[LIMITATION]` markers naming the symbol — the library **doesn't cover this yet** (by choice) or this harness can't drive it (could re-enable here if that changes) |
@@ -312,7 +312,8 @@ npm run tests:index           # full index (all version tiers + domain) — heav
 
 Every index holds all of `src/` and `docs/`, and the tests of `test/runners/` and `test/environments/`
 (as blocks whose version is `runners` or `environments` and whose db is their folder: `postgres`, or
-`general` for what is of no database). An index built with `tests:index:newest` (`meta.scope` = `newest`)
+`general` for what is of no database; the call of a helper that declares the tests itself, like
+`describeRunnerContract(…)`, is one block). An index built with `tests:index:newest` (`meta.scope` = `newest`)
 holds of the matrix only `<db>/newest` and `<db>/types.negative`. **The older version
 tiers and the `domain` cells are simply absent, and no report says so**: the header does not print the
 scope, so an empty section can mean "no such test" or "not indexed". On such an index, `--tests summary`

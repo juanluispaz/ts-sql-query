@@ -41,10 +41,12 @@ export function suiteCellOf(relPath: string): Cell | null {
 const TEST_CALL = /^(test|it)$/
 const INACTIVE_TAIL = /^(skip|todo|fails|skipIf)$/
 
-// Resolve a test()/it()[.modifier] call: returns {name, active} or null.
+// Resolve a test()/it()[.modifier] call: returns {name, active} or null. A modifier that takes its own
+// arguments first is curried: `test.skipIf(cond)(name, fn)`, `test.each(table)(name, fn)`.
 export function asTestCall(call: ts.CallExpression): { active: boolean } | null {
     let expr = call.expression
     let active = true
+    if (ts.isCallExpression(expr)) expr = expr.expression
     if (ts.isPropertyAccessExpression(expr)) {
         const tail = expr.name.text
         if (INACTIVE_TAIL.test(tail)) active = false
@@ -70,15 +72,54 @@ export function firstStringArg(call: ts.CallExpression): string | null {
     return a && ts.isStringLiteralLikeNode(a) ? a.text : null
 }
 
+// The name of a test: its literal, or the source of the expression that builds it
+// (`name + '-as-the-filter-of-a-column'`, a template literal with substitutions).
+function testNameOf(call: ts.CallExpression, sf: ts.SourceFile): string | null {
+    const literal = firstStringArg(call)
+    if (literal !== null) return literal
+    const a = call.arguments[0]
+    return a && !ts.isArrowFunction(a) && !ts.isFunctionExpression(a) ? a.getText(sf) : null
+}
+
+// A helper of the suites outside the matrix that declares the tests itself (`describeRunnerContract`,
+// `describeSyntheticErrors`, `describeLocalTemporalValuesInAnyZone`…): its tests have no `test()` in the
+// file, so the call is the block, named after the helper and its label.
+const DESCRIBE_HELPER = /^describe[A-Z]/
+function describeHelperBlockName(call: ts.CallExpression, sf: ts.SourceFile): string | null {
+    if (!ts.isIdentifier(call.expression) || !DESCRIBE_HELPER.test(call.expression.text)) return null
+    const first = call.arguments[0]
+    let label: ts.Node | undefined = first
+    if (first && ts.isObjectLiteralExpression(first)) {
+        const prop = first.properties.find(p => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'label')
+        label = prop && ts.isPropertyAssignment(prop) ? prop.initializer : undefined
+    }
+    const text = !label ? '' : ts.isStringLiteralLikeNode(label) ? label.text : label.getText(sf)
+    return `${call.expression.text}(${text})`
+}
+
+// `import { X as Y }`: the local name Y → the name X it imports. A ref to Y is a ref to X.
+export function importAliasesOf(sf: ts.SourceFile): Map<string, string> {
+    const out = new Map<string, string>()
+    for (const st of sf.statements) {
+        if (!ts.isImportDeclaration(st)) continue
+        const named = st.importClause?.namedBindings
+        if (!named || !ts.isNamedImports(named)) continue
+        for (const el of named.elements) if (el.propertyName) out.set(el.name.text, el.propertyName.text)
+    }
+    return out
+}
+
 // Collect referenced API-ish names within a node, ONE entry per OCCURRENCE with
 // its 1-based line/col AND the token node (so the caller can checker-resolve it):
 // bare identifiers and property-access member names (the fluent `.selectFrom`,
 // `.groupBy`). Positions are taken against `sf`, so when `node` is a sub-tree of the
 // whole file the coordinates are file-absolute. Filtering to real API names happens
-// at query time via the join (name-based) or via the resolved FK (exact).
+// at query time via the join (name-based) or via the resolved FK (exact). A local alias
+// of an import is recorded under the name it imports.
 export interface RefPos { name: string, line: number, col: number, node: ts.Node }
 export function collectRefPositions(node: ts.Node, sf: ts.SourceFile, knownNames?: ReadonlySet<string>): RefPos[] {
     const out: RefPos[] = []
+    const aliases = importAliasesOf(sf)
     const at = (token: ts.Node, name: string): void => {
         if (knownNames && !knownNames.has(name)) return   // nothing in the index has that name: no query can use the ref
         const lc = sf.getLineAndCharacterOfPosition(token.getStart(sf))
@@ -90,7 +131,7 @@ export function collectRefPositions(node: ts.Node, sf: ts.SourceFile, knownNames
             visit(n.expression)
             return
         }
-        if (ts.isIdentifier(n)) at(n, n.text)
+        if (ts.isIdentifier(n)) at(n, aliases.get(n.text) ?? n.text)
         n.forEachChild(visit)
     }
     visit(node)
@@ -104,8 +145,28 @@ function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows
     const cell = cellOf(relPath) ?? suiteCellOf(relPath)!
 
     const stack: string[] = []
+    const pushBlock = (node: ts.CallExpression, name: string, active: boolean, refsOf: ts.Node | undefined): void => {
+        const s = sf.getLineAndCharacterOfPosition(node.getStart(sf))
+        const e = sf.getLineAndCharacterOfPosition(node.getEnd())
+        const blockId = ids.next()
+        out.blocks.push({
+            id: blockId, file: relPath, db: cell.db, version: cell.version,
+            connector: cell.connector, name: [...stack, name].join(' > '),
+            start_line: s.line + 1, end_line: e.line + 1, is_active: active ? 1 : 0,
+        })
+        if (!refsOf) return
+        for (const r of collectRefPositions(refsOf, sf, knownNames)) {
+            out.refs.push({ test_block_id: blockId, symbol_name: r.name, line: r.line, col: r.col, resolved_symbol_id: null, resolved_member_id: null })
+            out.tokens.push(r.node)
+        }
+    }
     const visit = (node: ts.Node): void => {
         if (ts.isCallExpression(node)) {
+            const helper = describeHelperBlockName(node, sf)
+            if (helper !== null) {
+                pushBlock(node, helper, true, node)
+                return
+            }
             const dn = describeName(node)
             if (dn !== null) {
                 stack.push(dn)
@@ -116,25 +177,8 @@ function processFile(relPath: string, sf: ts.SourceFile, ids: Ids, out: FileRows
             }
             const tc = asTestCall(node)
             if (tc) {
-                const tname = firstStringArg(node)
-                if (tname !== null) {
-                    const full = [...stack, tname].join(' > ')
-                    const s = sf.getLineAndCharacterOfPosition(node.getStart(sf))
-                    const e = sf.getLineAndCharacterOfPosition(node.getEnd())
-                    const blockId = ids.next()
-                    out.blocks.push({
-                        id: blockId, file: relPath, db: cell.db, version: cell.version,
-                        connector: cell.connector, name: full,
-                        start_line: s.line + 1, end_line: e.line + 1, is_active: tc.active ? 1 : 0,
-                    })
-                    const cb = node.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
-                    if (cb) {
-                        for (const r of collectRefPositions(cb, sf, knownNames)) {
-                            out.refs.push({ test_block_id: blockId, symbol_name: r.name, line: r.line, col: r.col, resolved_symbol_id: null, resolved_member_id: null })
-                            out.tokens.push(r.node)
-                        }
-                    }
-                }
+                const tname = testNameOf(node, sf)
+                if (tname !== null) pushBlock(node, tname, tc.active, node.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a)))
                 return
             }
         }

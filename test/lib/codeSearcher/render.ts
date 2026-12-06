@@ -797,53 +797,93 @@ function testRowMatches(r: Q.TestDetailRow, F: Filters): boolean {
     return true
 }
 
+// The suites outside the matrix (test/runners/, test/environments/) index their tests with the suite as
+// the version: they have no newest tier nor connectors, so they are counted and listed apart.
+const SUITES: Record<string, string> = { runners: 'query-runner tests (test/runners/)', environments: 'environment tests (test/environments/)' }
+const isSuiteRow = (r: Q.TestDetailRow): boolean => r.version in SUITES
+
+function pushTestsByFile(push: (s?: string) => void, rows: Q.TestDetailRow[], limit: number): void {
+    const byFile = new Map<string, Q.TestDetailRow[]>()
+    for (const r of rows) { const l = byFile.get(r.file) ?? []; if (!l.length) byFile.set(r.file, l); l.push(r) }
+    let shown = 0
+    for (const [file, list] of byFile) {
+        if (shown >= limit) { push(`- …and ${rows.length - shown} more tests`); break }
+        const where = isSuiteRow(list[0]!) ? `suite ${list[0]!.version}, db ${list[0]!.db}` : `cell ${list[0]!.db}/${list[0]!.version}/${list[0]!.connector}`
+        push(`- ${file}  (${where}, ${list.length} test(s))`)
+        for (const r of list) {
+            push(`  - "${r.name}"  L${r.start_line}${r.is_active ? '' : '  [skip/todo]'}`)
+            shown++
+        }
+    }
+}
+
+function suitesLine(rows: Q.TestDetailRow[]): string[] {
+    const out: string[] = []
+    for (const [suite, label] of Object.entries(SUITES)) {
+        const list = rows.filter(r => r.version === suite)
+        if (!list.length) continue
+        const byDb = new Map<string, number>()
+        for (const r of list) byDb.set(r.db, (byDb.get(r.db) ?? 0) + 1)
+        out.push(`- ${label}: ${list.length} in ${new Set(list.map(r => r.file)).size} file(s) — by db: ${[...byDb].map(([d, n]) => `${d} ${n}`).join(', ')}`)
+    }
+    return out
+}
+
 function renderTests(push: (s?: string) => void, db: QueryDb, name: string, level: TestsLevel, F: Filters): void {
-    const rows = Q.testCoverageDetail(db, name).filter(r => testRowMatches(r, F))
+    const all = Q.testCoverageDetail(db, name).filter(r => testRowMatches(r, F))
+    const rows = all.filter(r => !isSuiteRow(r))
+    const suites = all.filter(isSuiteRow)
 
     if (level === 'summary') {
-        if (!rows.length) return
-        const byDb = new Map<string, { total: number, newest: number }>()
-        for (const r of rows) {
-            const e = byDb.get(r.db) ?? { total: 0, newest: 0 }
-            e.total++; if (r.version === 'newest') e.newest++
-            byDb.set(r.db, e)
-        }
-        const total = rows.length, newest = rows.filter(r => r.version === 'newest').length
+        if (!all.length) return
         push('## Coverage')
-        push(`- matrix tests: ${total} total, ${newest} on newest — by db as newest/total: ${[...byDb].map(([d, c]) => `${d} ${c.newest}/${c.total}`).join(', ')}`)
+        if (rows.length) {
+            const byDb = new Map<string, { total: number, newest: number }>()
+            for (const r of rows) {
+                const e = byDb.get(r.db) ?? { total: 0, newest: 0 }
+                e.total++; if (r.version === 'newest') e.newest++
+                byDb.set(r.db, e)
+            }
+            const total = rows.length, newest = rows.filter(r => r.version === 'newest').length
+            push(`- matrix tests: ${total} total, ${newest} on newest — by db as newest/total: ${[...byDb].map(([d, c]) => `${d} ${c.newest}/${c.total}`).join(', ')}`)
+        } else {
+            push('- matrix tests: none')
+        }
+        for (const l of suitesLine(suites)) push(l)
         push()
         return
     }
     if (level === 'detail') {
         push('## Coverage — per-test detail')
-        if (!rows.length) { push('No matrix tests match the filters.'); push(); return }
-        const byFile = new Map<string, Q.TestDetailRow[]>()
-        for (const r of rows) { const l = byFile.get(r.file) ?? []; if (!l.length) byFile.set(r.file, l); l.push(r) }
-        let shown = 0
-        for (const [file, list] of byFile) {
-            if (shown >= 60) { push(`- …and ${rows.length - shown} more tests`); break }
-            const cell = `${list[0]!.db}/${list[0]!.version}/${list[0]!.connector}`
-            push(`- ${file}  (cell ${cell}, ${list.length} test(s))`)
-            for (const r of list) {
-                push(`  - "${r.name}"  L${r.start_line}${r.is_active ? '' : '  [skip/todo]'}`)
-                shown++
-            }
+        if (!all.length) { push('No tests match the filters.'); push(); return }
+        if (rows.length) pushTestsByFile(push, rows, 60)
+        else push('No matrix tests match the filters.')
+        if (suites.length) {
+            push()
+            push('### Outside the matrix — query-runner and environment tests')
+            pushTestsByFile(push, suites, 60)
         }
         push()
         return
     }
     // gaps: per db, which newest connectors are MISSING the name. The full newest matrix
     // is filtered by the same global + coord cell filters (version pinned to newest here).
-    const all = Q.newestConnectorsByDb(db).filter(c => coordMatchAny({ db: c.db, version: 'newest', connector: c.connector }, F.coord))
+    const newestCells = Q.newestConnectorsByDb(db).filter(c => coordMatchAny({ db: c.db, version: 'newest', connector: c.connector }, F.coord))
     const have = new Set(rows.filter(r => r.version === 'newest').map(r => `${r.db}/${r.connector}`))
     const byDb = new Map<string, string[]>()
-    for (const c of all) { const l = byDb.get(c.db) ?? []; if (!l.length) byDb.set(c.db, l); l.push(c.connector) }
+    for (const c of newestCells) { const l = byDb.get(c.db) ?? []; if (!l.length) byDb.set(c.db, l); l.push(c.connector) }
     push('## Coverage — gaps per db (newest cells)')
     for (const [dbName, connectors] of byDb) {
         const marks = connectors.map(c => `${c} ${have.has(`${dbName}/${c}`) ? '✓' : '✗'}`)
         const missing = connectors.filter(c => !have.has(`${dbName}/${c}`))
         const tag = missing.length === 0 ? 'ok' : missing.length === connectors.length ? '**MISSING entirely**' : `add to ${missing.length}`
         push(`- ${dbName}: ${marks.join('  ')}  → ${tag}`)
+    }
+    const outside = suitesLine(suites)
+    if (outside.length) {
+        push()
+        push('Outside the matrix (no newest cells; `--tests detail` lists them):')
+        for (const l of outside) push(l)
     }
     push()
 }

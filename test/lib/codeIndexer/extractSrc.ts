@@ -338,12 +338,12 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
             // keyof-dispatch bridge (CODE_INDEXER.md, pattern 1): a string argument that names an
             // operation of the SqlBuilder; kept only if its contextual type admits it (below).
             for (const arg of node.arguments) {
-                if (ts.isStringLiteralLikeNode(arg) && arg.text.startsWith('_')) operations.push({ row: push(arg.text, 'operation', node, null), arg })
+                for (const lit of operationLiterals(arg)) operations.push({ row: push(lit.text, 'operation', node, null), arg: lit })
             }
         } else if (ts.isNewExpression(node)) {
             record(calleeOf(node.expression), 'new', node)
             for (const arg of node.arguments ?? []) {
-                if (ts.isStringLiteralLikeNode(arg) && arg.text.startsWith('_')) operations.push({ row: push(arg.text, 'operation', node, null), arg })
+                for (const lit of operationLiterals(arg)) operations.push({ row: push(lit.text, 'operation', node, null), arg: lit })
             }
         }
         const sc = scopeFor(node)
@@ -369,6 +369,21 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
         else rejected.add(row)
     }))
     for (const row of rows) if (!rejected.has(row)) out.push(row)
+}
+
+// The string literals an argument may pass as the name of an operation: the argument itself, or each
+// branch of a conditional (`reject ? '_yearMonthWithRejecting' : '_yearMonthWith'`), through
+// parentheses. The condition is not a candidate: in `operation === '_until' ? '_zonedUntil' : …` the
+// `'_until'` is compared, not passed. Each literal is still checked against its contextual type.
+function operationLiterals(arg: ts.Expression): ts.StringLiteralLikeNode[] {
+    const out: ts.StringLiteralLikeNode[] = []
+    const visit = (e: ts.Expression): void => {
+        if (ts.isParenthesizedExpression(e)) visit(e.expression)
+        else if (ts.isConditionalExpression(e)) { visit(e.whenTrue); visit(e.whenFalse) }
+        else if (ts.isStringLiteralLikeNode(e) && e.text.startsWith('_')) out.push(e)
+    }
+    visit(arg)
+    return out
 }
 
 // The member of the SqlBuilder an operation name passed as `arg` dispatches to, when the contextual

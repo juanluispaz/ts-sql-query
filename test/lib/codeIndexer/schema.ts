@@ -116,6 +116,10 @@ CREATE INDEX idx_heritage_base   ON heritage(base_name);   -- implementedBy join
 -- Coverage is the UNION of the mapped classes; the per-class link is the heritage
 -- simplified=1 edges (one per class). extra_in_simplified is then the members reachable on
 -- NO mapped class — genuine drift (a rename / a member that no longer exists).
+-- The real side is its contract: a public member a public interface of its heritage declares
+-- (member.visibility public or public_impl), not a field of a class without modifier that no
+-- interface has. A protected member a def shows (the options and hooks of Connection, the
+-- column methods of Table) is documented there, so it is neither missing nor extra.
 -- One row per (simplified_name, source): the SAME def reconciled from EACH of the three
 -- simplified sources, so a search can distinguish where it is shown. source =
 -- 'master' (simplifiedQueryDefinition.ts) | 'doc' (the full reassembly cell,
@@ -127,9 +131,9 @@ CREATE TABLE reconcile (
     source                TEXT NOT NULL,    -- 'master' | 'doc' | 'doc-inquery'
     partial               INTEGER NOT NULL, -- 1 when this source shows only a SUBSET by design (the in-query extracts) - missing is expected, not drift
     simplified_members    INTEGER NOT NULL, -- # public member names this source shows
-    real_members          INTEGER NOT NULL, -- # public member names on the real side (union subtree for 'class'; the same-name symbol for 'name')
+    real_members          INTEGER NOT NULL, -- # contract member names on the real side (union subtree for 'class'; the same-name symbol for 'name')
     missing_in_simplified INTEGER NOT NULL, -- # real public members absent from this source (over-broad for 'class': name-based closure; expected when partial)
-    extra_in_simplified   INTEGER NOT NULL  -- # shown members not on the real side → genuine drift
+    extra_in_simplified   INTEGER NOT NULL  -- # shown members neither in the real contract nor protected there → genuine drift
 );
 
 CREATE TABLE reconcile_gap (
@@ -146,16 +150,19 @@ CREATE INDEX idx_reconcile_gap        ON reconcile_gap(simplified_name, side);
 -- ── test/ dimension (adapted for test questions, not generic symbols) ────────
 -- A test_block is one test()/it() leaf in a *.test.ts, located in the matrix
 -- cell coordinates (db × version × connector) so coverage can be rolled up the
--- way the matrix is organised. A test_ref links a public API name referenced
+-- way the matrix is organised. The tests of test/runners/ and test/environments/
+-- are blocks too (version = the suite, db = their folder, no connector), and the
+-- call of a helper that declares the tests itself (describeRunnerContract(...))
+-- is one block, named after the helper and its label. A test_ref links a public API name referenced
 -- inside that block to the block — the join that answers "which tests exercise
 -- groupBy, in which databases, and is it saturated?".
 CREATE TABLE test_block (
     id          INTEGER PRIMARY KEY,
-    file        TEXT NOT NULL,            -- test/db/<db>/<version>/<connector>/<file>.test.ts
-    db          TEXT NOT NULL,            -- postgres, mysql, mariadb, oracle, sqlite, sqlserver
-    version     TEXT NOT NULL,            -- newest, oldest, <breakpoint>, or 'types.negative'
-    connector   TEXT NOT NULL,            -- pg, mysql2, better-sqlite3, ...
-    name        TEXT NOT NULL,            -- full 'describe > … > test' name
+    file        TEXT NOT NULL,            -- test/db/<db>/<version>/<connector>/<file>.test.ts, or test/runners|environments/<db>/<file>.test.ts
+    db          TEXT NOT NULL,            -- postgres, mysql, mariadb, oracle, sqlite, sqlserver (general: a suite of no database)
+    version     TEXT NOT NULL,            -- newest, oldest, <breakpoint>, 'types.negative', or the suite: 'runners' | 'environments'
+    connector   TEXT NOT NULL,            -- pg, mysql2, better-sqlite3, ... (empty for a suite)
+    name        TEXT NOT NULL,            -- full 'describe > … > test' name (a name built by an expression: its source text)
     start_line  INTEGER NOT NULL,
     end_line    INTEGER NOT NULL,
     is_active   INTEGER NOT NULL          -- 0 when commented-out / .skip / .todo (still a structural element)
@@ -169,7 +176,7 @@ CREATE TABLE test_block (
 -- (count of uses = COUNT(*) … GROUP BY symbol_name.)
 CREATE TABLE test_ref (
     test_block_id      INTEGER NOT NULL REFERENCES test_block(id),
-    symbol_name        TEXT NOT NULL,     -- identifier/member name referenced in the block (name-based fallback)
+    symbol_name        TEXT NOT NULL,     -- identifier/member name referenced in the block (name-based fallback; a local alias of an import is recorded under the name it imports)
     line               INTEGER NOT NULL,  -- 1-based line of this occurrence in the .test.ts file
     col                INTEGER NOT NULL,  -- 1-based column of the name token
     resolved_symbol_id INTEGER REFERENCES symbol(id),  -- checker-resolved declaration (NULL = binds outside the indexed lib)
@@ -243,11 +250,12 @@ CREATE INDEX idx_doc_test_ref_rmem   ON doc_test_ref(resolved_member_id);
 
 -- ── invocation graph (NAME-BASED, src/ call sites) ──────────────────────────
 -- One row per call site: the nearest enclosing scope (caller_name) invokes
--- callee_name at module:line. Edges are by NAME, not type-resolved — so
--- "where is X invoked?" (callee_name = X) is reliable, while a reconstructed
--- call chain is APPROXIMATE/over-broad (a '.execute()' edge matches every
--- receiver). Powers the coverage agent's "where is this internal symbol used,
--- and what is a candidate public path that reaches it?".
+-- callee_name at module:line. Each edge carries the name and, resolved by the
+-- checker, the declaration it calls (resolved_symbol_id / resolved_member_id):
+-- a call chain over the resolved ids is exact; over callee_name (a --no-resolve
+-- index) it is over-broad (a '.execute()' edge matches every receiver). Powers
+-- the coverage agent's "where is this internal symbol used, and what is a
+-- candidate public path that reaches it?".
 CREATE TABLE invocation (
     id                INTEGER PRIMARY KEY,
     module_id         INTEGER NOT NULL REFERENCES module(id),
@@ -259,14 +267,17 @@ CREATE TABLE invocation (
     kind              TEXT NOT NULL,       -- call|method|new|operation
     line              INTEGER NOT NULL,    -- 1-based line/col of THIS call site
     col               INTEGER NOT NULL,
-    resolved_symbol_id INTEGER REFERENCES symbol(id),  -- checker-resolved callee declaration (NULL for 'operation' edges + binds outside the lib)
+    resolved_symbol_id INTEGER REFERENCES symbol(id),  -- checker-resolved callee declaration (NULL for 'operation' edges, which resolve to a member, + binds outside the lib)
     resolved_member_id INTEGER REFERENCES member(id)   -- …and the member, when the callee resolves to one (a type-exact call edge, unlike the name-based callee_name)
 );
 -- 'operation' edges bridge the keyof dispatch: a node creation such as
 -- newSqlOperation1ValueSource('_op', …)  or  operation0(this, '_op', …)  stores '_op' as
 -- operation: keyof Sql…  and its node strategy later runs  sqlBuilder['_op'](…)  via
--- element access (invisible to a name-based graph). The edge records '_op' (the exact
--- SqlBuilder method) at the creation site, so a call chain can cross the keyof.
+-- element access (invisible to a name-based graph). The edge records '_op' at the
+-- creation site, resolved to that member of the SqlBuilder (resolved_member_id), so a
+-- call chain crosses the keyof. A literal in a branch of a conditional argument
+-- (reject ? '_op1' : '_op2') is an edge too, each one checked against the type the
+-- argument expects.
 
 CREATE INDEX idx_inv_callee ON invocation(callee_name);
 CREATE INDEX idx_inv_caller ON invocation(caller_name);

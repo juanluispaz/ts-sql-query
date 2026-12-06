@@ -22,8 +22,14 @@ and [`schema.ts`](../codeIndexer/schema.ts) (the `SCHEMA_VERSION` it gates on).
 > **(1) Pure logic** — `--coord` matrix matching and the door/section/level/preset arg model — with no
 > index and no DB (always runs, fast). **(2) Output regression** — a golden set asserting the query +
 > render layers still produce the right reports (brand reverse/forward, `types` + def-span, `surface`
-> own/full + span, the precise chain, the `bare` preset, not-found), run against the built index and
-> **skipped** when it isn't there. Volatile line numbers are **derived from the index**, never
+> own/full + span, the precise chain, the `bare` preset, not-found, and one check per finding of the
+> reviews of the searcher: reconcile without false drift, the suites a helper declares, the keyof bridge
+> through a conditional and the operations of `SqlBuilder.ts` without a caller and why, the local alias of
+> an import, the content of `--ref-new` and `--ref-implements`), run against the built index and
+> **skipped** when it isn't there. Two of them open the API of TypeScript (a small program, a few seconds):
+> they resolve a twin file and a test of `test/runners/` on their own and compare their refs with the rows
+> of the index (deduplication, and no identifier that resolves to an indexed declaration left out by the
+> name filter). Volatile line numbers are **derived from the index or the source**, never
 > hard-coded, so unrelated edits don't break it. It is **not** a `*.test.ts`, so the `test/` matrix never
 > collects it; run it on demand. Validate types with `bun run validate:tests`.
 

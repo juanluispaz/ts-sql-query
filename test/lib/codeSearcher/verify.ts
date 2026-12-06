@@ -10,7 +10,10 @@
 //
 // Mirrors the indexer's verify.ts: a `check()` helper, a failure count, a non-zero exit on failure.
 
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { relative, resolve as resolvePath } from 'node:path'
+import { SymbolFlags } from 'typescript/async'
+import type { Symbol as TsSymbol } from 'typescript/async'
 import {
     coordMatch, coordMatchAny, coordDbMatchAny, coordDbMatches, cellFromPath,
     DEFAULT_SECTIONS, DEFAULT_FILTERS, render,
@@ -19,6 +22,11 @@ import { parseArgs, buildOptions } from './search.js'
 import { openIndexDbReadonly } from '../codeIndexer/db.js'
 import { readMeta } from './meta.js'
 import * as Q from './queries.js'
+import { openProgram, openTsApi } from '../tsApi.js'
+import { collectRefPositions } from '../codeIndexer/extractTests.js'
+import { findTwins } from '../codeIndexer/resolve.js'
+import { walkFiles } from '../codeIndexer/walk.js'
+import type { QueryDb } from '../codeIndexer/db.js'
 
 let failures = 0
 function check(name: string, ok: boolean, detail = ''): void {
@@ -26,6 +34,61 @@ function check(name: string, ok: boolean, detail = ''): void {
     if (!ok) failures++
 }
 const eq = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+// The operations of SqlBuilder.ts that no code of src/ reaches by name, each with the reason. Any other
+// operation without a caller is a gap of the keyof bridge (CODE_INDEXER.md, pattern 1).
+const OPERATIONS_WITHOUT_CALLER: Record<string, string> = {
+    _zonedAddDurationRejecting: 'chosen into a variable before the call (`rejecting` in src/typeSystem/zonedDateTimes.ts): the bridge reads only a literal passed as an argument',
+    _zonedSubtractDurationRejecting: 'chosen into a variable before the call (`rejecting` in src/typeSystem/zonedDateTimes.ts): the bridge reads only a literal passed as an argument',
+}
+
+// Every identifier of the test blocks of a file, resolved in a program of its own (the file and what it
+// imports, nothing deduplicated): its line/col → the declarations it binds to, as `path:line:col` of their start.
+interface Recomputed { tokens: Map<string, Set<string>> }
+async function recomputeRefs(files: readonly string[], db: QueryDb): Promise<Map<string, Recomputed>> {
+    const out = new Map<string, Recomputed>()
+    const api = await openTsApi()
+    try {
+        const abs = new Set(files.map(f => resolvePath(f)))
+        const { program, checker } = await openProgram(api, 'test/tsconfig.json', f => abs.has(resolvePath(f)))
+        const sfOf = new Map<string, Awaited<ReturnType<typeof program.getSourceFile>>>()
+        const locationsOf = async (sym: TsSymbol): Promise<Set<string>> => {
+            let target = sym
+            if (sym.flags & SymbolFlags.Alias) target = await checker.getAliasedSymbol(sym).catch(() => sym)
+            const locs = new Set<string>()
+            for (const d of target.declarations) {
+                if (!sfOf.has(d.path)) sfOf.set(d.path, await program.getSourceFile(d.path))
+                const sf = sfOf.get(d.path)
+                if (!sf) continue
+                // d.path is the canonical key of the file (lower case on macOS); its name is the path of the index
+                const rel = relative(process.cwd(), sf.fileName)
+                if (!rel.startsWith('src/')) continue
+                const node = await d.resolve()
+                if (!node) continue
+                const lc = sf.getLineAndCharacterOfPosition(node.getStart(sf))
+                locs.add(`${rel}:${lc.line + 1}:${lc.character + 1}`)
+            }
+            return locs
+        }
+        for (const file of files) {
+            const sf = await program.getSourceFile(resolvePath(file))
+            if (!sf) throw new Error(`${file} is not in the program`)
+            const blocks = db.all<{ start_line: number, end_line: number }>(`SELECT start_line, end_line FROM test_block WHERE file=?`, [file])
+            const inBlock = (line: number): boolean => blocks.some(b => line >= b.start_line && line <= b.end_line)
+            const refs = collectRefPositions(sf, sf).filter(r => inBlock(r.line))
+            const syms = await checker.getSymbolAtLocation(refs.map(r => r.node))
+            const tokens = new Map<string, Set<string>>()
+            for (let i = 0; i < refs.length; i++) {
+                const sym = syms[i]
+                tokens.set(`${refs[i]!.line}:${refs[i]!.col}`, sym ? await locationsOf(sym) : new Set())
+            }
+            out.set(file, { tokens })
+        }
+    } finally {
+        await api.close()
+    }
+    return out
+}
 
 // A representative matrix cell + a cell carrying a test-file path (for the 4th coord level).
 const cell = { db: 'postgres', version: 'newest', connector: 'pg' }
@@ -254,6 +317,94 @@ if (!existsSync(INDEX)) {
             Number(meta.map['deduplicated_test_files'] ?? '0') > 0)
         check('no test ref whose name the index doesn\'t have',
             db.all<{ n: number }>(`SELECT count(*) AS n FROM test_ref WHERE symbol_name NOT IN (SELECT name FROM symbol UNION SELECT name FROM member)`)[0]!.n === 0)
+
+        // the findings of the audit of the searcher
+        check('reconcile (master): a protected member a def shows is no drift (Connection.compatibilityVersion, Table.column)',
+            db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile_gap g WHERE g.source='master' AND g.side='extra_in_simplified'
+                AND EXISTS (SELECT 1 FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id
+                            WHERE m.name=g.member_name AND m.access='protected' AND mo.area!='simplified')`)[0]!.n === 0
+            && db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='master' AND simplified_name IN ('Connection', 'Table')`)[0]!.n === 2)
+        check('reconcile (master): a field no interface declares isn\'t missing (DynamicConditionBuilder.definition)',
+            db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile_gap g WHERE g.source='master' AND g.side='missing_in_simplified'
+                AND NOT EXISTS (SELECT 1 FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id
+                                WHERE m.name=g.member_name AND m.access='public' AND m.visibility!='internal' AND mo.area!='simplified')`)[0]!.n === 0
+            && db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile WHERE source='master' AND simplified_name='DynamicConditionExpression'`)[0]!.n === 1)
+        {
+            const detail = report(['--search', 'PgPoolQueryRunner', '--for', 'bare', '--tests', 'detail'])
+            const summary = report(['--search', 'PgPoolQueryRunner', '--for', 'bare', '--tests', 'summary'])
+            check('--tests lists a suite a helper declares (PgPoolQueryRunner → describeRunnerContract)',
+                /test\/runners\/postgres\/PgPoolQueryRunner\.test\.ts\s+\(suite runners, db postgres, \d+ test/.test(detail) && detail.includes('describeRunnerContract('))
+            check('--tests counts the suites apart from the matrix tests on newest',
+                /- query-runner tests \(test\/runners\/\): \d+ in \d+ file/.test(summary) && !/matrix tests: .*postgres \d+\/\d+/.test(summary))
+        }
+        check('keyof bridge through a conditional: _zonedUntil and _yearMonthWithRejecting have a caller',
+            ['_zonedUntil', '_yearMonthWithRejecting'].every(op => Q.callChain(db, op, false, meta.resolved).hops.length > 0))
+        {
+            const orphans = db.all<{ name: string }>(`SELECT DISTINCT m.name FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id
+                WHERE mo.path='src/sqlBuilders/SqlBuilder.ts' AND s.kind='interface' AND s.name!='SqlBuilder' AND (s.name LIKE 'Sql%' OR s.name LIKE 'Aggregate%')
+                AND NOT EXISTS (SELECT 1 FROM invocation i WHERE i.resolved_member_id=m.id) ORDER BY m.name`).map(r => r.name)
+            const unexplained = orphans.filter(o => !(o in OPERATIONS_WITHOUT_CALLER))
+            const stale = Object.keys(OPERATIONS_WITHOUT_CALLER).filter(o => !orphans.includes(o))
+            check('every operation of SqlBuilder.ts has a caller, or the reason it has none',
+                unexplained.length === 0 && stale.length === 0, `without caller: ${unexplained.join(', ')}; listed but called: ${stale.join(', ')}`)
+        }
+        {
+            const file = 'test/runners/general/DataTypeOperations.test.ts'
+            const line = readFileSync(file, 'utf8').split('\n').findIndex(l => l.includes('= DynamicConditionOfVersion1<')) + 1
+            check('a local alias of an import is a ref under the name it imports (DynamicConditionOfVersion1)',
+                line > 0 && db.all<{ n: number }>(`SELECT count(*) AS n FROM test_ref r JOIN test_block b ON b.id=r.test_block_id
+                    JOIN symbol s ON s.id=r.resolved_symbol_id JOIN module mo ON mo.id=s.module_id
+                    WHERE b.file=? AND r.line=? AND r.symbol_name='DynamicCondition' AND mo.path LIKE 'src/exports/v1/%'`, [file, line])[0]!.n === 1)
+        }
+        {
+            const ownImpl = (cls: string): boolean => Q.members(db, '_concat').some(m => m.owner === cls)
+            const r = report(['--search', '_concat', '--for', 'bare', '--ref-implements', 'full']).split('\n')
+            check('--ref-implements says which dialect overrides _concat and from which class each one inherits it',
+                SQL_BUILDERS.every(c => { const l = r.find(x => x.includes(`class \`${c}\``)); return !!l && (ownImpl(c) ? /implementation spans/.test(l) : /inherits it from `\w+`/.test(l)) }))
+            // every `new` of the class or of its facade constructor in src/, read from the source, is a site of the report
+            const NEW = /new SelectQueryBuilder(Of)?\(/
+            const expected = new Set<string>()
+            for (const path of walkFiles('src', '.ts')) {
+                const lines = readFileSync(path, 'utf8').split('\n')
+                for (let i = 0; i < lines.length; i++) if (NEW.test(lines[i]!)) expected.add(`${path}:${i + 1}`)
+            }
+            const sites = new Set(report(['--search', 'SelectQueryBuilder', '--for', 'bare', '--ref-new', 'full']).split('\n')
+                .map(l => /^- (src\/[^:]+:\d+) /.exec(l)?.[1]).filter((x): x is string => !!x))
+            check('--ref-new lists every `new` of the class and of its facade constructor (new SelectQueryBuilderOf), and nothing else',
+                expected.size > 0 && eq([...sites].sort(), [...expected].sort()), `report ${sites.size}, source ${expected.size}`)
+        }
+        {
+            // A twin gets the rows of its representative; resolved on its own, it must give the same refs. And no
+            // identifier of a test block that resolves to an indexed declaration may be left out by the name filter.
+            const groups = [...findTwins(walkFiles('test/db/postgres/newest', '.test.ts'))]
+            const pair = groups.find(([rep]) => rep.endsWith('/select.basic.test.ts')) ?? groups[0]
+            const twin = pair?.[1][0]
+            const aliasFile = 'test/runners/general/DataTypeOperations.test.ts'
+            const indexed = new Set(db.all<{ loc: string }>(`SELECT mo.path || ':' || s.start_line || ':' || s.start_col AS loc FROM symbol s JOIN module mo ON mo.id=s.module_id
+                UNION SELECT mo.path || ':' || m.start_line || ':' || m.start_col FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id`).map(r => r.loc))
+            const stored = (file: string): Map<string, string | null> => new Map(db.all<{ at: string, loc: string | null }>(
+                `SELECT r.line || ':' || r.col AS at,
+                        COALESCE((SELECT mo.path || ':' || m.start_line || ':' || m.start_col FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id WHERE m.id=r.resolved_member_id),
+                                 (SELECT mo.path || ':' || s.start_line || ':' || s.start_col FROM symbol s JOIN module mo ON mo.id=s.module_id WHERE s.id=r.resolved_symbol_id)) AS loc
+                 FROM test_ref r JOIN test_block b ON b.id=r.test_block_id WHERE b.file=?`, [file]).map(r => [r.at, r.loc]))
+            if (!twin) {
+                check('a twin to compare with its representative', false, 'no twin among the postgres newest cells')
+            } else {
+                const recomputed = await recomputeRefs([twin, aliasFile], db)
+                for (const file of [twin, aliasFile]) {
+                    const rows = stored(file)
+                    const tokens = recomputed.get(file)!.tokens
+                    const lost = [...tokens].filter(([at, locs]) => [...locs].some(l => indexed.has(l)) && !rows.has(at)).map(([at]) => at)
+                    check(`no identifier that resolves to an indexed declaration is left out (${file})`, lost.length === 0, `lost at ${lost.slice(0, 5).join(', ')}`)
+                    if (file !== twin) continue
+                    const differ = [...rows].filter(([at, loc]) => {
+                        const locs = tokens.get(at)
+                        return !locs || (loc === null ? [...locs].some(l => indexed.has(l)) : !locs.has(loc))
+                    }).map(([at]) => at)
+                    check(`a twin resolved on its own gives the refs of its representative (${twin})`, rows.size > 0 && differ.length === 0, `differ at ${differ.slice(0, 5).join(', ')}`)
+                }
+            }
+        }
     } finally {
         db.close()
     }

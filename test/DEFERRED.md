@@ -148,6 +148,18 @@ Each entry says what it is, why it waits, and what is already known.
   to raise it.
 - **Why deferred:** not started.
 
+## The overloads of a fragment function, measured
+
+- **What:** measure what the 2^N call signatures of `FragmentFunction1..5`
+  (one per combination of a value or a value of the query in each argument, 32
+  for five; also the `IfValue` and `MaybeOptional` forms) cost the compiler,
+  against a shape with fewer signatures, as
+  [`src/COMPILER.md`](../src/COMPILER.md) says ("Not measured").
+- **Why deferred:** it isn't a renaming to measure but another design of the
+  signatures, which changes what a call infers, its hover and the text of its
+  errors; it needs that design first. A trace bounds its share at about 1.2 %
+  of the types.
+
 ## A cleanup proposal for dead code in `src/`
 
 - **What:** a list of code in `src/` that no test reaches and that looks

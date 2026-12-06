@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.91
----
 # Extreme dynamic queries
 
 Most dynamic queries only need a condition that disappears when its value is missing, and [Dynamic queries](dynamic-queries.md) explains that. This page is for when the query itself takes its shape at run time: the client chooses the columns that come back, the filter arrives as an object from outside, or using a value depends on the permissions of the user.

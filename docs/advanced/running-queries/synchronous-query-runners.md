@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 <!-- doc-code-template: sqlite -->
 # Synchronous query runners
 

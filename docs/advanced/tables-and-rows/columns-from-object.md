@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Extract columns from an object
 
 These functions take the columns out of a table, a view or any object that has columns, keeping their types. They answer questions like "select all the columns of this table except these two", or "which columns of this table can I write?". The result can go to a `select` or your own code.

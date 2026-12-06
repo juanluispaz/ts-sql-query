@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Complex projections
 
 A complex projection gives each row of the result the shape of a nested object, instead of a flat list of columns. It's the way to answer things like "each customer with their name grouped in an object", or "each company with its parent company in a `parent` property, when it has one".

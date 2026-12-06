@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.01
----
 # NoopQueryRunner
 
 A query runner that takes the place of the database: it sends nothing, and always returns empty results. Useful for running code without a database when the results don't matter, and, wrapped in a [`ConsoleLogQueryRunner`](ConsoleLogQueryRunner.md), for seeing the SQL each call writes. It is a [`MockQueryRunner`](MockQueryRunner.md) without a function, so with the one that gives those results, `noopQueryExecutor`, that rejects a transaction inside another one by default: to decide the result of each statement in a test, use `MockQueryRunner` with a function of yours.

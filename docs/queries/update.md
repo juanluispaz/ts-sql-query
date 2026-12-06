@@ -1,7 +1,3 @@
----
-search:
-  boost: 4
----
 # Update
 
 An update changes the value of some columns in the rows of a table that meet a condition. The other rows, and the other columns of those rows, stay as they are. It's the way to do things like "this customer has a new last name", or "all the customers of this company move to another one".

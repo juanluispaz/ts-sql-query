@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.573
----
 <!-- doc-code-template: postgresql -->
 # Combining with another library
 

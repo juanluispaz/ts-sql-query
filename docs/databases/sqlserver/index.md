@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.59
----
 <!-- doc-code-template: sqlserver -->
 # SQL Server
 

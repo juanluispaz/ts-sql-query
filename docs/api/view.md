@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # View API
 
 This API defines the structure of database views within `ts-sql-query`. It provides methods to declare the columns exposed by the view, including their types and nullability. Although views are read-only and do not support insertions or updates, their column definitions are used internally by queries to ensure type safety and to generate valid SQL statements.

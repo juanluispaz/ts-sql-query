@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Type adapters API
 
 This page documents the API for defining and customizing type adapters in `ts-sql-query`. Type adapters transform values when reading from or writing to the database, supporting use cases such as custom serialization, non-standard boolean mappings, and enforced type casting.

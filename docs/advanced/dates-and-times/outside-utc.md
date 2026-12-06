@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # A database outside UTC
 
 What to do when the zone of the database isn't UTC, or when the values already stored were written in another zone. The rule, and how to set the zones up, is in [Time zones](../../configuration/time-zones.md).

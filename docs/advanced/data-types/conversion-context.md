@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.5
----
 # The context of a conversion
 
 A value is converted by several steps on its way to the database and back: the type adapter of its column, the class of its data type, the type adapter of a type requested for it, and the connection. Each step receives, besides the value, a **context**: what the value is, what the step may change for the steps after it, and what it can tell the query runner. This page says what each step sees and when to use each part of the context. The list of every member is in [What each context has](../../api/type-adapters.md#what-each-context-has); writing the conversions themselves, in [Type adapters](type-adapters.md) and [A value of a class of yours](branded-and-opaque-types.md#a-value-of-a-class-of-yours).

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.2
----
 # SQL Server Error Mapping
 
 Search this page for the code, number or message your error has. Its row says the `errorReason` the library gives it, and the fields it fills. How to catch the error, and what to do with it, is in the [overview](../../api/error-management/overview.md). The error of the driver is in the `cause` of the error.

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.13
----
 # Behavior changes from v1
 
 An application that moves from v1 to v2 gets other results in some places without changing a line: v2 corrects what v1 emitted wrong, rejects what v1 lost without telling, refuses to compile queries that never worked, and changes the SQL text it writes. There is nothing to do about these unless your code relied on the old result: if it compensated for a wrong value, remove the compensation; if it needs the old value back, some have a property of the connection for it. What you do have to change is in [Migrating from v1](migrating-from-v1.md).

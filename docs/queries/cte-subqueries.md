@@ -1,7 +1,3 @@
----
-search:
-  boost: 3
----
 # CTE (with clause) & subqueries
 
 A subquery is a select inside another select. It's the way to answer questions that need the result of one select to write another one, like "the customers of the companies whose name contains this text", "the companies that have at least one customer", or "each company with its number of customers".

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Delete API
 
 This API provides methods to construct and execute SQL `DELETE` statements using a fluent interface in `ts-sql-query`. It allows for conditional deletion, joining with other tables, and optionally returning deleted data.

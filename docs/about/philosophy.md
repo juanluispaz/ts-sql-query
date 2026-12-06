@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.13
----
 # Philosophy and Design Goals
 
 `ts-sql-query` brings SQL into TypeScript, with its types checked by the compiler. It doesn't hide SQL behind objects and conventions: it keeps the **declarative nature of SQL**, and adds **compile-time validation** and the possibility of building a query from reusable parts.

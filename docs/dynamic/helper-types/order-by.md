@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Dynamic order by
 
 An order that arrives from outside is received by `orderByFromString` and its variants, explained in [Order and page from a request](../optional-parts/order-and-page.md). They receive a plain `string`, so a wrong order is found only when the code runs. This page is the reference of the types, exported from `ts-sql-query`, which let the compiler check that text. Using them is optional, and they don't change the query.

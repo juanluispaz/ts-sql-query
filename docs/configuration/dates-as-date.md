@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Dates as Date
 
 The `local…` types (`localDate`, `localTime`, `localDateTime`) give a value as a JavaScript `Date`. This page says how to read it.

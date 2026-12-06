@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.5
----
 <!-- doc-code-template: sqlite -->
 # SQLite functions and extensions
 

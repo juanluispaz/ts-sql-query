@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.13
----
 # For AI agents
 
 The documentation is also published for AI coding agents, split so an agent reads only what its task needs.

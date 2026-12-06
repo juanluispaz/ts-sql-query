@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.575
----
 # LoggingQueryRunner
 
 A query runner that calls your logger with each statement and its result or error, and runs the statement with the query runner it wraps. Useful for debugging, measuring and auditing the statements. It is an [`InterceptorQueryRunner`](InterceptorQueryRunner.md) that carries the instant each statement began; to carry data of your own between the call before a statement and the call after it, extend `InterceptorQueryRunner`. To log without a logger object, extend it: see [A logger of your own, as a class](#a-logger-of-your-own-as-a-class).

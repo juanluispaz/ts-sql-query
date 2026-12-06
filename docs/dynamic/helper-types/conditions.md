@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Dynamic conditions
 
 A dynamic filter is a condition that arrives as data, and [Dynamic filters](../caller-decides/filters.md) explains how it works. This page is the reference of these types, exported from `ts-sql-query`. They describe the object that `connection.dynamicConditionFor(fields).withValues(filter)` receives. They exist only for TypeScript and don't change the query.

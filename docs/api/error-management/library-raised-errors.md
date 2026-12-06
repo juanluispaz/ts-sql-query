@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.25
----
 # Library-Raised Errors
 
 These are the reasons the library raises by itself, without the database saying anything: a query it refuses, a value it can't convert, a transaction used in the wrong way. Each row says what the reason means, what causes it, and how it arrives. For a code or a message of the database, go to the page of [your database](overview.md#where-to-find-a-reason-or-a-code).

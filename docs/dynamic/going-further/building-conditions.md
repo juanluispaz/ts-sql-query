@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Building a condition step by step
 
 !!! warning "This is not the usual way of writing a dynamic query"

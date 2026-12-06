@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Update API
 
 This API provides methods to build and execute SQL `UPDATE` statements using a fluent interface in `ts-sql-query`. It allows you to conditionally set columns, control update behavior dynamically, use joins, and optionally return affected data.

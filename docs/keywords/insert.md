@@ -1,7 +1,3 @@
----
-search:
-  boost: 5
----
 # Insert Keywords
 
 Look for an SQL keyword of an `INSERT` to find the method that writes it. The syntax of conflicts varies, so see [what each database offers](../queries/insert-on-conflict.md#what-each-database-offers).

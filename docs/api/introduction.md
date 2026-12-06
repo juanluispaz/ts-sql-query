@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # API Introduction
 
 The most common operations on data are supported by `ts-sql-query`. When a database does not support a specific feature, `ts-sql-query` attempts to emulate it within the generated SQL. If that is not possible, a compile-time error will be raised in your source code.

@@ -1,7 +1,3 @@
----
-search:
-  boost: 4
----
 # Insert and update with a shape
 
 A shape maps the property names of the values to write to the columns of the table, for when they don't have the same name, and it limits what is written: only the values included in the shape are inserted or updated, and any other property in the object is ignored. It's what makes possible to write the values of an object that comes from somewhere else, as it is, and to update more than one table in the same query.

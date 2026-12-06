@@ -1,7 +1,3 @@
----
-search:
-  boost: 4
----
 # Delete
 
 A delete removes from a table the rows that meet a condition. It's the way to do things like "this customer no longer exists", or "remove all the customers of this company".

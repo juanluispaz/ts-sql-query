@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Aggregate as an array of objects
 
 An array aggregate returns the related rows of a one-to-many relation as an array inside each row of the result: each company with the array of its customers. It's the way to answer questions like "the companies, each one with its customers" with a single query, without running another query per company and without grouping the rows in your code.

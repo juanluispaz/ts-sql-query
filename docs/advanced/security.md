@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Security
 
 This page answers two questions: what keeps the data of a request out of the SQL of a query, and what is left to your code. A request is anything that arrives from outside your code: the body of an HTTP request, a query string, a form, a message from another system.

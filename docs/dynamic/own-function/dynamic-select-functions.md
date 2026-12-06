@@ -1,7 +1,3 @@
----
-search:
-  boost: 1
----
 # Functions that return a dynamic select
 
 This example puts everything together in one function: `getSubcompanies` returns the subcompanies of a company. The caller chooses the columns and passes a filter and an order, and the type of the result has only the columns they asked for. The query joins the favourite customer only when it's needed.

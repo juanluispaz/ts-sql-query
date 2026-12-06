@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.575
----
 # MockQueryRunner
 
 A query runner that takes the place of the database in a test: your function receives each statement, can check its SQL and its parameters, and decides its result. If the results don't matter, [`NoopQueryRunner`](NoopQueryRunner.md) needs no function.

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Insert API
 
 This API provides methods to construct and execute SQL `INSERT` statements using a fluent interface in `ts-sql-query`. It supports inserting single or multiple rows, inserting from a SELECT statement, handling conflict resolution (e.g., upserts), and optionally returning inserted data.

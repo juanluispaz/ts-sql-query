@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.53
----
 # Mapping
 
 To use a table or a view in a query, you describe it in TypeScript: a class with one property for each column. This page has how to map tables and views, the kinds of columns there are, how to group them, how to add columns computed in the query, and how to call the procedures and functions of your database. The [types of the columns](data-types.md) have their own page.

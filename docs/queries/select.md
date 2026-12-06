@@ -1,7 +1,3 @@
----
-search:
-  boost: 4
----
 # Select
  
 A select reads rows from the database. This page explains what you can ask for beyond the [basic structure](basic-query-structure.md): reading from several tables, ordering the rows, removing the repeated ones, returning a part of them or a single value, and which method to use to execute the select depending on how many rows you expect.

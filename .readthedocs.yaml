@@ -17,3 +17,30 @@ build:
     post_build:
       - mkdir -p $READTHEDOCS_OUTPUT/html/
       - cp --recursive site/* $READTHEDOCS_OUTPUT/html/
+
+# The order of the results of the search of Read the Docs (its search page and API; the search box of the site is the
+# one of Zensical, which has no ranking per page). Three levels: the guides of everyday use 2, the rest 0 (nothing to
+# write), the background pages of about/ -3. A new guide of everyday use goes in the first group. The patterns match
+# the built HTML, and the last one that matches wins.
+search:
+  ranking:
+    'queries/*': 2
+    'dynamic/building-blocks/*': 2
+    'dynamic/optional-parts/*': 2
+    'dynamic/caller-decides/*': 2
+    'configuration/connection/*': 2
+    'configuration/mapping/*': 2
+    'configuration/data-types/*': 2
+    'configuration/dates-and-times/*': 2
+    'configuration/query-runners/index.html': 2
+    'about/*': -3
+    'about/faqs/*': 0
+    'about/limitations/*': 0
+  # Kept out of the search, as the search box of the site does (search: exclude in their front matter)
+  ignore:
+    - 'search.html'
+    - 'search/index.html'
+    - '404.html'
+    - '404/index.html'
+    - 'about/changelog/v1/*'
+    - 'about/changelog/v2/*'

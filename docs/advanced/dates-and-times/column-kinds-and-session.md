@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Temporal columns and the session
 
 What each database does with the zone of a temporal column, and with the zone of the session. The rule, and how to set the zones up, is in [Time zones](../../configuration/time-zones.md).

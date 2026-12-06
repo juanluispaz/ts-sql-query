@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Connection API
 
 This interface exposes all the methods required to interact with the database via `ts-sql-query`. It allows creating, executing and customizing SQL expressions, managing transactions, using constants, aggregates and sequences, and composing raw or typed SQL fragments.

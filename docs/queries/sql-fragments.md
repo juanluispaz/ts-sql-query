@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.92
----
 # SQL fragments
 
 A SQL fragment is a piece of SQL written by you, which the library puts in the query as you wrote it. It's what you use when the library doesn't offer what you need: a function or an operator of your database, a hint for the optimizer, a clause like `for update`.

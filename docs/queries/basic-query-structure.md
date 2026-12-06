@@ -1,7 +1,3 @@
----
-search:
-  boost: 3
----
 # Basic query structure
 
 A query is a chain of method calls, and each call is a clause of the SQL: `selectFrom(tCustomer)` is the `from customer`, `where(...)` is the `where`, and so on. Nothing is sent to the database while you write the chain: the query runs when you call one of the `execute` methods.

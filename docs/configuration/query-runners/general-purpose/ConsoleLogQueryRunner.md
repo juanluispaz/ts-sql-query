@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.01
----
 # ConsoleLogQueryRunner
 
 A query runner that writes each statement on the standard output with `console.log`, before running it with the query runner it wraps. It is a [`LoggingQueryRunner`](LoggingQueryRunner.md) that writes with `console.log`: to send the statements somewhere else, give a `LoggingQueryRunner` your functions, or [extend it](LoggingQueryRunner.md#a-logger-of-your-own-as-a-class) as this one does.

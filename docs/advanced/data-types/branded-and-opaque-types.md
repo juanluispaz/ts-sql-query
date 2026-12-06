@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Branded and opaque types
 
 A column of units in stock is a `number` in the database, and so is a column of an id. A **branded type** keeps them apart in your code: it's a `number`, a `string` or a `bigint` with a mark that only TypeScript sees, so an id can't be given where a number of units goes, and the compiler says so. An **opaque type** goes further: your code doesn't make or look into its values except through the functions you write for it. It is a brand that nothing else can imitate, or a value of a class of yours, like an amount of money as an object.

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Data types of your own
 
 A data type of yours gives a column your own TypeScript type, like a number of units in stock that your code doesn't mix with other numbers, or a value only your code understands, like a JSON document. It is a class that extends a family of the library, declared once and used wherever a value of that type goes: in each column, [constant](../../queries/basic-query-structure.md), [SQL fragment](../../queries/sql-fragments.md) and argument of a fragment. The family says which operations the values offer in a query, their type in the database and how they are converted.

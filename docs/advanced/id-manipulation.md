@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.1
----
 # Public ids
 
 A sequential id says too much when it leaves your backend in a URL or a response: how many rows there are, how fast they grow, and which other ids exist, so anyone can try the next one. This page is a guide to the ways of giving the outside something other than that number, what each one protects and what it costs, and how each one is mapped with ts-sql-query, so that your queries keep working with the id as usual.

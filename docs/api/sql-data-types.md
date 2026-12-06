@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # SQL data types API
 
 This page documents the types and the functions of the SQL data type of a column: the type of the column in the database, its family and what refines it. To learn what it's for, how to declare it and what each database does with it, see [The type of a column in the database](../advanced/data-types/sql-data-types.md).

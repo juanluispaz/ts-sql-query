@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Methods of your own
 
 A [data type of yours](own-data-types.md) has the operations of its family, and its class can add methods of its own: a method that writes its SQL, like a number of milliseconds in seconds, and a method that a dynamic filter can call by its name, like whether a birthday falls on 29 February. To give a method of the family another signature, like multiplying milliseconds by a plain number, see [Combining your type with other values](branded-and-opaque-types.md#combining-your-type-with-other-values), which also has the types `ts-sql-query` exports to write the signatures.

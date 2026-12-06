@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.12
----
 # FAQs
 
 ## How does ts-sql-query model queries?

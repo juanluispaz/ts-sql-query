@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.61
----
 # Deep utilities
 
 These are the versions for nested objects of the built-in `Pick<Type, Keys>`, `Omit<Type, Keys>` and `keyof Type`: they work with **dotted paths**, like `'company.name'`, instead of top-level keys. They are exported from `ts-sql-query`.

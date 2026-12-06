@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Data types API
 
 This page documents what a class of a data type has and what a data type of yours can use: the families it extends, the statics of its class, the methods its own methods can call, registering it by its name, exposing its operations to a dynamic filter, and the types to write its signatures. To learn what a data type of yours is for and how to write one, see [Data types of your own](../advanced/data-types/own-data-types.md).

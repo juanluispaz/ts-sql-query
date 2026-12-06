@@ -1,7 +1,3 @@
----
-search:
-  boost: 3
----
 # Compound select
 
 A compound operator combines the rows of two selects into a single result: the rows of one select are put with the rows of the other one. It's the way to answer questions like "all the customers and all the companies in a single list", or "the customers that are also suppliers".

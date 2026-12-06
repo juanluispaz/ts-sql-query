@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Utility types
 
 These types give you, from a table or a view, the type of what you read and write, so you don't have to write it by hand: the parameter of a function that inserts a customer, or the return type of one that reads it. They are exported from `ts-sql-query`.

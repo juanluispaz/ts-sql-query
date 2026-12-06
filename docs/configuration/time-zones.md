@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Time zones
 
 A date and time either has a known zone or it doesn't:

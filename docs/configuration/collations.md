@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Collations & case sensitivity
 
 Two databases running the *same* SQL can disagree on whether `'ADA'` equals `'ada'` or `'café'` equals `'cafe'`. The reason is the **collation** — the rule each engine uses to compare and sort text — and each database ships with a different default one. This page explains what that means, why it makes a portable query behave differently per engine, and the options ts-sql-query gives you to take control.

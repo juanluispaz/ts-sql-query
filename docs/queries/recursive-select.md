@@ -1,7 +1,3 @@
----
-search:
-  boost: 3
----
 # Recursive select
 
 A recursive select reads its own results to find more rows. It's the way to walk data that points to itself when you don't know how many levels there are: a company and its parent company, a tree of categories, an organization chart, or a graph of connected nodes. It answers questions like "all the companies above this one", "everything below this category", or "what can be reached from this node".

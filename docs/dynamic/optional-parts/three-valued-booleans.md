@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Booleans and three-valued logic
 
 A boolean in JavaScript is `true` or `false`. A boolean in SQL can also be `null`, which means "unknown", and that's why it's called three-valued logic. When a column has no value, a comparison with it is neither true nor false: it's `null`, and the row is left out of the result.

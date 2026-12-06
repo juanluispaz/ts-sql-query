@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Queries from a request
 
 Sometimes the caller of your code decides what to ask for: which rows, in which order and which page. Instead of writing one endpoint or one query for each question, you write one query and the caller sends the parts that vary. This page shows the two usual cases applied; each piece has its details in its own page.

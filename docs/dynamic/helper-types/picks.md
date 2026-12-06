@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Dynamic picks
 
 Picking columns dynamically lets the caller choose which columns a query returns, and [Picking columns dynamically](../caller-decides/picks.md) explains how it works and shows it with its queries. This page is the reference of the functions and types to pick columns, exported from `ts-sql-query`.

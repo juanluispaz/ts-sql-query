@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.25
----
 # Error Types
 
 `TsSqlErrorReason` is the object in the `errorReason` of an error: its `reason` says what went wrong, and the other fields depend on the reason. This page lists every reason with its fields. What each one means and what causes it is in [library-raised errors](library-raised-errors.md) and in the page of [your database](overview.md#where-to-find-a-reason-or-a-code). To read them in code, see [TypeScript types](typescript-types.md).

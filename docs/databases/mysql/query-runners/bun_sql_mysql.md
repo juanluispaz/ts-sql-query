@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.577
----
 <!-- doc-code-template: mysql -->
 # Bun SQL for MySQL
 

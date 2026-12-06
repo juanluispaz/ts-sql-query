@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # The context of a query
 
 A query runner receives a query as its text and its parameters. To log or monitor it, you may want to know more: which query it is, where in your code it was executed, the type of each parameter or of each column of the result. The library keeps that for each query it builds in the **context of the query**, a `QueryContext`, which travels hidden with the parameters: it isn't sent to the database, and it doesn't show up when the parameters are listed, spread or serialised.

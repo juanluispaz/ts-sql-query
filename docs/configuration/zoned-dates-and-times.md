@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 <!-- doc-code-library-functions -->
 # Zoned dates and times
 

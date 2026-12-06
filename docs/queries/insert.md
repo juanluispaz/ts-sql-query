@@ -1,7 +1,3 @@
----
-search:
-  boost: 4
----
 # Insert
 
 An insert adds new rows to a table. You start it with `connection.insertInto(table)`, say what to insert, optionally ask for something back, and execute it.

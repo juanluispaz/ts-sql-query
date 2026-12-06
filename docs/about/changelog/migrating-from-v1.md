@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.13
----
 # Migrating from v1
 
 This page lists what you have to change in an application that runs on `ts-sql-query` v1: what stops compiling, and what keeps compiling but needs you to do something. What v2 changes by itself, with nothing to do unless your code relied on the old result (wrong results of v1 that are now right, the SQL text), is in [Behavior changes from v1](behavior-changes-from-v1.md).

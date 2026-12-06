@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Restricting values
 
 Which values can be seen often depends on who asks. A list can have less detail for some roles, and a field can need a permission. There are two ways of handling a value the user can't see: hide it and keep the column, or refuse the query that uses it.

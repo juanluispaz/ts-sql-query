@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Typing dynamic queries from the database types
 
 A function that serves many callers receives a filter, the columns to return and an order. Its parameters need types, so that the compiler checks each call and the result has only the columns that were asked for. These types can come from two places: from the columns of the query, or from [an interface you write](from-business-model.md). This page takes them from the columns.

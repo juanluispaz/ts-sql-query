@@ -1,7 +1,3 @@
----
-search:
-  boost: 5
----
 # Transaction Keywords
 
 Look for an SQL keyword of a transaction to find the method that writes it. SQLite has no `isolationLevel` method. The levels of each database are in [what each database offers](../queries/transaction.md#what-each-database-offers).

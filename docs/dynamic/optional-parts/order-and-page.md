@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Order and page from a request
 
 The order of a list and the page being shown usually come from outside your code: the column the user clicked, the number of the page. The order arrives as text, and any of these values can be missing, so a query needs methods that receive them as they come.

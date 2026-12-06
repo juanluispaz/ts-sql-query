@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.4
----
 # Metadata of a query and its parameters
 
 A type adapter knows things about the values it converts that the query runner can't tell from the SQL and the parameters: that a value is personal data and must not be logged, that a parameter must be bound with a type of the driver, that a query reads a table your monitoring wants to count. The **metadata** is how the type adapter tells it: it keeps a value under a key of its own, for one parameter or for the whole query, and the query runner reads it in the [context of the query](query-execution-metadata.md). The metadata is never sent to the database.

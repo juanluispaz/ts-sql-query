@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.11
----
 # Limitations
 
 The first two sections are things the library doesn't write, and what to do instead. The others answer questions that look like limitations, and aren't.

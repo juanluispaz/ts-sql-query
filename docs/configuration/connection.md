@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.54
----
 # Connection
 
 A connection object is what you run your queries with. You define one class for your database, and create an instance of it with a query runner, which connects it to your driver. This page has how to do both, and the options that apply to every database. What is particular to one database is on [its own page](../databases/postgresql/index.md).

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.55
----
 # Data types
 
 Each column you [map](mapping.md) has a type, which decides two things: the TypeScript type of its values, and the operations a query offers for it. This page has the types and which one to choose; a type of your own, its methods, and converting the values in your own way are in [Data types of your own](../advanced/data-types/own-data-types.md) and the pages next to it.

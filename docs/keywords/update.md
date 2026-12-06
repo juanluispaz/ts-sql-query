@@ -1,7 +1,3 @@
----
-search:
-  boost: 5
----
 # Update Keywords
 
 Look for an SQL keyword of an `UPDATE` to find the method that writes it. What each database offers is in [availability in each database](../queries/update.md#availability-in-each-database).

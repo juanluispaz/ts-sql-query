@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Optional joins
 
 An optional join is a join that the library writes in the SQL only if the query uses the joined table. It's meant for a query whose columns or conditions are decided while it runs: if the query doesn't need the table, the database doesn't have to read it.

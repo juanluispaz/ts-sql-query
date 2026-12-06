@@ -1,7 +1,3 @@
----
-search:
-  boost: 5
----
 # Function and Operator Keywords
 
 Look for an SQL function or operator to find the method that writes it. In the tables, `value` is a column or any other expression, and `connection` is your connection. Several SQL forms in a row are the same method: the library writes the one of your database.

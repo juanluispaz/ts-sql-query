@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.5
----
 # SQL Server functions
 
 Some queries call a function that SQL Server doesn't have built in. This page says what each one is for and when a query calls it; its code is in a file of SQL to run once in the database (see [Creating them](#creating-them)). A query that calls a function the database doesn't have fails with the error of the database for a function that doesn't exist; the other queries work without it, so you only need the functions of what you use.

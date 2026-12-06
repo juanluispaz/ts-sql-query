@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Transaction
 
 A **transaction** groups several statements so that all of them happen or none of them does. A **commit** saves all the changes of the transaction; a **rollback** undoes all of them.

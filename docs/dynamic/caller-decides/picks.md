@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Picking columns dynamically
 
 The caller chooses which columns come back, as in GraphQL. You write all the columns that can be returned in a map, and the function keeps those the caller picks. The query only has those columns.

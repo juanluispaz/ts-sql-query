@@ -1,7 +1,3 @@
----
-search:
-  boost: 4
----
 # Insert on conflict ("upsert")
 
 An "upsert" is an insert that, if the row already exists, updates it instead: "create this customer, or update it if it's already there". It solves the problem of keeping a row up to date without knowing whether it exists. Doing it yourself takes a select followed by an insert or an update, which means two queries, and another connection can insert the same row between them. With an upsert it is one statement, and the database decides what to do.

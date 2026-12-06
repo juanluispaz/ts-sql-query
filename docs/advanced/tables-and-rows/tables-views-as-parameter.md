@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Passing tables and views as parameter
 
 A function that builds a part of a query, like a subquery or a condition, may need a table of that query. If the query uses the table itself, the function can use `tCompany` directly. When the query uses an alias of the table, like `tCompany.as('company')`, or the table prepared for a left join, the function has to receive that object, and the parameter needs a type:

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.5
----
 # The type of a column in the database
 
 The [data type](../../configuration/data-types.md) of a column says what the value is in TypeScript and how the library converts it: an `int`, a `localDateTime`, an exact decimal of yours. It doesn't say what the column is in the database: an exact decimal can be a `numeric(18, 4)` or a `decimal(10, 2)`, a `string` a `varchar(50)` or an `nvarchar(max)`. The **SQL data type** says it: the family of the type in the database, with what refines it (the precision and the scale, the length, whether the text is national, the digits of the fraction of the seconds), and, if you want, its name in each database.

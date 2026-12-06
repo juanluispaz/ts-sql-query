@@ -1,7 +1,3 @@
----
-search:
-  boost: 5
----
 # Delete Keywords
 
 Look for an SQL keyword of a `DELETE` to find the method that writes it. What each database offers is in [availability in each database](../queries/delete.md#availability-in-each-database).

@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.25
----
 # Error Management Overview
 
 When a query fails, `ts-sql-query` gives you an error with a `reason` that says what went wrong, on every database: a duplicate key is `SQL_CONSTRAINT_VIOLATED` with `constraintType: 'unique'`, whatever the code of the database is. This page says how to catch an error, how it arrives, what it carries and what to do with it. To find one error by its name or by its code, go to [where to find a reason or a code](#where-to-find-a-reason-or-a-code).

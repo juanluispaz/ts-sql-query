@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Aggregate functions, group by and having
 
 An aggregate function turns many rows into one value: how many there are, their sum, their average, the lowest or the highest. A `group by` splits the rows into groups that have the same values, and gives one row of the result for each group, with the aggregates computed over the rows of that group. They answer questions like "how many customers does each company have", "which companies have more than five customers", or "what is the age of the oldest customer of each company".

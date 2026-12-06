@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.15
----
 <div style="display: flex; flex-direction: column; align-items: center; margin-top: 1.5em; margin-bottom: 2em; gap: 1em; text-align: center;">
 
   <img src="logo.svg" width="100" alt="logo" />

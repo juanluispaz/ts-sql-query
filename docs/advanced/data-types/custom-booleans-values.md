@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.7
----
 # Custom booleans values
 
 Sometimes, especially in [Oracle](../../databases/oracle/index.md) databases, a boolean is stored with values of your own instead of `true` and `false`, for example a column with `'Y'` for `true` and `'N'` for `false`. Your code still works with a `boolean`: you give the column a `CustomBooleanTypeAdapter` with the true value and the false value, both strings or both numbers, and the library converts them.

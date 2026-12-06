@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # What a dynamic query can do
 
 A search form, a table with filters, an API that other systems query: in all of them, what the query has to do is only known when it runs. The usual way of handling this is assembling the query with `if`s and pieces of SQL. The code stops looking like the query it builds, each new option multiplies the cases, and the types can't follow the result.

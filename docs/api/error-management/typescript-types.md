@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.25
----
 # TypeScript Types
 
 This page has the declarations to use when you handle an error in your code. What each reason means is in [Error types](error-types.md), [library-raised errors](library-raised-errors.md) and the page of [your database](overview.md#where-to-find-a-reason-or-a-code).

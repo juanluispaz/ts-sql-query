@@ -1,7 +1,3 @@
----
-search:
-  boost: 1.5
----
 # Dynamic filters
 
 A dynamic filter is a condition that arrives as data: a search screen or another system sends an object that says which fields to compare and how, and the library turns it into SQL. The values go as parameters, and the names must be the ones you list, so the object can't add SQL of its own.

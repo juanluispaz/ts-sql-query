@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.5
----
 # Type adapters
 
 A type adapter changes how a value is converted on its way to the database and back: the value sent, the SQL of its parameter, and the SQL of the value as it leaves the database. Use one when the conversion of the library for the [data type](../../configuration/data-types.md) of a column isn't the one you need: a value of your own type the library doesn't know, like an RGB colour kept as bytes, a type of yours whose values aren't those its family converts, like a date kept as its text, or a value the database must give in another form, like a date as its text.

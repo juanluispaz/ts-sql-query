@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Query runners
 
 A query runner is the piece between the library and your database driver. The connection builds the SQL, and the query runner receives it with its parameters, runs it with the driver, and gives back the rows. You choose one when you create the connection:

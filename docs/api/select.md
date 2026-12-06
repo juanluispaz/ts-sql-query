@@ -1,7 +1,3 @@
----
-search:
-  boost: 0.3
----
 # Select API
 
 This API defines how to construct SQL `SELECT` statements using a fluent interface in `ts-sql-query`. It supports filtering, ordering, pagination, grouping, and joining tables. It also provides support for compound and recursive queries, as well as integration with advanced features like [Oracle](../databases/oracle/index.md)'s `CONNECT BY` or database-specific query customizations.

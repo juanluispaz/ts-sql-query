@@ -1,7 +1,3 @@
----
-search:
-  boost: 2
----
 # Dynamic queries
 
 A dynamic query is a query whose conditions, order or paging depend on what arrives while the program runs. It's what a search form or a list with filters needs: "the customers whose name contains this text, but only if the user wrote a text, ordered by the column the user clicked, and only the requested page".

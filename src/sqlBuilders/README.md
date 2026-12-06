@@ -588,6 +588,11 @@ where JavaScript gives a text. It costs one comparison per operand of these oper
 - **`replaceAll`, `replaceAllInsensitive`**: an empty replacement is the literal `''` (`_appendReplaceOperand`,
   `_escapeRegexpReplacement`, whose dialect part is `_escapeRegexpReplacementText`). An empty text to look for: below.
 
+A comparison with null is not a text operation: there an empty text known when the query is built is what the
+connection sends, null without `allowEmptyString` (`_isNullWhenSent`), and on Oracle always, where an empty text is
+null. It decides `isNull` and `isNotNull` of a constant, settled while the query is built, and the null check of the
+`is` and `isNot` of SQL Server, so they give the rows of `is not distinct from` on the other databases.
+
 ### `replaceAll` with an empty text to look for
 
 `replaceAll` and `replaceAllInsensitive` give what `String.prototype.replaceAll` gives: with an empty text to look for

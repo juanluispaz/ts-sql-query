@@ -14,7 +14,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tOrganization } from '../../domain/connection.js'
+import { tOrganization, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
@@ -75,5 +75,70 @@ describe(ctx.label, () => {
             `)
             assertType<Exact<typeof id, number>>()
         })
+    })
+
+    test('allow-empty-string: default connection compares an empty text as null', async () => {
+        // Without the flag an empty text is sent as null, so comparing with it is comparing with null:
+        // issue 1 has no body (null), issue 2 has one
+        const expected = [
+            { id: 1, isEmpty: true, isNotEmpty: false, emptyIs: true, emptyIsNull: true, emptyIsNotNull: false },
+            { id: 2, isEmpty: false, isNotEmpty: true, emptyIs: false, emptyIsNull: true, emptyIsNotNull: false },
+        ]
+        ctx.mockNext(expected)
+        const empty = ctx.conn.const('', 'string')
+        const result = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({
+                id: tIssue.id,
+                isEmpty: tIssue.body.is(''),
+                isNotEmpty: tIssue.body.isNot(empty),
+                emptyIs: empty.is(tIssue.body),
+                emptyIsNull: empty.isNull(),
+                emptyIsNotNull: empty.isNotNull(),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when body is null then 1 else 0 end as bit) as isEmpty, cast(case when body is not null then 1 else 0 end as bit) as isNotEmpty, cast(case when body is null then 1 else 0 end as bit) as emptyIs, cast(case when (1=1) then 1 else 0 end as bit) as emptyIsNull, cast(case when (0=1) then 1 else 0 end as bit) as emptyIsNotNull from issue where id in (@0, @1) order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            2,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; isEmpty: boolean; isNotEmpty: boolean; emptyIs: boolean; emptyIsNull: boolean; emptyIsNotNull: boolean }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('allow-empty-string: an empty text is a value in a comparison', async () => {
+        // With the flag an empty text is sent as it is: no body is an empty text, and the constant isn't null
+        const conn = ctx.withAllowEmptyString()
+        const expected = [
+            { id: 1, isEmpty: false, isNotEmpty: true, emptyIsNull: false, emptyIsNotNull: true },
+            { id: 2, isEmpty: false, isNotEmpty: true, emptyIsNull: false, emptyIsNotNull: true },
+        ]
+        ctx.mockNext(expected)
+        const empty = conn.const('', 'string')
+        const result = await conn.selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2]))
+            .select({
+                id: tIssue.id,
+                isEmpty: tIssue.body.is(''),
+                isNotEmpty: tIssue.body.isNot(empty),
+                emptyIsNull: empty.isNull(),
+                emptyIsNotNull: empty.isNotNull(),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when case when body = @0 then 1 else 0 end = 1 then 1 else 0 end as bit) as isEmpty, cast(case when not (case when body = @1 then 1 else 0 end = 1) then 1 else 0 end as bit) as isNotEmpty, cast(case when (0=1) then 1 else 0 end as bit) as emptyIsNull, cast(case when (1=1) then 1 else 0 end as bit) as emptyIsNotNull from issue where id in (@2, @3) order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "",
+            "",
+            1,
+            2,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; isEmpty: boolean; isNotEmpty: boolean; emptyIsNull: boolean; emptyIsNotNull: boolean }>>>()
+        expect(result).toEqual(expected)
     })
 })

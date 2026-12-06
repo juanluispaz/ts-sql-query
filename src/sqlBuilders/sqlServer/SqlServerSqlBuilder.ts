@@ -535,8 +535,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (this._isZonedTextComparison(typeClass)) {
             return this._is(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        const valueIsNull = this._isNullValue(value)
-        const valueSourceIsNull = this._isNullValue(valueSource)
+        const valueIsNull = this._isNullWhenSent(value)
+        const valueSourceIsNull = this._isNullWhenSent(valueSource)
         const valueIsOptional = this._isOptionalValue(value)
         const valueSourceIsOptional = this._isOptionalValue(valueSource)
 
@@ -560,8 +560,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (this._isZonedTextComparison(typeClass)) {
             return this._isNot(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        const valueIsNull = this._isNullValue(value)
-        const valueSourceIsNull = this._isNullValue(valueSource)
+        const valueIsNull = this._isNullWhenSent(value)
+        const valueSourceIsNull = this._isNullWhenSent(valueSource)
         const valueIsOptional = this._isOptionalValue(value)
         const valueSourceIsOptional = this._isOptionalValue(valueSource)
 

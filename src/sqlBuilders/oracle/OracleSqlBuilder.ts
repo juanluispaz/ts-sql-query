@@ -878,6 +878,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return typeAdapterOfValueSource(nodeValueSource) instanceof OracleDateAsTimestampTypeAdapter
             && (isLocalDateTimeValueSource(nodeValueSource) || isLocalTimeValueSource(nodeValueSource))
     }
+    // An empty text is null in Oracle, also with allowEmptyString
+    protected override _isNullWhenSent(value: any): boolean {
+        return this._isNullValue(value) || this._isEmptyTextKnownWhenTheQueryIsBuilt(value)
+    }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass): string {
         if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
             return 'decode(' + this._appendRawColumnName(valueSource.column(), context) + ', ' + this._appendRawColumnName(value.column(), context) + ', 1, 0 ) = 1'

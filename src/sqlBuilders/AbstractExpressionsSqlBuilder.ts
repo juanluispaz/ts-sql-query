@@ -62,13 +62,13 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     // SqlComparator0
     _isNull(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isValueKnownWhenTheQueryIsBuilt(valueSource)) {
-            return this._isNullValue(valueSource) ? this._trueValueForCondition() : this._falseValueForCondition()
+            return this._isNullWhenSent(valueSource) ? this._trueValueForCondition() : this._falseValueForCondition()
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' is null'
     }
     _isNotNull(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this._isValueKnownWhenTheQueryIsBuilt(valueSource)) {
-            return this._isNullValue(valueSource) ? this._falseValueForCondition() : this._trueValueForCondition()
+            return this._isNullWhenSent(valueSource) ? this._falseValueForCondition() : this._trueValueForCondition()
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' is not null'
     }
@@ -106,6 +106,17 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         }
         const valueSourceValue = value.getConstValue()
         return valueSourceValue === null || valueSourceValue === undefined
+    }
+    /**
+     * Whether the value reaches the database as null: a null known when the query is built, or an empty text known then,
+     * which the connection sends as null without `allowEmptyString`. For a comparison with null (`isNull`, the `is` of SQL
+     * Server); the text operations write an empty text as what it means instead (`_isEmptyTextKnownWhenTheQueryIsBuilt`)
+     */
+    protected _isNullWhenSent(value: any): boolean {
+        if (this._isNullValue(value)) {
+            return true
+        }
+        return !this.connectionConfiguration.allowEmptyString && this._isEmptyTextKnownWhenTheQueryIsBuilt(value)
     }
     /**
      * Whether the database is the one deciding if this value is NULL. A constant carries its

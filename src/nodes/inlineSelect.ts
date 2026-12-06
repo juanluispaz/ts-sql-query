@@ -2,14 +2,14 @@ import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
-import { isSelectQueryObject } from '../vocabulary/symbols.js'
 import type { DBColumn } from '../tables/Column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, __keepAggregatedArrayShape, newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, LibraryObject, QueryPart } from './queryPart.js'
+import { type Discovery, type QueryPart, LibraryObject } from './queryPart.js'
+import { SelectQueryData } from './QueryData.js'
 import { impl } from './impl.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
@@ -94,19 +94,18 @@ export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any
 
 /**
  * The data of a select, when the value is a select (the query the user holds, or its data): the operand of an `in` can
- * be one. Only a part of the library is asked for its mark: QueryPart and not the class of the queries, whose module
- * loads the data types, which load this one
+ * be one. The only spelling of the question "is it a select?" (see src/CONVENTIONS.md, section 5)
  */
 export function selectDataOf(value: unknown): InlineSelectData | undefined {
     const part = value instanceof LibraryObject ? (value as { readonly [impl]?: unknown })[impl] : value
-    if (part instanceof QueryPart && (part as { readonly [isSelectQueryObject]?: true })[isSelectQueryObject] === true) {
-        return part as InlineSelectData
+    if (part instanceof SelectQueryData) {
+        return part as unknown as InlineSelectData
     }
     return undefined
 }
 
 function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {
-    if (selectData.__asInlineAggregatedArrayValue) {
+    if (selectData.asInlineAggregatedArrayValue) {
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unexpected inline aggregated array value')
     } else if (selectData.oneColumn) {
         const result = selectData.columns['result']

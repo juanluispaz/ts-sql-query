@@ -602,7 +602,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return this._escape(withValues.name, false) + '(' + columns + ') as (' + valuesSql + ')'
     }
     override _appendWithColumns(withData: WithSelectData, context: SqlBuildContext): string {
-        if (withData.selectData.__type === 'plain') {
+        if (withData.selectData.type === 'plain') {
             return ''
         }
         
@@ -658,7 +658,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const expression = entry.expression
-        if (query.__type === 'compound' && !context.orderByOnWrapper && typeof expression === 'string' && !this._hasCustomizedColumns(query)) {
+        if (query.type === 'compound' && !context.orderByOnWrapper && typeof expression === 'string' && !this._hasCustomizedColumns(query)) {
             // A compound query is ordered by the position of the column; the columns a customization adds come
             // before, and move the position of every column
             const position = queryColumnPosition(query.columns, expression)

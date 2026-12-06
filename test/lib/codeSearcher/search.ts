@@ -193,7 +193,7 @@ dimensions with the filters. Section levels are single-valued; no comma-lists (r
 set-valued filter to add more). Combining sections beats many round-trips.
 
 WHAT to search for — exactly one:
-  --search <name>                  an exact symbol/member name (orderBy, __addOrderBy)
+  --search <name>                  an exact symbol/member name (orderBy, addOrderBy)
   --search-pattern <regex>         a JS regex over names → a FULL report per match
   --search-pattern-summary <regex> same regex → a compact pick-list of matches
   --search-location <path:line>    a SOURCE line → the element it resolves to (see

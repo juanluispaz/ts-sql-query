@@ -33,8 +33,7 @@ system uses the source is in the [README of the type system](../typeSystem/READM
 
 [`symbols.ts`](./symbols.ts) declares the keys. Most are only types: an interface declares `[source]: SOURCE` or
 `[type]: 'column'`, and no object has that property at run time. The keys with a value at run time are
-`isSelectQueryObject` (the select query has it, and [`inlineSelect.ts`](../nodes/inlineSelect.ts) recognizes a select
-by it) and the statics of the classes of the data types (`computedType`, `unadaptedClass`, `valueOperandClass`,
+the statics of the classes of the data types (`computedType`, `unadaptedClass`, `valueOperandClass`,
 `arithmeticOperandClass`, `ofStatics`, `typesOfName`), explained in the [README of the type system](../typeSystem/README.md).
 
 ## The compile errors

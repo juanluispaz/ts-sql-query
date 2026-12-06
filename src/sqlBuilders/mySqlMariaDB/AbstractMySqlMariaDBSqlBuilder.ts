@@ -64,7 +64,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             // In a having, MySQL and MariaDB resolve a name to a column of the group by written as a bare column
             // before the alias of the select: when they are different values, the alias would silently filter by
             // that column. The column of the select is marked to be written as its expression instead
-            const groupBy = query.__groupBy
+            const groupBy = query.groupBy
             for (let i = 0, length = groupBy.length; i < length; i++) {
                 const entry = groupBy[i]!
                 if (!__isColumn(entry)) {
@@ -190,7 +190,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return false
     }
     _buildAggregateArrayOrderBy(query: SelectData, context: SqlBuildContext, addSpace: boolean): string {
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (!orderBy) {
             let orderByColumns = ''
 
@@ -271,12 +271,12 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
-        const limit = query.__limit
+        const limit = query.limit
         if (limit !== null && limit !== undefined) {
             result += ' limit ' + this._appendValue(limit, context, __registeredDataType('int'), false)
         }
 
-        const offset = query.__offset
+        const offset = query.offset
         if (offset !== null && offset !== undefined) {
             if (!result) {
                 // MySQL and MariaDB need a limit before an offset

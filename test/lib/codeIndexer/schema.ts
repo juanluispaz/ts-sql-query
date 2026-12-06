@@ -52,7 +52,7 @@ CREATE TABLE member (
     is_optional INTEGER NOT NULL,
     is_static   INTEGER NOT NULL,
     is_implementation INTEGER NOT NULL,     -- 1 = the impl declaration (has a body); 0 = an overload/interface signature. The impl catch-all (returns any) is the WHOLE function, not a callable overload.
-    visibility  TEXT NOT NULL,              -- public | public_impl | internal. ONLY functions exposed by a PUBLIC INTERFACE are public: 'public' = declared on a public-surface interface (the contract); 'public_impl' = a CLASS method whose name a public interface exposes (it implements the contract — public by implementation); 'internal' = on no public interface (e.g. __addOrderBy). Set by the publics-marking phase.
+    visibility  TEXT NOT NULL,              -- public | public_impl | internal. ONLY functions exposed by a PUBLIC INTERFACE are public: 'public' = declared on a public-surface interface (the contract); 'public_impl' = a CLASS method whose name a public interface exposes (it implements the contract — public by implementation); 'internal' = on no public interface (e.g. addOrderBy). Set by the publics-marking phase.
     signature   TEXT,                       -- the member SIGNATURE only (declaration up to the body / initializer; no implementation), trimmed to 400 chars
     start_line  INTEGER NOT NULL,
     start_col   INTEGER NOT NULL,

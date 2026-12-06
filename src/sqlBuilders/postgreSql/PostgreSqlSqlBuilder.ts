@@ -307,12 +307,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
-        const limit = query.__limit
+        const limit = query.limit
         if (limit !== null && limit !== undefined) {
             result += ' limit ' + this._appendValue(limit, context, __registeredDataType('int'), false)
         }
 
-        const offset = query.__offset
+        const offset = query.offset
         if (offset !== null && offset !== undefined) {
             result += ' offset ' + this._appendValue(offset, context, __registeredDataType('int'), false)
         }

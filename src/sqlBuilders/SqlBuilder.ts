@@ -8,7 +8,6 @@ import type { QueryRunner, ConnectionConfiguration } from '../queryRunners/Query
 import type { UpdateCustomization } from '../expressions/update.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
 import type { InsertCustomization } from '../expressions/insert.js'
-import type { isSelectQueryObject } from '../vocabulary/symbols.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
@@ -65,46 +64,44 @@ export type OrderByEntry = {
 export type SelectData = PlainSelectData | CompoundSelectData
 
 export interface PlainSelectData extends WithQueryData {
-    [isSelectQueryObject]: true
-    __type: 'plain'
-    __distinct: boolean
+    type: 'plain'
+    distinct: boolean
     columns: QueryColumns
     oneColumn: boolean
-    __tablesOrViews: Array<AnyTableOrView>
+    tablesOrViews: Array<AnyTableOrView>
     joins: Array<JoinData>
     where?: AlwaysIfValueSource<any, any> | undefined
-    __startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
-    __connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
-    __connectByNoCycle?: boolean | undefined // Oracle
-    __having?: AlwaysIfValueSource<any, any> | undefined
-    __groupBy:  Array<AnyValueSource>
+    startWith?: AlwaysIfValueSource<any, any> | undefined // Oracle
+    connectBy?: AlwaysIfValueSource<any, any> | undefined // Oracle
+    connectByNoCycle?: boolean | undefined // Oracle
+    having?: AlwaysIfValueSource<any, any> | undefined
+    groupBy:  Array<AnyValueSource>
     /** The group by entries the user named by their select column name (`groupBy('alias')`) */
-    __groupByColumnNames?: Set<AnyValueSource> | undefined
+    groupByColumnNames?: Set<AnyValueSource> | undefined
     // The columns of the select the having refers to (having(columns => ...))
-    __havingColumnNames?: Set<AnyValueSource> | undefined
-    __orderBy?: OrderByEntry[] | undefined
-    __orderingSiblingsOnly?: boolean | undefined // Oracle
-    __limit?: number | IValueSource<any, NumberType, any> | undefined
-    __offset?: number | IValueSource<any, NumberType, any> | undefined
-    __requiredTablesOrViews?: Set<AnyTableOrView> | undefined
-    __asInlineAggregatedArrayValue?: boolean | undefined
+    havingColumnNames?: Set<AnyValueSource> | undefined
+    orderBy?: OrderByEntry[] | undefined
+    orderingSiblingsOnly?: boolean | undefined // Oracle
+    limit?: number | IValueSource<any, NumberType, any> | undefined
+    offset?: number | IValueSource<any, NumberType, any> | undefined
+    requiredTablesOrViews?: Set<AnyTableOrView> | undefined
+    asInlineAggregatedArrayValue?: boolean | undefined
 }
 
 export type CompoundOperator = 'union' | 'unionAll' | 'intersect' | 'intersectAll' | 'except' | 'exceptAll' | 'minus' | 'minusAll'
 
 export interface CompoundSelectData extends WithQueryData {
-    [isSelectQueryObject]: true
-    __type: 'compound'
-    __firstQuery: SelectData
-    __compoundOperator: CompoundOperator
-    __secondQuery: SelectData
+    type: 'compound'
+    firstQuery: SelectData
+    compoundOperator: CompoundOperator
+    secondQuery: SelectData
     columns: QueryColumns
     oneColumn: boolean
-    __orderBy?: OrderByEntry[] | undefined
-    __orderingSiblingsOnly?: boolean | undefined // Oracle
-    __limit?: number | IValueSource<any, NumberType, any> | undefined
-    __offset?: number | IValueSource<any, NumberType, any> | undefined
-    __asInlineAggregatedArrayValue?: boolean | undefined
+    orderBy?: OrderByEntry[] | undefined
+    orderingSiblingsOnly?: boolean | undefined // Oracle
+    limit?: number | IValueSource<any, NumberType, any> | undefined
+    offset?: number | IValueSource<any, NumberType, any> | undefined
+    asInlineAggregatedArrayValue?: boolean | undefined
 }
 
 export interface InsertData extends WithQueryData {

@@ -52,8 +52,8 @@ export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: any): Optio
     const selectData = selectDataOf(b)
     if (selectData) {
         let select: any = selectData
-        while (select.__type === 'compound') {
-            select = select.__firstQuery
+        while (select.type === 'compound') {
+            select = select.firstQuery
         }
         const column = select.columns?.['result']
         if (isValueSource(column)) {

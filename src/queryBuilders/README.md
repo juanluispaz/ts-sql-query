@@ -36,7 +36,7 @@ its own (`union`, the recursive select).
 
 | File | What it has |
 |---|---|
-| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts), with the cache of the SQL, the execution and the reading of the result); `facadeConstructorOf`, the only way a query is created; the context of an execution (`__setQueryMetadata`, `__resultColumnsOf`) |
+| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts)); `facadeConstructorOf`, the only way a query is created; over the data, the execution of a query that returns rows, the reading of the result, the check of the count of rows and `parseJsonPreservingNumbers`; the context of an execution (`__setQueryMetadata`, `__resultColumnsOf`) |
 | [`AbstractMutationQueryBuilder.ts`](./AbstractMutationQueryBuilder.ts) | What the insert, the update and the delete share (`returning`, `customizeQuery`, `params`), and `AbstractSetsQueryBuilder`, the `*When` forms of the methods about the values to set |
 | [`SelectQueryBuilder.ts`](./SelectQueryBuilder.ts) | `SelectQueryBuilder` (a plain select, also recursive) and `CompoundSelectQueryBuilder` (`union`, `intersect`, ...), with what they share in `AbstractSelect` |
 | [`InsertQueryBuilder.ts`](./InsertQueryBuilder.ts) | The insert: of one row, of several, from a select, of the default values, with on conflict, returning |
@@ -58,20 +58,51 @@ const byName = base.select({ name: tCustomer.name })   // base is unchanged
 const byId = base.select({ id: tCustomer.id })
 ```
 
-### `__derive` and the copy constructors
+### The query and its data
 
-A method starts with `const result = this.__derive()`, changes `result` and returns it. `__derive` is abstract in
-`AbstractQueryBuilder`; each class of statement implements it with `new <Class>.__Copy(this)`, a **copy constructor**
-kept as a private static of the class:
+The query the user holds is a **facade**: it has only its public methods and, under the key `[impl]`
+([`../nodes/impl.ts`](../nodes/impl.ts)), its **data**, an instance of the class of data of its statement
+(`PlainSelectData`, `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, all extending `QueryData` of
+[`../nodes/QueryData.ts`](../nodes/QueryData.ts)). The data has the fields with plain names, which the SQL builder reads
+(it receives the data, never the query), and the methods only the library calls; the query has no field of its own,
+so the names of the API and of the data never meet. A select is recognised by the class of its data
+(`SelectQueryData`, with `selectDataOf` of [`../nodes/inlineSelect.ts`](../nodes/inlineSelect.ts)), whether the value
+is the query or its data.
+
+A method of the query derives the data, changes the copy and returns a new query over it:
 
 ```ts
-private static readonly __Copy = function SelectQueryBuilderCopy(this: SelectQueryBuilder, source: SelectQueryBuilder) {
-    this.__sqlBuilder = source.__sqlBuilder
-    this.__columns = source.__columns
+where(condition: ILogicalValueSource<any, any>): any {
+    const result = this[impl].derive()
+    result.where = ...
+    return new SelectQueryBuilderOf(result)
+}
+```
+
+A query is created only with the constructor `facadeConstructorOf` gives each class (`SelectQueryBuilderOf`,
+`InsertQueryBuilderOf`, ...): it writes `[impl]` on an object with the prototype of the class, without running the
+constructors of the classes it extends, which have nothing to do and cost time and memory on each method. A method
+shared by several classes (`projectingOptionalValuesAsNullable`, `customizeQuery`, `returning`, `orderBy`, ...) creates
+its query with `facadeOf` of its class. A method that changes nothing may return the same query.
+
+The execution and the reading of the rows are functions of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) over
+the data (`executeOneRow(data, ...)`): `QueryData` lives in the layer of the nodes, which asks whether a value is a
+select, and can't import the data types the reading needs. The walks of the discovery over the columns of a query
+(`registerTableOrViewWithOfColumns`, ...) are functions of [`../tables/queryColumns.ts`](../tables/queryColumns.ts).
+
+### `derive` and the copy constructors
+
+`derive` is abstract in `QueryData`; each class of data implements it with `new <Class>.Copy(this)`, a **copy
+constructor** kept as a private static of the class:
+
+```ts
+private static readonly Copy = function PlainSelectDataCopy(this: PlainSelectData, source: PlainSelectData) {
+    this.sqlBuilder = source.sqlBuilder
+    this.columns = source.columns
     ...
-} as unknown as QueryCopyConstructor<SelectQueryBuilder>
+} as unknown as QueryCopyConstructor<PlainSelectData>
 static {
-    SelectQueryBuilder.__Copy.prototype = SelectQueryBuilder.prototype
+    PlainSelectData.Copy.prototype = PlainSelectData.prototype
 }
 ```
 
@@ -82,55 +113,54 @@ classes it extends included, by name, in the order a constructor of the class cr
 - A generic copy (`Object.assign`, a loop over the keys) of an object with this many fields leaves it in dictionary
   mode on V8, which slows down the copy and every later read of a field; written by name in the body of a constructor,
   the fields go inside the object.
-- The order is the one of a query just created, which the test below checks: V8 gives two objects the same hidden
-  class when they get the same properties in the same order, so a copy and a query just created have one shape, and
-  the code that reads their fields (the SQL builder, the reading of the result) sees one shape instead of several.
+- The order is the one of the data of a query just created, which the test below checks: V8 gives two objects the
+  same hidden class when they get the same properties in the same order, so a copy and the data of a query just
+  created have one shape, and the code that reads their fields (the SQL builder, the reading of the result) sees one
+  shape instead of several.
 - The classes are compiled with the semantics of define for their fields (target `es2023`): a field declared without
-  a value (`__where?: ... | undefined`) exists on the object, as `undefined`. So the copy writes it too, to keep the
+  a value (`where?: ... | undefined`) exists on the object, as `undefined`. So the copy writes it too, to keep the
   same fields in the same order.
 - The fields keyed by a symbol that exist only for TypeScript (`[source]`, `[from]`, `[using]`, `[type]`,
-  `[resultType]`, `[columnsType]`, ...) are written with `declare`: they don't exist at run time, and the copy doesn't
-  write them. The one symbol field that exists, `[isSelectQueryObject]` of the selects (how a select is recognised, see
-  [`symbols.ts`](../vocabulary/symbols.ts)), is written by the copy.
+  `[resultType]`, `[columnsType]`, ...) are declared on the query with `declare`: they don't exist at run time.
 - It lives in the body of the class, not next to it, so that it can write the fields that are `private` or
   `protected` (a function outside the class can't).
 
-The classes with a copy constructor are `SelectQueryBuilder`, `CompoundSelectQueryBuilder`, `InsertQueryBuilder`,
-`UpdateQueryBuilder` and `DeleteQueryBuilder`. `AbstractMutationQueryBuilder` creates no field (its abstract fields only
-name what each statement has), so each statement creates and copies its own.
+The classes with a copy constructor are `PlainSelectData`, `CompoundSelectData`, `InsertData`, `UpdateData` and
+`DeleteData`. `MutationData` creates no field (its abstract fields only name what each statement has), so each
+statement creates and copies its own.
 
 ### What a copy shares and what it starts again
 
-The copy **shares** every value of the query it comes from: the projection (`__columns`), the conditions, the lists of
+The copy **shares** every value of the query it comes from: the projection (`columns`), the conditions, the lists of
 tables, of joins, of the order by, the values to set, the customization. A method that changes one of them **replaces
 it with a new one on the copy, never changes it in place**:
 
-- a condition: `result.__where = this.__where ? this.__where.and(where) : where` (a value source is never changed
+- a condition: `result.where = this.where ? this.where.and(where) : where` (a value source is never changed
   once created; see the [README of the nodes](../nodes/README.md));
-- a list: `concat` or `slice` before adding (`from`, `__join`, `orderBy`, `groupBy`, the `from` of the update, the
-  `using` of the delete); the `Set`s of the select (`__groupByColumnNames`, `__havingColumnNames`) are copied before
+- a list: `concat` or `slice` before adding (`from`, `join`, `orderBy`, `groupBy`, the `from` of the update, the
+  `using` of the delete); the `Set`s of the select (`groupByColumnNames`, `havingColumnNames`) are copied before
   adding to them;
 - the values to set: copied with `__copySets` before applying the method (see [The values to set](#the-values-to-set-setsts)).
 
 A few helpers write on `this`, and they are called only on a copy just made, never on the query a method is called
-on: `__addOrderBy` pushes to the copy's own `__orderBy` (`orderBy` and `orderByFromString` give it one with
-`slice()` first); `__createSelectColumnReferences` adds to `__havingColumnNames`, which `having` copies first (or the
-helper creates); `__getSetsForMultipleInsert` of the insert replaces the copy's `__sets` or `__multiple` with copies
-and returns them to be changed; `__setOnConflictUpdate` of the insert gives the copy a new `__onConflictUpdateSets`.
+on: `addOrderBy` pushes to the copy's own `orderBy` (`orderBy` and `orderByFromString` give it one with
+`slice()` first); `createSelectColumnReferences` adds to `havingColumnNames`, which `having` copies first (or the
+helper creates); `getSetsForMultipleInsert` of the insert replaces the copy's `sets` or `multiple` with copies
+and returns them to be changed; `setOnConflictUpdate` of the insert gives the copy a new `onConflictUpdateSets`.
 
 The copy **starts again** what is computed from the fields, because the method is about to change one of them:
 
 | Field | In the copy | Why |
 |---|---|---|
-| `__query` | `''` | the SQL of the query it comes from no longer describes the copy |
-| `__params` | a new `[]` | the SQL builder fills them while writing `__query` |
-| `__withs`, `__withsGenerated` | a new `[]`, `false` | the `with`s are found from the fields (`__generateWiths`) |
-| `__requiredTablesOrViews` (select) | `undefined` | the optional joins that are written depend on what the query uses |
-| `__recursiveSelect` (select) | `undefined` | the select that writes a recursive query is made for each query |
+| `query` | `''` | the SQL of the query it comes from no longer describes the copy |
+| `params` | `undefined` | created when the SQL is written, the only time the SQL builder fills them |
+| `withs`, `withsGenerated` | a new `[]`, `false` | the `with`s are found from the fields (`generateWiths`) |
+| `requiredTablesOrViews` (select) | `undefined` | the optional joins that are written depend on what the query uses |
+| `recursiveSelect` (select) | `undefined` | the select that writes a recursive query is made for each query |
 
-[`QueryBuilderCopies.test.ts`](../../test/runners/general/QueryBuilderCopies.test.ts) checks both halves: each copy
-has the same own keys, in the same order, as a query just created, and a method changes only its own field plus
-`__params` and `__withs`.
+[`QueryBuilderCopies.test.ts`](../../test/runners/general/QueryBuilderCopies.test.ts) checks both halves on the data:
+a query has no own key but `[impl]`, the data of each copy has the same own keys, in the same order, as the data of a
+query just created, and a method changes only its own field plus `withs`.
 
 Not every method copies. A method that changes nothing may return the same query: the `*When` methods with `false`,
 the `set*` methods of the update when the object given flattens to nothing, and the `disallow*` methods, which only check the values
@@ -138,25 +168,25 @@ already set and throw at the call (see [The values to set](#the-values-to-set-se
 
 ## Building the SQL
 
-`query()` writes the SQL once and keeps it in `__query`; `params()` calls it when there is no SQL yet and returns
-`__params`. The SQL builder pushes each parameter to `__params` through the `SqlBuildContext` created for it
-(`new SqlBuildContext(this.__params)`). So executing the same query object again doesn't write its SQL again, and the
+`query()` writes the SQL once and keeps it in `query`; `params()` calls it when there is no SQL yet and returns
+`params`. The SQL builder pushes each parameter to `params` through the `SqlBuildContext` created for it
+(`new SqlBuildContext(this.params)`). So executing the same query object again doesn't write its SQL again, and the
 copy made by a method starts with no SQL (above).
 
 Before writing, a query finds what it needs from its fields:
 
-- **The `with`s.** `__generateWiths` walks every field that can carry a value source, a table or a view (tables,
+- **The `with`s.** `generateWiths` walks every field that can carry a value source, a table or a view (tables,
   joins, conditions, values to set, returning, order by, limit, customization) and adds each `with` it reaches to
-  `__withs`; `__withsGenerated` says it was done. The select does it in `__asSelectData`, the insert, the update and the
-  delete in `query()` and `__toSql`.
-- **The optional joins of a select.** With an `optionalJoin*`, `__asSelectData` computes `__requiredTablesOrViews`
-  (`__generateRequiredTableOrView`): the tables used by the projection, the conditions, the group by, the order by, the
+  `withs`; `withsGenerated` says it was done. The select does it in `asSelectData`, the insert, the update and the
+  delete in `buildQuery()` and `toSql`.
+- **The optional joins of a select.** With an `optionalJoin*`, `asSelectData` computes `requiredTablesOrViews`
+  (`generateRequiredTableOrView`): the tables used by the projection, the conditions, the group by, the order by, the
   customization and the `on` of the joins that aren't optional, and then, until nothing new is added, the tables used
   by the `on` of each optional join whose table is already required. The SQL builder writes an optional join only when
   its table is in that set.
-- **The recursive select.** After `recursiveUnion*`, `__asSelectData` returns another select that writes it
-  (`__buildRecursive`): a `with recursive` view whose body is the first part `union` the recursive part, and an outer
-  select over that view with the projection, the order by, the limit and the offset. It is kept in `__recursiveSelect`.
+- **The recursive select.** After `recursiveUnion*`, `asSelectData` returns another select that writes it
+  (`buildRecursive`): a `with recursive` view whose body is the first part `union` the recursive part, and an outer
+  select over that view with the projection, the order by, the limit and the offset. It is kept in `recursiveSelect`.
   The order by, limit and offset given before `recursiveUnion*` belong to the first part; those given after, to the
   recursive query. A customization, given before or after, applies to the whole recursive query: `beforeWithQuery` and
   `afterWithQuery` go to the body of the `with`, the other hooks to the outer select, and `queryExecutionName` /
@@ -165,26 +195,26 @@ Before writing, a query finds what it needs from its fields:
   SQL doesn't depend on the queries defined before
   ([`RecursiveSelectNames.test.ts`](../../test/runners/general/RecursiveSelectNames.test.ts)).
 
-`__asSelectData` returns the select itself (or the recursive one): the select is its own `SelectData`. Every user of a
+`asSelectData` returns the data of the select itself (or of the recursive one): the data is the `SelectData` the SQL builder reads. Every user of a
 select as data (a compound select, `forUseInQueryAs`, `forUseAsInlineQueryValue`, `forUseAsInlineAggregatedArrayValue`,
 the insert from a select) goes through it, so the `with`s and the required tables are computed before the SQL builder
 reads it.
 
 A query builder is also a `SqlPart` (`AbstractQueryBuilder` extends it, see
 [the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)):
-`__toSql(sqlBuilder, context)` writes it inside another query, with the context of
-that query (its params, its position). That path doesn't use `__query`. An insert, an update or a delete goes inside
+`toSql(sqlBuilder, context)` of its data writes it inside another query, with the context of
+that query (its params, its position). That path doesn't use `query`. An insert, an update or a delete goes inside
 another query only as an argument of a `rawFragment` (`` connection.rawFragment`...${deleteQuery}...` ``,
 [docs/queries/sql-fragments.md](../../docs/queries/sql-fragments.md)): its `with`s go up to the query that contains it
-(`__addWiths` of `AbstractMutationQueryBuilder`), and nothing else does, because its tables, its old values and its
+(`addWiths` of `MutationData`), and nothing else does, because its tables, its old values and its
 values for insert are its own, not the containing query's (the other walks of the discovery give the neutral answer
-of `LibraryObject` there).
+of `QueryPart` there).
 
-The checks that don't build the SQL walk the same fields: `__isAllowed` (whether every `allowWhen` is open) and
-`__hasAggregation`. Each class walks its fields in `__isAllowed` and mirrors that walk in `__hasAggregation`, skipping
+The checks that don't build the SQL walk the same fields: `isAllowed` (whether every `allowWhen` is open) and
+`hasAggregation`. Each class walks its fields in `isAllowed` and mirrors that walk in `hasAggregation`, skipping
 the tables (a table never carries an aggregate). The joins of the update and the delete have the three walks in
-[`joins.ts`](./joins.ts) (`__addWithsOfJoins`, `__joinsAreAllowed`, `__joinsHaveAggregation`). A field added to a class goes in `__generateWiths`, `__isAllowed` and
-`__hasAggregation` when it can carry a value source.
+[`joins.ts`](./joins.ts) (`__addWithsOfJoins`, `__joinsAreAllowed`, `__joinsHaveAggregation`). A field added to a class goes in `generateWiths`, `isAllowed` and
+`hasAggregation` when it can carry a value source.
 
 ## Executing a query and reading its rows
 
@@ -196,23 +226,23 @@ Each `execute*` method follows the same steps:
    the way of a query that succeeds. Its first line is the standard one of an `Error`:
    `QueryExecutionSource: Query executed at`.
 2. `this.query()`.
-3. `__setQueryMetadata(source, this.__params, sqlBuilder, resultColumns, this.__customization)`: the params of this
-   execution, a copy of `__params` with a context of its own (where it was executed, the columns of the result, the
+3. `__setQueryMetadata(source, this.params, sqlBuilder, resultColumns, this.customization)`: the params of this
+   execution, a copy of `params` with a context of its own (where it was executed, the columns of the result, the
    configuration of the connection, the name and the metadata of the customization), which the query runner reads with
    `getQueryContext`. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
    the result come from `__resultColumnsOf(columns, sqlBuilder)`: the projection flattened in the order the SQL builder
    writes it, each column under the key it is read from (`_resultColumnKey`), with its original type and the one its
    `transformProjection` requests.
-4. The query runner's `executeQuery(<type of query>, this.__query, executionParams)`, through `__executeOneRow`,
-   `__executeManyRows` or directly (the counts of the insert, the update and the delete, the ids of an insert).
+4. The query runner's `executeQuery(<type of query>, this.query, executionParams)`, through `executeOneRow`,
+   `executeManyRows` or directly (the counts of the insert, the update and the delete, the ids of an insert).
 5. The reading of the result (below), and the check of the count of rows when `min` or `max` is given.
 
 **Errors.** Every failure is reported through the promise returned, made with the runner's own promise
 (`createRejectedPromise`): the runners of synchronous databases only work with theirs. An error of the driver becomes a
 `TsSqlQueryExecutionError` with the reason the runner reads from it (`getErrorReason`). An error thrown while building
-the query is caught by the `try` of the `execute*` method and goes through `__rejectExecution`: an error that isn't of
+the query is caught by the `try` of the `execute*` method and goes through `rejectExecution`: an error that isn't of
 the library, thrown before the query has SQL (its text is still empty), comes from the user's code (an error given to
-`allowWhen`, a `transformValueToDB` of their own) and arrives as it is. The function under it, `__rejectedExecution`,
+`allowWhen`, a `transformValueToDB` of their own) and arrives as it is. The function under it, `rejectedExecution`,
 is shared with `executeProcedure` and `executeFunction` of the connection.
 
 **Nothing to send.** Some executions resolve without sending a query: an insert of `values([])` (`[]`, `0`, `null`, or
@@ -221,35 +251,35 @@ is shared with `executeProcedure` and `executeFunction` of the connection.
 can't be built still rejects; for an insert of `values([])` it is empty text, which every driver rejects, so it isn't
 sent.
 
-**The count of rows.** `__checkRowCount` throws `MINIMUM_ROWS_NOT_REACHED` or `MAXIMUM_ROWS_EXCEEDED` with the verb of
+**The count of rows.** `checkRowCount` throws `MINIMUM_ROWS_NOT_REACHED` or `MAXIMUM_ROWS_EXCEEDED` with the verb of
 the statement in the message ([`QueryRowCountErrors.test.ts`](../../test/runners/general/QueryRowCountErrors.test.ts)).
 The insert counts what it got: the length of the rows or ids, 1 or 0 for one id, or the count the runner gives.
 
 ### Reading the result
 
-- `__transformRow(row, read, index)` reads a row of the projection: `__transformRootObject` walks the properties of
-  `__columns` (only the usable ones: `isUsableValue` skips what isn't an object, and an
+- `transformRow(row, read, index)` reads a row of the projection: `transformRootObject` walks the properties of
+  `columns` (only the usable ones: `isUsableValue` skips what isn't an object, and an
   object that is neither a group nor a nested object of the projection), reads each value by its name or by its `_resultColumnKey`, and converts it.
-- `__transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
+- `transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
   (`_lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, with the context prepared by the SQL builder
   (`_prepareTypeAdapterReadContext`). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
   an error of the conversion gets the index of the row and the path of the column.
-- `__transformProjectedObject` reads a nested object of the projection and decides whether the object exists, by the
+- `transformProjectedObject` reads a nested object of the projection and decides whether the object exists, by the
   projection rules of [`projectionRules.ts`](../complexProjections/projectionRules.ts): the same rules the types apply,
   so a change to one is a change to the other, and in the same order: rule 2 is checked only for an object without a
   value required in it (rule 1). Rule 2 (every value from the same left join) is
   `allValuesFromSameLeftJoin` of [`columnsFrom.ts`](../tables/columnsFrom.ts), shared with the columns of a compound
   select. Rule 3 needs no check here (a required value without a value already throws), and rule 4 is the object
   without any value, which is left out.
-- `__transformAggregatedArray` reads an aggregated array: its JSON is parsed with `parseJsonPreservingNumbers` (text
+- `transformAggregatedArray` reads an aggregated array: its JSON is parsed with `parseJsonPreservingNumbers` (text
   that isn't a JSON array throws `INVALID_JSON_RECEIVED_FROM_DATABASE`), and each element is read as a value, an
   object of the projection or a nested aggregated array; an element read as nothing is left out. An empty or missing
-  array is `[]` when it is required, `null` otherwise. `__transformOneColumnValue` reads the only column of a query of one
+  array is `[]` when it is required, `null` otherwise. `transformOneColumnValue` reads the only column of a query of one
   column, an aggregated array too.
-- `__projectOptionalValuesAsNullable` (`projectingOptionalValuesAsNullable()`) writes `null` for a property without a
+- `projectOptionalValuesAsNullable` (`projectingOptionalValuesAsNullable()`) writes `null` for a property without a
   value instead of leaving it out. A compound select keeps the one of its first select.
 
-**The analysis of a nested object, once per reading.** What `__transformProjectedObject` needs that depends only on
+**The analysis of a nested object, once per reading.** What `transformProjectedObject` needs that depends only on
 the object, the SQL builder and its place in the row (its properties, their paths and keys, rule 2) is computed by
 `projectedObjectInfoOf` on the first row and kept on the object itself, under a symbol, not enumerable. It is valid
 only for one reading and one path: each execution takes a new number (`++readNumber`, a counter of the module), passed
@@ -300,19 +330,19 @@ executions, the compound operators, the uses inside another query.
 - **The order by by name.** `orderBy('name')` checks that the name is a column of the select
   (`ORDER_BY_COLUMN_NOT_IN_SELECT`). `orderByFromString('name desc, other')` lowers the text, splits it by commas,
   finds each column in the projection ignoring case (nested ones with a dot: `'company.name'`) and accepts only the
-  orderings of `OrderByMode` (`INVALID_ORDER_BY_ORDERING`). Both share `__addOrderByClauseFromString` / `__addOrderBy`.
+  orderings of `OrderByMode` (`INVALID_ORDER_BY_ORDERING`). Both share `addOrderByClauseFromString` / `addOrderBy`.
 - **The group by and the having.** `groupBy('name')` groups by the column of the select with that name
-  (`GROUP_BY_COLUMN_NOT_IN_SELECT` when there is none) and remembers it in `__groupByColumnNames`. `groupByNonAggregatedColumns()` adds every column of the projection that uses a table and
+  (`GROUP_BY_COLUMN_NOT_IN_SELECT` when there is none) and remembers it in `groupByColumnNames`. `groupByNonAggregatedColumns()` adds every column of the projection that uses a table and
   isn't an aggregate, and the columns outside the aggregate of a column that mixes both. `having(columns => ...)` gives
-  the function references to the columns of the select (`__createSelectColumnReferences`: an object whose prototype is
-  the column, written by the SQL builder as the select list writes it), and remembers them in `__havingColumnNames`.
+  the function references to the columns of the select (`createSelectColumnReferences`: an object whose prototype is
+  the column, written by the SQL builder as the select list writes it), and remembers them in `havingColumnNames`.
 - **The compound.** `union`, `intersect`, `except`, `minus` and their `All` forms create a
   `CompoundSelectQueryBuilder` with the `SelectData` of both selects. Its columns are made from the first select's
-  (`createColumnsFrom`), its `__subSelectUsing` merges both without repeating one. A compound of a compound nests: the
+  (`createColumnsFrom`), its `subSelectUsing` merges both without repeating one. A compound of a compound nests: the
   code reads left to right.
 - **Inside another query.** `forUseInQueryAs(name)` is a `WithViewImpl` over the select's data;
   `forUseAsInlineQueryValue()` a value source of the select; `forUseAsInlineAggregatedArrayValue()` an aggregate over a
-  copy of the data marked `__asInlineAggregatedArrayValue`, so the select itself is still usable as it is. A recursive
+  copy of the data marked `asInlineAggregatedArrayValue`, so the select itself is still usable as it is. A recursive
   select used with `forUseInQueryAs` builds its views for that use, named as given; its order by, limit, offset and
   customization go where they can be written. The outer select that writes a recursive query when it is executed
   doesn't exist inside another query, so its hooks are placed one by one, by a list of the hooks that have a place
@@ -328,11 +358,11 @@ executions, the compound operators, the uses inside another query.
     `afterOrderByItems`, `afterSelectKeyword`, `beforeColumns` and `customWindow`.
 - **`executeSelectPage`.** It sends two queries, the page and the count, through the runner's `executeCombined`; with
   `count` already given in its argument it sends only the page, with `data` only the count. The count
-  (`__buildSelectCount`) is the same query without the page: for a select without `distinct`, group by, customization,
+  (`buildSelectCount`) is the same query without the page: for a select without `distinct`, group by, customization,
   connect by or aggregate it is `select count(*)` over its tables, joins and where; otherwise, and always for a
   compound, it wraps the select in a `with` named `result_for_count`. The wrapped data is a spread of
-  `__asSelectData()` (`{...data}`): a plain object without the methods of the class, whose fields can be changed without
-  touching the select. `__dropPaginationForCount` removes from it the limit, the offset, the order by and the
+  `asSelectData()` (`{...data}`): a plain object without the methods of the class, whose fields can be changed without
+  touching the select. `dropPaginationForCount` removes from it the limit, the offset, the order by and the
   customizations of the order by (`beforeOrderByItems`, `afterOrderByItems`); the other customizations stay, because
   they decorate the statement.
 
@@ -341,16 +371,16 @@ The select is the only statement that sends more than one query, as the [golden 
 
 ## The insert
 
-The insert has one class for every form; which SQL it writes depends on its fields (`query()` and `__toSql`):
+The insert has one class for every form; which SQL it writes depends on its fields (`buildQuery()` and `toSql`):
 
 | Form | Made by | Fields | Written by |
 |---|---|---|---|
-| One row | `set*`, `values(object)`, `dynamicSet` | `__sets` | `_buildInsert` |
-| Several rows | `values([...])` | `__multiple` (one object per row), `__isMultiple` | `_buildInsertMultiple` |
-| From a select | `from(select)` | `__from` | `_buildInsertFromSelect` |
-| Default values | `defaultValues()` | `__sets` is the constant `DEFAULT_VALUES` of the module, compared by identity | `_buildInsertDefaultValues` |
+| One row | `set*`, `values(object)`, `dynamicSet` | `sets` | `_buildInsert` |
+| Several rows | `values([...])` | `multiple` (one object per row), `isMultiple` | `_buildInsertMultiple` |
+| From a select | `from(select)` | `from` | `_buildInsertFromSelect` |
+| Default values | `defaultValues()` | `sets` is the constant `DEFAULT_VALUES` of the module, compared by identity | `_buildInsertDefaultValues` |
 
-`values([row])` with one row is an insert of one row marked `__isMultiple`, so the id it returns is an array.
+`values([row])` with one row is an insert of one row marked `isMultiple`, so the id it returns is an array.
 
 `DEFAULT_VALUES` keeps its identity because nothing can change the sets after `defaultValues()`: it is offered only
 before any value is given, and its state (`CustomizableExecutableInsertDefaultValues` of
@@ -361,42 +391,42 @@ method about the values to set, so `__copySets` never copies it.
   to it without overriding a property already mapped (`INVALID_SHAPE_OVERRIDE`). Nested objects and their paths are
   flattened by [`columnPaths.ts`](../tables/columnPaths.ts) (`__flattenSets`, `__flattenShape`, `__expandColumnNames`).
 - **On conflict.** `onConflictOn(...columns)` or `onConflictOnConstraint(...)` sets the target, with its `where`
-  (`__onConflictOnColumnsWhere`); `doNothing` / `onConflictDoNothing` sets `__onConflictDoNothing`; `doUpdateSet*` /
-  `onConflictDoUpdate*` creates `__onConflictUpdateSets` (with the shape of the insert copied to
-  `__onConflictUpdateShape`). **From then on, the methods about the values to set (`set*`, `ignore*`, `keepOnly`,
-  `disallow*`, `extendShape`) apply to the sets of the update**, and `where` to its `__onConflictUpdateWhere`.
-  `__valuesForInsert` keeps the `valuesForInsert()` pseudo-table the update refers to; the MySQL SQL builder reads it
+  (`onConflictOnColumnsWhere`); `doNothing` / `onConflictDoNothing` sets `onConflictDoNothing`; `doUpdateSet*` /
+  `onConflictDoUpdate*` creates `onConflictUpdateSets` (with the shape of the insert copied to
+  `onConflictUpdateShape`). **From then on, the methods about the values to set (`set*`, `ignore*`, `keepOnly`,
+  `disallow*`, `extendShape`) apply to the sets of the update**, and `where` to its `onConflictUpdateWhere`.
+  `valuesForInsert` keeps the `valuesForInsert()` pseudo-table the update refers to; the MySQL SQL builder reads it
   to know whether the insert needs its row alias (`as _new_`).
-- **`returningLastInsertedId()`** finds the only autogenerated primary key of the table and keeps it in `__idColumn`, or
+- **`returningLastInsertedId()`** finds the only autogenerated primary key of the table and keeps it in `idColumn`, or
   throws `NO_AUTOGENERATED_ID_COLUMN_FOUND` at the call. `executeInsert` then uses `'insertReturningLastInsertedId'`
   for one row, `'insertReturningMultipleLastInsertedId'` for several or from a select, and reads each id with the type
-  adapter of the column, without the conversion of its SQL (`__readInsertedId`). Without a conflict that can skip the
+  adapter of the column, without the conversion of its SQL (`readInsertedId`). Without a conflict that can skip the
   row (a do nothing, a `where` of the update, or an update left with no column, sent as a do nothing), a missing id is
   an error.
 
 ## The update and the delete
 
-They share the `where` (several are joined with `and`), `__allowNoWhere` (given by `updateAllowingNoWhere` /
+They share the `where` (several are joined with `and`), `allowNoWhere` (given by `updateAllowingNoWhere` /
 `deleteAllowingNoWhereFrom`; the SQL builder throws `MISSING_WHERE` without it), the returning and the joins:
 
-- the update has `from(table)` (`__froms`), the delete `using(table)` (`__using`);
+- the update has `from(table)` (`froms`), the delete `using(table)` (`using`);
 - both have `join`, `innerJoin`, `leftJoin`, `leftOuterJoin` and `on`, from [`joins.ts`](./joins.ts).
 
-The update's `returning` also keeps `__oldValues`: the table of the old values the projection refers to, which the SQL
-builder writes. `__hasColumnsToSet` decides whether there is anything to update: with a shape, any value set; without
+The update's `returning` also keeps `oldValues`: the table of the old values the projection refers to, which the SQL
+builder writes. `hasColumnsToSet` decides whether there is anything to update: with a shape, any value set; without
 one, only a property that is a column of the table (the object given to `set` can have others).
 
 ### The joins (`joins.ts`)
 
-`__addJoin` returns a copy with the join at the end of a new list `__joins`, without its `on`. `__addOnToLastJoin`
+`__addJoin` returns a copy with the join at the end of a new list `joins`, without its `on`. `__addOnToLastJoin`
 returns a copy whose list has a new last join with the condition (joined with `and` to an `on` already there). So the
-join is in `__joins` as soon as it is written, and the checks that don't build the query (`__isAllowed`,
-`__hasAggregation`) see it and its `on`; and an `on` added to a query already built adds to its last join and leaves
+join is in `joins` as soon as it is written, and the checks that don't build the query (`isAllowed`,
+`hasAggregation`) see it and its `on`; and an `on` added to a query already built adds to its last join and leaves
 the query it comes from as it was
 ([`UpdateDeleteJoins.test.ts`](../../test/runners/general/UpdateDeleteJoins.test.ts)).
 
 The select adds its joins with `__addJoin` too; an `optional*Join` asks it to mark the join `__optional`, and marks the
-select `__hasOptionalJoin` itself (`__join`). Its `on` is `__addOnToLastJoin` too, which keeps the mark.
+select `hasOptionalJoin` itself (`join`). Its `on` is `__addOnToLastJoin` too, which keeps the mark.
 
 ## The values to set (`sets.ts`)
 
@@ -416,7 +446,7 @@ flag about the new value and at most one about the value already set for the col
 file apply a mode to an object of values to set: `__applySets` (`set*`), `__applySetsForAll` (`setForAll*`, each row
 compared with its own values), `__ignoreSets`, `__keepOnlySets`, `__disallowSets` and `__disallowOtherSets`. They
 change the object they are given, in place: **the caller gives them a copy** (`__copySets`, or the rows copied by
-`__getSetsForMultipleInsert`), because the object of the values to set is shared with every query derived from the
+`getSetsForMultipleInsert`), because the object of the values to set is shared with every query derived from the
 same one ([`InsertImmutability.test.ts`](../../test/runners/general/InsertImmutability.test.ts)).
 
 The `disallow*` methods check the values already set when they are called and throw `DISALLOWED_BY_QUERY_RULE` (or
@@ -435,7 +465,7 @@ when `when` is true.
   `true` or `false` (its negation). What doesn't fit throws a `DYNAMIC_CONDITION_*` reason with the path of the filter.
 - **`SequenceQueryBuilder`** creates the value source of `nextValue()` and `currentValue()` of a sequence.
 
-None of them is a statement: they have no `__derive` and nothing to execute.
+None of them is a statement: they have no `derive` and nothing to execute.
 
 ## Invariants and traps
 
@@ -443,11 +473,11 @@ None of them is a statement: they have no `__derive` and nothing to execute.
   next method called; out of order, the copy no longer has its fields in the order of a query just created.
   `QueryBuilderCopies.test.ts` fails in both cases.
 - **Never change a shared value in place.** Lists, sets, objects of values to set and conditions are shared by every
-  query derived from the same one. Replace them on the copy. The helpers that change in place (`__addOrderBy`,
-  `__createSelectColumnReferences`, the functions of `sets.ts`) are called only on what the copy just got as its own.
-- **A copy starts its cache again**: `__query`, `__params`, `__withs`, `__withsGenerated`, and on the select
-  `__requiredTablesOrViews` and `__recursiveSelect`. A new cached field joins that list.
-- **Keep the `__isAllowed` / `__hasAggregation` / `__generateWiths` walks complete.** A field that can carry a value
+  query derived from the same one. Replace them on the copy. The helpers that change in place (`addOrderBy`,
+  `createSelectColumnReferences`, the functions of `sets.ts`) are called only on what the copy just got as its own.
+- **A copy starts its cache again**: `query`, `params`, `withs`, `withsGenerated`, and on the select
+  `requiredTablesOrViews` and `recursiveSelect`. A new cached field joins that list.
+- **Keep the `isAllowed` / `hasAggregation` / `generateWiths` walks complete.** A field that can carry a value
   source and isn't walked is a `with` not written, an `allowWhen` not seen, an aggregate not detected.
 - **The fields are the SQL builder's data.** Renaming or changing the meaning of a `__` field of a statement changes
   the data interfaces of [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) and the SQL builders that read them.
@@ -478,7 +508,7 @@ None of them is a statement: they have no `__derive` and nothing to execute.
     (a select in the order by of a wrapped query), which reach this folder and the SQL builders.
 - The benchmark ([`test/bench/`](../../test/bench/README.md)) measures building queries (`build.select-*`,
   `build.compound-union`, `build.insert-many`, `build.update-set-variants`, `build.dynamic-condition`) and reading
-  results. A change to `__derive`, a copy constructor, a method of a statement or the reading is measured with it
+  results. A change to `derive`, a copy constructor, a method of a statement or the reading is measured with it
   before and after.
 
 ## Extending
@@ -486,19 +516,19 @@ None of them is a statement: they have no `__derive` and nothing to execute.
 - **A new field of a statement.** Declare it in the class (with `| undefined` when it can be assigned `undefined`),
   write it in the copy constructor of the class at the position the class creates it (a field of `AbstractSelect` goes
   in both copy constructors of the selects), add it to the data interface of `SqlBuilder.ts` when the SQL builder reads
-  it, and walk it in `__generateWiths`, `__isAllowed` and `__hasAggregation` when it can carry a value source. A field
+  it, and walk it in `generateWiths`, `isAllowed` and `hasAggregation` when it can carry a value source. A field
   that only exists for TypeScript is a `declare`.
 - **A new method.** Declare it in the interfaces of [`src/expressions/`](../expressions/) for the states that offer it;
-  implement it here with `__derive()`, replacing the value it changes. If it is a variant of an existing one, share
-  the core in a helper of the class (as `__setColumns`, `__addOrderByClauseFromString`), not by building a string and
+  implement it here with `derive()`, replacing the value it changes. If it is a variant of an existing one, share
+  the core in a helper of the class (as `setColumns`, `addOrderByClauseFromString`), not by building a string and
   delegating.
 - **A new mode of the values to set.** A flag in `sets.ts` and its case in `currentValueMatches`; then the methods of
   the insert and the update, and their `*When` forms in `AbstractSetsQueryBuilder`.
 - **A new `execute*` method.** Follow the steps of [Executing a query](#executing-a-query-and-reading-its-rows): build
   in the `try`, `__setQueryMetadata` with the columns of the result, a type of query the runners know, the reading
-  through `__executeOneRow` / `__executeManyRows`, every failure through the runner's promise.
+  through `executeOneRow` / `executeManyRows`, every failure through the runner's promise.
 - **A new statement.** A class that extends `AbstractQueryBuilder` (or `AbstractMutationQueryBuilder`), its copy
-  constructor and `__derive`, its data interface and `_build*` method in the SQL builder, its interfaces in
+  constructor and `derive`, its data interface and `_build*` method in the SQL builder, its interfaces in
   `src/expressions/`, its creation in the connection, and a case in `QueryBuilderCopies.test.ts`.
 
 ## Casts that stay
@@ -507,4 +537,4 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - The copy constructors are typed `QueryCopyConstructor<T>` through `as unknown as`, because they are `function`s with a `prototype`.
 - A left join receives the public `ForUseInLeftJoin<...>`, which TypeScript doesn't take for the `AnyTableOrView` the builder keeps.
-- `groupByNonAggregatedColumns` adds `DBColumn`s (what `__registerRequiredColumn` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the select builder as its `SelectData`; the holder of `projectedObjectInfoKey` is a hidden property under a symbol.
+- `groupByNonAggregatedColumns` adds `DBColumn`s (what `__registerRequiredColumn` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the data of the select as its `SelectData`; the holder of `projectedObjectInfoKey` is a hidden property under a symbol.

@@ -485,7 +485,7 @@ export function extractSrc(program: ts.Program, checker: ts.TypeChecker, ids: Id
     //   member.visibility = 'public'      (declared on a public interface — the contract),
     //                       'public_impl' (a CLASS method whose name a public interface
     //                                      exposes — public by implementation),
-    //                       'internal'    (declared on no public interface, e.g. __addOrderBy).
+    //                       'internal'    (declared on no public interface, e.g. addOrderBy).
     const areaById = new Map<number, string>(modules.map(m => [m.id, m.area]))
     const isPublicIface = (s: SymbolRow): boolean => {
         if (s.kind !== 'interface') return false

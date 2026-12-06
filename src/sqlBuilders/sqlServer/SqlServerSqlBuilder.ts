@@ -320,12 +320,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
         const result = super._buildSelectOrderBy(query, context)
-        if (result || query.__orderBy) {
+        if (result || query.orderBy) {
             return result
         }
 
-        const limit = query.__limit
-        const offset = query.__offset
+        const limit = query.limit
+        const offset = query.offset
         if ((offset !== null && offset !== undefined) || (limit !== null && limit !== undefined)) {
             // Add fake order by to allow a limit and offset without order by
             const columns: FlatQueryColumns = {}
@@ -386,7 +386,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * `_needsSelectOrderByWrap`) the alias, the only name there
      */
     private _appendOrderByNullCheckOperand(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (query.__type === 'compound' || context.orderByOnWrapper) {
+        if (query.type === 'compound' || context.orderByOnWrapper) {
             return this._appendOrderByColumnAlias(entry, query, context)
         }
         const selectColumn = this._getOrderBySelectColumnWithParams(entry, query, context)
@@ -398,10 +398,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
         // The `iif(<col> is null, …)` of the nulls emulation is rejected in the order by of a compound (Msg 104): the
         // compound goes over a wrapper
-        if (query.__type !== 'compound') {
+        if (query.type !== 'compound') {
             return false
         }
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (!orderBy) {
             return false
         }
@@ -1594,7 +1594,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * by the library, over the select wrapped when it needs it
      */
     _isForJsonPathAggregatedArray(query: SelectData): boolean {
-        return !!query.__asInlineAggregatedArrayValue && !query.oneColumn && query.__type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
+        return !!query.asInlineAggregatedArrayValue && !query.oneColumn && query.type === 'plain' && !this._hasAggregatedArrayValueNeedingTheValue(query)
     }
     _hasAggregatedArrayValueNeedingTheValue(query: SelectData): boolean {
         const columns: FlatQueryColumns = {}
@@ -1604,7 +1604,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 return true
             }
         }
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const entry = orderBy[i]!
@@ -1626,7 +1626,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
-        if (!query.__asInlineAggregatedArrayValue) {
+        if (!query.asInlineAggregatedArrayValue) {
             return false
         }
         return !this._isForJsonPathAggregatedArray(query)
@@ -1642,7 +1642,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._needAggregateArrayWrapper(query, context)
     }
     override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
-        if (query.__type === 'compound' && !query.oneColumn) {
+        if (query.type === 'compound' && !query.oneColumn) {
             const columns = query.columns
             let requireComma = false
             let result = ''
@@ -1664,7 +1664,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._appendAggregateArrayWrapperBegin(query, context, aggregateId)
     }
     override _appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
-        if (query.__type === 'compound' && !query.oneColumn) {
+        if (query.type === 'compound' && !query.oneColumn) {
             let result =  ')'
             if (this._supportTableAliasWithAs()) {
                 result += ' as '
@@ -1672,7 +1672,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 result += ' '
             }
             result += 'a_' + aggregateId + '_'
-            if (query.__orderBy && query.__orderBy.length > 0) {
+            if (query.orderBy && query.orderBy.length > 0) {
                 // The order by of the compound, inside the derived table, chooses the rows of its offset and fetch, but
                 // doesn't order the select that reads it: the JSON is written in the order of this select
                 const oldSafeTableOrView = context.safeTableOrView

@@ -5,6 +5,8 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { AnyTableOrView, IWithView } from './ITableOrView.js'
+import type { DBColumn } from './Column.js'
 import { type Discovery } from '../nodes/queryPart.js'
 
 export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {
@@ -131,4 +133,70 @@ export function isUsableValue(value: any, columns: QueryColumns) {
         return true // An object of a projection, which can hold a table
     }
     return __isColumnsGroup(value)
+}
+
+// The walks of the discovery over the columns of a query: its projection or its returning
+
+export function getOldValueOfColumns(discovery: Discovery, columns: QueryColumns | undefined): AnyTableOrView | undefined {
+    for (const property in columns) {
+        const column = columns[property]!
+        if (isUsableValueSource(column)) {
+            const oldValues = __asNodeValueSource(column).__getOldValues(discovery)
+            if (oldValues) {
+                return oldValues
+            }
+        } else if (isUsableValue(column, columns)) {
+            const oldValues = getOldValueOfColumns(discovery, column)
+            if (oldValues) {
+                return oldValues
+            }
+        }
+    }
+    return undefined
+}
+
+export function getValuesForInsertOfColumns(discovery: Discovery, columns: { [property: string]: any } | undefined): AnyTableOrView | undefined {
+    for (const property in columns) {
+        const column = columns[property]!
+        if (isValueSource(column)) {
+            const oldValues = __asNodeValueSource(column).__getValuesForInsert(discovery)
+            if (oldValues) {
+                return oldValues
+            }
+        }
+    }
+    return undefined
+}
+
+export function registerTableOrViewOfColumns(discovery: Discovery, columns: QueryColumns | undefined, requiredTablesOrViews: Set<AnyTableOrView>) {
+    for (const property in columns) {
+        const column = columns[property]!
+        if (isUsableValueSource(column)) {
+            __asNodeValueSource(column).__registerTableOrView(discovery, requiredTablesOrViews)
+        } else if (isUsableValue(column, columns)) {
+            registerTableOrViewOfColumns(discovery, column, requiredTablesOrViews)
+        }
+    }
+}
+
+export function registerTableOrViewWithOfColumns(discovery: Discovery, columns: QueryColumns | undefined, withs: IWithView<any>[]) {
+    for (const property in columns) {
+        const column = columns[property]!
+        if (isUsableValueSource(column)) {
+            __asNodeValueSource(column).__addWiths(discovery, withs)
+        } else if (isUsableValue(column, columns)) {
+            registerTableOrViewWithOfColumns(discovery, column, withs)
+        }
+    }
+}
+
+export function registerRequiredColumnOfColumns(discovery: Discovery, columns: QueryColumns | undefined, requiredColumns: Set<DBColumn>, newOnly: Set<AnyTableOrView>) {
+    for (const property in columns) {
+        const column = columns[property]!
+        if (isUsableValueSource(column)) {
+            __asNodeValueSource(column).__registerRequiredColumn(discovery, requiredColumns, newOnly)
+        } else if (isUsableValue(column, columns)) {
+            registerRequiredColumnOfColumns(discovery, column, requiredColumns, newOnly)
+        }
+    }
 }

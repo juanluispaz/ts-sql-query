@@ -541,8 +541,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (super._needsCompoundOrderByWrap(query)) {
             return true
         }
-        const orderBy = query.__orderBy
-        if (query.__type !== 'compound' || !orderBy) {
+        const orderBy = query.orderBy
+        if (query.type !== 'compound' || !orderBy) {
             return false
         }
         for (let i = 0, length = orderBy.length; i < length; i++) {
@@ -606,7 +606,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
      * _decimalGroupingKey), and each group of equal rows gives one of them
      */
     override _buildCompoundCore(query: CompoundSelectData, context: SqlBuildContext, columnsForInsert: { [name: string]: DBColumn | undefined }, isOutermostQuery: boolean): string {
-        const operator = query.__compoundOperator
+        const operator = query.compoundOperator
         const removesDuplicates = operator === 'union' || operator === 'intersect' || operator === 'except' || operator === 'minus'
         if (!removesDuplicates || this._isCanonicalDecimalText()) {
             // In a canonical text variant each select list gives the canonical texts, which the operator compares
@@ -630,13 +630,13 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             selectColumns = firstAlias + '.*'
         }
         if (operator === 'union') {
-            const first = this._buildSelectWithColumnsInfoForCompound(query.__firstQuery, context, columnsForInsert, isOutermostQuery, this._compoundOperandNeedsGrouping(query.__firstQuery, 'first', 'unionAll'))
-            const second = this._buildSelectWithColumnsInfoForCompound(query.__secondQuery, context, columnsForInsert, isOutermostQuery, this._compoundOperandNeedsGrouping(query.__secondQuery, 'second', 'unionAll'))
+            const first = this._buildSelectWithColumnsInfoForCompound(query.firstQuery, context, columnsForInsert, isOutermostQuery, this._compoundOperandNeedsGrouping(query.firstQuery, 'first', 'unionAll'))
+            const second = this._buildSelectWithColumnsInfoForCompound(query.secondQuery, context, columnsForInsert, isOutermostQuery, this._compoundOperandNeedsGrouping(query.secondQuery, 'second', 'unionAll'))
             return 'select ' + selectColumns + ' from (' + first + ' union all ' + second + ') as ' + firstAlias + ' group by ' + groupBy
         }
         const secondAlias = 'c_' + context.generateUnique() + '_'
-        const first = this._buildSelectWithColumnsInfo(query.__firstQuery, context, columnsForInsert, isOutermostQuery)
-        const second = this._buildSelectWithColumnsInfo(query.__secondQuery, context, columnsForInsert, isOutermostQuery)
+        const first = this._buildSelectWithColumnsInfo(query.firstQuery, context, columnsForInsert, isOutermostQuery)
+        const second = this._buildSelectWithColumnsInfo(query.secondQuery, context, columnsForInsert, isOutermostQuery)
         let sameRow = ''
         for (const property in columns) {
             sameRow += (sameRow ? ' and ' : '') + this._compoundRowKey(columns, property, firstAlias, context) + ' is ' + this._compoundRowKey(columns, property, secondAlias, context)
@@ -871,22 +871,22 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'A distinct select with an exact decimal column and a group by or an aggregate is not exact in SQLite with the decimal strategy \'' + this._getDecimalStrategy() + '\': use its canonical text variant, like \'decimal-extension and tsq-functions with canonical text\', remove the distinct, or group by the columns instead')
     }
     override _buildSelectGroupBy(query: PlainSelectData, context: SqlBuildContext, isOutermostQuery: boolean, selectColumnsSql?: Map<AnyValueSource, SelectColumnSql> | undefined): string {
-        if (query.__groupBy.length > 0) {
-            const groupBy = query.__groupBy
+        if (query.groupBy.length > 0) {
+            const groupBy = query.groupBy
             let result = ' group by '
             for (let i = 0, length = groupBy.length; i < length; i++) {
                 if (i > 0) {
                     result += ', '
                 }
                 const entry = groupBy[i]!
-                const selectColumn = query.__groupByColumnNames?.has(entry) ? selectColumnsSql?.get(entry) : undefined
+                const selectColumn = query.groupByColumnNames?.has(entry) ? selectColumnsSql?.get(entry) : undefined
                 if (selectColumn) {
                     result += this._appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
                 } else {
                     result += this._decimalGroupingKey(entry, this._appendSelectColumn(entry, context, undefined, isOutermostQuery))
                 }
             }
-            if (query.__distinct && selectColumnsSql && !this._isCanonicalDecimalText()) {
+            if (query.distinct && selectColumnsSql && !this._isCanonicalDecimalText()) {
                 for (const column of selectColumnsSql.keys()) {
                     if (this._isCustomDecimal(column)) {
                         this._rejectDistinctDecimalOfGroups()
@@ -895,7 +895,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             }
             return result
         }
-        if (!query.__distinct || !selectColumnsSql || this._isCanonicalDecimalText()) {
+        if (!query.distinct || !selectColumnsSql || this._isCanonicalDecimalText()) {
             // In a canonical text variant the select list gives the canonical texts, which a distinct compares
             return ''
         }
@@ -965,10 +965,10 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.compatibilityVersion >= 3_030_000) {
             return false
         }
-        if (query.__type !== 'compound') {
+        if (query.type !== 'compound') {
             return false
         }
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (!orderBy) {
             return false
         }
@@ -993,12 +993,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
-        const limit = query.__limit
+        const limit = query.limit
         if (limit !== null && limit !== undefined) {
             result += ' limit ' + this._appendValue(limit, context, __registeredDataType('int'), false)
         }
 
-        const offset = query.__offset
+        const offset = query.offset
         if (offset !== null && offset !== undefined) {
             if (!result) {
                 // SQLite needs a limit before an offset

@@ -1,12 +1,12 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { __getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { hasAggregationQueryColumns, isAllowedQueryColumns } from '../tables/queryColumns.js'
+import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, ForUseInLeftJoin, ITable, IWithView } from '../tables/ITableOrView.js'
 import type { UpdateExpression, ExecutableUpdate, UpdateCustomization, ExecutableUpdateReturning, CustomizableExecutableUpdateReturning, CustomizableExecutableUpdateProjectableAsNullable, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { from, resultType, source, type, using } from '../vocabulary/symbols.js'
-import { __setQueryMetadata, type QueryCopyConstructor, __resultColumnsOf, facadeConstructorOf } from './AbstractQueryBuilder.js'
+import { __setQueryMetadata, type QueryCopyConstructor, __resultColumnsOf, facadeConstructorOf, checkRowCount, executeManyRows, executeOneRow, rejectExecution } from './AbstractQueryBuilder.js'
 import { AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
 import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import { __applySets, __copySets, __disallowOtherSets, __disallowSets, __ignoreSets, __keepOnlySets, __listedColumns, IF_HAS_NO_VALUE, IF_HAS_VALUE, IF_NOT_SET, IF_SET, IF_VALUE } from './sets.js'
@@ -147,7 +147,7 @@ export class UpdateData extends MutationData {
         }
         __addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
         __addWiths(this.where, sqlBuilder.discovery, withs)
-        this.registerTableOrViewWithOfColumns(this.columns, withs)
+        registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
         const customization = this.customization
         if (customization) {
             __addWiths(customization.beforeQuery, sqlBuilder.discovery, withs)
@@ -268,13 +268,13 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
             if (min !== undefined || max !== undefined) {
                 result = result.then((count) => {
-                    this[impl].checkRowCount(source, count, min, max, 'update', 'updated')
+                    checkRowCount(source, count, min, max, 'update', 'updated')
                     return count
                 })
             }
             return result
         } catch (e) {
-            return this[impl].rejectExecution(source, e)
+            return rejectExecution(this[impl], source, e)
         }
     }
     executeUpdateNoneOrOne(): Promise<any> {
@@ -285,9 +285,9 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder._queryRunner.createResolvedPromise(null)
             }
-            return this[impl].executeOneRow(source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', false)
+            return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', false)
         } catch (e) {
-            return this[impl].rejectExecution(source, e)
+            return rejectExecution(this[impl], source, e)
         }
     }
     executeUpdateOne(): Promise<any> {
@@ -298,9 +298,9 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             if (!this[impl].hasColumnsToSet()) {
                 return this[impl].sqlBuilder._queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, {reason: 'NO_COLUMN_SETS' }, 'No values to update because no column is set'))
             }
-            return this[impl].executeOneRow(source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
+            return executeOneRow(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnOneRow', 'updateReturningOneRow', true)
         } catch (e) {
-            return this[impl].rejectExecution(source, e)
+            return rejectExecution(this[impl], source, e)
         }
     }
     executeUpdateMany(min?: number, max?: number): Promise<any> {
@@ -312,18 +312,18 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             if (!this[impl].hasColumnsToSet()) {
                 result = this[impl].sqlBuilder._queryRunner.createResolvedPromise<any[]>([])
             } else {
-                result = this[impl].executeManyRows(source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
+                result = executeManyRows(this[impl], source, executionParams, this[impl].oneColumn, 'updateReturningOneColumnManyRows', 'updateReturningManyRows')
             }
 
             if (min !== undefined || max !== undefined) {
                 result = result.then((rows) => {
-                    this[impl].checkRowCount(source, rows.length, min, max, 'update', 'updated')
+                    checkRowCount(source, rows.length, min, max, 'update', 'updated')
                     return rows
                 })
             }
             return result
         } catch (e) {
-            return this[impl].rejectExecution(source, e)
+            return rejectExecution(this[impl], source, e)
         }
     }
 
@@ -465,7 +465,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
     override returning(columns: UpdateReturningColumns<any>): any {
         const result = super.returning(columns)
-        result[impl].oldValues = this[impl].getOldValueOfColumns(columns as QueryColumns)
+        result[impl].oldValues = getOldValueOfColumns(this[impl].sqlBuilder.discovery, columns as QueryColumns)
         return result
     }
 

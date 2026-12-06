@@ -5,7 +5,6 @@ export const using: unique symbol = Symbol('using')
 
 export const isValueSourceObject: unique symbol = Symbol('isValueSourceObject')
 export const isTableOrViewObject: unique symbol = Symbol('isTableOrViewObject')
-export const isSelectQueryObject: unique symbol = Symbol('isSelectQueryObject')
 
 export const type: unique symbol = Symbol('type')
 export const resultType: unique symbol = Symbol('resultType')

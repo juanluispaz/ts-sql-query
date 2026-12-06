@@ -61,8 +61,8 @@ export function __isUuidOperand(value: unknown): boolean {
 
 /** The column of a select of one column is a uuid in every arm of a compound select */
 function isSelectOfUuid(select: SelectData): boolean {
-    if (select.__type === 'compound') {
-        return isSelectOfUuid(select.__firstQuery) && isSelectOfUuid(select.__secondQuery)
+    if (select.type === 'compound') {
+        return isSelectOfUuid(select.firstQuery) && isSelectOfUuid(select.secondQuery)
     }
     const column = select.columns['result']
     return select.oneColumn && isValueSource(column) && __isUuidOperand(column)

@@ -113,8 +113,8 @@ export abstract class AbstractSqlBuilderCore {
     }
     /** A select of the query, or of one of its compound queries, adds columns of its own (`beforeColumns`) */
     _hasCustomizedColumns(query: SelectData): boolean {
-        if (query.__type === 'compound') {
-            return this._hasCustomizedColumns(query.__firstQuery) || this._hasCustomizedColumns(query.__secondQuery)
+        if (query.type === 'compound') {
+            return this._hasCustomizedColumns(query.firstQuery) || this._hasCustomizedColumns(query.secondQuery)
         }
         return !!query.customization?.beforeColumns
     }
@@ -815,7 +815,7 @@ export abstract class AbstractSqlBuilderCore {
                 return true
             }
         }
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (orderBy) {
             return this._hasOrderByAliasNeedingTheValue(orderBy, query, context)
         }
@@ -839,7 +839,7 @@ export abstract class AbstractSqlBuilderCore {
      * and the wrapper converts them.
      */
     _needsDistinctConversionWrap(query: SelectData, columns: FlatQueryColumns, context: SqlBuildContext): boolean {
-        if (query.__type !== 'plain' || !query.__distinct || query.__asInlineAggregatedArrayValue || context.resultConversionDeferred || !this._isCurrentRootQuery(query, context)) {
+        if (query.type !== 'plain' || !query.distinct || query.asInlineAggregatedArrayValue || context.resultConversionDeferred || !this._isCurrentRootQuery(query, context)) {
             return false
         }
         for (const property in columns) {
@@ -847,7 +847,7 @@ export abstract class AbstractSqlBuilderCore {
                 return true
             }
         }
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (orderBy) {
             return this._hasOrderByAliasNeedingTheValue(orderBy, query, context)
         }
@@ -863,7 +863,7 @@ export abstract class AbstractSqlBuilderCore {
      * when that isn't the case, and the distinct stays inside the aggregate.
      */
     _getDistinctAggregatedArrayToWrap(query: SelectData, columns: FlatQueryColumns): { property: string, __aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource } | undefined {
-        if (query.__type !== 'plain' || query.__asInlineAggregatedArrayValue || query.__groupBy.length > 0 || query.__having || query.__orderBy) {
+        if (query.type !== 'plain' || query.asInlineAggregatedArrayValue || query.groupBy.length > 0 || query.having || query.orderBy) {
             return undefined
         }
         const customization = query.customization

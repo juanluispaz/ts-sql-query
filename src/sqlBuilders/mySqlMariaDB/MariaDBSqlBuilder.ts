@@ -144,7 +144,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     }
     override _appendAggregateArrayClauses(query: SelectData | undefined, context: SqlBuildContext): string {
         let result = ''
-        if (query && query.__asInlineAggregatedArrayValue && !context.aggregateArrayWrapped) {
+        if (query && query.asInlineAggregatedArrayValue && !context.aggregateArrayWrapped) {
             if (this._supportOrderByWhenAggregateArray()) {
                 result += this._buildAggregateArrayOrderBy(query, context, true)
             }

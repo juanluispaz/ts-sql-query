@@ -181,10 +181,10 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         if (super._needsSelectOrderByWrap(query, context)) {
             return true
         }
-        if (query.__type !== 'plain') {
+        if (query.type !== 'plain') {
             return false
         }
-        const orderBy = query.__orderBy
+        const orderBy = query.orderBy
         if (!orderBy) {
             return false
         }
@@ -193,7 +193,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
             return false
         }
-        const groupByColumnNames = query.__groupByColumnNames
+        const groupByColumnNames = query.groupByColumnNames
         if (!groupByColumnNames) {
             return false
         }

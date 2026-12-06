@@ -208,8 +208,8 @@ if (!existsSync(INDEX)) {
             (() => { const s = Q.surfaceOf(db, 'AbstractSelect', 'full'); return s.some(m => m.is_own === 1) && s.some(m => m.is_own === 0) })())
         check('surface rows carry a span (end_line)',
             Q.surfaceOf(db, 'HasSource', 'own').every(m => typeof m.end_line === 'number'))
-        check('chain: __addOrderBy is reached by the public orderBy',
-            Q.callChain(db, '__addOrderBy', false, meta.resolved).hops.some(h => h.caller === 'orderBy'))
+        check('chain: addOrderBy is reached by the public orderBy',
+            Q.callChain(db, 'addOrderBy', false, meta.resolved).hops.some(h => h.caller === 'orderBy'))
         // render layer — section composition, the span standard, the bare preset, not-found
         check('render: orderBy classifies as public-surface',
             /public-surface/.test(report(['--search', 'orderBy', '--classification', 'summary'])))

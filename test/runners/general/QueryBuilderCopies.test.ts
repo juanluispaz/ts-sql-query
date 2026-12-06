@@ -103,7 +103,7 @@ describe('QueryBuilderCopies', () => {
         const select = conn.selectFrom(tItem)
         expect(changedFieldsOf(select, select.where(tItem.id.greaterThan(0)))).toEqual(['withs', 'where'])
         const compound = conn.selectFrom(tItem).select({ id: tItem.id }).union(conn.selectFrom(tItem).select({ id: tItem.id }))
-        expect(changedFieldsOf(compound, compound.orderBy('id'))).toEqual(['__orderBy', 'withs'])
+        expect(changedFieldsOf(compound, compound.orderBy('id'))).toEqual(['orderBy', 'withs'])
         const insert = conn.insertInto(tItem)
         expect(changedFieldsOf(insert, insert.set({ name: 'a' }))).toEqual(['sets', 'withs'])
         const update = conn.update(tItem)

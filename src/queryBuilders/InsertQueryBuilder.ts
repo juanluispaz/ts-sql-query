@@ -943,7 +943,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> imp
             const current = result.onConflictUpdateWhere
             result.onConflictUpdateWhere = current ? current.and(where) : where
             const nodeCondition = __asNodeValueSource(condition)
-            result.valuesForInsert = result.valuesForInsert || nodeCondition.__getValuesForInsert(result.sqlBuilder.discovery)
+            result.valuesForInsert = result.valuesForInsert || nodeCondition[impl].getValuesForInsert(result.sqlBuilder.discovery)
         } else if (result.onConflictOnColumns) {
             const current = result.onConflictOnColumnsWhere
             result.onConflictOnColumnsWhere = current ? current.and(where) : where

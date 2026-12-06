@@ -14,7 +14,7 @@ import { __columnPathsOf } from '../../tables/columnPaths.js'
 import type { ITable } from '../../tables/ITableOrView.js'
 import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
 import { __isJsonDocumentSql, __sqlDataTypeDescribes, __sqlFamilyOf, __temporalFieldsOf, __isBooleanValueSource, __isLocalDateTimeValueSource, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
-import { type AnyValueSource, type IExecutableSelectQuery, type __AggregatedArrayColumns } from '../../typeSystem/valueSource.js'
+import { type AnyValueSource, type __AggregatedArrayColumns } from '../../typeSystem/valueSource.js'
 import { __isUuidText } from '../uuidTextSql.js'
 import { __isColumn } from '../../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
@@ -26,8 +26,12 @@ import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import { type ToSql, hasToSql } from '../../nodes/queryPart.js'
+import { type ToSql } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
+import { ColumnNode } from '../../nodes/column.js'
+import { ValueSourceNode } from '../../nodes/NodeStrategy.js'
+import { SqlPart } from '../../nodes/queryPart.js'
+import { nodeOf } from '../../nodes/NodeStrategy.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a
 // temporary table (`#tmp`, `##global`) and the `@` of a variable (`@table`)
@@ -108,11 +112,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _falseValueForCondition(): string {
         return '(0=1)'
     }
-    override _appendSql(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (isValueSource(value) && !__isColumn(value)) {
-            const nodeValueSource = __asNodeValueSource(value)
+    override _appendSql(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
+            const nodeValueSource = value.valueSource
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource[impl].optionalType === 'required') {
+                if (value.optionalType === 'required') {
                     return 'cast(case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end as bit)'
                 } else {
                     return 'cast(case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 when not ' + super._appendConditionSqlParenthesis(value, context, forceTypeCast) + ' then 0 else null end as bit)'
@@ -127,9 +131,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // boolean value. Only a reference to a column gets here: _appendConditionSql handles the other ones
         return '(' + this._appendSelectColumnReference(column, context) + ' = 1)'
     }
-    override _appendConditionSql(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (isValueSource(value) && !__isColumn(value)) {
-            const nodeValueSource = __asNodeValueSource(value)
+    override _appendConditionSql(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
+            const nodeValueSource = value.valueSource
             if (__isBooleanValueSource(nodeValueSource) && !__isCondition(nodeValueSource)) {
                 // A bit used as a condition gets its `= 1` once here, over its value form (`_appendSql`): the condition
                 // form of a const or a param is already `(@0 = 1)`, and `((@0 = 1) = 1)` is rejected
@@ -148,8 +152,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._appendConditionSql(value, context, forceTypeCast)
     }
     _isUuid(value: any): boolean {
-        if (isValueSource(value)) {
-            const nodeValue = __asNodeValueSource(value)
+        if (value instanceof ValueSourceNode) {
+            const nodeValue = value.valueSource
             if (__isUuidValueSource(nodeValue) || __isUuidTextClass(__classOf(nodeValue))) {
                 return true
             }
@@ -177,13 +181,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _lowerCaseUuidTextReceived(): boolean {
         return !this._connectionConfiguration.useUpperCaseUuid
     }
-    _appendSqlMaybeUuidText(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext): string {
+    _appendSqlMaybeUuidText(value: ToSql, context: SqlBuildContext): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }
         return this._appendSql(value, context, false)
     }
-    _appendSqlMaybeUuidTextParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext): string {
+    _appendSqlMaybeUuidTextParenthesis(value: ToSql, context: SqlBuildContext): string {
         if (this._isUuid(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }
@@ -195,14 +199,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return this._appendValueParenthesis(value, context, typeClass, false)
     }
-    _appendSqlMaybeUuid(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext): string {
+    _appendSqlMaybeUuid(value: ToSql, context: SqlBuildContext): string {
         if (this._isUuid(value)) {
             return 'convert(nvarchar(36), ' + this._appendSql(value, context, false) + ')'
         } else {
             return this._appendSql(value, context, false)
         }
     }
-    _appendSqlMaybeUuidParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext): string {
+    _appendSqlMaybeUuidParenthesis(value: ToSql, context: SqlBuildContext): string {
         // SQL Server rejects `collate` on a `uniqueidentifier` ("Expression type uniqueidentifier is invalid for COLLATE
         // clause"): a uuid receiver is converted to nvarchar(36) first; `convert(...)` needs no parenthesis before it
         if (this._isUuid(value)) {
@@ -220,11 +224,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendConditionParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (__sqlFamilyOf(typeClass) === 'boolean') {
-            if (__isColumn(value)) {
-                const nodeColumn = __asDBColumnValueSource(value)
-                const typeAdapter = nodeColumn.__typeAdapter
+            if (value instanceof ColumnNode) {
+                const typeAdapter = value.column().__typeAdapter
                 if (typeAdapter instanceof CustomBooleanTypeAdapter) {
-                    return '(' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
+                    return '(' + this._appendRawColumnName(value.column(), context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
                 }
             }
             return '(' + this._appendParam(value, context, typeClass, forceTypeCast) + ' = 1)'
@@ -368,7 +371,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             if (!column) {
                 return this._appendOrderByColumnAlias(entry, query, context)
             }
-            return this._appendSql(column, context, false)
+            return this._appendSql(nodeOf(column), context, false)
         }
         return this._appendOrderByColumnAlias(entry, query, context)
     }
@@ -419,7 +422,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
-            return ' output inserted.' + this._appendSql(idColumn, context, false)
+            return ' output inserted.' + this._appendSql(nodeOf(idColumn), context, false)
         }
 
         const result = this._buildQueryOutput(query.columns, query.table, 'inserted', context)
@@ -467,7 +470,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             if (requireComma) {
                 result += ', '
             }
-            result += this._appendResultColumnProjection(columns[property]!, this._appendSql(columns[property]!, context, false), context)
+            result += this._appendResultColumnProjection(columns[property]!, this._appendSql(nodeOf(columns[property]!), context, false), context)
             if (property) {
                 result += ' as ' + this._appendColumnAlias(property, context)
             }
@@ -485,15 +488,15 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _isNull(context: SqlBuildContext, valueSource: ToSql): string {
-        if (__isColumn(valueSource)) {
+        if (valueSource instanceof ColumnNode) {
             // The null state lives in the stored column, not in the 0/1 expression a
             // CustomBooleanTypeAdapter column remaps to (which is never null for a
             // required adapter), so the null check must read the raw column name.
-            return this._appendRawColumnName(valueSource, context) + ' is null'
-        } else if (isValueSource(valueSource)) {
-            const nodeValueSource = __asNodeValueSource(valueSource)
+            return this._appendRawColumnName(valueSource.column(), context) + ' is null'
+        } else if (valueSource instanceof ValueSourceNode) {
+            const nodeValueSource = valueSource.valueSource
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource[impl].optionalType === 'required') {
+                if (valueSource.optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -504,18 +507,18 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._isNull(context, valueSource)
     }
     _generalIsNull(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
-        if (hasToSql(value)) {
+        if (value instanceof SqlPart) {
             return this._isNull(context, value)
         }
         return this._appendValueParenthesis(value, context, typeClass, false) + ' is null'
     }
     override _isNotNull(context: SqlBuildContext, valueSource: ToSql): string {
-        if (__isColumn(valueSource)) {
-            return this._appendRawColumnName(valueSource, context) + ' is not null'
-        } else if (isValueSource(valueSource)) {
-            const nodeValueSource = __asNodeValueSource(valueSource)
+        if (valueSource instanceof ColumnNode) {
+            return this._appendRawColumnName(valueSource.column(), context) + ' is not null'
+        } else if (valueSource instanceof ValueSourceNode) {
+            const nodeValueSource = valueSource.valueSource
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource[impl].optionalType === 'required') {
+                if (valueSource.optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -526,7 +529,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return super._isNotNull(context, valueSource)
     }
     _generalIsNotNull(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string {
-        if (hasToSql(value)) {
+        if (value instanceof SqlPart) {
             return this._isNotNull(context, value)
         }
         return this._appendValueParenthesis(value, context, typeClass, false) + ' is not null'
@@ -855,9 +858,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             if (!column) {
                 return false
             }
-            return this._isUuid(column)
+            return this._isUuid(nodeOf(column))
         } else if (isValueSource(expression)) {
-            return this._isUuid(expression)
+            return this._isUuid(nodeOf(expression))
         } else {
             return false
         }
@@ -1042,7 +1045,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (this._isDeclaredWithoutZone(valueSource)) {
             // Its arithmetic keeps every digit Temporal has in a datetime2(7): a datetime, a smalldatetime or a datetime2
             // of fewer digits is converted to it first
-            const sqlDataType = __sqlDataTypeOf(__classOf(valueSource as object))
+            const sqlDataType = __sqlDataTypeOf(__classOf((valueSource as ValueSourceNode).valueSource))
             const sql = this._appendSql(valueSource, context, false)
             return sqlDataType?.family === 'datetime' && sqlDataType.precision === 7 ? sql : 'cast(' + sql + ' as datetime2)'
         }
@@ -1064,10 +1067,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * A column, a parameter or any other value of an instant may be a datetimeoffset, taken to UTC where it is used
      */
     _isDateTime2InUtc(valueSource: ToSql): boolean {
-        if (!isValueSource(valueSource)) {
+        if (!(valueSource instanceof ValueSourceNode)) {
             return false
         }
-        switch (__asNodeValueSource(valueSource)[impl].operationName()) {
+        switch (valueSource.operationName()) {
             case '_instantToPlainDateTime':
             case '_instantInUtc':
             case '_roundInstant':
@@ -1162,7 +1165,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             seconds = restOfSeconds === 0 ? undefined : this._appendValue(restOfSeconds, context, int, false)
             nanoseconds = constant.nanoseconds === 0 ? undefined : this._appendValue(constant.nanoseconds, context, int, false)
         } else {
-            const duration = __asNodeValueSource(value)
+            const duration = value
             if (__durationFieldsOf(duration)) {
                 const hasSeconds = this._durationHasPart(duration, 'S')
                 if (fields !== 'time') {
@@ -1413,7 +1416,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     /** The type of the database of an operand, by the SQL data type of its column (withSqlDataType), if it says it */
     _nativeSqlDataTypeOfOperand(operand: ToSql): string | undefined {
-        const sqlDataType = isValueSource(operand) ? __sqlDataTypeOf(__classOf(operand)) : undefined
+        const sqlDataType = operand instanceof ValueSourceNode ? __sqlDataTypeOf(__classOf(operand.valueSource)) : undefined
         return sqlDataType === undefined ? undefined : this._connectionConfiguration.nativeSqlDataTypeOf(sqlDataType)
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: ToSql, value: any, _typeClass: DataTypeClass): string {
@@ -1453,10 +1456,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
      * sent, which is sent in UTC, nor a column declared without zone (a datetime2, a datetime, a smalldatetime)
      */
     _mayHaveAnOffset(valueSource: ToSql): boolean {
-        if (!isValueSource(valueSource)) {
+        if (!(valueSource instanceof ValueSourceNode)) {
             return false
         }
-        const nodeValueSource = __asNodeValueSource(valueSource)
+        const nodeValueSource = valueSource.valueSource
         return __isLocalDateTimeValueSource(nodeValueSource) && !nodeValueSource.isConstValue() && !this._isDateTime2InUtc(valueSource) && !this._isDeclaredWithoutZone(valueSource)
     }
     override _second(context: SqlBuildContext, valueSource: ToSql): string {
@@ -1468,7 +1471,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _buildCallProcedure(context: SqlBuildContext, functionName: string, functionParams: readonly AnyValueSource[]): string {
         let result = 'exec ' + this._escape(functionName, false, true)
         for (let i = 0, length = functionParams.length; i < length; i++) {
-            result += (i === 0 ? ' ' : ', ') + this._appendSql(functionParams[i]!, context, false)
+            result += (i === 0 ? ' ' : ', ') + this._appendSql(nodeOf(functionParams[i]!), context, false)
         }
 
         return result
@@ -1694,7 +1697,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendAggregateArrayColumns(aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayDistinct: boolean, context: SqlBuildContext, _query: SelectData | undefined): string {
         if (this._useJsonAggregatesWhenPossible() && !aggregatedArrayDistinct) {
             if (isValueSource(aggregatedArrayColumns)) {
-                return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(aggregatedArrayColumns, context, false), context) + ' null on null)'
+                return 'json_arrayagg(' + this._appendAggregatedArrayValueProjection(aggregatedArrayColumns, this._appendSql(nodeOf(aggregatedArrayColumns), context, false), context) + ' null on null)'
             }
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -1703,7 +1706,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 if (jsonObject) {
                     jsonObject += ', '
                 }
-                jsonObject += this._appendUnsafeLiteralValue(prop, context) + ':' + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(columns[prop]!, context, false), context)
+                jsonObject += this._appendUnsafeLiteralValue(prop, context) + ':' + this._appendAggregatedArrayValueProjection(columns[prop]!, this._appendSql(nodeOf(columns[prop]!), context, false), context)
             }
             return 'json_arrayagg(json_object(' + jsonObject + '))'
         }
@@ -1729,7 +1732,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     _appendJsonValueForAggregate(valueSource: AnyValueSource, context: SqlBuildContext): string {
-        return this._appendJsonValue(valueSource, this._appendSql(valueSource, context, false), context)
+        return this._appendJsonValue(valueSource, this._appendSql(nodeOf(valueSource), context, false), context)
     }
     /** A leaf of the JSON written by the library, as JSON text: `sql` is the value */
     _appendJsonValue(valueSource: AnyValueSource, sql: string, context: SqlBuildContext): string {
@@ -1832,14 +1835,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     _appendJsonValueForWrappedAggregate(prop: string, valueSource: AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
         return this._appendJsonValue(valueSource, 'a_' + aggregateId + '_.' + this._escape(prop, true), context)
     }
-    override _appendFragmentParam(value: AnyValueSource, context: SqlBuildContext): string {
+    override _appendFragmentParam(value: ToSql, context: SqlBuildContext): string {
         if (__isUuidText(value)) {
             // The SQL around it is the user's: the text of the uuid is written as it leaves the database
             return this._uuidAsText(this._appendConditionSql(value, context, false))
         }
         return this._appendConditionSql(value, context, false)
     }
-    override _appendRawFragmentParam(value: AnyValueSource | IExecutableSelectQuery<any, any, any>, context: SqlBuildContext): string {
+    override _appendRawFragmentParam(value: ToSql, context: SqlBuildContext): string {
         if (__isUuidText(value)) {
             return this._uuidAsText(this._appendSql(value, context, false))
         }

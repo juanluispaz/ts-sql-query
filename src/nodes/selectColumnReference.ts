@@ -9,7 +9,7 @@ import { impl } from './impl.js'
  * the database requires it, written as the select list writes it (a value, also when the column is a condition). It
  * reaches what the column reaches, and is of its class
  */
-class SelectColumnReferenceNode extends ReceiverNode {
+export class SelectColumnReferenceNode extends ReceiverNode {
     constructor(column: NodeValueSource) {
         const columnNode = column[impl]
         super(columnNode.optionalType, column)

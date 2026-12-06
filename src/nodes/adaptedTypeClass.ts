@@ -79,7 +79,8 @@ function createAdaptedClass(base: DataTypeClass, typeAdapter: TypeAdapter, withS
     return adapted as unknown as DataTypeClass
 }
 
-export function __classOf(valueSource: object): DataTypeClass {
+/** The class of a value source the user holds; a part (with `toSql`) is not one: its class is its node's `valueSource` */
+export function __classOf(valueSource: object & { readonly toSql?: never }): DataTypeClass {
     return valueSource.constructor as unknown as DataTypeClass
 }
 

@@ -7,22 +7,21 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, newValueSource } from './NodeStrategy.js'
+import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, nodesOf } from './NodeStrategy.js'
 import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { __internalDataType, __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
-import { hasToSql, type Discovery } from './queryPart.js'
-import { impl } from './impl.js'
+import { sqlPartOf, queryPartOf, __isAllowed, __hasAggregation, type Discovery } from './queryPart.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `isAggregate` */
 export class FragmentNode extends ValueSourceNode {
     readonly sql: TemplateStringsArray
-    readonly sqlParams: AnyValueSource[]
+    readonly sqlParams: ValueSourceNode[]
 
-    constructor(optionalType: OptionalType, sql: TemplateStringsArray, sqlParams: AnyValueSource[]) {
+    constructor(optionalType: OptionalType, sql: TemplateStringsArray, sqlParams: readonly AnyValueSource[]) {
         super(optionalType)
         this.sql = sql
-        this.sqlParams = sqlParams
+        this.sqlParams = nodesOf(sqlParams)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._fragment(context, this.sql, this.sqlParams)
@@ -33,14 +32,14 @@ export class FragmentNode extends ValueSourceNode {
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             value.addWiths(discovery, withs)
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             value.registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
@@ -50,14 +49,14 @@ export class FragmentNode extends ValueSourceNode {
         }
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             const result = value.getOldValues(discovery)
             if (result) {
                 return result
@@ -68,7 +67,7 @@ export class FragmentNode extends ValueSourceNode {
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             const result = value.getValuesForInsert(discovery)
             if (result) {
                 return result
@@ -79,7 +78,7 @@ export class FragmentNode extends ValueSourceNode {
     override isAllowed(discovery: Discovery): boolean {
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             const result = value.isAllowed(discovery)
             if (!result) {
                 return false
@@ -95,7 +94,7 @@ export class FragmentNode extends ValueSourceNode {
         }
         const sqlParams = this.sqlParams
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = (sqlParams[i] as unknown as NodeValueSource)[impl]
+            const value = sqlParams[i]!
             if (value.hasAggregation(discovery)) {
                 return true
             }
@@ -120,12 +119,12 @@ export function __newFragmentValueSource(sql: TemplateStringsArray, sqlParams: A
  */
 class FunctionCallNode extends ValueSourceNode {
     readonly functionName: string
-    readonly functionParams: readonly AnyValueSource[]
+    readonly functionParams: readonly ValueSourceNode[]
 
     constructor(optionalType: OptionalType, functionName: string, functionParams: readonly AnyValueSource[]) {
         super(optionalType)
         this.functionName = functionName
-        this.functionParams = functionParams
+        this.functionParams = nodesOf(functionParams)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._appendFunctionCall(context, this.functionName, this.functionParams)
@@ -155,36 +154,33 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
         }
         return this.builderOutput
     }
-    private nodeOutput(): NodeValueSource {
-        return __asNodeValueSource(this.output())
-    }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const builderOutput = this.output()
-        if (!hasToSql(builderOutput)) {
+        const part = sqlPartOf(this.output())
+        if (!part) {
             throw new TsSqlProcessingError({ reason: 'INVALID_SQL_FRAGMENT_RETURN_TYPE', typeName: __valueSourceTypeNameOf(this.valueSource) }, 'The result of value from fragment functions is no a valid sql element')
         }
-        return builderOutput.__toSql(sqlBuilder, context, forceTypeCast)
+        return part.toSql(sqlBuilder, context, forceTypeCast)
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this.nodeOutput().__addWiths(discovery, withs)
+        queryPartOf(this.output())?.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.nodeOutput().__registerTableOrView(discovery, requiredTablesOrViews)
+        queryPartOf(this.output())?.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.nodeOutput().__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        queryPartOf(this.output())?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.nodeOutput().__getOldValues(discovery)
+        return queryPartOf(this.output())?.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.nodeOutput().__getValuesForInsert(discovery)
+        return queryPartOf(this.output())?.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.nodeOutput().__isAllowed(discovery)
+        return __isAllowed(this.output(), discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.nodeOutput().__hasAggregation(discovery)
+        return __hasAggregation(this.output(), discovery)
     }
 }
 

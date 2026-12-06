@@ -4,7 +4,6 @@ import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder
 import type { FlatQueryColumns, InsertData, SelectData } from '../SqlBuilder.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
-import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../../typeSystem/valueSource.js'
 import { __isUuidText } from '../uuidTextSql.js'
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
@@ -81,14 +80,14 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendUuidTextAsText(sql: string): string {
         return this._appendUuidTextAsChar(sql)
     }
-    override _appendFragmentParam(value: AnyValueSource, context: SqlBuildContext): string {
+    override _appendFragmentParam(value: ToSql, context: SqlBuildContext): string {
         // The SQL around a value of a fragment is the user's: a uuid text is written as a char
         if (this._hasNativeUuid() && this._isUuidText(value)) {
             return this._appendUuidTextAsChar(this._appendConditionSql(value, context, false))
         }
         return super._appendFragmentParam(value, context)
     }
-    override _appendRawFragmentParam(value: AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>, context: SqlBuildContext): string {
+    override _appendRawFragmentParam(value: ToSql, context: SqlBuildContext): string {
         if (this._hasNativeUuid() && this._isUuidText(value)) {
             return this._appendUuidTextAsChar(this._appendSql(value, context, false))
         }

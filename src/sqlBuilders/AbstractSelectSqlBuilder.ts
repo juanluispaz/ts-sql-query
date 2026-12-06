@@ -5,12 +5,11 @@ import type { SqlBuilder, SelectData, PlainSelectData, CompoundSelectData, WithQ
 import { getWithData, withDataOf, isWithValuesData } from './queryData.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isUsableValue } from '../tables/queryColumns.js'
 import type { AnyTableOrView } from '../tables/ITableOrView.js'
-import { DefaultImpl } from '../nodes/Default.js'
+import { DefaultPart } from '../nodes/Default.js'
 import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
 import { __columnPathsOf } from '../tables/columnPaths.js'
 import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import { __isColumn } from '../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource } from '../nodes/column.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -19,17 +18,20 @@ import { SqlOperation0Node } from '../nodes/operations.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import { __isBooleanValueSource, __isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
-import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
-import type { ILogicalValueSource, IValueSource } from '../typeSystem/base.js'
-import { __isUuidText } from './uuidTextSql.js'
+import type { ILogicalValueSource } from '../typeSystem/base.js'
+import { __isUuidTextValueSource } from './uuidTextSql.js'
 import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { __isDurationClass, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
-import { type ToSql, SqlPart, hasToSql } from '../nodes/queryPart.js'
+import { type ToSql, SqlPart } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
+import { ColumnNode } from '../nodes/column.js'
+import { ValueSourceNode } from '../nodes/NodeStrategy.js'
+import { nodeOf } from '../nodes/NodeStrategy.js'
+import { operandOf } from '../nodes/queryPart.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -64,8 +66,8 @@ function isTextOfTheSameUuid(a: AnyValueSource, b: AnyValueSource): boolean {
     if (!__isUuidTextClass(__classOf(a)) || !__isUuidTextClass(__classOf(b))) {
         return false
     }
-    const nodeA = __asNodeValueSource(a)[impl]
-    const nodeB = __asNodeValueSource(b)[impl]
+    const nodeA = nodeOf(a)
+    const nodeB = nodeOf(b)
     return nodeA instanceof SqlOperation0Node && nodeB instanceof SqlOperation0Node && nodeA.operation === '_asString' && nodeB.operation === '_asString' && nodeA.receiver === nodeB.receiver
 }
 
@@ -74,7 +76,7 @@ function isUuidTextInEveryArm(select: SelectData, name: string): boolean {
     if (select.type === 'compound') {
         return isUuidTextInEveryArm(select.firstQuery, name) && isUuidTextInEveryArm(select.secondQuery, name)
     }
-    return __isUuidText(getQueryColumn(select.columns, name))
+    return __isUuidTextValueSource(getQueryColumn(select.columns, name))
 }
 
 /** The flattened columns of each arm of a compound query, in order */
@@ -98,7 +100,7 @@ class OrderByEntryOperand extends SqlPart {
         this.entry = entry
         this.query = query
     }
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return (sqlBuilder as AbstractSqlBuilder)._appendOrderByColumnForExpression(this.entry, this.query, context)
     }
 }
@@ -373,7 +375,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // A column of the select the having refers to (having(columns => ...))
         const selectColumn = context.selectColumnsSql?.get(column)
         if (!selectColumn) {
-            return this._appendSql(column, context, false)
+            return this._appendSql(nodeOf(column), context, false)
         }
         return this._appendSelectColumnReferenceSql(selectColumn, context)
     }
@@ -453,7 +455,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             for (let i = 0, length = arms.length; i < length; i++) {
                 const value = arms[i]![name]
                 if (value) {
-                    if (__isUuidText(value)) {
+                    if (__isUuidTextValueSource(value)) {
                         uuidText = true
                     } else {
                         otherText = true
@@ -463,7 +465,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             if (uuidText && otherText) {
                 for (let i = 0, length = arms.length; i < length; i++) {
                     const value = arms[i]![name]
-                    if (value && __isUuidText(value)) {
+                    if (value && __isUuidTextValueSource(value)) {
                         if (!result) {
                             result = new Set()
                         }
@@ -846,7 +848,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     _appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {
         if (columnForInsert) {
-            const sql = this._appendCustomBooleanRemapForColumnIfRequired(columnForInsert, value, context, false)
+            const sql = this._appendCustomBooleanRemapForColumnIfRequired(columnForInsert, nodeOf(value), context, false)
             if (sql) {
                 return sql
             }
@@ -1077,7 +1079,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             }
             return this._appendColumnAlias(expression, context)
         } else if (isValueSource(expression)) {
-            const result = this._appendSql(expression, context, false)
+            const result = this._appendSql(nodeOf(expression), context, false)
             return result
         } else {
             const result = this._appendRawFragment(expression, context)
@@ -1245,9 +1247,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             if (!column) {
                 throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
             }
-            return this._appendSql(column, context, false)
+            return this._appendSql(nodeOf(column), context, false)
         } else if (isValueSource(expression)) {
-            return this._appendSql(expression, context, false)
+            return this._appendSql(nodeOf(expression), context, false)
         } else {
             return this._appendRawFragment(expression, context)
         }
@@ -1363,13 +1365,13 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const expression = entry.expression
         if (typeof expression !== 'string') {
             // In a distinct select that can't be ordered over a wrapper, only the expression as it is is in the select
-            return __isUuidText(expression) && !(query.type === 'plain' && query.distinct && this._distinctOrdersOnlyBySelectedExpressions())
+            return __isUuidTextValueSource(expression) && !(query.type === 'plain' && query.distinct && this._distinctOrdersOnlyBySelectedExpressions())
         }
         if (query.type === 'compound') {
             return isUuidTextInEveryArm(query, expression)
         }
         const column = getQueryColumn(query.columns, expression)
-        return column !== undefined && __isUuidText(column) && !uuidTextsAsText?.has(column)
+        return column !== undefined && __isUuidTextValueSource(column) && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
     _needsCompoundZonedOrderByWrap(query: SelectData): boolean {
@@ -1431,25 +1433,25 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return null // non-boolean
         }
 
-        if (value instanceof DefaultImpl) {
+        if (value instanceof DefaultPart) {
             return null // the DEFAULT sentinel is a column-level keyword, not a boolean value — let _appendValue emit it via _default(...)
         }
 
         if (columnTypeAdapter instanceof CustomBooleanTypeAdapter) {
-            if (__isColumn(value)) {
-                const nodeValue = __asDBColumnValueSource(value)
+            if (value instanceof ColumnNode) {
+                const nodeValue = value.column()
                 const valueTypeAdapter = nodeValue.__typeAdapter
 
                 if (valueTypeAdapter instanceof CustomBooleanTypeAdapter) {
                     if (columnTypeAdapter.trueValue === valueTypeAdapter.trueValue && columnTypeAdapter.falseValue === valueTypeAdapter.falseValue) {
-                        return this._appendRawColumnName(value, context) // same boolean as column
+                        return this._appendRawColumnName(value.column(), context) // same boolean as column
                     }
 
                     if (nodeColumn[impl].optionalType === 'required') {
-                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
+                        return 'case when ' + this._appendRawColumnName(value.column(), context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
                         // A value that is neither its true nor its false value is false, as a where sees it; null stays null
-                        return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value, context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
+                        return 'case when ' + this._appendRawColumnName(value.column(), context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value.column(), context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     }
                 } else {
                     if (nodeColumn[impl].optionalType === 'required') {
@@ -1458,7 +1460,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                         return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                     }
                 }
-            } else if (isValueSource(value)) {
+            } else if (value instanceof ValueSourceNode) {
                 if (nodeColumn[impl].optionalType === 'required') {
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                 } else {
@@ -1490,7 +1492,8 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
      */
     _appendSetValue(columnPath: string, rowIndex: number | undefined, column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean = false): string {
         try {
-            return this._appendValueForColumn(column, value, context, forceTypeCast)
+            // The value is the user's, in a set or a row: classified here, where the SQL builder reads it
+            return this._appendValueForColumn(column, operandOf(value), context, forceTypeCast)
         } catch (e) {
             if (e instanceof TsSqlError && e.errorReason.reason === 'INVALID_VALUE_TO_SEND_TO_DATABASE') {
                 e.errorReason.columnPath = columnPath
@@ -1507,17 +1510,17 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return sql
         }
         const nodeColumn = __asDBColumnValueSource(column)
-        if (isValueSource(value) && __isDurationClass(__classOf(nodeColumn)) && __isDurationClass(__classOf(__asNodeValueSource(value)))) {
+        if (value instanceof ValueSourceNode && __isDurationClass(__classOf(nodeColumn)) && __isDurationClass(__classOf(value.valueSource))) {
             // A duration of the query kept another way than the column keeps it: in the way of the column
-            const columnText = this._isDurationKeptAsText(nodeColumn)
-            const duration: ToSql = __asNodeValueSource(value)
+            const columnText = this._isDurationKeptAsText(nodeOf(nodeColumn))
+            const duration: ToSql = value
             if (columnText !== this._isDurationKeptAsText(duration)) {
-                return columnText ? this._durationIntervalAsText(context, duration) : this._durationTextAsInterval(context, duration, nodeColumn)
+                return columnText ? this._durationIntervalAsText(context, duration) : this._durationTextAsInterval(context, duration, nodeOf(nodeColumn))
             }
         }
         // A value given for a column of a table takes the type of the column, not the one of its parameter: its parameter
         // is marked so (isValueForColumn in the context of the parameter), which a query runner may use not to cast it
-        if (hasToSql(value) || tableOrViewImplOf(nodeColumn[impl].tableOrView) instanceof ValuesImpl) {
+        if (value instanceof SqlPart || tableOrViewImplOf(nodeColumn[impl].tableOrView) instanceof ValuesImpl) {
             return this._appendValue(value, context, __classOf(nodeColumn), forceTypeCast)
         }
         const oldAssigningValueToColumn = context.assigningValueToColumn
@@ -1528,9 +1531,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             context.assigningValueToColumn = oldAssigningValueToColumn
         }
     }
-    _aggregateValueAsArray(valueSource: IValueSource<any, AggregatedArrayType<any>, any>, context: SqlBuildContext): string {
-        const nodeValueSource = __asNodeValueSource(valueSource)
-        const node = nodeValueSource[impl] as AggregateValueAsArrayNode
+    _aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string {
         const aggregatedArrayColumns = node.aggregatedArray!.columns
         const aggregatedArrayDistinct = node.distinct
         return this._appendAggregateArrayColumns(aggregatedArrayColumns, aggregatedArrayDistinct, context, undefined)
@@ -1700,7 +1701,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     /** A value of an aggregated array as the aggregate takes it, before converting it for the JSON; the array has distinct elements or not */
     _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
-        return this._appendSql(this._typedOperand(value, undefined), context, false)
+        return this._appendSql(this._typedOperand(nodeOf(value), undefined), context, false)
     }
     /** A value of an aggregated array read from the select of the values it wraps (sql, its column there), before converting it for the JSON */
     _aggregateArrayWrappedValue(_value: AnyValueSource, sql: string): string {

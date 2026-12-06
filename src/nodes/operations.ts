@@ -11,7 +11,7 @@ import { __addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type QueryPart, queryPartOf } from './queryPart.js'
+import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, QueryPart, operandOf, operandsOf } from './queryPart.js'
 
 /**
  * The class the values given to an operation are converted with: the one of its result when it is of the data type of
@@ -51,7 +51,7 @@ export class SqlOperation0Node extends ReceiverNode {
         this.operation = operation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, this.receiver.valueSource)
+        return sqlBuilder[this.operation](context, this.receiver)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -73,7 +73,7 @@ class SqlOperationCollateNode extends ReceiverNode {
         this.collation = collation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._collate(context, this.receiver.valueSource, this.collation)
+        return sqlBuilder._collate(context, this.receiver, this.collation)
     }
     override operationName(): keyof SqlOperation {
         return '_collate'
@@ -93,7 +93,7 @@ class SqlOperationIsNullNode extends ReceiverNode {
         this.operation = operation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, this.receiver.valueSource)
+        return sqlBuilder[this.operation](context, this.receiver)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -113,11 +113,11 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: any) {
         super(optionalType, receiver)
         this.operation = operation
-        this.value = value
-        this.valuePart = queryPartOf(value)
+        this.value = operandOf(value)
+        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver.valueSource, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -166,10 +166,10 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
     constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: '_in' | '_notIn', value: any) {
         super(optionalType, receiver)
         this.operation = operation
-        this.value = value
+        this.value = Array.isArray(value) ? operandsOf(value) : operandOf(value)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver.valueSource, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver.valueSource, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -302,13 +302,13 @@ export abstract class SqlOperation2BaseNode extends ReceiverNode {
     constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: any, value2: any) {
         super(optionalType, receiver)
         this.operation = operation
-        this.value = value
-        this.value2 = value2
-        this.valuePart = queryPartOf(value)
-        this.value2Part = queryPartOf(value2)
+        this.value = operandOf(value)
+        this.value2 = operandOf(value2)
+        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
+        this.value2Part = this.value2 instanceof QueryPart ? this.value2 : undefined
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver.valueSource, this.operation, this.value, this.value2), this.value, this.value2, argumentClassOf(this, this.receiver.valueSource, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2), this.value, this.value2, argumentClassOf(this, this.receiver.valueSource, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation

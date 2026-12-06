@@ -5,7 +5,7 @@ import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, newValueSource } from './NodeStrategy.js'
-import { type Discovery, type QueryPart, queryPartOf } from './queryPart.js'
+import { type Discovery, QueryPart, operandOf } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
 class AggregateFunctions0Node extends ValueSourceNode {
@@ -39,8 +39,8 @@ class AggregateFunctions1Node extends ValueSourceNode {
     constructor(optionalType: OptionalType, operation: keyof AggregateFunctions1, value: any) {
         super(optionalType)
         this.operation = operation
-        this.value = value
-        this.valuePart = queryPartOf(value)
+        this.value = operandOf(value)
+        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
     }
     override hasAggregation(_discovery: Discovery): boolean {
         return true
@@ -89,8 +89,8 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
         super(optionalType)
         this.operation = operation
         this.separator = separator
-        this.value = value
-        this.valuePart = queryPartOf(value)
+        this.value = operandOf(value)
+        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
     }
     override hasAggregation(_discovery: Discovery): boolean {
         return true

@@ -11,7 +11,6 @@ import type { DBColumn } from '../../tables/Column.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from '../../connections/sqlite/SqliteConfiguration.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { __isConst, __isFragment, __isInlineSelect, __isTableOrViewRawFragment, __isColumn } from '../../nodes/nodeQuestions.js'
 import { __asNodeValueSource } from '../../nodes/NodeStrategy.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { __isExactDecimalSql, __sqlFamilyOf, __valueSourceTypeNameOf, __isLocalDateTimeValueSource, __isLocalDateValueSource, __isLocalTimeValueSource, __isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
@@ -23,8 +22,15 @@ import { sqliteOperationsThatNeedParenthesis } from './sqliteOperationsThatNeedP
 import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { type ToSql, hasToSql } from '../../nodes/queryPart.js'
-import { impl } from '../../nodes/impl.js'
+import { type ToSql } from '../../nodes/queryPart.js'
+import { TableOrViewRawFragmentNode } from '../../nodes/tableOrViewRawFragment.js'
+import { FragmentNode } from '../../nodes/fragments.js'
+import { InlineSelectNode } from '../../nodes/inlineSelect.js'
+import { ConstNode } from '../../nodes/constants.js'
+import { ColumnNode } from '../../nodes/column.js'
+import { ValueSourceNode } from '../../nodes/NodeStrategy.js'
+import { nodeOf } from '../../nodes/NodeStrategy.js'
+import { SqlPart } from '../../nodes/queryPart.js'
 
 /**
  * The canonical text of a decimal: no zeros before the integer part ('0' when it is zero), none at the end of the
@@ -115,7 +121,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
      * fragment) may give another text of the same number
      */
     _isCanonicalDecimalSource(value: unknown): boolean {
-        return !isValueSource(value) || __isColumn(value) || __isConst(value) || __isInlineSelect(value)
+        return !(value instanceof ValueSourceNode) || value instanceof ColumnNode || value instanceof ConstNode || value instanceof InlineSelectNode
     }
     /**
      * In a canonical text variant, the SQL of an exact decimal turned into its canonical text when it may not be, the
@@ -128,7 +134,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (!this._isCanonicalDecimalText() || this._isCanonicalDecimalSource(value)) {
             return sql
         }
-        if (__isFragment(value) || __isTableOrViewRawFragment(value)) {
+        if (value instanceof FragmentNode || value instanceof TableOrViewRawFragmentNode) {
             return "(select case when typeof(tsq_v) = 'text' and tsq_v not glob '*[^0-9.-]*' then " + this._decimalNormalForm('tsq_v') + ' else tsq_v end from (select ' + sql + ' as tsq_v))'
         }
         return "(select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select " + sql + ' as tsq_v))'
@@ -143,12 +149,17 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         }
         return this._decimalNormalForm(sql)
     }
+    /** An operand of the SQL builder (a part) of an exact decimal */
     _isCustomDecimal(value: unknown): boolean {
+        return value instanceof ValueSourceNode && __isExactDecimalSql(__classOf(value.valueSource))
+    }
+    /** A column of a projection, a table or an order by (a value source the user holds) of an exact decimal */
+    _isCustomDecimalValueSource(value: unknown): boolean {
         return isValueSource(value) && __isExactDecimalSql(__classOf(__asNodeValueSource(value)))
     }
     _canBeNull(value: unknown): boolean {
-        if (isValueSource(value)) {
-            return __asNodeValueSource(value)[impl].optionalType !== 'required'
+        if (value instanceof ValueSourceNode) {
+            return value.optionalType !== 'required'
         }
         return value === null || value === undefined
     }
@@ -257,7 +268,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (this._canBeNull(valueSource)) {
             nullCheck = this._appendSql(valueSource, context, false) + ' is null'
         }
-        if (this._canBeNull(value) && hasToSql(value)) {
+        if (this._canBeNull(value) && value instanceof SqlPart) {
             const valueCheck = this._appendValue(value, context, typeClass, false) + ' is null'
             if (valueCheck !== nullCheck) {
                 nullCheck += (nullCheck ? ' or ' : '') + valueCheck
@@ -280,7 +291,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (this._canBeNull(valueSource)) {
             nullCheck = first + ' is null'
         }
-        if (this._canBeNull(value) && hasToSql(value) && second !== first) {
+        if (this._canBeNull(value) && value instanceof SqlPart && second !== first) {
             nullCheck += (nullCheck ? ' or ' : '') + second + ' is null'
         }
         return 'case ' + (nullCheck ? 'when ' + nullCheck + ' then null ' : '') + 'when ' + this._decimalCmpSql(first, second) + ' ' + comparison + ' 0 then ' + first + ' else ' + second + ' end'
@@ -378,15 +389,15 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             }
             return result + ')'
         }
-        if (hasToSql(value) && this._isCanonicalDecimalText()) {
+        if (value instanceof SqlPart && this._isCanonicalDecimalText()) {
             // The select list of the query gives the canonical texts
             return this._decimalComparableText(valueSource, this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(' + this._appendSql(value, context, false) + ')'
         }
-        if (hasToSql(value) && this._usesDecimalKeyFunctions()) {
+        if (value instanceof SqlPart && this._usesDecimalKeyFunctions()) {
             const alias = 'q_' + context.generateUnique() + '_'
             return this._decimalKeySql(this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(with ' + alias + '(v) as (' + this._appendSql(value, context, false) + ') select ' + this._decimalKeySql(alias + '.v') + ' from ' + alias + ')'
         }
-        if (hasToSql(value)) {
+        if (value instanceof SqlPart) {
             const alias = 'q_' + context.generateUnique() + '_'
             return this._decimalNormalForm(this._appendSql(valueSource, context, false)) + (not ? ' not in ' : ' in ') + '(with ' + alias + '(v) as (' + this._appendSql(value, context, false) + ') select ' + this._decimalNormalForm(alias + '.v') + ' from ' + alias + ')'
         }
@@ -498,7 +509,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     _isDecimalOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
         const column = typeof expression === 'string' ? getQueryColumn(query.columns, expression) : expression
-        return this._isCustomDecimal(column)
+        return this._isCustomDecimalValueSource(column)
     }
     /** With the decimal strategy 'decimal-functions', an exact decimal is ordered by its key, whose text orders as the number does */
     override _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
@@ -649,7 +660,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             if (!isUsableValue(column, columns)) {
                 continue
             }
-            if (isValueSource(column) ? this._isCustomDecimal(column) : this._hasCustomDecimalColumn(column as QueryColumns)) {
+            if (isValueSource(column) ? this._isCustomDecimalValueSource(column) : this._hasCustomDecimalColumn(column as QueryColumns)) {
                 return true
             }
         }
@@ -658,7 +669,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     /** The value of a column of the compound, in the alias given, by which two rows are the same */
     _compoundRowKey(columns: FlatQueryColumns, property: string, alias: string, context: SqlBuildContext): string {
         const column = alias + '.' + this._appendColumnAlias(property, context)
-        return this._isCustomDecimal(columns[property]) ? this._decimalGroupingKeySql(undefined, column) : column
+        return this._isCustomDecimalValueSource(columns[property]) ? this._decimalGroupingKeySql(undefined, column) : column
     }
     /**
      * abs, ceil, floor, round, roundn and modulo of an exact decimal: with the strategies with functions, the functions
@@ -780,8 +791,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return '((' + sql + ' % 1000) + 1000) % 1000'
     }
     _getValueSourceDateTimeFormat(valueSource: ToSql): SqliteDateTimeFormat {
-        if (isValueSource(valueSource)) {
-            const nodeValueSource = __asNodeValueSource(valueSource)
+        if (valueSource instanceof ValueSourceNode) {
+            const nodeValueSource = valueSource.valueSource
             if (__isLocalDateValueSource(nodeValueSource)) {
                 return this._getDateTimeFormat('date')
             } else if (__isLocalTimeValueSource(nodeValueSource)) {
@@ -810,13 +821,13 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
      */
     _dateFunctionArgument(context: SqlBuildContext, valueSource: ToSql, keepFraction: boolean = true): string {
         const format = this._getValueSourceDateTimeFormat(valueSource)
-        const isTime = isValueSource(valueSource) && __isLocalTimeValueSource(__asNodeValueSource(valueSource))
-        const isDate = isValueSource(valueSource) && __isLocalDateValueSource(__asNodeValueSource(valueSource))
+        const isTime = valueSource instanceof ValueSourceNode && __isLocalTimeValueSource(valueSource.valueSource)
+        const isDate = valueSource instanceof ValueSourceNode && __isLocalDateValueSource(valueSource.valueSource)
         // A Temporal value without zone has no zone to take it to: its digits are the ones it has
         const inApplicationZone = !!this._connectionConfiguration.sqliteRunsInApplicationTimeZone
             && !isDate
             && !isLocalTextFormat(format)
-            && !(isValueSource(valueSource) && isPlainTemporalClass(__classOf(__asNodeValueSource(valueSource))))
+            && !(valueSource instanceof ValueSourceNode && isPlainTemporalClass(__classOf(valueSource.valueSource)))
         const modifier = inApplicationZone ? ", 'localtime'" : ''
         switch (format) {
             case 'Unix time seconds as integer':
@@ -847,9 +858,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
      * The values of an exact decimal are grouped by the number they are (`1.5` with `1.50`): in a canonical text variant,
      * by their canonical text; with 'decimal-functions', by the key of the value; otherwise by its normal form
      */
-    _decimalGroupingKey(value: unknown, sql: string): string {
-        if (this._isCustomDecimal(value)) {
-            return this._decimalGroupingKeySql(value, sql)
+    _decimalGroupingKey(value: AnyValueSource, sql: string): string {
+        if (this._isCustomDecimalValueSource(value)) {
+            return this._decimalGroupingKeySql(nodeOf(value), sql)
         }
         return sql
     }
@@ -888,7 +899,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             }
             if (query.distinct && selectColumnsSql && !this._isCanonicalDecimalText()) {
                 for (const column of selectColumnsSql.keys()) {
-                    if (this._isCustomDecimal(column)) {
+                    if (this._isCustomDecimalValueSource(column)) {
                         this._rejectDistinctDecimalOfGroups()
                     }
                 }
@@ -904,8 +915,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         let hasDecimal = false
         let hasAggregation = false
         for (const column of selectColumnsSql.keys()) {
-            hasAggregation = hasAggregation || __asNodeValueSource(column).__hasAggregation(this.discovery)
-            hasDecimal = hasDecimal || this._isCustomDecimal(column)
+            hasAggregation = hasAggregation || nodeOf(column).hasAggregation(this.discovery)
+            hasDecimal = hasDecimal || this._isCustomDecimalValueSource(column)
         }
         if (!hasDecimal) {
             return ''
@@ -1042,8 +1053,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (__isExactDecimalSql(typeClass)) {
             return this._decimalIs(context, valueSource, value, typeClass)
         }
-        if (__isColumn(valueSource) && __isColumn(value) && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return this._appendRawColumnName(valueSource, context) + ' is ' + this._appendRawColumnName(value, context)
+        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
+            return this._appendRawColumnName(valueSource.column(), context) + ' is ' + this._appendRawColumnName(value.column(), context)
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' is ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
@@ -1054,8 +1065,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         if (__isExactDecimalSql(typeClass)) {
             return 'not ' + this._decimalIs(context, valueSource, value, typeClass)
         }
-        if (__isColumn(valueSource) && __isColumn(value) && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return this._appendRawColumnName(valueSource, context) + ' is not ' + this._appendRawColumnName(value, context)
+        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
+            return this._appendRawColumnName(valueSource.column(), context) + ' is not ' + this._appendRawColumnName(value.column(), context)
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' is not ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
@@ -1307,7 +1318,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: ToSql, value: any, _typeClass: DataTypeClass): string {
         // The text of the date and the time joined, read by the date functions as one date and time
-        const time = isValueSource(value) ? this._dateFunctionArgument(context, __asNodeValueSource(value)) : this._appendPlainTimeOperand(context, value)
+        const time = value instanceof ValueSourceNode ? this._dateFunctionArgument(context, value) : this._appendPlainTimeOperand(context, value)
         return this._sqliteTemporalIn('dateTime', "date(" + this._dateFunctionArgument(context, valueSource) + ") || ' ' || strftime('%H:%M:%f', " + time + ")")
     }
     /** SQLite has no type for a duration: it is kept as its ISO 8601 text */
@@ -1377,7 +1388,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             days = constant.days === 0 ? undefined : this._appendValue(constant.days + ' days', context, text, false)
             seconds = constant.seconds === 0 && constant.nanoseconds === 0 ? undefined : this._appendValue(secondsModifier(constant.seconds, constant.nanoseconds), context, text, false)
         } else {
-            const duration = __asNodeValueSource(value)
+            const duration = value
             if (__durationFieldsOf(duration)) {
                 if (fields !== 'time' && this._durationHasPart(duration, 'M')) {
                     months = '(' + this._signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
@@ -1636,7 +1647,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     /** In a canonical text variant a computed exact decimal is stored in its canonical text */
     override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = super._appendValueForColumn(column, value, context, forceTypeCast)
-        if (hasToSql(value) && this._isCanonicalDecimalText() && this._isCustomDecimal(column)) {
+        if (value instanceof SqlPart && this._isCanonicalDecimalText() && this._isCustomDecimalValueSource(column)) {
             return this._canonicalDecimalSql(value, sql)
         }
         return sql
@@ -1652,16 +1663,16 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return super._appendParam(value, context, typeClass, forceTypeCast)
     }
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
-        if (this._isCustomDecimal(value) && this._isCanonicalDecimalText()) {
+        if (this._isCustomDecimalValueSource(value) && this._isCanonicalDecimalText()) {
             // In a canonical text variant a column of a select gives the canonical text of a computed exact decimal
-            return this._canonicalDecimalSql(value, this._appendSql(value, context, false))
+            return this._canonicalDecimalSql(nodeOf(value), this._appendSql(nodeOf(value), context, false))
         }
         if (isOutermostQuery && this._getUuidStrategy() === 'uuid-extension') {
             if (__isUuidValueSource(__asNodeValueSource(value))) {
-                return 'uuid_str(' + this._appendSql(value, context, false) + ')'
+                return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
-        return this._appendSql(value, context, false)
+        return this._appendSql(nodeOf(value), context, false)
     }
     override _asString(context: SqlBuildContext, valueSource: ToSql): string {
         if (this._getUuidStrategy() === 'string') {
@@ -1680,14 +1691,14 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
         if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
-            return 'uuid_str(' + this._appendSql(value, context, false) + ')'
+            return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
         }
-        if (this._isCustomDecimal(value) && (distinct || this._isCanonicalDecimalText())) {
+        if (this._isCustomDecimalValueSource(value) && (distinct || this._isCanonicalDecimalText())) {
             // The distinct values of an exact decimal are the distinct numbers, each in its normal form; in a
             // canonical text variant every value goes in its canonical text
-            return this._decimalComparableText(value, this._appendSql(value, context, false))
+            return this._decimalComparableText(nodeOf(value), this._appendSql(nodeOf(value), context, false))
         }
-        return this._appendSql(value, context, false)
+        return this._appendSql(nodeOf(value), context, false)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
         if (__isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {

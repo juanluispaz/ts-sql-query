@@ -17,3 +17,14 @@ export function __dateOfCalendarValue<T>(valueSource: T): T {
     }
     return valueSource
 }
+
+/** `__dateOfCalendarValue` of an operand the SQL builder receives: a part, or a value */
+export function __dateOfCalendarPart<T>(operand: T): T {
+    if (operand instanceof ReceiverNode) {
+        const operation = operand.operationName()
+        if (operation === '_toPlainYearMonth' || operation === '_toPlainMonthDay') {
+            return operand.receiver as unknown as T
+        }
+    }
+    return operand
+}

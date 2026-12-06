@@ -1,8 +1,5 @@
-import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
-import type { DBColumn } from '../tables/Column.js'
+import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import type { isValueSourceObject } from '../vocabulary/symbols.js'
 import type { AnyType } from '../typeSystem/base.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -15,11 +12,11 @@ import { __sameTypeClassOf, __typeClassOf } from './dataTypeClassOf.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { __newNoopValueSource } from './operations.js'
 import { typeAdapterOfClass, __keptClassOf } from './adaptedTypeClass.js'
-import { type Discovery, SqlPart } from './queryPart.js'
+import { LibraryObject } from './queryPart.js'
 import { __newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
 
 /** What every value source has at run time: see README.md, "The root: `ValueSourceRoot`" */
-export class ValueSourceRoot extends SqlPart implements NodeValueSource {
+export class ValueSourceRoot extends LibraryObject implements NodeValueSource {
     /** The mark of a value source for TypeScript (AnyValueSource); nothing at run time */
     declare readonly [isValueSourceObject]: true
     declare readonly [impl]: ValueSourceNode
@@ -32,36 +29,6 @@ export class ValueSourceRoot extends SqlPart implements NodeValueSource {
     /** The type adapter of this value source: the one of its class (see adaptedTypeClass.ts) */
     get __typeAdapter(): TypeAdapter | undefined {
         return (this.constructor as { [typeAdapterOfClass]?: TypeAdapter | undefined })[typeAdapterOfClass]
-    }
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this[impl].toSql(sqlBuilder, context, forceTypeCast)
-    }
-    override __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this[impl].toSqlForCondition(sqlBuilder, context, forceTypeCast)
-    }
-    override __operationName(): keyof SqlOperation | undefined {
-        return this[impl].operationName()
-    }
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this[impl].addWiths(discovery, withs)
-    }
-    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this[impl].registerTableOrView(discovery, requiredTablesOrViews)
-    }
-    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    }
-    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this[impl].getOldValues(discovery)
-    }
-    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this[impl].getValuesForInsert(discovery)
-    }
-    override __isAllowed(discovery: Discovery): boolean {
-        return this[impl].isAllowed(discovery)
-    }
-    override __hasAggregation(discovery: Discovery): boolean {
-        return this[impl].hasAggregation(discovery)
     }
     isConstValue(): boolean {
         return this[impl].isConstValue()

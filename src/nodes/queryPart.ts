@@ -4,11 +4,6 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import { impl, type HasImpl } from './impl.js'
 
-export interface ToSql {
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-}
-
 /** What a walk of the discovery receives: see README.md, "The protocol of the parts of a query" */
 export class Discovery {
     readonly thisQueryOnly: boolean
@@ -24,16 +19,6 @@ export class Discovery {
     isValue(value: unknown): boolean {
         return this.sqlBuilder._isValue(value)
     }
-}
-
-export interface IQueryDataDiscovery {
-    __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void
-    __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void
-    __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
-    __getOldValues(discovery: Discovery): AnyTableOrView | undefined
-    __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined
-    __isAllowed(discovery: Discovery): boolean
-    __hasAggregation(discovery: Discovery): boolean
 }
 
 /**
@@ -59,42 +44,30 @@ export abstract class QueryPart {
 }
 
 /**
- * The root of every object of the library the user holds, recognised with `instanceof`. It has no member: a table, a
- * view, values or a `with` extends it, and every name of their prototype would be a name its columns can't take. Its
- * part is its `[impl]`; until an object keeps its part there, it is a `SqlPart` that answers with the names of the
- * protocol of the facade. See README.md, "The protocol of the parts of a query"
+ * A part that writes its own SQL: the node of a value source, the data of a query, the `[impl]` of a raw fragment and
+ * of `Default`, and the operands the SQL builder wraps while it writes. The SQL builder receives these, never the
+ * object the user holds. See README.md, "The protocol of the parts of a query"
  */
-export abstract class LibraryObject {
-}
-
-/**
- * An object of the library that writes its own SQL, with the neutral answers of the walks of the discovery under the
- * names of the protocol of the facade
- */
-export abstract class SqlPart extends LibraryObject implements ToSql, IQueryDataDiscovery {
-    __addWiths(_discovery: Discovery, _withs: Array<IWithView<any>>): void {}
-    __registerTableOrView(_discovery: Discovery, _requiredTablesOrViews: Set<AnyTableOrView>): void {}
-    __registerRequiredColumn(_discovery: Discovery, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {}
-    __getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
-        return undefined
-    }
-    __getValuesForInsert(_discovery: Discovery): AnyTableOrView | undefined {
-        return undefined
-    }
-    __isAllowed(_discovery: Discovery): boolean {
-        return true
-    }
-    __hasAggregation(_discovery: Discovery): boolean {
-        return false
-    }
-    abstract __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this.__toSql(sqlBuilder, context, forceTypeCast)
+export abstract class SqlPart extends QueryPart {
+    abstract toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
+    toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return this.toSql(sqlBuilder, context, forceTypeCast)
     }
     /** The operation it writes, which decides its parentheses; none by default */
-    __operationName(): keyof SqlOperation | undefined {
+    operationName(): keyof SqlOperation | undefined {
         return undefined
     }
+}
+
+/** The name the signatures of the SQL builder give to the part they write */
+export type ToSql = SqlPart
+
+/**
+ * The root of every object of the library the user holds, recognised with `instanceof`, its part under `[impl]`. It
+ * has no member: a table, a view, values or a `with` extends it, and every name of their prototype would be a name its
+ * columns can't take. See README.md, "The protocol of the parts of a query"
+ */
+export abstract class LibraryObject {
 }
 
 /**
@@ -111,17 +84,36 @@ export function queryPartOf(value: unknown): QueryPart | undefined {
     return undefined
 }
 
-/** The value is an object of the library that writes its own SQL; anything else is a value, sent as a parameter */
-export function hasToSql(value: unknown): value is SqlPart {
-    return value instanceof SqlPart
+/** The part of a value that writes its own SQL; undefined for anything else, which is a value */
+export function sqlPartOf(value: unknown): SqlPart | undefined {
+    const part = queryPartOf(value)
+    return part instanceof SqlPart ? part : undefined
 }
 
-/** The operation an object of the library writes, which decides its parentheses; null for anything else */
-export function operationOf(value: unknown): keyof SqlOperation | null {
-    if (value instanceof SqlPart) {
-        return value.__operationName() ?? null
+/**
+ * A value as a node, a fragment or the SQL builder keeps it, classified once where it enters: the `[impl]` of an
+ * object of the library, or the value as it is, which goes to the database as a parameter
+ */
+export function operandOf(value: unknown): unknown {
+    return value instanceof LibraryObject ? (value as HasImpl<QueryPart>)[impl] : value
+}
+
+/**
+ * The elements of a list of values (of an `in`) classified as `operandOf` does: the same array when none is an object
+ * of the library, a copy otherwise (the array is the user's)
+ */
+export function operandsOf(values: readonly unknown[]): unknown[] {
+    let result: unknown[] | undefined
+    for (let i = 0, length = values.length; i < length; i++) {
+        const value = values[i]
+        if (value instanceof LibraryObject) {
+            if (result === undefined) {
+                result = values.slice()
+            }
+            result[i] = (value as HasImpl<QueryPart>)[impl]
+        }
     }
-    return null
+    return result ?? (values as unknown[])
 }
 
 // The walks of the discovery over anything a query keeps: an object of the library answers through its part (never

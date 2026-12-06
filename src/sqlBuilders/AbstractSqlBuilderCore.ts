@@ -11,16 +11,17 @@ import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { ConnectionConfiguration, QueryRunner } from '../queryRunners/QueryRunner.js'
 import { __isAggregateValueAsArray } from '../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource, type DBColumnValueSource } from '../nodes/column.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource, nodeOf } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { TsSqlError } from '../errors/TsSqlError.js'
 import { __isJsonDocumentSql, __isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
-import { type AnyValueSource, type IExecutableDeleteQuery, type IExecutableInsertQuery, type IExecutableSelectQuery, type IExecutableUpdateQuery, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
+import { type ToSql, Discovery, SqlPart } from '../nodes/queryPart.js'
+import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import { impl } from '../nodes/impl.js'
 
 // The text of an identifier that needs no quotes, when the escape is strict
@@ -319,8 +320,8 @@ export abstract class AbstractSqlBuilderCore {
         }
         return escaped
     }
-    _needParenthesis(value: any): boolean {
-        const operation = operationOf(value)
+    _needParenthesis(value: unknown): boolean {
+        const operation = value instanceof SqlPart ? value.operationName() : undefined
         if (!operation) {
             return false
         }
@@ -329,8 +330,8 @@ export abstract class AbstractSqlBuilderCore {
         }
         return false
     }
-    _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
-        const operation = operationOf(value)
+    _needParenthesisExcluding(value: unknown, excluding: keyof SqlOperation): boolean {
+        const operation = value instanceof SqlPart ? value.operationName() : undefined
         if (!operation) {
             return false
         }
@@ -470,31 +471,29 @@ export abstract class AbstractSqlBuilderCore {
         return ''
     }
     _appendRawFragment(rawFragment: RawFragment<any>, context: SqlBuildContext): string {
-        return this._appendSql(rawFragment as unknown as ToSql, context, false) // RawFragment has a hidden implementation of ToSql
+        return (rawFragment as unknown as RawFragmentImpl)[impl].toSql(this as unknown as SqlBuilder, context, false)
     }
+    /** The condition the user gave (a where, an on, a having), written as a condition */
     _appendCondition(condition: ILogicalValueSource<any, any>, context: SqlBuildContext): string {
-        if (hasToSql(condition)) {
-            return this._appendConditionSql(condition, context, false)
-        }
-        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid value source' }, 'Conditions must have a __toSqlForCondition method')
+        return this._appendConditionSql(nodeOf(condition), context, false)
     }
-    _appendSql(value: ToSql | AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return (value as ToSql).__toSql(this as unknown as SqlBuilder, context, forceTypeCast) // All ValueSource or Column have a hidden implementation of ToSql
+    _appendSql(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return value.toSql(this as unknown as SqlBuilder, context, forceTypeCast)
     }
-    _appendSqlParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
+    _appendSqlParenthesis(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
     }
-    _appendSqlParenthesisExcluding(value: ToSql | AnyValueSource, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
+    _appendSqlParenthesisExcluding(value: ToSql, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
         if (this._needParenthesisExcluding(value, excluding)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
     }
     _appendSpreadValue(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (hasToSql(value)) {
+        if (value instanceof SqlPart) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         if (Array.isArray(value)) {
@@ -513,7 +512,7 @@ export abstract class AbstractSqlBuilderCore {
         return '(' + this._appendParam(adaptedValue, context, typeClass, forceTypeCast) + ')'
     }
     _appendValue(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (hasToSql(value)) {
+        if (value instanceof SqlPart) {
             return this._appendSql(value, context, forceTypeCast)
         }
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
@@ -531,17 +530,17 @@ export abstract class AbstractSqlBuilderCore {
         }
         return this._appendValue(value, context, typeClass, forceTypeCast)
     }
-    _appendConditionSql(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return (value as ToSql).__toSqlForCondition(this as unknown as SqlBuilder, context, forceTypeCast) // All ValueSource or Column have a hidden implementation of ToSql
+    _appendConditionSql(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return value.toSqlForCondition(this as unknown as SqlBuilder, context, forceTypeCast)
     }
-    _appendConditionSqlParenthesis(value: ToSql | AnyValueSource, context: SqlBuildContext, forceTypeCast: boolean): string {
+    _appendConditionSqlParenthesis(value: ToSql, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this._needParenthesis(value)) {
             return '(' + this._appendConditionSql(value, context, forceTypeCast) + ')'
         }
         return this._appendConditionSql(value, context, forceTypeCast)
     }
     _appendConditionValue(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (hasToSql(value)) {
+        if (value instanceof SqlPart) {
             return this._appendConditionSql(value, context, forceTypeCast)
         }
         const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
@@ -695,7 +694,7 @@ export abstract class AbstractSqlBuilderCore {
         return name
     }
     _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
-        const sql = this._appendSql(value, context, false)
+        const sql = this._appendSql(nodeOf(value), context, false)
         // See README.md, "Aggregated arrays"
         if (isOutermostQuery && isValueSource(value) && __isJsonDocumentSql(__classOf(__asNodeValueSource(value)))) {
             return this._finalizeAggregatedArrayResult(sql)

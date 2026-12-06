@@ -784,24 +784,24 @@ export class PlainSelectData extends AbstractSelectData {
         registerTableOrViewOfColumns(this.sqlBuilder.discovery, this.columns, requiredTableOrView)
         const where = this.where
         if (where) {
-            __asNodeValueSource(where).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            __asNodeValueSource(where)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const startWith = this.startWith
         if (startWith) {
-            __asNodeValueSource(startWith).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            __asNodeValueSource(startWith)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const connectBy = this.connectBy
         if (connectBy) {
-            __asNodeValueSource(connectBy).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            __asNodeValueSource(connectBy)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const groupBy = this.groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
             const value = groupBy[i]!
-            __asNodeValueSource(value).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            __asNodeValueSource(value)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const having = this.having
         if (having) {
-            __asNodeValueSource(having).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            __asNodeValueSource(having)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
         }
         const orderBy = this.orderBy
         if (orderBy) {
@@ -818,7 +818,7 @@ export class PlainSelectData extends AbstractSelectData {
             const join = joins[i]!
             const on = join.on
             if (!join.optional && on) {
-                __asNodeValueSource(on).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+                __asNodeValueSource(on)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
             }
         }
 
@@ -848,7 +848,7 @@ export class PlainSelectData extends AbstractSelectData {
                 const join = joins[i]!
                 const on = join.on
                 if (join.optional && on && requiredTableOrView.has(join.tableOrView)) {
-                    __asNodeValueSource(on).__registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+                    __asNodeValueSource(on)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
                 }
             }
             updatedCount = requiredTableOrView.size
@@ -956,25 +956,25 @@ export class PlainSelectData extends AbstractSelectData {
             return false
         }
         if (this.where) {
-            result = __asNodeValueSource(this.where).__isAllowed(discovery)
+            result = __asNodeValueSource(this.where)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.startWith) {
-            result = __asNodeValueSource(this.startWith).__isAllowed(discovery)
+            result = __asNodeValueSource(this.startWith)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.connectBy) {
-            result = __asNodeValueSource(this.connectBy).__isAllowed(discovery)
+            result = __asNodeValueSource(this.connectBy)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
         }
         if (this.having) {
-            result = __asNodeValueSource(this.having).__isAllowed(discovery)
+            result = __asNodeValueSource(this.having)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -982,7 +982,7 @@ export class PlainSelectData extends AbstractSelectData {
         const groupBy = this.groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                result = __asNodeValueSource(groupBy[i]!).__isAllowed(discovery)
+                result = __asNodeValueSource(groupBy[i]!)[impl].isAllowed(discovery)
                 if (!result) {
                     return false
                 }
@@ -1062,22 +1062,22 @@ export class PlainSelectData extends AbstractSelectData {
         if (__joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && __asNodeValueSource(this.where).__hasAggregation(discovery)) {
+        if (this.where && __asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
             return true
         }
-        if (this.startWith && __asNodeValueSource(this.startWith).__hasAggregation(discovery)) {
+        if (this.startWith && __asNodeValueSource(this.startWith)[impl].hasAggregation(discovery)) {
             return true
         }
-        if (this.connectBy && __asNodeValueSource(this.connectBy).__hasAggregation(discovery)) {
+        if (this.connectBy && __asNodeValueSource(this.connectBy)[impl].hasAggregation(discovery)) {
             return true
         }
-        if (this.having && __asNodeValueSource(this.having).__hasAggregation(discovery)) {
+        if (this.having && __asNodeValueSource(this.having)[impl].hasAggregation(discovery)) {
             return true
         }
         const groupBy = this.groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                if (__asNodeValueSource(groupBy[i]!).__hasAggregation(discovery)) {
+                if (__asNodeValueSource(groupBy[i]!)[impl].hasAggregation(discovery)) {
                     return true
                 }
             }

@@ -3,6 +3,7 @@ import { __isColumnsGroup } from './columnPaths.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { impl } from '../nodes/impl.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from './ITableOrView.js'
@@ -81,7 +82,7 @@ export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discover
     for (let prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
-            const result = __asNodeValueSource(column).__isAllowed(discovery)
+            const result = __asNodeValueSource(column)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -99,7 +100,7 @@ export function hasAggregationQueryColumns(columns: QueryColumns, discovery: Dis
     for (let prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
-            if (__asNodeValueSource(column).__hasAggregation(discovery)) {
+            if (__asNodeValueSource(column)[impl].hasAggregation(discovery)) {
                 return true
             }
         } else if (isUsableValue(column, columns)) {
@@ -141,7 +142,7 @@ export function getOldValueOfColumns(discovery: Discovery, columns: QueryColumns
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            const oldValues = __asNodeValueSource(column).__getOldValues(discovery)
+            const oldValues = __asNodeValueSource(column)[impl].getOldValues(discovery)
             if (oldValues) {
                 return oldValues
             }
@@ -159,7 +160,7 @@ export function getValuesForInsertOfColumns(discovery: Discovery, columns: { [pr
     for (const property in columns) {
         const column = columns[property]!
         if (isValueSource(column)) {
-            const oldValues = __asNodeValueSource(column).__getValuesForInsert(discovery)
+            const oldValues = __asNodeValueSource(column)[impl].getValuesForInsert(discovery)
             if (oldValues) {
                 return oldValues
             }
@@ -172,7 +173,7 @@ export function registerTableOrViewOfColumns(discovery: Discovery, columns: Quer
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            __asNodeValueSource(column).__registerTableOrView(discovery, requiredTablesOrViews)
+            __asNodeValueSource(column)[impl].registerTableOrView(discovery, requiredTablesOrViews)
         } else if (isUsableValue(column, columns)) {
             registerTableOrViewOfColumns(discovery, column, requiredTablesOrViews)
         }
@@ -183,7 +184,7 @@ export function registerTableOrViewWithOfColumns(discovery: Discovery, columns: 
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            __asNodeValueSource(column).__addWiths(discovery, withs)
+            __asNodeValueSource(column)[impl].addWiths(discovery, withs)
         } else if (isUsableValue(column, columns)) {
             registerTableOrViewWithOfColumns(discovery, column, withs)
         }
@@ -194,7 +195,7 @@ export function registerRequiredColumnOfColumns(discovery: Discovery, columns: Q
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            __asNodeValueSource(column).__registerRequiredColumn(discovery, requiredColumns, newOnly)
+            __asNodeValueSource(column)[impl].registerRequiredColumn(discovery, requiredColumns, newOnly)
         } else if (isUsableValue(column, columns)) {
             registerRequiredColumnOfColumns(discovery, column, requiredColumns, newOnly)
         }

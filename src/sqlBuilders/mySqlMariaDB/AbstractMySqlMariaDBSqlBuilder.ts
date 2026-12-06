@@ -11,7 +11,7 @@ import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstant
 import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
 import { __columnPathsOf } from '../../tables/columnPaths.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
-import { __isOperation1, __isOperation1IfValueOrIgnore, __isColumn } from '../../nodes/nodeQuestions.js'
+import { __isColumn } from '../../nodes/nodeQuestions.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
@@ -25,7 +25,12 @@ import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { type ToSql, LibraryObject, __registerRequiredColumn } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
-import { __isSelectColumnReference } from '../../nodes/selectColumnReference.js'
+import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
+import { SqlOperation1Node } from '../../nodes/operations.js'
+import { SqlOperation1IfValueNode } from '../../nodes/ifValue.js'
+import { ColumnNode } from '../../nodes/column.js'
+import { ValueSourceNode } from '../../nodes/NodeStrategy.js'
+import { nodeOf } from '../../nodes/NodeStrategy.js'
 
 interface UpdateAssignment {
     readonly property: string
@@ -102,24 +107,24 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const selectColumn = context.selectColumnsSql?.get(column)
         if (!selectColumn) {
             // Written as the expression: the parenthesis _needParenthesis leaves out for the alias
-            return this._appendSqlParenthesis(column, context, false)
+            return this._appendSqlParenthesis(nodeOf(column), context, false)
         }
         if (selectColumn.shadowedByGroupByColumn) {
             // Its alias names a different column of the group by: written as the expression, which these databases
             // resolve against the columns of the group by
-            return this._appendSqlParenthesis(column, context, false)
+            return this._appendSqlParenthesis(nodeOf(column), context, false)
         }
         return this._appendSelectColumnReferenceSql(selectColumn, context)
     }
     override _needParenthesis(value: any): boolean {
-        if (__isSelectColumnReference(value)) {
+        if (value instanceof SelectColumnReferenceNode) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
         return super._needParenthesis(value)
     }
     override _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
-        if (__isSelectColumnReference(value)) {
+        if (value instanceof SelectColumnReferenceNode) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
@@ -261,9 +266,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 if (!column) {
                     throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
                 }
-                return this._appendSqlParenthesis(column, context, false) + ' collate ' + this._collationName(collation)
+                return this._appendSqlParenthesis(nodeOf(column), context, false) + ' collate ' + this._collationName(collation)
             } else if (isValueSource(expression)) {
-                return this._appendSqlParenthesis(expression, context, false) + ' collate ' + this._collationName(collation)
+                return this._appendSqlParenthesis(nodeOf(expression), context, false) + ' collate ' + this._collationName(collation)
             }
         }
         return this._appendOrderByColumnExpression(entry, query, context)
@@ -637,8 +642,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._is(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        if (__isColumn(valueSource) && __isColumn(value) && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return this._appendRawColumnName(valueSource, context) + ' <=>' + this._appendRawColumnName(value, context)
+        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
+            return this._appendRawColumnName(valueSource.column(), context) + ' <=>' + this._appendRawColumnName(value.column(), context)
         }
         return this._appendSqlParenthesis(valueSource, context, false) + ' <=> ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
     }
@@ -649,8 +654,8 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         if (this._uuidTextComparedAsText(valueSource, value, false)) {
             return this._isNot(context, this._uuidTextAsTextReceiver(valueSource), __uuidTextAsTextValue(value), typeClass)
         }
-        if (__isColumn(valueSource) && __isColumn(value) && this._hasSameBooleanTypeAdapter(valueSource, value)) {
-            return 'not (' + this._appendRawColumnName(valueSource, context) + ' <=> ' + this._appendRawColumnName(value, context) + ')'
+        if (valueSource instanceof ColumnNode && value instanceof ColumnNode && this._hasSameBooleanTypeAdapter(valueSource, value)) {
+            return 'not (' + this._appendRawColumnName(valueSource.column(), context) + ' <=> ' + this._appendRawColumnName(value.column(), context) + ')'
         }
         return 'not (' + this._appendSqlParenthesis(valueSource, context, false) + ' <=> ' + this._appendValueParenthesis(value, context, __valueOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) + ')'
     }
@@ -830,13 +835,13 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     }
     override _concat(context: SqlBuildContext, valueSource: ToSql, value: any, typeClass: DataTypeClass): string {
         let result = 'concat('
-        if (isValueSource(valueSource)) {
+        if (valueSource instanceof ValueSourceNode) {
             result += this._appendMaybeInnerConcat(valueSource, context)
         } else {
             result += this._appendSql(valueSource, context, false)
         }
         result += ', '
-        if (isValueSource(value)) {
+        if (value instanceof ValueSourceNode) {
             result += this._appendMaybeInnerConcat(value, context)
         } else if (value === '') {
             result += "''"
@@ -846,31 +851,31 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         result += ')'
         return result
     }
-    _appendMaybeInnerConcat(valueSource: AnyValueSource, context: SqlBuildContext): string {
-        if (__isOperation1(valueSource) && valueSource[impl].operation === '_concat') {
-            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver.valueSource, context)
-            const value = valueSource[impl].value
+    _appendMaybeInnerConcat(valueSource: ValueSourceNode, context: SqlBuildContext): string {
+        if (valueSource instanceof SqlOperation1Node && valueSource.operation === '_concat') {
+            let result = this._appendMaybeInnerConcat(valueSource.receiver, context)
+            const value = valueSource.value
             result += ', '
-            if (isValueSource(value)) {
+            if (value instanceof ValueSourceNode) {
                 result += this._appendMaybeInnerConcat(value, context)
             } else if (value === '') {
                 result += "''"
             } else {
-                result += this._appendValue(value, context, __classOf(valueSource), false)
+                result += this._appendValue(value, context, __classOf(valueSource.valueSource), false)
             }
             return result
         }
-        if (__isOperation1IfValueOrIgnore(valueSource) && valueSource[impl].operation === '_concat') {
-            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver.valueSource, context)
-            const value = valueSource[impl].value
+        if (valueSource instanceof SqlOperation1IfValueNode && valueSource.receiverWhenNoValue && valueSource.operation === '_concat') {
+            let result = this._appendMaybeInnerConcat(valueSource.receiver, context)
+            const value = valueSource.value
             if (this._isValue(value)) {
                 result += ', '
-                if (isValueSource(value)) {
+                if (value instanceof ValueSourceNode) {
                     result += this._appendMaybeInnerConcat(value, context)
                 } else if (value === '') {
                     result += "''"
                 } else {
-                    result += this._appendValue(value, context, __classOf(valueSource), false)
+                    result += this._appendValue(value, context, __classOf(valueSource.valueSource), false)
                 }
             }
             return result
@@ -1277,7 +1282,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return 'json_object'
     }
     override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
-        return this._appendSql(value, context, false)
+        return this._appendSql(nodeOf(value), context, false)
     }
 }
 

@@ -115,7 +115,7 @@ export class DeleteData extends MutationData {
             return false
         }
         if (this.where) {
-            result = __asNodeValueSource(this.where).__isAllowed(discovery)
+            result = __asNodeValueSource(this.where)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -147,7 +147,7 @@ export class DeleteData extends MutationData {
         if (__joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && __asNodeValueSource(this.where).__hasAggregation(discovery)) {
+        if (this.where && __asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {

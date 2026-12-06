@@ -7,7 +7,7 @@ import { __mergeOptional, type OptionalType } from '../typeSystem/valueSource.js
 import { ValueSourceNode, type NodeValueSource, __asNodeValueSource, newValueSource } from './NodeStrategy.js'
 import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
-import { type Discovery, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from './queryPart.js'
+import { type Discovery, operandOf, __addWiths, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView } from './queryPart.js'
 
 /** The names of the fields of a duration, from the largest */
 export const durationFieldNames = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'] as const
@@ -26,13 +26,22 @@ class DurationOfFieldsNode extends ValueSourceNode {
     /** The names of its fields: durationFieldNames or withFieldNames */
     readonly fieldNames: readonly string[]
 
+    /** The fields are the user's object: the node keeps a copy with each field classified (`operandOf`) */
     constructor(optionalType: OptionalType, durationFields: DurationFieldsGiven, fieldNames: readonly string[]) {
         super(optionalType)
-        this.durationFields = durationFields
+        const given = durationFields as Record<string, unknown>
+        const fields: Record<string, unknown> = {}
+        for (let i = 0, length = fieldNames.length; i < length; i++) {
+            const name = fieldNames[i]!
+            if (name in given) {
+                fields[name] = operandOf(given[name])
+            }
+        }
+        this.durationFields = fields
         this.fieldNames = fieldNames
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._durationOfFields(context, this.valueSource)
+        return sqlBuilder._durationOfFields(context, this)
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         const fields = this.durationFields as Record<string, unknown>
@@ -145,19 +154,11 @@ function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass,
 }
 
 /** The fields of a duration with fields of the query, or undefined for another value */
-export function __durationFieldsOf(valueSource: unknown): DurationFieldsGiven | undefined {
-    if (!isValueSource(valueSource)) {
-        return undefined
-    }
-    const node = (valueSource as NodeValueSource)[impl]
-    return node instanceof DurationOfFieldsNode && node.fieldNames === durationFieldNames ? node.durationFields : undefined
+export function __durationFieldsOf(operand: unknown): DurationFieldsGiven | undefined {
+    return operand instanceof DurationOfFieldsNode && operand.fieldNames === durationFieldNames ? operand.durationFields : undefined
 }
 
 /** The fields of a with with fields of the query, or undefined for another value */
-export function __withFieldsOf(value: unknown): object | undefined {
-    if (!isValueSource(value)) {
-        return undefined
-    }
-    const node = (value as NodeValueSource)[impl]
-    return node instanceof DurationOfFieldsNode && node.fieldNames === withFieldNames ? node.durationFields : undefined
+export function __withFieldsOf(operand: unknown): object | undefined {
+    return operand instanceof DurationOfFieldsNode && operand.fieldNames === withFieldNames ? operand.durationFields : undefined
 }

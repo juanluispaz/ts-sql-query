@@ -12,9 +12,10 @@ import { __sqlFamilyOf, __isUuidValueSource } from '../../typeSystem/sqlFamilyQu
 import { type AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { __asNodeValueSource } from '../../nodes/NodeStrategy.js'
-import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { ToSql } from '../../nodes/queryPart.js'
+import { nodeOf } from '../../nodes/NodeStrategy.js'
+import { ValueSourceNode } from '../../nodes/NodeStrategy.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     declare mySql: true
@@ -92,7 +93,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this._getUuidStrategy() === 'binary') {
             if (__isUuidValueSource(__asNodeValueSource(value))) {
-                return 'bin_to_uuid(' + this._appendSql(value, context, false) + ')'
+                return 'bin_to_uuid(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
         return super._appendColumnValue(value, context, isOutermostQuery)
@@ -113,7 +114,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     /** See README.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
     override _appendRegexpTextToEscape(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         const sql = this._appendValue(value, context, typeClass, forceTypeCast)
-        if (isValueSource(value) && __asNodeValueSource(value).isConstValue() && !this._isValue(__asNodeValueSource(value).getConstValue())) {
+        if (value instanceof ValueSourceNode && value.isConstValue() && !this._isValue(value.getConstValue())) {
             return "concat('', " + sql + ')'
         }
         return sql

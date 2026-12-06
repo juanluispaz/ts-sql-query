@@ -181,7 +181,7 @@ export class UpdateData extends MutationData {
             return false
         }
         if (this.where) {
-            result = __asNodeValueSource(this.where).__isAllowed(discovery)
+            result = __asNodeValueSource(this.where)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -219,7 +219,7 @@ export class UpdateData extends MutationData {
         if (__joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && __asNodeValueSource(this.where).__hasAggregation(discovery)) {
+        if (this.where && __asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
@@ -471,7 +471,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
     override returningOneColumn(column: AnyValueSource): any {
         const result = super.returningOneColumn(column)
-        result[impl].oldValues = __asNodeValueSource(column).__getOldValues(this[impl].sqlBuilder.discovery)
+        result[impl].oldValues = __asNodeValueSource(column)[impl].getOldValues(this[impl].sqlBuilder.discovery)
         return result
     }
 }

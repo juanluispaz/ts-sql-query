@@ -1,8 +1,5 @@
 import type { QueryColumns, SqlBuilder, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { flattenQueryColumns } from '../tables/queryColumns.js'
-import type { DBColumn } from '../tables/Column.js'
-import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../queryRunners/QueryContextImpl.js'
 import type { QueryResultColumn } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -27,7 +24,7 @@ import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { type AggregatedArrayShape } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
-import { type Discovery, SqlPart } from '../nodes/queryPart.js'
+import { type Discovery, LibraryObject } from '../nodes/queryPart.js'
 import type { QueryData } from '../nodes/QueryData.js'
 import { impl } from '../nodes/impl.js'
 
@@ -39,9 +36,9 @@ export interface QueryCopyConstructor<T> {
 
 /**
  * The query the user holds: its public methods over its data, kept under `[impl]` (see README.md, "A query is
- * immutable"). It answers the protocol of the parts of a query through its data
+ * immutable"). Its data is its part
  */
-export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> extends SqlPart {
+export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> extends LibraryObject {
     declare readonly [impl]: DATA
 
     /** A query of this class over the data given, for a method shared by several classes of query */
@@ -53,31 +50,11 @@ export abstract class AbstractQueryBuilder<DATA extends QueryData = QueryData> e
         return this.facadeOf(result)
     }
 
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this[impl].toSql(sqlBuilder, context, forceTypeCast)
-    }
-    override __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this[impl].toSqlForCondition(sqlBuilder, context, forceTypeCast)
-    }
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        this[impl].addWiths(discovery, withs)
-    }
-    override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this[impl].registerTableOrView(discovery, requiredTablesOrViews)
-    }
-    override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    }
-    override __getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this[impl].getOldValues(discovery)
-    }
-    override __getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this[impl].getValuesForInsert(discovery)
-    }
-    override __isAllowed(discovery: Discovery): boolean {
+    // Read by test/lib/queryIntrospection.ts until it asks the data of the query (`[impl]`): see the plan of [impl]
+    __isAllowed(discovery: Discovery): boolean {
         return this[impl].isAllowed(discovery)
     }
-    override __hasAggregation(discovery: Discovery): boolean {
+    __hasAggregation(discovery: Discovery): boolean {
         return this[impl].hasAggregation(discovery)
     }
 }

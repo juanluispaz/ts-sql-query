@@ -19,6 +19,7 @@ import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
+import { nodeOf } from '../nodes/NodeStrategy.js'
 
 export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlBuilder {
     _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
@@ -407,7 +408,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         const idColumn = query.idColumn
         if (idColumn) {
             this._setContainsInsertReturningClause(context, true)
-            return ' returning ' + this._appendSql(idColumn, context, false)
+            return ' returning ' + this._appendSql(nodeOf(idColumn), context, false)
         }
 
 
@@ -508,7 +509,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                     result += ', '
                 }
                 const column = onConflictOnColumns[i]!
-                result += this._appendSql(column, context, false)
+                result += this._appendSql(nodeOf(column), context, false)
             }
             result += ')'
             const where = query.onConflictOnColumnsWhere
@@ -869,7 +870,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             for (let i = 0, length = additionalColumns.length; i < length; i++) {
                 const column = additionalColumns[i]!
                 from += ', '
-                from += this._appendSql(column, context, false)
+                from += this._appendSql(nodeOf(column), context, false)
                 from += ' as '
 
                 const nodeColumn = __asDBColumnValueSource(column)

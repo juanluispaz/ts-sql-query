@@ -8,7 +8,7 @@ import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSour
 import { __classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { type Discovery, type QueryPart, queryPartOf } from './queryPart.js'
+import { type Discovery, QueryPart, operandOf } from './queryPart.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
 class SqlOperationStatic0Node extends ValueSourceNode {
@@ -62,8 +62,8 @@ class SqlOperationStatic1Node extends ValueSourceNode {
     constructor(optionalType: OptionalType, operation: keyof SqlOperationStatic1, value: any) {
         super(optionalType)
         this.operation = operation
-        this.value = value
-        this.valuePart = queryPartOf(value)
+        this.value = operandOf(value)
+        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](context, this.value, __classOf(this.valueSource), forceTypeCast)
@@ -110,8 +110,8 @@ abstract class ConstBaseNode extends ValueSourceNode {
 
     constructor(optionalType: OptionalType, value: any, forceTypeCast: boolean) {
         super(optionalType)
-        this.value = value
-        this.valuePart = queryPartOf(value)
+        this.value = operandOf(value)
+        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
         this.forceTypeCast = forceTypeCast
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {

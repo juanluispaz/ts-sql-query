@@ -10,7 +10,7 @@ import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape }
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { tableOrViewImplOf } from './TableOrViewImpl.js'
 import { isUsableValue } from './queryColumns.js'
-import { type Discovery, __registerTableOrView } from '../nodes/queryPart.js'
+import { type Discovery } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 /**
@@ -127,7 +127,7 @@ export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryCo
             continue
         }
         requiredTables.clear()
-        __asNodeValueSource(column).__registerTableOrView(discovery, requiredTables)
+        __asNodeValueSource(column)[impl].registerTableOrView(discovery, requiredTables)
         if (requiredTables.size > 1) {
             return false
         }

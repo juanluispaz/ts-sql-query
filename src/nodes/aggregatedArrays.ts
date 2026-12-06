@@ -230,7 +230,7 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
             throw this.error
         }
         // The SQL builder types it as the value source its users see
-        return sqlBuilder._aggregateValueAsArray(this.valueSource as any, context)
+        return sqlBuilder._aggregateValueAsArray(this, context)
     }
     override operationName(): keyof SqlOperation {
         return '_aggregateValueAsArray' as keyof SqlOperation

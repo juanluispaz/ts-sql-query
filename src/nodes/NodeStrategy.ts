@@ -1,6 +1,4 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -9,10 +7,10 @@ import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __Aggregat
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
 import { impl } from './impl.js'
-import { type ToSql, type IQueryDataDiscovery, type Discovery, QueryPart } from './queryPart.js'
+import { type Discovery, SqlPart } from './queryPart.js'
 
 /** A value source at run time: see README.md, "A value source for TypeScript and at run time" */
-export interface NodeValueSource extends AnyValueSource, IQueryDataDiscovery, ToSql {
+export interface NodeValueSource extends AnyValueSource {
     readonly [impl]: ValueSourceNode
     readonly __typeAdapter: TypeAdapter | undefined
     isConstValue(): boolean
@@ -42,7 +40,7 @@ export class AggregatedArrayShape {
  * The state of a value source and how it is written and what it reaches: the `[impl]` of the value source, see
  * README.md, "The node is the state of a value source"
  */
-export abstract class ValueSourceNode extends QueryPart {
+export abstract class ValueSourceNode extends SqlPart {
     /** The value source of this node: the value source sets it when it is created with it */
     valueSource: NodeValueSource
     optionalType: OptionalType
@@ -59,14 +57,6 @@ export abstract class ValueSourceNode extends QueryPart {
         this.aggregatedArray = undefined
     }
 
-    abstract toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return this.toSql(sqlBuilder, context, forceTypeCast)
-    }
-    /** The operation it writes, which decides its parentheses; none by default */
-    operationName(): keyof SqlOperation | undefined {
-        return undefined
-    }
     override hasAggregation(_discovery: Discovery): boolean {
         return this.isAggregate
     }
@@ -142,6 +132,15 @@ export function __asNodeValueSource(valueSource: AnyValueSource | ILogicalValue 
 /** The node of a value source of the public types, of a condition or of `this` in a method of a class */
 export function nodeOf(valueSource: AnyValueSource | ILogicalValue | AnyType | NodeValueSource): ValueSourceNode {
     return (valueSource as unknown as NodeValueSource)[impl]
+}
+
+/** The nodes of the value sources given, in a new array */
+export function nodesOf(valueSources: readonly (AnyValueSource | NodeValueSource)[]): ValueSourceNode[] {
+    const result: ValueSourceNode[] = []
+    for (let i = 0, length = valueSources.length; i < length; i++) {
+        result.push((valueSources[i] as NodeValueSource)[impl])
+    }
+    return result
 }
 
 /** The value source of the class given (with its type adapter, if any) with the node given */

@@ -11,12 +11,12 @@ import type { InsertCustomization } from '../expressions/insert.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { QueryParamContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
-import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IExecutableSelectQuery, IExecutableUpdateQuery } from '../typeSystem/valueSource.js'
-import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
+import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { IValueSource } from '../typeSystem/base.js'
 import type { AlwaysIfValueSource } from '../typeSystem/logical.js'
 import type { NumberType } from '../typeSystem/number.js'
 import type { Discovery, ToSql } from '../nodes/queryPart.js'
+import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
@@ -205,14 +205,14 @@ export interface SqlBuilder extends SqlOperation {
     _typedConstForCondition(context: SqlBuildContext, value: any, typeClass: DataTypeClass): string
     _buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string
     _buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string
-    _appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly AnyValueSource[]): string
+    _appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly ToSql[]): string
 
-    _rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: Array<AnyValueSource | IExecutableSelectQuery<any, any, any> | IExecutableInsertQuery<any, any> | IExecutableUpdateQuery<any, any> | IExecutableDeleteQuery<any, any>>): string
+    _rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly ToSql[]): string
     _rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string
     _rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string
 
     _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
-    _aggregateValueAsArray(valueSource: IValueSource<any, AggregatedArrayType<any>, any>, context: SqlBuildContext): string
+    _aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string
 }
 
 export interface SqlComparator0 {
@@ -463,7 +463,7 @@ export interface SqlSequenceOperation {
 }
 
 export interface SqlFragmentOperation {
-    _fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: AnyValueSource[]): string
+    _fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly ToSql[]): string
 }
 
 export interface AggregateFunctions0 {

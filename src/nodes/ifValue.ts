@@ -254,12 +254,10 @@ export function __newBooleanValueWhenNoValueValueSource(operation: '_true' | '_f
 
 /** A condition replaced by another one when it is the neutral (`valueWhenNoValue`) */
 class ValueWhenNoValueNode extends ReceiverNode {
-    readonly valueWhenNoValueSource: NodeValueSource
     readonly valueWhenNoValueNode: ValueSourceNode
 
     constructor(optionalType: OptionalType, receiver: NodeValueSource, valueWhenNoValue: NodeValueSource) {
         super(optionalType, receiver)
-        this.valueWhenNoValueSource = valueWhenNoValue
         this.valueWhenNoValueNode = valueWhenNoValue[impl]
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
@@ -269,7 +267,7 @@ class ValueWhenNoValueNode extends ReceiverNode {
         }
 
         // No value
-        return this.valueWhenNoValueSource.__toSql(sqlBuilder, context, forceTypeCast)
+        return this.valueWhenNoValueNode.toSql(sqlBuilder, context, forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         const sql = this.receiver.toSql(sqlBuilder, context, forceTypeCast)
@@ -278,7 +276,7 @@ class ValueWhenNoValueNode extends ReceiverNode {
         }
 
         // No value
-        return this.valueWhenNoValueSource.__toSqlForCondition(sqlBuilder, context, forceTypeCast)
+        return this.valueWhenNoValueNode.toSqlForCondition(sqlBuilder, context, forceTypeCast)
     }
     override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         this.receiver.addWiths(discovery, withs)

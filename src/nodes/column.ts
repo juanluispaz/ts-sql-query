@@ -31,6 +31,10 @@ export class ColumnNode extends ValueSourceNode {
         this.name = name
         this.tableOrView = tableOrView
     }
+    /** The column the user holds, which the SQL builder writes */
+    column(): DBColumnValueSource {
+        return this.valueSource as unknown as DBColumnValueSource
+    }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._appendColumnName(this.valueSource as unknown as DBColumn, context)
     }

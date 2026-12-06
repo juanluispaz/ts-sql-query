@@ -2,15 +2,13 @@ import type { SqlBuildContext } from './SqlBuildContext.js'
 import { SqlOperation0Node } from '../nodes/operations.js'
 import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import type { TemporalDuration } from '../values/temporal/temporal.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { isZonedDateTimeValue } from '../values/temporal/instantValues.js'
 import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SqlBuilder } from './SqlBuilder.js'
 import { type ToSql, SqlPart } from '../nodes/queryPart.js'
-import { impl } from '../nodes/impl.js'
+import { ValueSourceNode } from '../nodes/NodeStrategy.js'
 
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
 export class ZonedTextInstantOperand extends SqlPart {
@@ -19,7 +17,7 @@ export class ZonedTextInstantOperand extends SqlPart {
         super()
         this.valueSource = valueSource
     }
-    __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
         return (sqlBuilder as AbstractSqlBuilder)._zonedToInstant(context, this.valueSource)
     }
 }
@@ -32,8 +30,8 @@ export function __zonedTextInstantValue(value: unknown): unknown {
     if (isZonedDateTimeValue(value)) {
         return value.toInstant()
     }
-    if (isValueSource(value)) {
-        return new ZonedTextInstantOperand(__asNodeValueSource(value))
+    if (value instanceof ValueSourceNode) {
+        return new ZonedTextInstantOperand(value)
     }
     if (Array.isArray(value)) {
         return value.map(__zonedTextInstantValue)
@@ -142,10 +140,10 @@ export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' |
 
 /** Whether a value source is a duration plus or minus another one */
 export function __isDurationSum(valueSource: ToSql): boolean {
-    if (!isValueSource(valueSource)) {
+    if (!(valueSource instanceof ValueSourceNode)) {
         return false
     }
-    const operation = __asNodeValueSource(valueSource)[impl].operationName() as string | undefined
+    const operation = valueSource.operationName() as string | undefined
     return operation === '_durationAdd' || operation === '_durationSubtract'
 }
 
@@ -200,12 +198,12 @@ export function negatedSql(sql: string): string {
  * or its text): the one negated or without its sign; undefined for any other value
  */
 export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
-    if (!isValueSource(valueSource)) {
+    if (!(valueSource instanceof ValueSourceNode)) {
         return undefined
     }
-    const node = __asNodeValueSource(valueSource)[impl]
+    const node = valueSource
     if (node instanceof SqlOperation0Node && (node.operation === '_durationNegated' || node.operation === '_durationAbs')) {
-        return node.receiver.valueSource
+        return node.receiver
     }
     return undefined
 }

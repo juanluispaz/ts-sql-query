@@ -163,7 +163,6 @@ describe('A value of the user is never an object of the library', () => {
         const spread = { ...tDoc.name }
         let error: unknown
         try {
-            // tests-audit-disable-next-line as-any -- a spread of a value source is a plain object the types don't accept as a value; the test is what the run time does with it
             await connection.selectFrom(tDoc).where(tDoc.name.equals(spread as any)).select({ id: tDoc.id }).executeSelectMany()
         } catch (e) {
             error = e
@@ -175,7 +174,6 @@ describe('A value of the user is never an object of the library', () => {
         const spread = { ...tDoc.name }
         let error: unknown
         try {
-            // tests-audit-disable-next-line as-any -- a spread of a value source is a plain object the types don't accept as a value; the test is what the run time does with it
             await connection.insertInto(tDoc).set({ id: 1, name: spread as any }).executeInsert()
         } catch (e) {
             error = e

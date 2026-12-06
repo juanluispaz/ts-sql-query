@@ -5,11 +5,12 @@
 // the months, leap days, negative durations and every mode.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { plainTemporalDifferenceOf, sqliteScalarFunctions } from '#testing'
+import { plainTemporalDifferenceOf } from '#testing'
+import { sqlFn } from '../../lib/sqliteFunctions.js'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
-const durationText = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_text')!.fn
-const durationRound = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_round')!.fn
+const durationText = sqlFn('tsq_duration_text')
+const durationRound = sqlFn('tsq_duration_round')
 
 const units = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond']
 const modes = ['ceil', 'floor', 'expand', 'trunc', 'halfCeil', 'halfFloor', 'halfExpand', 'halfTrunc', 'halfEven']

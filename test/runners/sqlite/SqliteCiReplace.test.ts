@@ -7,13 +7,13 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
-import { sqliteScalarFunctions } from '#testing'
+import { sqlFn } from '../../lib/sqliteFunctions.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner } from '#ts-sql-query'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
-const ciReplace = sqliteScalarFunctions.find(fn => fn.name === 'tsq_ci_replace')!.fn
+const ciReplace = sqlFn('tsq_ci_replace')
 
 // Each case: the operands, what tsq_ci_replace gives with them, and what replace gives
 const cases: { source: string | null, find: string | null, replacement: string | null, expected: string | null, sensitive: string | null }[] = [

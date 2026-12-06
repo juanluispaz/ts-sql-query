@@ -5,11 +5,11 @@
 // sign, and fails where Temporal throws (a duration with years, months or weeks).
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { sqliteScalarFunctions } from '#testing'
+import { sqlFn } from '../../lib/sqliteFunctions.js'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
-const durationAdd = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_add')!.fn
-const durationPart = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_part')!.fn
+const durationAdd = sqlFn('tsq_duration_add')
+const durationPart = sqlFn('tsq_duration_part')
 
 /** A sequence of numbers that is the same on every run */
 function numbers(seed: number): (n: number) => number {

@@ -25,6 +25,7 @@ test cells that type-check the examples and assert their SQL via mock) see
 - [`assertType.ts` — compile-time type assertions](#asserttypets--compile-time-type-assertions)
 - [`setupTimezone.ts` — force UTC](#setuptimezonets--force-utc)
 - [`setupTemporal.ts` and `temporalReference.ts` — Temporal on every runtime](#setuptemporalts-and-temporalreferencets--temporal-on-every-runtime)
+- [`sqliteFunctions.ts` — the functions of SQLite through SQL](#sqlitefunctionsts--the-functions-of-sqlite-through-sql)
 - [`queryIntrospection.ts` — query introspection escape hatch](#queryintrospectionts--query-introspection-escape-hatch)
 - [`audit/` — the symmetry audit and the content rules](#audit--the-symmetry-audit-and-the-content-rules)
 - [`containerLifecycle.ts` — shared container infra](#containerlifecyclets--shared-container-infra)
@@ -332,6 +333,15 @@ computes `until` wrongly, and the polyfill rounds a `total` one unit off its las
 an implementation was seen to differ. Bun's Temporal passes it, so the Bun job of CI keeps those comparisons. A
 snapshot of parameters that are Temporal values is taken of `ctx.lastParams.map(String)`: each runtime prints a
 Temporal object in its own way.
+
+## `sqliteFunctions.ts` — the functions of SQLite through SQL
+
+[`sqliteFunctions.ts`](./lib/sqliteFunctions.ts) (`sqlFn`) calls a function the library registers in SQLite the way a
+query does: an in-memory `@sqlite.org/sqlite-wasm` OO1 database with the public `registerSqliteFunctions`, and
+`select <name>(?, …)` with the arguments bound as parameters. `sqlFn('tsq_duration_part')` gives a function that takes
+the arguments and returns the value of the row; an error of the function is thrown with the message it wrote. The tests
+of `test/runners/` that compare these functions with Temporal over thousands of cases use it; sqlite-wasm runs the same
+under Bun and Node.
 
 ## `queryIntrospection.ts` — query introspection escape hatch
 

@@ -8,7 +8,8 @@ import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner } from '#ts-sql-query'
-import { postgreSqlDriverParams, durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor, sqliteScalarFunctions, plainTemporalFieldsOf, plainTemporalRoundingOf } from '#testing'
+import { postgreSqlDriverParams, durationIsoText, durationIsoTextWithoutWeeks, durationPartsFor, plainTemporalFieldsOf, plainTemporalRoundingOf } from '#testing'
+import { sqlFn } from '../../lib/sqliteFunctions.js'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class OraConnection extends OracleConnection<'OraConnection'> {}
@@ -308,7 +309,7 @@ describe('DurationValues', () => {
     })
 
     test('the-function-of-sqlite-reads-the-parts-of-the-iso-text', () => {
-        const part = sqliteScalarFunctions.find(fn => fn.name === 'tsq_duration_part')!.fn as (value: unknown, part: unknown) => unknown
+        const part = sqlFn('tsq_duration_part')
         const parts = (text: unknown) => ['M', 'D', 'S', 'N'].map(name => part(text, name))
         expect(parts('P1Y2M3W4DT5H6M7.123456789S')).toEqual([14, 25, 18367, 123456789])
         expect(parts('-PT26H')).toEqual([0, 0, -93600, 0])

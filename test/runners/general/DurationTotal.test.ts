@@ -5,11 +5,12 @@
 // every unit, and fails where Temporal throws.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { durationTotalOf, sqliteScalarFunctions } from '#testing'
+import { durationTotalOf } from '#testing'
+import { sqlFn } from '../../lib/sqliteFunctions.js'
 import { isTemporalTheReference } from '../../lib/temporalReference.js'
 
-const durationTotal = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_total')!.fn
-const durationPart = sqliteScalarFunctions.find(f => f.name === 'tsq_duration_part')!.fn
+const durationTotal = sqlFn('tsq_duration_total')
+const durationPart = sqlFn('tsq_duration_part')
 
 const units = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond']
 

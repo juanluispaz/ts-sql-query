@@ -31,7 +31,7 @@
 //                     ```postgresql, …) FOLLOWS it, it becomes a SQL test() in
 //                     each such db (asserting that SQL); otherwise a compile-only
 //                     async function in its routed template (postgresql default,
-//                     or its mkdocs dialect tab). Every first-level value declared
+//                     or its dialect tab). Every first-level value declared
 //                     gets a trailing `void <name>`, every pure type a trailing
 //                     noop function param, so noUnusedLocals is happy.
 //                     A ```ts whose body is only `//` comments is "no query" and is
@@ -292,7 +292,7 @@ function hasTsCode(body: string): boolean {
     return body.split('\n').some(l => { const t = l.trim(); return t !== '' && !t.startsWith('//') })
 }
 
-// mkdocs tab label → db template basename (a ```ts inside that tab is db-specific)
+// tab label → db template basename (a ```ts inside that tab is db-specific)
 const LABEL_TO_DB: Record<string, string> = {
     MariaDB: 'mariadb',
     MySQL: 'mysql',
@@ -339,7 +339,7 @@ const SUBSTITUTIONS: { from: string; to: string }[] = [
 ]
 
 // ── markdown fence scanner ───────────────────────────────────────────────────
-// `tabLabel` is the mkdocs dialect tab a fenced block lives in (=== "MariaDB"),
+// `tabLabel` is the dialect tab a fenced block lives in (=== "MariaDB"),
 // used only to attribute an indented ```ts to a specific db. A tab header at
 // column 0 OPENS a tab group; any OTHER column-0 non-blank line (prose, a
 // heading, an `!!! info` admonition, a column-0 fence) CLOSES it — so an

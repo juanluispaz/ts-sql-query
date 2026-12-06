@@ -3,9 +3,9 @@
  * light/dark palette toggle. It shows that the reader is on the v2 (beta) docs
  * and links to the stable v1 documentation.
  *
- * Done in JS on purpose: mkdocs-material offers no declarative hook to place a
+ * Done in JS on purpose: the theme of Zensical offers no declarative hook to place a
  * custom control next to the palette toggle, and overriding partials/header.html
- * would fork an auto-generated template that drifts on every Material upgrade.
+ * would fork an auto-generated template that drifts on every upgrade of the theme.
  */
 (function () {
     var V1_URL = 'https://ts-sql-query.readthedocs.io/en/v1';
@@ -39,7 +39,7 @@
         }
     }
 
-    // `document$` is mkdocs-material's document observable: it emits on the
+    // `document$` is the document observable of the theme of Zensical: it emits on the
     // initial load and after every instant-navigation swap. Fall back to a
     // plain DOMContentLoaded listener if it is not available.
     if (typeof document$ !== 'undefined' && document$ && document$.subscribe) {

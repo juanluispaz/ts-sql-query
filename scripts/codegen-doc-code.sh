@@ -36,7 +36,7 @@ Fence-language routing (the doc author re-tags fences):
                                and it does not absorb the following SQL fences),
                                like a --only SQL fence.
   ```ts WITHOUT SQL            → compile-only async function (postgresql default,
-                               or the mkdocs dialect tab it sits in)
+                               or the dialect tab it sits in)
   ```<dialect>                 generated SQL (mariadb|mysql|oracle|postgresql|
                                sqlite|sqlserver) → expected SQL for the preceding
                                ```ts; a `--`-comment-only fence = not applicable

@@ -1,5 +1,7 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 
+const unset: unique symbol = Symbol('ts-sql-query.unset')
+
 /**
  * Unwraps the result of a synchronous promise in a blocking manner, similar to
  * how `await` unwraps regular promises.
@@ -17,21 +19,19 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
  * preventing accidental misuse from any real async operation slipping in.
  */
 export function sync<T>(promise: Promise<T>): T {
-    const UNSET = Symbol('unset')
-
-    let result: T | typeof UNSET = UNSET
-    let error: unknown | typeof UNSET = UNSET
+    let result: T | typeof unset = unset
+    let error: unknown | typeof unset = unset
 
     promise.then(
         (r) => (result = r),
         (e) => (error = e),
     )
 
-    if (error !== UNSET) {
+    if (error !== unset) {
         throw error
     }
 
-    if (result !== UNSET) {
+    if (result !== unset) {
         return result
     }
 

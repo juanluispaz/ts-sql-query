@@ -2,7 +2,7 @@
 // history in the baseline is lost. setup() prepares what the case needs and returns the operation that is measured.
 
 import type { DynamicCondition } from '#ts-sql-query'
-import { createConnection, createMssqlPoolConnection, createMySql2PoolConnection, createMySqlConnection, createPgPoolConnection, TCustomerOf, tCompany, tCustomer, tMySqlCustomer, tOrder, tSqlServerCustomer } from './schema.js'
+import { createConnection, createMssqlPoolConnection, createMySql2PoolConnection, createMySqlConnection, createOracleConnection, createPgPoolConnection, createSqliteConnection, TCustomerOf, tCompany, tCustomer, tMySqlCustomer, tOracleCompany, tOracleCustomer, tOrder, tSqliteCompany, tSqliteCustomer, tSqlServerCustomer } from './schema.js'
 
 export interface BenchCase {
     /** Stable name, `<group>.<what>` */
@@ -222,6 +222,56 @@ export const cases: readonly BenchCase[] = [
                         companyId: tMySqlCustomer.companyId.add(1),
                     })
                     .where(tMySqlCustomer.id.equals(10))
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.sqlite-select-joins',
+        description: 'select on SQLite with an inner join, comparisons of boolean columns, a concat and a valueWhenNull',
+        async: false,
+        setup() {
+            const conn = createSqliteConnection()
+            return () => {
+                const query = conn.selectFrom(tSqliteCustomer)
+                    .innerJoin(tSqliteCompany).on(tSqliteCompany.id.equals(tSqliteCustomer.companyId))
+                    .where(tSqliteCustomer.isActive.equals(true))
+                    .where(tSqliteCustomer.isVip.notEquals(tSqliteCompany.isPartner))
+                    .where(tSqliteCustomer.lastName.startsWith('Sm'))
+                    .select({
+                        id: tSqliteCustomer.id,
+                        name: tSqliteCustomer.firstName.concat(' ').concat(tSqliteCustomer.lastName),
+                        email: tSqliteCustomer.email.valueWhenNull(''),
+                        isVip: tSqliteCustomer.isVip,
+                        companyName: tSqliteCompany.name,
+                    })
+                    .orderBy('name')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.oracle-select-joins',
+        description: 'select on Oracle with an inner join, comparisons of boolean columns, a concat and a valueWhenNull',
+        async: false,
+        setup() {
+            const conn = createOracleConnection()
+            return () => {
+                const query = conn.selectFrom(tOracleCustomer)
+                    .innerJoin(tOracleCompany).on(tOracleCompany.id.equals(tOracleCustomer.companyId))
+                    .where(tOracleCustomer.isActive.equals(true))
+                    .where(tOracleCustomer.isVip.notEquals(tOracleCompany.isPartner))
+                    .where(tOracleCustomer.lastName.startsWith('Sm'))
+                    .select({
+                        id: tOracleCustomer.id,
+                        name: tOracleCustomer.firstName.concat(' ').concat(tOracleCustomer.lastName),
+                        email: tOracleCustomer.email.valueWhenNull(''),
+                        isVip: tOracleCustomer.isVip,
+                        companyName: tOracleCompany.name,
+                    })
+                    .orderBy('name')
                 query.params()
                 return query.query()
             }

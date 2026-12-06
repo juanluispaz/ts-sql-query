@@ -46,8 +46,8 @@ layer, named with both (`mySqlMariaDB…`); what serves only one carries its own
 
 ### 2. The connection
 
-- **Where.** `src/connections/<db>/<Db>Connection.ts`, extending `AbstractAdvancedConnection` when the database has
-  sequences, `AbstractConnection` otherwise. Its constructor takes the query runner and a SQL builder (a new one of its
+- **Where.** `src/connections/<db>/<Db>Connection.ts`, extending `AbstractConnection`, and declaring `sequence` when the
+  database has sequences. Its constructor takes the query runner and a SQL builder (a new one of its
   dialect by default), calls `super`, then `queryRunner.useDatabase('<db>')`, which throws when the runner doesn't serve
   that database. The options are protected fields with their JSDoc (`compatibilityVersion` with the breakpoints of the
   database), the members only some databases offer are declared on it with bodies in

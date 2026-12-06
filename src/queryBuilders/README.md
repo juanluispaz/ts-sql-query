@@ -27,7 +27,7 @@ Who creates them: [`AbstractConnection`](../connections/AbstractConnection.ts) (
 `selectFromNoTable`, `subSelectUsing`, `insertInto`, `update`, `updateAllowingNoWhere`, `deleteFrom`,
 `deleteAllowingNoWhereFrom`, `fragmentWithType`, `aggregateFragmentWithType`, the `build*FragmentWith*Args*` methods,
 `dynamicConditionFor`),
-[`AbstractAdvancedConnection`](../connections/AbstractAdvancedConnection.ts) (`sequence`),
+the connections with sequences ([`connectionMembers.ts`](../connections/connectionMembers.ts), `sequence`),
 [`tableOrViewMembers.ts`](../tables/tableOrViewMembers.ts) (`virtualColumnFromFragment`) and
 [`nullable.ts`](../typeSystem/nullable.ts) (`fragmentWithType` of a class of a data type of the user). The select also creates selects and compound selects of
 its own (`union`, the recursive select).

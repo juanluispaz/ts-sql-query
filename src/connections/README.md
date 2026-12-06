@@ -24,8 +24,7 @@ this file links to it and doesn't repeat it.
 | [`AbstractConnection.ts`](./AbstractConnection.ts) | The base of every connection: the constructor, the transactions, the creation of queries, values, aggregates and fragments, `executeProcedure` / `executeFunction`, the conversions of the values, the options common to every database, the quoting of identifiers |
 | [`transactionState.ts`](./transactionState.ts) | `TransactionState`: the lists of the functions deferred to the end of a transaction and the bodies of `transaction`, `beginTransaction`, `commit`, `rollback` and the `execute…Next…` registrations, which the connection calls (see [Transactions](#transactions)) |
 | [`valuesFromDB.ts`](./valuesFromDB.ts), [`valuesToDB.ts`](./valuesToDB.ts) | The conversion of each family of data types received from and sent to the database, which `transformValueFromDB` and `transformValueToDB` call (see [The base](#the-base)) |
-| [`AbstractAdvancedConnection.ts`](./AbstractAdvancedConnection.ts) | The base of the connections of the databases with sequences: only `sequence` |
-| [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
+| [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__sequence`, `__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
 | [`Connection.ts`](./Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
 | [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors; `isPromise` (see [`isPromise` and synchronous promises](#ispromise-and-synchronous-promises)) |
 | [`postgreSql/PostgreSqlConnection.ts`](./postgreSql/PostgreSqlConnection.ts), [`mySqlMariaDB/MariaDBConnection.ts`](./mySqlMariaDB/MariaDBConnection.ts), [`mySqlMariaDB/MySqlConnection.ts`](./mySqlMariaDB/MySqlConnection.ts), [`oracle/OracleConnection.ts`](./oracle/OracleConnection.ts), [`sqlServer/SqlServerConnection.ts`](./sqlServer/SqlServerConnection.ts), [`sqlite/SqliteConnection.ts`](./sqlite/SqliteConnection.ts) | The connection of each database, in the folder of its database: its options, the members only it offers, its overrides of the conversions, and the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class) |
@@ -49,12 +48,11 @@ Code of the connections that lives elsewhere:
 
 ```
 AbstractConnection<DB>                       queries, values, transactions, conversions, common options
-├── AbstractAdvancedConnection<DB>           + sequence
-│   ├── PostgreSqlConnection<NAME>
-│   ├── MariaDBConnection<NAME>
-│   ├── OracleConnection<NAME>
-│   ├── SqlServerConnection<NAME>
-│   └── NoopDBConnection<NAME>
+├── PostgreSqlConnection<NAME>               + sequence
+├── MariaDBConnection<NAME>                  + sequence
+├── OracleConnection<NAME>                   + sequence
+├── SqlServerConnection<NAME>                + sequence
+├── NoopDBConnection<NAME>                   + sequence
 ├── MySqlConnection<NAME>                    no sequences
 └── SqliteConnection<NAME>                   no sequences
 ```
@@ -80,7 +78,7 @@ the class of the connection (`Table<DBConnection, 'TCustomer'>`). They read the 
 `[connection]` (`IConnection`), so a table of one connection can't be used in a query of another.
 
 Each public connection is exported by the path of its database (`ts-sql-query/postgresql`, ...; see
-[`src/exports/v2/`](../exports/v2/)). `AbstractConnection` and `AbstractAdvancedConnection` aren't exported:
+[`src/exports/v2/`](../exports/v2/)). `AbstractConnection` isn't exported:
 `Connection<DB>` of [`Connection.ts`](./Connection.ts) names any connection of a database. No path of version 2
 exports `NoopDBConnection`: it is reachable only through `ts-sql-query/__UNSUPPORTED__/connections/NoopDBConnection`,
 and no test creates one.
@@ -116,7 +114,7 @@ database. The body is the same on every database: one call to a function of
 
 | Member | Declared on | Body |
 |---|---|---|
-| `sequence` (protected) | `AbstractAdvancedConnection`: PostgreSQL, MariaDB, Oracle, SQL Server, NoopDB | its own (`new SequenceQueryBuilder(...)`) |
+| `sequence` (protected) | PostgreSQL, MariaDB, Oracle, SQL Server, NoopDB | `__sequence` (`new SequenceQueryBuilder(...)`) |
 | `aggregateAsArrayDistinct`, `aggregateAsArrayOfOneColumnDistinct` | PostgreSQL, MariaDB, SQLite, NoopDB | `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct` |
 | `stringConcatDistinct` | PostgreSQL, MariaDB, MySQL, Oracle, SQLite (without a separator), NoopDB | `__stringConcatDistinct` |
 | `anyValue` | PostgreSQL, MySQL, Oracle, SQLite, NoopDB | `__anyValue` |
@@ -449,7 +447,7 @@ that contain it) with its function in `valuesToDB.ts` and `valuesFromDB.ts`, the
 **An isolation level.** Its words in the table of [`transactionIsolationLevel.ts`](../queryRunners/transactionIsolationLevel.ts)
 and in the overloads of `isolationLevel` of the connections that offer it, with `transaction.isolation-level.test.ts`.
 
-**A database.** A connection that extends `AbstractAdvancedConnection` (with sequences) or `AbstractConnection`, whose
+**A database.** A connection that extends `AbstractConnection` (declaring `sequence` when the database has sequences), whose
 constructor passes its SQL builder and calls `useDatabase`, in a folder of its database (`connections/<db>/`, with what
 only its connection uses: [`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)); its name in `NDBType` and `DatabaseType`; its row in the
 table of isolation levels; its options; `sqlDataTypeFrom` and `buildNativeSqlDataTypeOf`; the members it offers; its

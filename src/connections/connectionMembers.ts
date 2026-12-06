@@ -3,6 +3,10 @@ import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { AnyTypeClass } from '../typeSystem/base.js'
+import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
+import { SequenceQueryBuilder } from '../queryBuilders/SequenceQueryBuilder.js'
 
 // The bodies of the members only some connections have: see README.md, "The members only some databases offer"
 
@@ -42,4 +46,9 @@ export function __isolationLevel(level: string, accessMode: string | undefined):
         return [level, accessMode]
     }
     return [level]
+}
+
+/** The body of `sequence`: a sequence of the database with the class of the data type of its values */
+export function __sequence(name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): any {
+    return new SequenceQueryBuilder(name, __dataTypeClassFrom(type), adapter)
 }

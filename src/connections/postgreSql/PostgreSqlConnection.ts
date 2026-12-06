@@ -1,26 +1,28 @@
-import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../../vocabulary/sourceName.js'
+import type { NAggregate, NConnection, NNotNestedAggregate, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
 import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../../sqlBuilders/postgreSql/PostgreSqlSqlBuilder.js'
-import type { IntervalSqlDataTypeFields, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
+import type { IntervalSqlDataTypeFields, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
-import { AbstractAdvancedConnection } from '../AbstractAdvancedConnection.js'
-import type { AggregatedArrayColumns, SourceOfAggregatedArray } from '../AbstractConnection.js'
+import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from '../AbstractConnection.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../../vocabulary/symbols.js'
-import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
+import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
 import type { SameDB } from '../../tables/ITableOrView.js'
 import { type Default, DefaultImpl } from '../../nodes/Default.js'
 import { postgreSqlZonedParam } from '../../queryRunners/postgreSql/postgreSqlParamMetadata.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
-import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
+import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
 import { __sqlDataTypeDescribes } from '../../typeSystem/sqlFamilyQuestions.js'
+import type { Sequence } from '../../expressions/sequence.js'
+import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
+import type { AnyNullableType } from '../../typeSystem/nullable.js'
 
-export abstract class PostgreSqlConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'postgreSql', NAME>> {
+export abstract class PostgreSqlConnection<NAME extends string> extends AbstractConnection<NConnection<'postgreSql', NAME>> {
     /**
      * The SQL data type of a type of PostgreSQL, written as `format_type` (`numeric(18,4)`, `character varying(20)`, `timestamp(3) with time zone`, `integer[]`), aliases
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
@@ -184,6 +186,22 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
     constructor(queryRunner: QueryRunner, sqlBuilder = new PostgreSqlSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('postgreSql')
+    }
+
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, 'required'>>
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'postgreSql', NAME>>, TYPE, 'required'>>
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+        return __sequence(name, type, adapter)
     }
 
     /**

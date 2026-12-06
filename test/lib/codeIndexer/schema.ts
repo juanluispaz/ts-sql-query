@@ -90,7 +90,7 @@ CREATE INDEX idx_heritage_base   ON heritage(base_name);   -- implementedBy join
 -- closes the loop internal → call-chain → builder → simplified def → docs, and flags
 -- a simplified definition that has fallen out of sync with the real API.
 -- A simplified def may map to SEVERAL classes (e.g. Connection → AbstractConnection +
--- AbstractAdvancedConnection + the per-db connections): some members live only on the
+-- the per-db connections): some members live only on the
 -- specific/deeper classes, so mapping to one abstract base would make them undiscoverable.
 -- Coverage is the UNION of the mapped classes; the per-class link is the heritage
 -- simplified=1 edges (one per class). extra_in_simplified is then the members reachable on

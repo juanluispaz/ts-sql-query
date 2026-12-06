@@ -91,7 +91,7 @@ export const SIMPLIFIED_TO_ROOT: Record<string, string> = {
     InsertExpression: 'InsertQueryBuilder',
     UpdateExpression: 'UpdateQueryBuilder',
     DeleteExpression: 'DeleteQueryBuilder',
-    Connection: 'AbstractConnection',            // → AbstractAdvancedConnection + every per-db connection
+    Connection: 'AbstractConnection',            // → every per-db connection
     FragmentExpression: 'FragmentQueryBuilder',
     Sequence: 'SequenceQueryBuilder',
     DynamicConditionExpression: 'DynamicConditionBuilder',

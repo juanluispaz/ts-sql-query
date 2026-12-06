@@ -1,28 +1,31 @@
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { isKeptInADateClass } from '../../queryRunners/plainTemporalValues.js'
-import type { NAggregate, NConnection, NSource } from '../../vocabulary/sourceName.js'
+import type { NAggregate, NConnection, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
 import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { OracleSqlBuilder, oracleZonedValueSql } from '../../sqlBuilders/oracle/OracleSqlBuilder.js'
 import { oracleUtcOfInstantOfUtc } from '../../sqlBuilders/oracle/oracleInstantSql.js'
 import { oracleSqlMacrosInstalled } from './oracleSqlMacros.js'
-import { AbstractAdvancedConnection } from '../AbstractAdvancedConnection.js'
+import { AbstractConnection } from '../AbstractConnection.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import type { source } from '../../vocabulary/symbols.js'
-import { __anyValue, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
+import { __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
 import type { SameDB } from '../../tables/ITableOrView.js'
 import { type Default, DefaultImpl } from '../../nodes/Default.js'
-import type { ProjectionOutput, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext } from '../../typeAdapters/TypeAdapter.js'
+import type { ProjectionOutput, SqlDataType, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { __isBooleanClass, __isDurationClass, __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isPlainDateTimeClass, __isPlainTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { __durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { oracleZonedParam } from '../../queryRunners/oracle/oracleParamMetadata.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
-import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../../typeSystem/base.js'
+import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
+import type { Sequence } from '../../expressions/sequence.js'
+import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
+import type { AnyNullableType } from '../../typeSystem/nullable.js'
 
-export abstract class OracleConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'oracle', NAME>> {
+export abstract class OracleConnection<NAME extends string> extends AbstractConnection<NConnection<'oracle', NAME>> {
     /**
      * The SQL data type of a type of Oracle, written as in a declaration (`NUMBER(18,4)`, `VARCHAR2(50 CHAR)`, `TIMESTAMP(6) WITH TIME ZONE`), aliases
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
@@ -197,6 +200,22 @@ export abstract class OracleConnection<NAME extends string> extends AbstractAdva
     constructor(queryRunner: QueryRunner, sqlBuilder = new OracleSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('oracle')
+    }
+
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'oracle', NAME>>, 'required'>>
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'oracle', NAME>>, TYPE, 'required'>>
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+        return __sequence(name, type, adapter)
     }
 
     /**

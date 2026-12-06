@@ -892,8 +892,8 @@ export class DBConnection extends MariaDBConnection<'DBConnection'> {
     ).as((c, v) => this.fragmentWithType('boolean', 'required').sql`${c} = ${v}`)
 
     // Sequence references — exercised by sequence.next-current-value.test.ts.
-    // Sequences are only typed on AbstractAdvancedConnection-derived
-    // dialects (mariaDB ≥ 10.3, oracle, postgreSql, sqlServer); see
+    // Sequences are only typed on the connections of the
+    // dialects that have them (mariaDB ≥ 10.3, oracle, postgreSql, sqlServer); see
     // docs/api/connection.md. The matching DDL is not in the seed
     // because the tests run mock-only.
     issueIdSeq  = this.sequence('issue_id_seq', 'int')

@@ -9,8 +9,8 @@
 // The two sequence references the tests use (`issueIdSeq`,
 // `auditTagSeq`) are declared on the shared
 // [`DBConnection`](../../domain/connection.ts) — the per-dialect
-// connection class that already extends `AbstractAdvancedConnection`
-// for these four dialects.
+// connection class, which offers `sequence` for these four
+// dialects.
 //
 // Each test wraps its body in `ctx.withCommit(...)` for two reasons:
 //   1. The transaction `withCommit` opens pins one backend session,

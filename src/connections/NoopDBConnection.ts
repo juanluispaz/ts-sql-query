@@ -1,23 +1,26 @@
 import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner, RollbackOpts } from '../queryRunners/QueryRunner.js'
 import { NoopDBSqlBuilder } from '../sqlBuilders/NoopDBSqlBuilder.js'
 import { NoopQueryRunner } from '../queryRunners/NoopQueryRunner.js'
-import { AbstractAdvancedConnection } from './AbstractAdvancedConnection.js'
+import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from './AbstractConnection.js'
 import { ChainedQueryRunner } from '../queryRunners/ChainedQueryRunner.js'
-import type { AggregatedArrayColumns, SourceOfAggregatedArray } from './AbstractConnection.js'
 import type { TransactionIsolationLevel } from './Connection.js'
-import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../vocabulary/sourceName.js'
+import type { NAggregate, NConnection, NNotNestedAggregate, NSource, NNoTableOrViewRequired } from '../vocabulary/sourceName.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../vocabulary/symbols.js'
-import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct } from './connectionMembers.js'
+import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from './connectionMembers.js'
 import type { SameDB } from '../tables/ITableOrView.js'
 import { type Default, DefaultImpl } from '../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
-import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource } from '../typeSystem/base.js'
+import type { IValueSource, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../typeSystem/base.js'
 import type { StringType } from '../typeSystem/strings.js'
+import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
+import type { Sequence } from '../expressions/sequence.js'
+import type { DataTypeName, DataTypeValueSourceOfName } from '../typeSystem/dataTypeNames.js'
+import type { AnyNullableType } from '../typeSystem/nullable.js'
 
-export abstract class NoopDBConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'noopDB', NAME>> {
+export abstract class NoopDBConnection<NAME extends string> extends AbstractConnection<NConnection<'noopDB', NAME>> {
 
     /**
      * A connection to no database, that sends its queries through the query runner given (a `NoopQueryRunner` by
@@ -26,6 +29,22 @@ export abstract class NoopDBConnection<NAME extends string> extends AbstractAdva
     constructor(queryRunner: QueryRunner = new NoopQueryRunner(), sqlBuilder = new NoopDBSqlBuilder()) {
         super(new NoopInterceptQueryRunner(queryRunner), sqlBuilder)
         queryRunner.useDatabase('noopDB')
+    }
+
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'noopDB', NAME>>, 'required'>>
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'noopDB', NAME>>, TYPE, 'required'>>
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+        return __sequence(name, type, adapter)
     }
 
     /**

@@ -1,16 +1,20 @@
-import type { NConnection } from '../../vocabulary/sourceName.js'
+import type { NConnection, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
 import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../../sqlBuilders/sqlServer/SqlServerSqlBuilder.js'
-import { AbstractAdvancedConnection } from '../AbstractAdvancedConnection.js'
-import { __isolationLevel } from '../connectionMembers.js'
+import { AbstractConnection } from '../AbstractConnection.js'
+import { __isolationLevel, __sequence } from '../connectionMembers.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import { type Default, DefaultImpl } from '../../nodes/Default.js'
-import type { SqlDataType, TypeAdapterProjectionContext } from '../../typeAdapters/TypeAdapter.js'
+import type { SqlDataType, TypeAdapterProjectionContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { __sqlDataTypeDescribes, __typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
+import type { AnyTypeClass, TypeClass, ValueSource } from '../../typeSystem/base.js'
+import type { Sequence } from '../../expressions/sequence.js'
+import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
+import type { AnyNullableType } from '../../typeSystem/nullable.js'
 
-export abstract class SqlServerConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'sqlServer', NAME>> {
+export abstract class SqlServerConnection<NAME extends string> extends AbstractConnection<NConnection<'sqlServer', NAME>> {
     /**
      * The SQL data type of a type of SQL Server, written as in a declaration (`decimal(18,4)`, `nvarchar(max)`, `datetime2(3)`), aliases
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
@@ -189,6 +193,22 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractA
     constructor(queryRunner: QueryRunner, sqlBuilder = new SqlServerSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('sqlServer')
+    }
+
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, 'required'>>
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'sqlServer', NAME>>, TYPE, 'required'>>
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+        return __sequence(name, type, adapter)
     }
 
     /**

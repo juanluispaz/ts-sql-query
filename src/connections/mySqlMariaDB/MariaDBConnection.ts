@@ -1,23 +1,25 @@
-import type { NAggregate, NConnection, NNotNestedAggregate, NSource } from '../../vocabulary/sourceName.js'
-import type { SqlDataType } from '../../typeAdapters/TypeAdapter.js'
+import type { NAggregate, NConnection, NNotNestedAggregate, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
+import type { SqlDataType, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { mySqlMariaDBSqlDataTypeFrom, mySqlMariaDBNativeSqlDataTypeOf } from './mySqlMariaDBSqlDataTypes.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { MariaDBSqlBuilder } from '../../sqlBuilders/mySqlMariaDB/MariaDBSqlBuilder.js'
-import type { AggregatedArrayColumns, SourceOfAggregatedArray } from '../AbstractConnection.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
-import { AbstractAdvancedConnection } from '../AbstractAdvancedConnection.js'
+import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from '../AbstractConnection.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../../vocabulary/symbols.js'
-import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
+import { __aggregateAsArrayDistinct, __aggregateAsArrayOfOneColumnDistinct, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
 import type { SameDB } from '../../tables/ITableOrView.js'
 import { type Default, DefaultImpl } from '../../nodes/Default.js'
 import type { ValueSourceOf, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
-import type { IValueSource, ValueSource } from '../../typeSystem/base.js'
+import type { IValueSource, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
+import type { Sequence } from '../../expressions/sequence.js'
+import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
+import type { AnyNullableType } from '../../typeSystem/nullable.js'
 
-export abstract class MariaDBConnection<NAME extends string> extends AbstractAdvancedConnection<NConnection<'mariaDB', NAME>> {
+export abstract class MariaDBConnection<NAME extends string> extends AbstractConnection<NConnection<'mariaDB', NAME>> {
     /**
      * The SQL data type of a type of MariaDB, written as the `COLUMN_TYPE` of `information_schema.columns` (`decimal(18,4) unsigned`, `varchar(20)`, `uuid`, `inet6`), aliases
      * accepted, with that name as its native one: for `withSqlDataType`, or a generator that reads the catalogue
@@ -130,6 +132,22 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractAdv
     constructor(queryRunner: QueryRunner, sqlBuilder = new MariaDBSqlBuilder()) {
         super(queryRunner, sqlBuilder)
         queryRunner.useDatabase('mariaDB')
+    }
+
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends DataTypeName>(name: string, type: TYPE, adapter?: TypeAdapter): Sequence<DataTypeValueSourceOfName<TYPE, NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, 'required'>>
+    /**
+     * A sequence of the database, with its name and the data type of its values, declared as a property of the
+     * connection: `nextValue()` and `currentValue()` give a value to use in a query, like the value of a column in an
+     * insert
+     */
+    protected sequence<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): Sequence<ValueSource<NNoTableOrViewRequired<NConnection<'mariaDB', NAME>>, TYPE, 'required'>>
+    protected sequence<_T>(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): Sequence<any> {
+        return __sequence(name, type, adapter)
     }
 
     /**

@@ -31,7 +31,7 @@
 // the `ts-ignore` rule for the negative-type cells (the only rule that scans
 // there).
 
-import type ts from 'typescript6'
+import type * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { allComments } from '../ast.js'
 

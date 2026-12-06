@@ -17,7 +17,7 @@
 // sitting above a `/* … */` block) — carries one of the markers followed by a
 // reason.
 
-import type ts from 'typescript6'
+import type * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { allComments } from '../ast.js'
 import { DISABLED_TEST_REASON } from '../reasons.js'

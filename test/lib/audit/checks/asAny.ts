@@ -44,7 +44,7 @@
 // (`as-any` / `as-unknown-as` / `meaningless-cast` / `type-cast`) also share the
 // `castSanctioned` carve-outs; each cast node is owned by exactly one of them.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf, markerLines, isNodeInMarkedTest } from '../ast.js'
 import { TODO_BUG_REASON } from '../reasons.js'
@@ -81,7 +81,7 @@ export function checkAsAny(sf: ts.SourceFile, file: string): Finding[] {
                 message: 'cast to `any` silences the type checker — usually the sign of a query that could not be built through the public typed API. Build it through the public surface; the only sanctioned `as any` feeds an invalid value to a runtime guard in a test that asserts the resulting exception (or a `// TODO[BUG]:`-marked bug repro)',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -89,7 +89,7 @@ export function checkAsAny(sf: ts.SourceFile, file: string): Finding[] {
 
 function isAsAny(n: ts.Node): boolean {
     if (ts.isAsExpression(n) && n.type.kind === ts.SyntaxKind.AnyKeyword) return true
-    if (ts.isTypeAssertionExpression(n) && n.type.kind === ts.SyntaxKind.AnyKeyword) return true
+    if (ts.isTypeAssertion(n) && n.type.kind === ts.SyntaxKind.AnyKeyword) return true
     return false
 }
 
@@ -115,7 +115,7 @@ export function checkAsUnknownAs(sf: ts.SourceFile, file: string): Finding[] {
                 message: '`as unknown as T` double-asserts through `unknown` to force an arbitrary type — it bypasses the type checker exactly like `as any`, just spelled to evade an `as any` ban. It always means the value was not produced with type `T` the supported way. Build it through the public typed API so it genuinely has type `T`; if you are reproducing a known type bug, mark the test `// TODO[BUG]: <reason>`',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -123,20 +123,20 @@ export function checkAsUnknownAs(sf: ts.SourceFile, file: string): Finding[] {
 
 // `(<expr> as unknown) as T` — an outer cast whose operand is a cast to `unknown`.
 function isAsUnknownAs(n: ts.Node): boolean {
-    if (!ts.isAsExpression(n) && !ts.isTypeAssertionExpression(n)) return false
+    if (!ts.isAsExpression(n) && !ts.isTypeAssertion(n)) return false
     let inner: ts.Expression = n.expression
     while (ts.isParenthesizedExpression(inner)) inner = inner.expression
-    return (ts.isAsExpression(inner) || ts.isTypeAssertionExpression(inner))
+    return (ts.isAsExpression(inner) || ts.isTypeAssertion(inner))
         && inner.type.kind === ts.SyntaxKind.UnknownKeyword
 }
 
 // The inner `… as unknown` of an `as unknown as T` laundering — owned by
 // `as-unknown-as`, so `meaningless-cast` must not also flag it.
 function isLaunderingInnerUnknown(n: ts.Node): boolean {
-    if (!((ts.isAsExpression(n) || ts.isTypeAssertionExpression(n)) && n.type.kind === ts.SyntaxKind.UnknownKeyword)) return false
+    if (!((ts.isAsExpression(n) || ts.isTypeAssertion(n)) && n.type.kind === ts.SyntaxKind.UnknownKeyword)) return false
     let p: ts.Node | undefined = n.parent
     while (p && ts.isParenthesizedExpression(p)) p = p.parent
-    return !!p && (ts.isAsExpression(p) || ts.isTypeAssertionExpression(p))
+    return !!p && (ts.isAsExpression(p) || ts.isTypeAssertion(p))
 }
 
 // Rule `meaningless-cast` — a cast to a type that conveys nothing in a test:
@@ -158,14 +158,14 @@ export function checkMeaninglessCast(sf: ts.SourceFile, file: string): Finding[]
                 message: 'cast to `unknown` / `null` / `never` / `void` is a meaningless type-checker bypass — there is no reason a test needs it. Build the value through the public typed API; the only sanctioned bypass feeds an invalid value to a runtime guard in an exception test (or a `// TODO[BUG]:`-marked bug repro)',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
 }
 
 function isMeaninglessCast(n: ts.Node): boolean {
-    if (ts.isAsExpression(n) || ts.isTypeAssertionExpression(n)) return isMeaninglessCastType(n.type)
+    if (ts.isAsExpression(n) || ts.isTypeAssertion(n)) return isMeaninglessCastType(n.type)
     return false
 }
 
@@ -204,7 +204,7 @@ export function checkTypeCast(sf: ts.SourceFile, file: string): Finding[] {
     const throwHelpers = collectThrowHelpers(sf)
     const bugLines = markerLines(sf, TODO_BUG_REASON)
     const visit = (n: ts.Node): void => {
-        if ((ts.isAsExpression(n) || ts.isTypeAssertionExpression(n))
+        if ((ts.isAsExpression(n) || ts.isTypeAssertion(n))
             && !isAsAny(n) && !isAsUnknownAs(n) && !isLaunderingInnerUnknown(n)
             && !isMeaninglessCast(n) && !isAsConst(n) && !isBrandedCast(n) && !isErrorNarrowingCast(n)
             && !castSanctioned(n, sf, file, throwHelpers, bugLines)) {
@@ -215,7 +215,7 @@ export function checkTypeCast(sf: ts.SourceFile, file: string): Finding[] {
                 message: 'a type assertion (`x as T` / `<T>x`) forces the checker to accept a type it did not infer — it may be hiding a typing problem, or a place where the value should be BUILT so it genuinely has type `T`, or checked with `satisfies T` (which validates the shape instead of overriding it). Review whether the cast is necessary. (`as any`, `as unknown as`, and `as unknown`/`null`/… are the more specific cast rules; `as const` and a branded-type construction like `19.99 as Money` are exempt.)',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -223,7 +223,7 @@ export function checkTypeCast(sf: ts.SourceFile, file: string): Finding[] {
 
 // `x as const` — a const assertion (literal narrowing), not a type override.
 function isAsConst(n: ts.Node): boolean {
-    if (!ts.isAsExpression(n) && !ts.isTypeAssertionExpression(n)) return false
+    if (!ts.isAsExpression(n) && !ts.isTypeAssertion(n)) return false
     const t = n.type
     return ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName) && t.typeName.text === 'const'
 }
@@ -235,7 +235,7 @@ function isAsConst(n: ts.Node): boolean {
 // The literal operand is the signal: it distinguishes branding a scalar from a
 // structural assertion (`rows as Project[]`, `{ … } as Foo`), which stays flagged.
 function isBrandedCast(n: ts.Node): boolean {
-    if (!ts.isAsExpression(n) && !ts.isTypeAssertionExpression(n)) return false
+    if (!ts.isAsExpression(n) && !ts.isTypeAssertion(n)) return false
     const t = n.type
     if (!ts.isTypeReferenceNode(t) || !ts.isIdentifier(t.typeName) || t.typeArguments) return false
     let op: ts.Expression = n.expression
@@ -263,7 +263,7 @@ function isErrorShapeType(t: ts.TypeNode): boolean {
 // (`(thrownError as Error).message`, `thrown as Error & { … }`). Error handling,
 // not a forced type. Used by `type-cast`.
 function isErrorNarrowingCast(n: ts.Node): boolean {
-    return (ts.isAsExpression(n) || ts.isTypeAssertionExpression(n)) && isErrorShapeType(n.type)
+    return (ts.isAsExpression(n) || ts.isTypeAssertion(n)) && isErrorShapeType(n.type)
 }
 
 // The node sits inside the shape part of an `Error & { … }` type — e.g. the
@@ -292,7 +292,7 @@ export function checkAnyType(sf: ts.SourceFile, file: string): Finding[] {
     const visit = (n: ts.Node): void => {
         if (n.kind === ts.SyntaxKind.AnyKeyword) {
             const p = n.parent
-            const isCast = ts.isAsExpression(p) || ts.isTypeAssertionExpression(p)
+            const isCast = ts.isAsExpression(p) || ts.isTypeAssertion(p)
             if (!isCast && !isNodeInMarkedTest(n, sf, bugLines)) {
                 out.push({
                     rule: 'any-type',
@@ -302,7 +302,7 @@ export function checkAnyType(sf: ts.SourceFile, file: string): Finding[] {
                 })
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -342,7 +342,7 @@ export function checkMeaninglessType(sf: ts.SourceFile, file: string): Finding[]
                 message: 'this `unknown` / `null` / `never` / `void` type annotation conveys nothing here — it hides the real shape under test, or only makes the test less readable. Use the precise type. (Allowed: the same contexts as `as any` — an exception test / throw-helper / `fromDbValue` / `TODO[BUG]` repro; a caught-error variable; a type-test arg `assertType<…>`; what a public API requires — a `TypeAdapter` override or a `getQueryExecution*` result; `null` unioned with a real type like `string | null`; `void` as a function return.)',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -363,7 +363,7 @@ function isWithinCastType(n: ts.Node): boolean {
     let cur: ts.Node = n
     while (cur.parent) {
         const p = cur.parent
-        if ((ts.isAsExpression(p) || ts.isTypeAssertionExpression(p)) && p.type === cur) return true
+        if ((ts.isAsExpression(p) || ts.isTypeAssertion(p)) && p.type === cur) return true
         cur = p
     }
     return false
@@ -400,7 +400,7 @@ function isExemptMeaninglessType(n: ts.Node, sf: ts.SourceFile, file: string, th
     // A caught-error PARAMETER typed `unknown` — an error helper that receives the
     // error (`reasonOf(e: unknown)`), recognised by the error-ish param name (the
     // same diagnostic-context idea `weak-matcher` uses).
-    if (n.kind === ts.SyntaxKind.UnknownKeyword && ts.isParameter(n.parent) && n.parent.type === n
+    if (n.kind === ts.SyntaxKind.UnknownKeyword && ts.isParameterDeclaration(n.parent) && n.parent.type === n
         && ts.isIdentifier(n.parent.name) && ERROR_PARAM_NAME.test(n.parent.name.text)) return true
     // Inside a `assertType<…>` / `expectTypeOf<…>` type argument (a type-level assertion).
     if (isInTypeTestTypeArgs(n)) return true
@@ -422,7 +422,7 @@ function isExemptMeaninglessType(n: ts.Node, sf: ts.SourceFile, file: string, th
 function inTypeAdapterMethod(n: ts.Node): boolean {
     let p: ts.Node | undefined = n.parent
     while (p) {
-        if (ts.isMethodDeclaration(p) || ts.isMethodSignature(p) || ts.isPropertyAssignment(p) || ts.isFunctionDeclaration(p)) {
+        if (ts.isMethodDeclaration(p) || ts.isMethodSignatureDeclaration(p) || ts.isPropertyAssignment(p) || ts.isFunctionDeclaration(p)) {
             const name = p.name && ts.isIdentifier(p.name) ? p.name.text : undefined
             if (name && TYPE_ADAPTER_METHODS.has(name)) return true
         }
@@ -481,7 +481,7 @@ function isVoidReturnPosition(n: ts.Node): boolean {
     const p = n.parent
     if (!p) return false
     if ((ts.isFunctionTypeNode(p) || ts.isFunctionDeclaration(p) || ts.isFunctionExpression(p)
-        || ts.isArrowFunction(p) || ts.isMethodDeclaration(p) || ts.isMethodSignature(p)
+        || ts.isArrowFunction(p) || ts.isMethodDeclaration(p) || ts.isMethodSignatureDeclaration(p)
         || ts.isCallSignatureDeclaration(p) || ts.isGetAccessorDeclaration(p)) && p.type === n) return true
     if (ts.isTypeReferenceNode(p) && ts.isIdentifier(p.typeName) && p.typeName.text === 'Promise'
         && (p.typeArguments?.some(t => t === n) ?? false)) return true
@@ -531,7 +531,7 @@ function inAllowWhenTest(node: ts.Node): boolean {
     const visit = (n: ts.Node): void => {
         if (found) return
         if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === ALLOW_WHEN_ASSERTION) { found = true; return }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(body)
     return found

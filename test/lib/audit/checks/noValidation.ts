@@ -28,7 +28,7 @@
 //
 // Engine: AST, no type checker.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -54,7 +54,7 @@ function scanBody(body: ts.Node): { hasAssert: boolean, hasExecute: boolean } {
             if (THROW_MATCHERS.has(m.name.text)) hasAssert = true
             if (m.name.text.startsWith('execute')) hasExecute = true
         }
-        ts.forEachChild(m, scan)
+        m.forEachChild(scan)
     }
     scan(body)
     return { hasAssert, hasExecute }
@@ -73,7 +73,7 @@ function containsThrow(node: ts.Node): boolean {
     const scan = (m: ts.Node): void => {
         if (found) return
         if (ts.isThrowStatement(m)) { found = true; return }
-        ts.forEachChild(m, scan)
+        m.forEachChild(scan)
     }
     scan(node)
     return found
@@ -121,7 +121,7 @@ export function checkNoValidation(sf: ts.SourceFile, file: string): Finding[] {
                 })
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

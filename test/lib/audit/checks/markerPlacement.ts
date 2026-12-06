@@ -22,7 +22,7 @@
 //     `commented-test-reason` detects such a test.
 // Anything else (file scope, a helper, floating prose) is flagged.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { allComments } from '../ast.js'
 import { ANY_MARKER } from '../reasons.js'
@@ -88,7 +88,7 @@ function validLines(sf: ts.SourceFile): Set<number> {
                 else valid.add(lineAt(sf, n.getStart(sf)))
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
 

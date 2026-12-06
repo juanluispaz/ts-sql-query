@@ -12,7 +12,7 @@
 // identifier of the access chain is `test` / `it` / `describe`. The chain walk
 // also catches `test.only.each(...)` / `it.only.failing(...)`. No type checker.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -41,7 +41,7 @@ export function checkFocusedTests(sf: ts.SourceFile, file: string): Finding[] {
                 })
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

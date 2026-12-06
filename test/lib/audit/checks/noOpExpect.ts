@@ -15,7 +15,7 @@
 // — is a CallExpression whose callee is the matcher property, so it is fine.
 // Anchor 0 — a clean preventive gate.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -48,7 +48,7 @@ export function checkNoOpExpect(sf: ts.SourceFile, file: string): Finding[] {
                 })
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

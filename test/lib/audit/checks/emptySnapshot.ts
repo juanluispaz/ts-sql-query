@@ -16,7 +16,7 @@
 // anchor is 0 — this is a preventive gate against committing an un-baked
 // snapshot, the snapshot twin of `uuid-literal` / `non-public-api`.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -39,7 +39,7 @@ export function checkEmptySnapshots(sf: ts.SourceFile, file: string): Finding[] 
                 message: `\`${matcher}()\` with no argument pins nothing — it auto-fills on the next run and always passes, so it asserts nothing until baked. Bake the snapshot (run with --update-snapshots) so the SQL/params are actually validated`,
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

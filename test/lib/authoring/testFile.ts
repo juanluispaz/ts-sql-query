@@ -14,7 +14,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
+import { parseSourceText, sharedTsApi } from '../tsApi.js'
 
 import { coordMatch } from '../coords.js'
 
@@ -298,12 +299,12 @@ export interface NamedImport {
     end: number
 }
 
-export function parseSource(text: string, fileName = 'file.ts'): ts.SourceFile {
-    return ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+export async function parseSource(text: string, fileName = 'file.ts'): Promise<ts.SourceFile> {
+    return parseSourceText(await sharedTsApi(), fileName, text)
 }
 
-export function namedImports(text: string): NamedImport[] {
-    const sf = parseSource(text)
+export async function namedImports(text: string): Promise<NamedImport[]> {
+    const sf = await parseSource(text)
     const out: NamedImport[] = []
     for (const st of sf.statements) {
         if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue
@@ -311,7 +312,7 @@ export function namedImports(text: string): NamedImport[] {
         if (!clause || clause.name || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)) continue
         out.push({
             spec: st.moduleSpecifier.text,
-            typeOnly: clause.isTypeOnly,
+            typeOnly: clause.phaseModifier === ts.SyntaxKind.TypeKeyword,
             elements: clause.namedBindings.elements.map(e => e.getText(sf)),
             start: st.getStart(sf),
             end: st.end,
@@ -321,8 +322,8 @@ export function namedImports(text: string): NamedImport[] {
 }
 
 /** The end offset of the last import declaration (0 without imports). */
-export function lastImportEnd(text: string): number {
-    const sf = parseSource(text)
+export async function lastImportEnd(text: string): Promise<number> {
+    const sf = await parseSource(text)
     let end = 0
     for (const st of sf.statements) if (ts.isImportDeclaration(st)) end = st.end
     return end
@@ -334,8 +335,8 @@ export function localName(element: string): string {
 
 /** The identifiers the live code of a file uses (imports, property names and declared
  *  member names left out; what is in a comment isn't code). */
-export function usedIdentifiers(text: string): Set<string> {
-    const sf = parseSource(text)
+export async function usedIdentifiers(text: string): Promise<Set<string>> {
+    const sf = await parseSource(text)
     const used = new Set<string>()
     const visit = (n: ts.Node): void => {
         if (ts.isImportDeclaration(n)) return
@@ -344,10 +345,10 @@ export function usedIdentifiers(text: string): Set<string> {
             const skip = (ts.isPropertyAccessExpression(p) && p.name === n)
                 || (ts.isPropertyAssignment(p) && p.name === n)
                 || (ts.isQualifiedName(p) && p.right === n)
-                || ((ts.isPropertySignature(p) || ts.isPropertyDeclaration(p) || ts.isMethodDeclaration(p) || ts.isMethodSignature(p)) && p.name === n)
+                || ((ts.isPropertySignatureDeclaration(p) || ts.isPropertyDeclaration(p) || ts.isMethodDeclaration(p) || ts.isMethodSignatureDeclaration(p)) && p.name === n)
             if (!skip) used.add(n.text)
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return used
@@ -368,14 +369,14 @@ export function applyEdits(text: string, edits: readonly TextEdit[]): string {
 
 /** Bring the named imports of `reference` that the live code of `text` uses and lacks,
  *  and drop the named-import elements its live code no longer uses (`noUnusedLocals`). */
-export function mergeImports(text: string, reference: string): { text: string, added: string[], removed: string[] } {
+export async function mergeImports(text: string, reference: string): Promise<{ text: string, added: string[], removed: string[] }> {
     const added: string[] = []
     const removed: string[] = []
-    let used = usedIdentifiers(text)
-    let current = namedImports(text)
+    let used = await usedIdentifiers(text)
+    let current = await namedImports(text)
     const have = new Set(current.flatMap(d => d.elements.map(localName)))
     const additions = new Map<string, { typeOnly: boolean, spec: string, elements: string[] }>()
-    for (const d of namedImports(reference)) {
+    for (const d of await namedImports(reference)) {
         for (const e of d.elements) {
             const n = localName(e)
             if (!used.has(n) || have.has(n)) continue
@@ -388,15 +389,15 @@ export function mergeImports(text: string, reference: string): { text: string, a
         }
     }
     const edits: TextEdit[] = []
-    const at = lastImportEnd(text)
+    const at = await lastImportEnd(text)
     for (const a of additions.values()) {
         const target = current.find(d => d.spec === a.spec && d.typeOnly === a.typeOnly)
         if (target) edits.push({ start: target.start, end: target.end, text: renderImport(a.typeOnly, [...target.elements, ...a.elements], a.spec) })
         else edits.push({ start: at, end: at, text: (at ? '\n' : '') + renderImport(a.typeOnly, a.elements, a.spec) + (at ? '' : '\n') })
     }
     text = applyEdits(text, edits)
-    used = usedIdentifiers(text)
-    current = namedImports(text)
+    used = await usedIdentifiers(text)
+    current = await namedImports(text)
     const drops: TextEdit[] = []
     for (const d of current) {
         const kept = d.elements.filter(e => used.has(localName(e)))
@@ -445,11 +446,11 @@ export function diffLines(a: readonly string[], b: readonly string[]): Hunk[] {
 }
 
 /** The lines between the last import and the `describe(` line (line indexes `[from, to)`). */
-export function topLevel(text: string): { from: number, to: number, lines: string[] } | undefined {
+export async function topLevel(text: string): Promise<{ from: number, to: number, lines: string[] } | undefined> {
     const ls = text.split('\n')
     const d = ls.findIndex(l => l.startsWith('describe('))
     if (d < 0) return undefined
-    const importEnd = lastImportEnd(text)
+    const importEnd = await lastImportEnd(text)
     const from = importEnd ? text.slice(0, importEnd).split('\n').length : 0
     return { from, to: d, lines: ls.slice(from, d) }
 }

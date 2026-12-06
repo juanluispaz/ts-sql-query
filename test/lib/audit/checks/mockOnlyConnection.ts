@@ -31,7 +31,7 @@
 // commented-out test is trivia, not a call — `commented-test-reason` governs
 // that block instead.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf, markerLines, isNodeInMarkedTest } from '../ast.js'
 import { MOCK_ONLY_LICENSE } from '../reasons.js'
@@ -50,7 +50,7 @@ export function checkMockOnlyConnection(sf: ts.SourceFile, file: string): Findin
                 message: '`ctx.mockOnlyConnection()` opts this test out of real-DB INPUT (the body still runs and asserts in every mode, but the value under test comes from the mock, so nothing proves the engine can produce it). It needs a reason: put `// MOCK-ONLY: <reason>` in the comment block directly above the call, naming what the real engine cannot supply (e.g. "a real INSERT always produces the generated id, so a null id can only be forced through the mock"). If the engine CAN produce the case, drop the call and let the test run for real — synthesise an off-shape input with `fragmentWithType` / `rawFragment` if it takes one. A permanent dialect boundary (`// NOT-APPLICABLE: <reason>`) or a bug repro (`// TODO[BUG]: <reason>`) also licenses the call',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

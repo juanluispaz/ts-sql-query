@@ -83,7 +83,7 @@
 // `mirror-image` and `one-sided-guard` describe a test that DOES run in both
 // modes, so no carve-out affects them.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf, markerLines, isNodeInMarkedTest } from '../ast.js'
 import { NOT_APPLICABLE_OR_BUG_REASON } from '../reasons.js'
@@ -112,7 +112,7 @@ export function checkMirrorImage(sf: ts.SourceFile, file: string): Finding[] {
     const visit = (n: ts.Node): void => {
         if (ts.isIfStatement(n)) inspectIf(n, sf, file, out)
         if (ts.isCatchClause(n)) inspectCatch(n, sf, file, out, naLines)
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -265,7 +265,7 @@ function hasUnconditionalValue(ifStmt: ts.IfStatement): boolean {
             const k = classifyAssertion(n.expression)
             if (k === 'deep' || k === 'value') { found = true; return }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(body)
     return found
@@ -317,7 +317,7 @@ function guardedValueTargets(stmts: ts.Statement[]): { names: string[], impure: 
                 else impure = true
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     for (const s of stmts) visit(s)
     return { names, impure }
@@ -334,7 +334,7 @@ function bindsToleratedResult(body: ts.Node, name: string): boolean {
         if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken
             && ts.isIdentifier(n.left) && n.left.text === name
             && callsToleratedProducer(n.right)) { found = true; return }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(body)
     return found
@@ -353,7 +353,7 @@ function callsToleratedProducer(node: ts.Node): boolean {
             else if (m === 'returningOneColumn' && isIdColumnRef(n.arguments[0])) returnsIdOnly = true
             else if (m === 'returning' && isOnlyIdColumn(n.arguments[0])) returnsIdOnly = true
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(node)
     // An INSERT returning only the id emulates returningLastInsertedId — tolerate
@@ -392,7 +392,7 @@ function usesRandom(node: ts.Node): boolean {
         if (found) return
         if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
             && n.expression.name.text === 'random') { found = true; return }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(body)
     return found
@@ -407,7 +407,7 @@ function hasBoundedCheck(stmts: ts.Statement[]): boolean {
             if (LOWER_BOUND.has(m)) lo = true
             if (UPPER_BOUND.has(m)) hi = true
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     for (const s of stmts) visit(s)
     return lo && hi
@@ -430,7 +430,7 @@ export function validatesOnlyExceptions(nodes: ts.Node[], throwHelpers: Set<stri
                 }
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     for (const node of nodes) visit(node)
     return exceptions >= 1 && realWorthy === 0
@@ -481,7 +481,7 @@ export function collectErrorVars(nodes: ts.Node[], throwHelpers: Set<string>): S
             && ts.isIdentifier(n.left) && callsThrowHelper(n.right, throwHelpers)) {
             vars.add(n.left.text)
         }
-        ts.forEachChild(n, seedCatch)
+        n.forEachChild(seedCatch)
     }
     for (const node of nodes) seedCatch(node)
     for (let pass = 0; pass < 3; pass++) {
@@ -495,7 +495,7 @@ export function collectErrorVars(nodes: ts.Node[], throwHelpers: Set<string>): S
                 && n.initializer && referencesAny(n.initializer, vars)) {
                 vars.add(n.name.text); grew = true
             }
-            ts.forEachChild(n, propagate)
+            n.forEachChild(propagate)
         }
         for (const node of nodes) propagate(node)
         if (!grew) break
@@ -508,7 +508,7 @@ function referencesAny(node: ts.Node, names: Set<string>): boolean {
     const visit = (n: ts.Node): void => {
         if (found) return
         if (ts.isIdentifier(n) && names.has(n.text)) { found = true; return }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(node)
     return found
@@ -528,7 +528,7 @@ export function collectThrowHelpers(sf: ts.SourceFile): Set<string> {
             && functionSurfacesError(n.initializer.body)) {
             names.add(n.name.text)
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return names
@@ -544,12 +544,12 @@ export function functionSurfacesError(body: ts.Node): boolean {
             const scan = (m: ts.Node): void => {
                 if (returnsErr) return
                 if (ts.isReturnStatement(m) && m.expression && referencesAny(m.expression, new Set([ev]))) { returnsErr = true; return }
-                ts.forEachChild(m, scan)
+                m.forEachChild(scan)
             }
             scan(n.block)
             if (returnsErr) { found = true; return }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(body)
     return found
@@ -565,7 +565,7 @@ function hasAnyAssertion(nodes: ts.Node[]): boolean {
             found = true
             return
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     for (const n of nodes) visit(n)
     return found
@@ -578,7 +578,7 @@ function countByClass(nodes: ts.Node[]): Counts {
             const kind = classifyAssertion(n.expression)
             if (kind) c[kind]++
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     for (const node of nodes) visit(node)
     return c

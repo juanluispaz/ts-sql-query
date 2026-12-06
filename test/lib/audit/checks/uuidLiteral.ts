@@ -27,7 +27,7 @@
 // looks like a UUID but is not valid. A `'not-a-uuid'` placeholder matches
 // neither pattern and is out of scope (distinguishing it needs the type checker).
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -50,7 +50,7 @@ export function checkUuidLiterals(sf: ts.SourceFile, file: string): Finding[] {
                 message: `string literal "${n.text}" looks like a UUID but is not a valid one (not 8-4-4-4-12 hex) — the mock accepts any string, but a real engine's uuid cast rejects it, so it passes mock-only and fails under --docker. Fix the literal`,
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

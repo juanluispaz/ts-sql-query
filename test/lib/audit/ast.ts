@@ -1,6 +1,6 @@
 // Small AST helpers shared by the content checks.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 
 export function lineOf(sf: ts.SourceFile, node: ts.Node): number {
     return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
@@ -35,7 +35,7 @@ export function allComments(sf: ts.SourceFile): ts.CommentRange[] {
         }
     }
     const visit = (n: ts.Node): void => {
-        if (n.getFullStart() !== n.getEnd() || n.kind === ts.SyntaxKind.EndOfFileToken) {
+        if (n.getFullStart() !== n.getEnd() || n.kind === ts.SyntaxKind.EndOfFile) {
             take(ts.getLeadingCommentRanges(text, n.getFullStart()))
             take(ts.getTrailingCommentRanges(text, n.getEnd()))
         }

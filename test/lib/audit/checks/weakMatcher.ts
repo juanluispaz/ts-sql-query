@@ -34,7 +34,7 @@
 // Engine: AST, no type checker. Diagnostic context is recognised structurally
 // (`isDiagnosticContext`).
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -57,7 +57,7 @@ function isDiagnosticContext(node: ts.Expression): boolean {
         if (ts.isPropertyAccessExpression(n) && DIAG_PROP.has(n.name.text)) { found = true; return }
         if (ts.isIdentifier(n) && DIAG_IDENT.test(n.text)) { found = true; return }
         if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && DIAG_CALL.test(n.expression.text)) { found = true; return }
-        ts.forEachChild(n, scan)
+        n.forEachChild(scan)
     }
     scan(node)
     return found
@@ -127,7 +127,7 @@ export function checkWeakMatcher(sf: ts.SourceFile, file: string): Finding[] {
                 out.push({ rule: 'weak-matcher', file, line: lineOf(sf, n), message: patternMessage(`\`.${n.expression.name.text}(...)\``) })
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

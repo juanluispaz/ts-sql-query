@@ -4,10 +4,10 @@
 // The library reaches Temporal only through src/vocabulary/temporalTypes.ts (its types) and src/values/temporal/temporal.ts
 // (the object at run time), so its declarations compile for a user whose lib doesn't declare Temporal.
 
-import { readFileSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import { execSync } from 'node:child_process'
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
+import { openTsApi, parseSourceFiles } from '../../lib/tsApi.js'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
@@ -167,20 +167,23 @@ describe('PlainTemporalValues', () => {
         expect(await errorReadingMoment('2024-01-14 09:15:30')).toBe('no error')
     })
 
-    test('no-module-of-the-library-names-temporal-but-its-own', () => {
+    test('no-module-of-the-library-names-temporal-but-its-own', async () => {
         // A declaration that names Temporal fails to compile for a user whose lib doesn't declare it. src/undistributed
         // isn't distributed
         const root = normalize(join(import.meta.dirname, '..', '..', '..'))
         const files = execSync("git ls-files 'src/*.ts'", { cwd: root, encoding: 'utf8' }).split('\n').filter(file => file !== '' && file !== 'src/values/temporal/temporal.ts' && file !== 'src/vocabulary/temporalTypes.ts' && !file.startsWith('src/undistributed/'))
         expect(files.length).toBeGreaterThan(100)
+        const api = await openTsApi()
+        const sources = await parseSourceFiles(api, files.map(file => join(root, file))).finally(() => api.close())
         const naming: string[] = []
-        for (const file of files) {
-            const source = ts.createSourceFile(file, readFileSync(join(root, file), 'utf8'), ts.ScriptTarget.Latest, true)
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i]!
+            const source = sources[i]!
             const visit = (node: ts.Node): void => {
                 if (ts.isIdentifier(node) && node.text === 'Temporal') {
                     naming.push(file)
                 }
-                ts.forEachChild(node, visit)
+                node.forEachChild(visit)
             }
             visit(source)
         }

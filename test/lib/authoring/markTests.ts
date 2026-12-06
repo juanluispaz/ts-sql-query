@@ -9,6 +9,7 @@ import {
     resolveTestFiles, testsByName, MARKER_LINE, INDENT, type TestBlock,
 } from './testFile.js'
 import { ensureSyncImport, toSyncCode } from './syncTransform.js'
+import { closeSharedTsApi } from '../tsApi.js'
 
 const HELP = `Usage:
   tests:mark <file|folder|coord>… <marker> <reason> --test <name>… [--keep-imports] [--dry-run]
@@ -113,7 +114,7 @@ function keepImportsUsed(text: string, dropped: readonly string[]): string {
     return ls.join('\n')
 }
 
-function mark(text: string, a: Args, log: (m: string) => void): string {
+async function mark(text: string, a: Args, log: (m: string) => void): Promise<string> {
     const lines = text.split('\n')
     for (const name of a.names) {
         const t = testsByName(parseTests(lines.join('\n'))).get(name)
@@ -125,7 +126,7 @@ function mark(text: string, a: Args, log: (m: string) => void): string {
     }
     let out = lines.join('\n')
     if (out === text) return text
-    const merged = mergeImports(out, '')
+    const merged = await mergeImports(out, '')
     if (a.keepImports) out = keepImportsUsed(out, merged.removed)
     else {
         out = merged.text
@@ -134,7 +135,7 @@ function mark(text: string, a: Args, log: (m: string) => void): string {
     return out
 }
 
-function unmark(text: string, rel: string, a: Args, log: (m: string) => void): string {
+async function unmark(text: string, rel: string, a: Args, log: (m: string) => void): Promise<string> {
     const cell = cellOfFile(rel)
     const lines = text.split('\n')
     for (const name of a.names) {
@@ -144,7 +145,7 @@ function unmark(text: string, rel: string, a: Args, log: (m: string) => void): s
         const k = t.pre.findIndex(l => MARKER_LINE.test(l))
         const pre = k >= 0 ? t.pre.slice(0, k) : t.pre
         let inner = t.inner
-        if (cell && isSyncCell(cell)) inner = toSyncCode(inner.join('\n')).text.split('\n')
+        if (cell && isSyncCell(cell)) inner = (await toSyncCode(inner.join('\n'))).text.split('\n')
         if (!a.keepSnapshots) inner = blankLines(inner)
         lines.splice(t.start, t.end - t.start, ...renderTest({ pre, inner, form: 'live' }))
         log(`unmarked '${name}' (was ${markerOf(t)})`)
@@ -158,15 +159,15 @@ function unmark(text: string, rel: string, a: Args, log: (m: string) => void): s
         .filter(r => r !== rel && existsSync(abs(r)))
     const head = gitHead(rel)
     for (const r of [...refs.map(x => readFileSync(abs(x), 'utf8')), ...(head === undefined ? [] : [head])]) {
-        const merged = mergeImports(out, r)
+        const merged = await mergeImports(out, r)
         out = merged.text
         if (merged.added.length) log(`imports added: ${merged.added.join(', ')}`)
     }
-    if (cell && isSyncCell(cell)) out = ensureSyncImport(out)
+    if (cell && isSyncCell(cell)) out = await ensureSyncImport(out)
     return out
 }
 
-function main(argv: readonly string[]): number {
+async function main(argv: readonly string[]): Promise<number> {
     if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
     const a = parseArgs(argv)
     const bake: string[] = []
@@ -175,7 +176,7 @@ function main(argv: readonly string[]): number {
         const text = readFileSync(abs(rel), 'utf8')
         const tag = rel.replace(/^test\/db\//, '')
         const log = (m: string): void => { console.log(`${tag}: ${m}`) }
-        const out = a.unmark ? unmark(text, rel, a, log) : mark(text, a, log)
+        const out = a.unmark ? await unmark(text, rel, a, log) : await mark(text, a, log)
         if (out === text) continue
         changed++
         if (a.unmark && !a.keepSnapshots) bake.push(tag)
@@ -188,7 +189,7 @@ function main(argv: readonly string[]): number {
 
 if (isEntryPoint(import.meta.url, import.meta.main)) {
     try {
-        process.exit(main(process.argv.slice(2)))
+        process.exit(await main(process.argv.slice(2)).finally(closeSharedTsApi))
     } catch (e) {
         console.error('tests:mark: ' + (e instanceof Error ? e.message : String(e)))
         process.exit(2)

@@ -56,7 +56,9 @@
 // specifiers are considered. Domain (`../../domain/…`) and cell-local
 // (`./setup.js`) imports are neither `src/` nor `test/lib/`, so they are fine.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
+import type { API } from 'typescript/async'
+import { parseSourceText } from '../../tsApi.js'
 import { resolve, dirname } from 'node:path'
 import { readFileSync } from 'node:fs'
 import type { Finding } from '../types.js'
@@ -74,26 +76,29 @@ const TESTING_MODULES = [TESTING_MODULE, TESTING_INFRA_MODULE]
 // The entry files the `package.json` `exports` map points at (relative to `src/`, without extension; minus
 // `./package.json` and the `./__UNSUPPORTED__/*` escape-hatch wildcard), and every name they export.
 const PACKAGE = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
-const { entries: PUBLIC_ENTRIES, names: PUBLIC_NAMES } = loadPublicEntries(PACKAGE)
+const PUBLIC_ENTRIES = new Set<string>()
+const PUBLIC_NAMES = new Set<string>()
 
-function loadPublicEntries(pkg: { exports?: Record<string, { default?: string }> }): { entries: Set<string>, names: Set<string> } {
-    const entries = new Set<string>()
-    const names = new Set<string>()
-    for (const [key, value] of Object.entries<{ default?: string }>(pkg.exports ?? {})) {
+/** Read the names the entries export; run once before `checkNonPublicApi`. */
+export async function loadPublicEntries(api: API): Promise<void> {
+    PUBLIC_ENTRIES.clear()
+    PUBLIC_NAMES.clear()
+    const seen = new Set<string>()
+    for (const [key, value] of Object.entries<{ default?: string }>(PACKAGE.exports ?? {})) {
         if (key === './package.json' || key.includes('*') || !value.default) continue
         const entry = value.default.replace(/^\.\//, '').replace(/\.js$/, '')
-        entries.add(entry)
-        addExportedNames(resolve(SRC, entry + '.ts'), names, new Set())
+        PUBLIC_ENTRIES.add(entry)
+        seen.clear()
+        await addExportedNames(api, resolve(SRC, entry + '.ts'), PUBLIC_NAMES, seen)
     }
-    return { entries, names }
 }
 
 // The names a module exports, read from its syntax: the export lists, the exported declarations and, through
 // `export * from`, the names of the module it points at.
-function addExportedNames(file: string, names: Set<string>, seen: Set<string>): void {
+async function addExportedNames(api: API, file: string, names: Set<string>, seen: Set<string>): Promise<void> {
     if (seen.has(file)) return
     seen.add(file)
-    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, false)
+    const sf = await parseSourceText(api, file, readFileSync(file, 'utf8'))
     for (const st of sf.statements) {
         if (ts.isExportDeclaration(st)) {
             if (st.exportClause && ts.isNamedExports(st.exportClause)) {
@@ -101,11 +106,11 @@ function addExportedNames(file: string, names: Set<string>, seen: Set<string>): 
             } else if (st.exportClause && ts.isNamespaceExport(st.exportClause)) {
                 names.add(st.exportClause.name.text)
             } else if (st.moduleSpecifier && ts.isStringLiteral(st.moduleSpecifier)) {
-                addExportedNames(resolve(dirname(file), st.moduleSpecifier.text.replace(/\.js$/, '.ts')), names, seen)
+                await addExportedNames(api, resolve(dirname(file), st.moduleSpecifier.text.replace(/\.js$/, '.ts')), names, seen)
             }
         } else if (ts.isExportAssignment(st)) {
             names.add('default')
-        } else if (ts.canHaveModifiers(st) && ts.getModifiers(st)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) {
+        } else if (ts.canHaveModifiers(st) && st.getModifiers()?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) {
             if (ts.isVariableStatement(st)) {
                 for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name)) names.add(d.name.text)
             } else if ((ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isInterfaceDeclaration(st)
@@ -205,7 +210,7 @@ export function checkNonPublicApi(sf: ts.SourceFile, file: string, options: NonP
             }
         }
         if (message) out.push({ rule: 'non-public-api', file, line: lineOf(sf, n), message })
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     for (const st of sf.statements) {
@@ -299,7 +304,7 @@ function importedNamesOf(n: ts.Node): string[] | undefined {
         const names: string[] = []
         for (const el of holder.name.elements) {
             const name = el.propertyName ?? el.name
-            if (el.dotDotDotToken || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) return undefined
+            if (el.dotDotDotToken || !name || !(ts.isIdentifier(name) || ts.isStringLiteral(name))) return undefined
             names.push(name.text)
         }
         return names
@@ -317,12 +322,12 @@ function classifyTestLib(abs: string): string | undefined {
 
 // The testing modules themselves: each export, and each side-effect import, says why it is there with a comment right
 // above it, or above the group of statements it belongs to (statements with no blank line between them).
-export function checkTestingModules(): Finding[] {
+export async function checkTestingModules(api: API): Promise<Finding[]> {
     const out: Finding[] = []
     for (const mod of TESTING_MODULES) {
         const file = resolve(SRC, mod + '.ts')
         const text = readFileSync(file, 'utf8')
-        const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+        const sf = await parseSourceText(api, file, text)
         let previousEnd = -1
         for (const st of sf.statements) {
             const reasoned = ts.isExportDeclaration(st) || (ts.isImportDeclaration(st) && !st.importClause)

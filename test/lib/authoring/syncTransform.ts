@@ -8,16 +8,17 @@
 //   await expect(<p>).resolves.<matcher>(<v>)    → expect(sync(<p>)).<matcher>(<v>)
 //
 // and add `import { sync } from '#ts-sql-query'`. The code is read with the
-// compiler (`typescript6`); the body of a commented-out test is transformed too.
+// compiler (the API of TypeScript 7, test/lib/tsApi.ts); the body of a commented-out test is transformed too.
 // `propagate.ts` uses it on what it writes to a `-sync` cell.
 
 import { readFileSync, writeFileSync } from 'node:fs'
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 
 import {
     abs, applyEdits, cellOfFile, isEntryPoint, isSyncCell, lastImportEnd, localName, namedImports, parseSource,
     parseTests, renderTest, resolveTestFiles, usedIdentifiers, type TextEdit,
 } from './testFile.js'
+import { closeSharedTsApi } from '../tsApi.js'
 
 /** Execute methods that don't return the promise of a query: the transaction hooks,
  *  and `queryRunner.execute(fn)`, which runs a function on the driver's client. */
@@ -50,8 +51,8 @@ export interface SyncResult {
 }
 
 /** Rewrite the live code of `text` (comments untouched). */
-export function toSyncCode(text: string): SyncResult {
-    const sf = parseSource(text)
+export async function toSyncCode(text: string): Promise<SyncResult> {
+    const sf = await parseSource(text)
     const edits: TextEdit[] = []
     const warnings: string[] = []
     const lineOf = (n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1
@@ -72,14 +73,14 @@ export function toSyncCode(text: string): SyncResult {
                 warnings.push(`line ${lineOf(n)}: \`.rejects.${pe.matcher}\` left as it is (only toThrow/toThrowError have a sync form)`)
             } else if (isExecuteCall(n.expression)) {
                 edits.push({ start: n.getStart(sf), end: n.expression.getStart(sf), text: 'sync(' }, { start: n.end, end: n.end, text: ')' })
-                ts.forEachChild(n.expression, visit)
+                n.expression.forEachChild(visit)
                 return
             }
         } else if (isExecuteCall(n) && !isSyncCall(n.parent)
             && (ts.isReturnStatement(n.parent) || (ts.isArrowFunction(n.parent) && n.parent.body === n))) {
             edits.push({ start: n.getStart(sf), end: n.getStart(sf), text: 'sync(' }, { start: n.end, end: n.end, text: ')' })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     // Each await/return rewrite is two edits; an expectation rewrite one.
@@ -91,27 +92,27 @@ export function toSyncCode(text: string): SyncResult {
 export const SYNC_IMPORT_LINE = "import { sync } from '#ts-sql-query'"
 
 /** Add the import of `sync` when the live code uses it and nothing imports it. */
-export function ensureSyncImport(text: string): string {
-    if (!usedIdentifiers(text).has('sync')) return text
-    if (namedImports(text).some(d => d.elements.some(e => localName(e) === 'sync'))) return text
-    const at = lastImportEnd(text)
+export async function ensureSyncImport(text: string): Promise<string> {
+    if (!(await usedIdentifiers(text)).has('sync')) return text
+    if ((await namedImports(text)).some(d => d.elements.some(e => localName(e) === 'sync'))) return text
+    const at = await lastImportEnd(text)
     return at ? text.slice(0, at) + '\n' + SYNC_IMPORT_LINE + text.slice(at) : SYNC_IMPORT_LINE + '\n' + text
 }
 
 /** Rewrite a whole cell file: its live code, the bodies of its commented-out tests, the import. */
-export function syncFile(text: string): SyncResult {
-    const live = toSyncCode(text)
+export async function syncFile(text: string): Promise<SyncResult> {
+    const live = await toSyncCode(text)
     let rewrites = live.rewrites
     const warnings = [...live.warnings]
     const ls = live.text.split('\n')
     for (const t of parseTests(live.text).filter(x => x.form !== 'live').reverse()) {
-        const r = toSyncCode(t.inner.join('\n'))
+        const r = await toSyncCode(t.inner.join('\n'))
         if (!r.rewrites) continue
         rewrites += r.rewrites
         warnings.push(...r.warnings.map(w => `commented-out test '${t.name}', ${w}`))
         ls.splice(t.start, t.end - t.start, ...renderTest({ ...t, inner: r.text.split('\n') }))
     }
-    return { text: ensureSyncImport(ls.join('\n')), rewrites, warnings }
+    return { text: await ensureSyncImport(ls.join('\n')), rewrites, warnings }
 }
 
 const HELP = `Usage:
@@ -143,7 +144,7 @@ toThrowError. Not rewritten: a promise kept in a variable and awaited later
 and other helpers, which work unchanged on a synchronous promise.
 `
 
-function main(argv: readonly string[]): number {
+async function main(argv: readonly string[]): Promise<number> {
     if (argv.includes('-h') || argv.includes('--help') || argv.length === 0) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
     const dryRun = argv.includes('--dry-run')
     const anyCell = argv.includes('--any-cell')
@@ -155,7 +156,7 @@ function main(argv: readonly string[]): number {
         const cell = cellOfFile(rel)
         if (!anyCell && !(cell && isSyncCell(cell))) { skipped++; continue }
         const text = readFileSync(abs(rel), 'utf8')
-        const r = syncFile(text)
+        const r = await syncFile(text)
         for (const w of r.warnings) console.log(`warning ${rel}: ${w}`)
         if (r.text === text) continue
         changed++
@@ -167,4 +168,4 @@ function main(argv: readonly string[]): number {
     return 0
 }
 
-if (isEntryPoint(import.meta.url, import.meta.main)) process.exit(main(process.argv.slice(2)))
+if (isEntryPoint(import.meta.url, import.meta.main)) process.exit(await main(process.argv.slice(2)).finally(closeSharedTsApi))

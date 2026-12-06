@@ -5,7 +5,9 @@
 // See AUDIT.md.
 
 import { readFileSync } from 'node:fs'
-import ts from 'typescript6'
+import type * as ts from 'typescript/ast'
+import type { API } from 'typescript/async'
+import { openTsApi, parseSourceFiles } from '../tsApi.js'
 
 import { runSymmetryCheck } from './symmetry.js'
 import { cellTestFiles, outsideMatrixTestFiles, supportFiles, typesNegativeTestFiles } from './walk.js'
@@ -14,7 +16,7 @@ import { checkMirrorImage } from './checks/mirrorImage.js'
 import { checkMockOnlyConnection } from './checks/mockOnlyConnection.js'
 import { checkUuidLiterals } from './checks/uuidLiteral.js'
 import { checkAsAny, checkAnyType, checkAsUnknownAs, checkMeaninglessCast, checkMeaninglessType, checkTypeCast } from './checks/asAny.js'
-import { checkNonPublicApi, checkTestingModules } from './checks/nonPublicApi.js'
+import { checkNonPublicApi, checkTestingModules, loadPublicEntries } from './checks/nonPublicApi.js'
 import { checkManualConnection } from './checks/manualConnection.js'
 import { checkMarkerPlacement } from './checks/markerPlacement.js'
 import { checkCommentedTests } from './checks/commentedTest.js'
@@ -84,9 +86,7 @@ function outsideMatrixCoordMatch(file: string, coord: string): boolean {
 // the `tests-audit-disable-*` suppressions (emitting `unused-ignore` for stale
 // directives). Shared by the walked-cell pass and the negative-type ts-ignore
 // pass below.
-function auditFile(file: string, only: string | null, produce: (sf: ts.SourceFile) => Finding[]): Finding[] {
-    const content = readFileSync(file, 'utf8')
-    const sf = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, /*setParentNodes*/ true)
+function auditFile(file: string, content: string, sf: ts.SourceFile, only: string | null, produce: (sf: ts.SourceFile) => Finding[]): Finding[] {
 
     let raw = produce(sf)
     if (only) raw = raw.filter(f => f.rule === only)
@@ -106,8 +106,24 @@ function auditFile(file: string, only: string | null, produce: (sf: ts.SourceFil
     return [...kept, ...meta]
 }
 
-function runContentChecks(only: string | null, files: string[], negativeFiles: string[], outsideMatrixFiles: string[], support: string[], testingModules: boolean): Finding[] {
+// Parse the files a chunk at a time (the parses of a chunk in flight together), and audit each one in
+// order: the trees of one chunk are all that is held at once.
+async function auditFiles(api: API, files: string[], only: string | null, produce: (sf: ts.SourceFile, file: string) => Finding[], findings: Finding[]): Promise<void> {
+    const CHUNK = 256
+    for (let start = 0; start < files.length; start += CHUNK) {
+        const chunk = files.slice(start, start + CHUNK)
+        const texts = chunk.map(f => readFileSync(f, 'utf8'))
+        const trees = await parseSourceFiles(api, chunk, texts)
+        for (let i = 0; i < chunk.length; i++) {
+            const file = chunk[i]!
+            findings.push(...auditFile(file, texts[i]!, trees[i]!, only, sf => produce(sf, file)))
+        }
+    }
+}
+
+async function runContentChecks(api: API, only: string | null, files: string[], negativeFiles: string[], outsideMatrixFiles: string[], support: string[], testingModules: boolean): Promise<Finding[]> {
     const findings: Finding[] = []
+    await loadPublicEntries(api)
 
     // checkMirrorImage emits `mock-only` / `mirror-image` / `one-sided-guard`;
     // checkMockOnlyConnection emits `mock-only` too (the request form — an
@@ -128,53 +144,45 @@ function runContentChecks(only: string | null, files: string[], negativeFiles: s
     // `close-to`; checkNoOpExpect emits `no-op-expect`; checkNonDeterministicInput
     // emits `non-deterministic-input`; checkManualConnection emits
     // `manual-connection`.
-    for (const file of files) {
-        findings.push(...auditFile(file, only, (sf) => [
-            ...checkMirrorImage(sf, file), ...checkMockOnlyConnection(sf, file),
-            ...checkUuidLiterals(sf, file), ...checkAsAny(sf, file),
-            ...checkAnyType(sf, file), ...checkAsUnknownAs(sf, file), ...checkMeaninglessCast(sf, file),
-            ...checkMeaninglessType(sf, file), ...checkTypeCast(sf, file), ...checkNonPublicApi(sf, file), ...checkCommentedTests(sf, file),
-            ...checkGroupedCommentedTests(sf, file),
-            ...checkFocusedTests(sf, file), ...checkEmptySnapshots(sf, file), ...checkSuppressions(sf, file),
-            ...checkRegistrationSkip(sf, file), ...checkMarkerPlacement(sf, file), ...checkTautologies(sf, file),
-            ...checkNoValidation(sf, file), ...checkWeakMatcher(sf, file), ...checkCloseTo(sf, file),
-            ...checkNoOpExpect(sf, file), ...checkNonDeterministicInput(sf, file),
-            ...checkManualConnection(sf, file),
-        ]))
-    }
+    await auditFiles(api, files, only, (sf, file) => [
+        ...checkMirrorImage(sf, file), ...checkMockOnlyConnection(sf, file),
+        ...checkUuidLiterals(sf, file), ...checkAsAny(sf, file),
+        ...checkAnyType(sf, file), ...checkAsUnknownAs(sf, file), ...checkMeaninglessCast(sf, file),
+        ...checkMeaninglessType(sf, file), ...checkTypeCast(sf, file), ...checkNonPublicApi(sf, file), ...checkCommentedTests(sf, file),
+        ...checkGroupedCommentedTests(sf, file),
+        ...checkFocusedTests(sf, file), ...checkEmptySnapshots(sf, file), ...checkSuppressions(sf, file),
+        ...checkRegistrationSkip(sf, file), ...checkMarkerPlacement(sf, file), ...checkTautologies(sf, file),
+        ...checkNoValidation(sf, file), ...checkWeakMatcher(sf, file), ...checkCloseTo(sf, file),
+        ...checkNoOpExpect(sf, file), ...checkNonDeterministicInput(sf, file),
+        ...checkManualConnection(sf, file),
+    ], findings)
 
     // The negative-type cells run ONLY the `ts-ignore` rule (a `@ts-ignore` is
     // forbidden there too) and the `src/` arm of `non-public-api` (their imports
     // compile like any other); every other rule would false-positive on tests
     // that deliberately fail to compile. See walk.ts § typesNegativeTestFiles.
-    for (const file of negativeFiles) {
-        findings.push(...auditFile(file, only, (sf) => [
-            ...checkSuppressions(sf, file, /*tsIgnoreOnly*/ true), ...checkNonPublicApi(sf, file, { srcOnly: true }),
-        ]))
-    }
+    await auditFiles(api, negativeFiles, only, (sf, file) => [
+        ...checkSuppressions(sf, file, /*tsIgnoreOnly*/ true), ...checkNonPublicApi(sf, file, { srcOnly: true }),
+    ], findings)
 
     // The tests outside the matrix (`test/runners/`, `test/environments/`) run
     // ONLY the `src/` arm of `non-public-api`. See walk.ts § outsideMatrixTestFiles.
-    for (const file of outsideMatrixFiles) {
-        findings.push(...auditFile(file, only, (sf) => checkNonPublicApi(sf, file, { srcOnly: true })))
-    }
+    await auditFiles(api, outsideMatrixFiles, only, (sf, file) => checkNonPublicApi(sf, file, { srcOnly: true }), findings)
 
     // The files of test/ that aren't tests (setup.ts, domain/, the helpers of
     // test/lib/ and test/*/lib/, the templates, the bench) run ONLY the `src/`
     // arm of `non-public-api`. See walk.ts § supportFiles.
-    for (const file of support) {
-        findings.push(...auditFile(file, only, (sf) => checkNonPublicApi(sf, file, { srcOnly: true })))
-    }
+    await auditFiles(api, support, only, (sf, file) => checkNonPublicApi(sf, file, { srcOnly: true }), findings)
 
     // The testing modules of src/undistributed/testing/: each export with its reason.
     if (testingModules && (!only || only === 'non-public-api')) {
-        findings.push(...checkTestingModules())
+        findings.push(...await checkTestingModules(api))
     }
 
     return findings
 }
 
-function main(): number {
+async function main(): Promise<number> {
     const args = parseArgs(process.argv.slice(2))
 
     let files = cellTestFiles()
@@ -224,7 +232,9 @@ function main(): number {
 
     console.log('')
     console.log('Audit findings (symmetry + anti-cheat)')
-    const findings = [...symFindings, ...runContentChecks(args.only, files, negFiles, outsideFiles, support, args.coords.length === 0)]
+    const api = await openTsApi()
+    const content = await runContentChecks(api, args.only, files, negFiles, outsideFiles, support, args.coords.length === 0).finally(() => api.close())
+    const findings = [...symFindings, ...content]
     const { errors } = reportFindings(findings, args)
 
     const ok = errors === 0
@@ -233,4 +243,4 @@ function main(): number {
     return ok ? 0 : 1
 }
 
-process.exit(main())
+process.exit(await main())

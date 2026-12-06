@@ -18,7 +18,7 @@
 // Engine: AST, no type checker. Anchor 0 — every `new Date()` in the suite today
 // is mock data; a clean preventive gate against a non-deterministic input.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf } from '../ast.js'
 
@@ -31,12 +31,12 @@ function mockNextArgNames(sf: ts.SourceFile): Set<string> {
             for (const arg of n.arguments) {
                 const collect = (m: ts.Node): void => {
                     if (ts.isIdentifier(m)) names.add(m.text)
-                    ts.forEachChild(m, collect)
+                    m.forEachChild(collect)
                 }
                 collect(arg)
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return names
@@ -92,7 +92,7 @@ export function checkNonDeterministicInput(sf: ts.SourceFile, file: string): Fin
                 })
             }
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

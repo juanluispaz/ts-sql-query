@@ -17,7 +17,7 @@
 // test (one `test(` on one of its lines) is never flagged; only a multi-test
 // `/* … */` block (or two calls crammed on one comment line) is.
 
-import type ts from 'typescript6'
+import type * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { allComments } from '../ast.js'
 

@@ -18,7 +18,7 @@
 // Anchor: 0 today (all 107 `toBeCloseTo` sit in a real-DB branch) — a clean
 // preventive gate.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { lineOf, isInRealBranch } from '../ast.js'
 
@@ -34,7 +34,7 @@ export function checkCloseTo(sf: ts.SourceFile, file: string): Finding[] {
                 message: '`toBeCloseTo` is an approximate float comparison — warranted only against the real engine (a real-DB branch), where floating-point rounding can yield `1.999999…`. Here it is outside a real-DB branch, so the value comes from the mock (exactly what `mockNext` set): pin it with `toBe`. If a genuine float needs approximating in both modes, guard the approximate assertion behind `if (ctx.realDbEnabled)`',
             })
         }
-        ts.forEachChild(n, visit)
+        n.forEachChild(visit)
     }
     visit(sf)
     return out

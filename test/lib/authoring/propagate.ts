@@ -11,6 +11,7 @@ import {
     testFileName, testsByName, topLevel, type Cell, type TestBlock, type TestShape,
 } from './testFile.js'
 import { ensureSyncImport, syncFile, toSyncCode } from './syncTransform.js'
+import { closeSharedTsApi } from '../tsApi.js'
 
 const HELP = `Usage:
   tests:propagate seed <file> [--from <cell>] [--coord <c>]… [--dry-run]
@@ -111,7 +112,7 @@ function fileCoord(rel: string): string {
 }
 
 /** The shape a changed source test takes in a target. */
-function targetShape(src: TestBlock, existing: TestBlock | undefined, cell: Cell, note: (m: string) => void): TestShape {
+async function targetShape(src: TestBlock, existing: TestBlock | undefined, cell: Cell, note: (m: string) => void): Promise<TestShape> {
     let shape: TestShape
     if (!existing) shape = { pre: src.pre, inner: src.inner, form: src.form }
     else if (existing.form === 'live') {
@@ -122,16 +123,16 @@ function targetShape(src: TestBlock, existing: TestBlock | undefined, cell: Cell
         shape = { pre: existing.pre, inner: src.form === 'live' ? [...src.pre, ...src.inner] : src.inner, form: existing.form }
     }
     let inner = shape.inner
-    if (isSyncCell(cell)) inner = toSyncCode(inner.join('\n')).text.split('\n')
+    if (isSyncCell(cell)) inner = (await toSyncCode(inner.join('\n'))).text.split('\n')
     return { ...shape, inner: blankLines(inner) }
 }
 
-function applyTopLevel(lines: string[], srcText: string, headText: string, warn: (m: string) => void): string[] {
-    const srcTop = topLevel(srcText)
-    const headTop = topLevel(headText)
+async function applyTopLevel(lines: string[], srcText: string, headText: string, warn: (m: string) => void): Promise<string[]> {
+    const srcTop = await topLevel(srcText)
+    const headTop = await topLevel(headText)
     if (!srcTop || !headTop) return lines
     for (const h of diffLines(headTop.lines, srcTop.lines)) {
-        const top = topLevel(lines.join('\n'))
+        const top = await topLevel(lines.join('\n'))
         if (!top) return lines
         const region = top.lines
         const code = (ls: readonly string[]): string[] => ls.filter(l => l.trim() !== '')
@@ -186,13 +187,13 @@ function reorder(lines: string[], srcOrder: readonly string[], warn: (m: string)
     return [...lines.slice(0, first), ...body, ...lines.slice(last)]
 }
 
-function propagateTo(srcRel: string, srcText: string, headText: string | undefined, cell: Cell, opts: Options, report: Report): void {
+async function propagateTo(srcRel: string, srcText: string, headText: string | undefined, cell: Cell, opts: Options, report: Report): Promise<void> {
     const rel = `${cell.dir}/${srcRel.split('/').pop()}`
     const tag = fileCoord(rel)
     const warn = (m: string): void => { report.warnings.push(`${tag}: ${m}`) }
     if (!existsSync(abs(rel))) {
         let text = blankSnapshots(srcText)
-        if (isSyncCell(cell)) text = syncFile(text).text
+        if (isSyncCell(cell)) text = (await syncFile(text)).text
         if (!opts.dryRun) writeFileSync(abs(rel), text)
         report.changed.push(`${opts.dryRun ? 'would create' : 'created'} ${tag}`)
         report.bake.add(tag)
@@ -209,7 +210,7 @@ function propagateTo(srcRel: string, srcText: string, headText: string | undefin
 
     let lines = original.split('\n')
     if (headText !== undefined) {
-        lines = applyTopLevel(lines, srcText, headText, warn)
+        lines = await applyTopLevel(lines, srcText, headText, warn)
         if (describeNonTestLines(headText).join('\n') !== describeNonTestLines(srcText).join('\n')) warn('the describe body outside the tests changed in the source; not propagated')
     }
     const touched: string[] = []
@@ -221,7 +222,7 @@ function propagateTo(srcRel: string, srcText: string, headText: string | undefin
     for (const s of changed) {
         const existing = testsByName(parseTests(lines.join('\n'))).get(s.name)
         const notes: string[] = []
-        const shape = targetShape(s, existing, cell, m => { notes.push(m) })
+        const shape = await targetShape(s, existing, cell, m => { notes.push(m) })
         if (existing && sameTest(blankShape(existing), shape)) continue
         notes.forEach(warn)
         const rendered = renderTest(shape)
@@ -233,9 +234,9 @@ function propagateTo(srcRel: string, srcText: string, headText: string | undefin
     const reordered = reorder(lines, srcOrder, warn)
     if (reordered !== lines) { touched.push('reordered'); lines = reordered }
     let text = lines.join('\n')
-    const merged = mergeImports(text, srcText)
+    const merged = await mergeImports(text, srcText)
     text = merged.text
-    if (isSyncCell(cell)) text = ensureSyncImport(text)
+    if (isSyncCell(cell)) text = await ensureSyncImport(text)
     if (text === original) return
     if (!opts.dryRun) writeFileSync(abs(rel), text)
     const imports = [...merged.added.map(n => '+' + n), ...merged.removed.map(n => '-' + n)]
@@ -247,7 +248,7 @@ function matchesCoords(c: Cell, coords: readonly string[]): boolean {
     return coords.length === 0 || coords.some(p => coordMatch(c, p))
 }
 
-function propagateFrom(srcRel: string, targets: readonly Cell[], opts: Options, report: Report): void {
+async function propagateFrom(srcRel: string, targets: readonly Cell[], opts: Options, report: Report): Promise<void> {
     if (!existsSync(abs(srcRel))) throw new Error(`${srcRel} doesn't exist`)
     const srcText = read(srcRel)
     const headText = gitHead(srcRel)
@@ -256,7 +257,7 @@ function propagateFrom(srcRel: string, targets: readonly Cell[], opts: Options, 
     const warnings: string[] = []
     parseTests(srcText, warnings)
     report.warnings.push(...warnings.map(w => `${fileCoord(srcRel)}: ${w}`))
-    for (const c of targets) propagateTo(srcRel, srcText, headText, c, opts, report)
+    for (const c of targets) await propagateTo(srcRel, srcText, headText, c, opts, report)
 }
 
 function printReport(report: Report): void {
@@ -300,7 +301,7 @@ function parseArgs(argv: readonly string[]): { positional: string[], opts: Optio
     return { positional, opts }
 }
 
-function main(argv: readonly string[]): number {
+async function main(argv: readonly string[]): Promise<number> {
     if (argv.length === 0 || argv.includes('-h') || argv.includes('--help')) { process.stdout.write(HELP); return argv.length ? 0 : 2 }
     const { positional, opts } = parseArgs(argv)
     const [cmd, ...rest] = positional
@@ -313,13 +314,13 @@ function main(argv: readonly string[]): number {
             const src = cellOf(opts.from)
             if (!src) throw new Error(`--from ${opts.from} is not a cell`)
             const targets = Object.values(REFERENCE_CELLS).map(c => cellOf(c)!).filter(c => c.db !== src.db && matchesCoords(c, opts.coords))
-            propagateFrom(`${src.dir}/${file}`, targets, opts, report)
+            await propagateFrom(`${src.dir}/${file}`, targets, opts, report)
         } else {
             for (const ref of Object.values(REFERENCE_CELLS)) {
                 const src = cellOf(ref)!
                 if (!existsSync(abs(`${src.dir}/${file}`))) continue
                 const targets = cells.filter(c => c.db === src.db && c !== src && matchesCoords(c, opts.coords))
-                propagateFrom(`${src.dir}/${file}`, targets, opts, report)
+                await propagateFrom(`${src.dir}/${file}`, targets, opts, report)
             }
         }
     } else if (cmd === 'from') {
@@ -331,7 +332,7 @@ function main(argv: readonly string[]): number {
         const name = srcRel.split('/').pop()!
         const targets = cells.filter(c => c !== src && (coords.length ? matchesCoords(c, coords) : existsSync(abs(`${c.dir}/${name}`))))
         if (!targets.length) throw new Error('no target cell: give the coords of the cells to propagate to')
-        propagateFrom(srcRel, targets, opts, report)
+        await propagateFrom(srcRel, targets, opts, report)
     } else if (cmd === 'rename') {
         if (rest.length < 3) throw new Error('rename takes <file> <old name> <new name>')
         const [f, oldName, newName, ...coords] = rest as [string, string, string, ...string[]]
@@ -355,7 +356,7 @@ function main(argv: readonly string[]): number {
 
 if (isEntryPoint(import.meta.url, import.meta.main)) {
     try {
-        process.exit(main(process.argv.slice(2)))
+        process.exit(await main(process.argv.slice(2)).finally(closeSharedTsApi))
     } catch (e) {
         console.error('tests:propagate: ' + (e instanceof Error ? e.message : String(e)))
         process.exit(2)

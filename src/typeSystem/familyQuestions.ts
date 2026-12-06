@@ -17,8 +17,8 @@ import { PlainMonthDaysType, PlainYearMonthsType } from './plainYearMonths.js'
 import { AggregatedArraysType } from './aggregatedArrays.js'
 import { EnumType } from './enum.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __classOf } from '../nodes/adaptedTypeClass.js'
-import { __isSelectColumnReference } from '../nodes/selectColumnReference.js'
+import { classOf } from '../nodes/adaptedTypeClass.js'
+import { isSelectColumnReference } from '../nodes/selectColumnReference.js'
 
 // The families a class is of, as bits: computed the first time a class is asked, and kept in the class itself
 const BOOLEAN = 1 << 0
@@ -167,7 +167,7 @@ export function isBooleanConditionClass(typeClass: DataTypeClass): boolean {
  * a select that is one (the select list writes it as a value)
  */
 export function isCondition(valueSource: object): boolean {
-    return isBooleanConditionClass(__classOf(valueSource)) && !__isSelectColumnReference(valueSource)
+    return isBooleanConditionClass(classOf(valueSource)) && !isSelectColumnReference(valueSource)
 }
 /**
  * An int, a number of JavaScript: an IntType, or an integer (IntegersType) whose SQL data type fits in a number (an int

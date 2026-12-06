@@ -1,8 +1,8 @@
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
-import { __newAggregateFunctions1ValueSource, __newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
-import { __newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { newAggregateFunctions1ValueSource, newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
+import { newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
+import { typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { keptClassOf } from '../nodes/adaptedTypeClass.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue, AnyTypeClass } from '../typeSystem/base.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
@@ -18,23 +18,23 @@ import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregat
  * adapter, as `stringConcat`
  */
 export function __stringConcatDistinct(value: AnyValueSource | ILogicalValue | AnyType, separator: string | undefined): any {
-    return __newAggregateFunctions1or2ValueSource('_stringConcatDistinct', separator, value, __typeClassOf(__asNodeValueSource(value)), 'optional')
+    return newAggregateFunctions1or2ValueSource('_stringConcatDistinct', separator, value, typeClassOf(asNodeValueSource(value)), 'optional')
 }
 
 /** The body of `aggregateAsArrayDistinct`: `aggregateAsArray` with each different object once */
 export function __aggregateAsArrayDistinct(columns: object): any {
-    return __newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', true)
+    return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, columns as QueryColumns, 'InnerResultObject', 'required', true)
 }
 
 /** The body of `aggregateAsArrayOfOneColumnDistinct`: `aggregateAsArrayOfOneColumn` with each different value once */
 export function __aggregateAsArrayOfOneColumnDistinct(value: AnyValueSource): any {
-    return __newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', true)
+    return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', true)
 }
 
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */
 export function __anyValue(value: AnyValueSource | ILogicalValue | AnyType): any {
-    const nodeValue = __asNodeValueSource(value)
-    return __newAggregateFunctions1ValueSource('_anyValue', value, __keptClassOf(nodeValue, __typeClassOf(nodeValue)), 'optional')
+    const nodeValue = asNodeValueSource(value)
+    return newAggregateFunctions1ValueSource('_anyValue', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
 }
 
 /**

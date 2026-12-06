@@ -234,12 +234,12 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
      a positive control before it and a comment that says the rule, to `test/db/<db>/types.negative/expressions.test.ts`
      of the six databases (the same lines in each); `bun run validate:tests '*/types.negative'`.
 2. **Its body, with the nodes.** The body creates the result with a function of [`nodes/`](./nodes/README.md): an
-   operation of the receiver (`__operation0`, `__operation1`); of two operands, `__newSqlOperation2ValueSource` of
+   operation of the receiver (`operation0`, `operation1`); of two operands, `newSqlOperation2ValueSource` of
    [`nodes/operations.ts`](./nodes/operations.ts), with the optionality of the three from `getOptionalType3` of
    [`nodes/operands.ts`](./nodes/operands.ts) (`replaceAll`, `substr`); of a list; and the `*IfValue` forms of
-   [`nodes/ifValue.ts`](./nodes/ifValue.ts): `__newSqlOperation1ValueSourceIfValueOrNoop` /
-   `__newSqlOperationInValueSourceIfValueOrNoop` for a condition that disappears (`equalsIfValue`, `inIfValue`),
-   `__newSqlOperation1ValueSourceIfValueOrIgnore` / `__newSqlOperation2ValueSourceIfValueOrIgnore` for an operation that
+   [`nodes/ifValue.ts`](./nodes/ifValue.ts): `newSqlOperation1ValueSourceIfValueOrNoop` /
+   `newSqlOperationInValueSourceIfValueOrNoop` for a condition that disappears (`equalsIfValue`, `inIfValue`),
+   `newSqlOperation1ValueSourceIfValueOrIgnore` / `newSqlOperation2ValueSourceIfValueOrIgnore` for an operation that
    gives its receiver unchanged without a value (`concatIfValue`, `replaceAllIfValue`). The class of the result decides
    its type adapter
    ([nodes, "How a method of a data type creates its result"](./nodes/README.md#how-a-method-of-a-data-type-creates-its-result)).

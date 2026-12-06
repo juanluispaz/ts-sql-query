@@ -1,6 +1,6 @@
 import { type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
 import { selectDataOf } from './inlineSelect.js'
-import { type NodeValueSource, __asNodeValueSource } from './ValueSourceNode.js'
+import { type NodeValueSource, asNodeValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { impl } from './impl.js'
@@ -28,7 +28,7 @@ function mergeRequired(op1: OptionalType, op2: OptionalType): OptionalType {
 /** The optionality of an operation that reads a null operand as the empty string (concatIgnoringNull): the more strict of the two; a JavaScript value makes it required */
 export function getRequiredType2(a: AnyType | NodeValueSource, b: any): OptionalType {
     if (isValueSource(b)) {
-        return mergeRequired((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(b)[impl].optionalType)
+        return mergeRequired((a as NodeValueSource)[impl].optionalType, asNodeValueSource(b)[impl].optionalType)
     }
     if (b == null) {
         return (a as NodeValueSource)[impl].optionalType
@@ -40,7 +40,7 @@ export function getRequiredType2(a: AnyType | NodeValueSource, b: any): Optional
 /** The optionality of an operation of the receiver with one operand */
 export function getOptionalType2(a: AnyType | NodeValueSource, b: any): OptionalType {
     if (isValueSource(b)) {
-        return mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(b)[impl].optionalType)
+        return mergeOptional((a as NodeValueSource)[impl].optionalType, asNodeValueSource(b)[impl].optionalType)
     }
     return (a as NodeValueSource)[impl].optionalType
 }
@@ -57,7 +57,7 @@ export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: any): Optio
         }
         const column = select.columns?.['result']
         if (isValueSource(column)) {
-            return mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(column)[impl].optionalType)
+            return mergeOptional((a as NodeValueSource)[impl].optionalType, asNodeValueSource(column)[impl].optionalType)
         }
     }
     return getOptionalType2(a, b)
@@ -71,7 +71,7 @@ export function getOptionalTypeN(a: AnyType | NodeValueSource, values: any[]): O
     for (let i = 0, length = values.length; i < length; i++) {
         const value = values[i]
         if (isValueSource(value)) {
-            result = mergeOptional(result, __asNodeValueSource(value)[impl].optionalType)
+            result = mergeOptional(result, asNodeValueSource(value)[impl].optionalType)
         }
     }
     return result
@@ -81,10 +81,10 @@ export function getOptionalTypeN(a: AnyType | NodeValueSource, values: any[]): O
 export function getOptionalType3(a: AnyType | NodeValueSource, b: any, c: any): OptionalType {
     let result = (a as NodeValueSource)[impl].optionalType
     if (isValueSource(b)) {
-        result = mergeOptional(result, __asNodeValueSource(b)[impl].optionalType)
+        result = mergeOptional(result, asNodeValueSource(b)[impl].optionalType)
     }
     if (isValueSource(c)) {
-        result = mergeOptional(result, __asNodeValueSource(c)[impl].optionalType)
+        result = mergeOptional(result, asNodeValueSource(c)[impl].optionalType)
     }
     return result
 }
@@ -94,7 +94,7 @@ export function getOptionalType3(a: AnyType | NodeValueSource, b: any, c: any): 
  * the double class given, or a number given as a value with a fraction (TypeScript can't tell 2 from 2.5, the value
  * decides). The caller gives the class because the type system can't always import it (see nullable.ts)
  */
-export function __intOperandIsDouble(value: unknown, doubleClass: abstract new (...args: any) => unknown): boolean {
+export function intOperandIsDouble(value: unknown, doubleClass: abstract new (...args: any) => unknown): boolean {
     if (isValueSource(value)) {
         return value instanceof doubleClass
     }

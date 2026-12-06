@@ -5,8 +5,8 @@ import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { Column } from './Column.js'
 import { __flattenSets } from './columnPaths.js'
-import { __asColumn, __asOptionalColumn, __asDBColumnValueSource } from '../nodes/column.js'
-import { __isColumn } from '../nodes/nodeQuestions.js'
+import { asColumn, asOptionalColumn, asDBColumnValueSource } from '../nodes/column.js'
+import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { connection, dontCallConstructor, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
 import type { MandatoryInsertSets } from '../expressions/insert.js'
@@ -52,8 +52,8 @@ function setColumnsName(columns: QueryColumns, prefix: string): void {
         if (!isUsableValue(column, columns)) {
             continue
         }
-        if (__isColumn(column)) {
-            const nodeColumn = __asDBColumnValueSource(column)
+        if (isColumn(column)) {
+            const nodeColumn = asDBColumnValueSource(column)
             // The columns of the values being created
             nodeColumn[impl].name = prefix + prop
         } else if (isValueSource(column)) {
@@ -112,9 +112,9 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
     protected column(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
         // A `Values` view is writable: each real column receives a value in the
         // provided rows, so it must carry the writable-column marker (like a
-        // table column, not a read-only view column). `__asColumn()` sets it,
+        // table column, not a read-only view column). `asColumn()` sets it,
         // matching `optionalColumn` below. See `Column.ts` for the model.
-        return __asColumn(__declaredColumn(this, '', type, adapter))
+        return asColumn(__declaredColumn(this, '', type, adapter))
     }
 
     /**
@@ -128,7 +128,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      */
     protected optionalColumn<TYPE extends AnyNullableType>(type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'> & Column
     protected optionalColumn(type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __asOptionalColumn(__declaredColumn(this, '', type, adapter))
+        return asOptionalColumn(__declaredColumn(this, '', type, adapter))
     }
 
     /**

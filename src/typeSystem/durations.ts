@@ -4,28 +4,28 @@ import type { IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, Optio
 import type { TemporalDurationLikeOfQuery, TemporalDayOrTimeUnit, TemporalDuration, TemporalDurationLike, TemporalPlainDate, TemporalPlainDateTime, TemporalRelativeTotalOptions, TemporalTotalOptions } from '../values/temporal/temporal.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
+import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import { DoubleType, IntType } from './number.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { durationTotalOf } from './temporalOptions/durationTotal.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import { durationFieldNames, __hasFieldOfTheQuery, __newDurationOfFieldsValueSource, type DurationFieldName, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
+import { durationFieldNames, hasDurationFieldOfTheQuery, newDurationOfFieldsValueSource, type DurationFieldName, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 
 /** A field of a duration: an int */
 function fieldOf(valueSource: AnyType, field: string): any {
-    return __operation1(valueSource, '_durationField', field, IntType)
+    return operation1(valueSource, '_durationField', field, IntType)
 }
 
 /** The duration negated or its absolute value: a duration of the same data type */
 function sameDuration(valueSource: AnyType, operation: '_durationNegated' | '_durationAbs'): any {
-    return __operation0(valueSource, operation, __computedTypeClassOf(valueSource))
+    return operation0(valueSource, operation, computedTypeClassOf(valueSource))
 }
 
 /** The duration plus or minus another one: a duration of the same data type */
 function sumOf(valueSource: AnyType, operation: '_durationAdd' | '_durationSubtract', other: unknown): any {
-    return __operation1(valueSource, operation, other, __computedTypeClassOf(valueSource))
+    return operation1(valueSource, operation, other, computedTypeClassOf(valueSource))
 }
 
 /** The fields a duration of the time alone has, the only ones Temporal adds to an instant */
@@ -39,7 +39,7 @@ export const yearMonthDurationFieldNames: readonly DurationFieldName[] = ['years
  * (integers of one sign), and its fields are among the ones given (allowed)
  */
 export function durationArgument(duration: unknown, allowed: readonly DurationFieldName[]): unknown {
-    if (duration === null || typeof duration !== 'object' || isValueSource(duration) || !__hasFieldOfTheQuery(duration as DurationFieldsGiven)) {
+    if (duration === null || typeof duration !== 'object' || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration as DurationFieldsGiven)) {
         return duration
     }
     const fields = duration as DurationFieldsGiven
@@ -67,7 +67,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
             sign = fieldSign
         }
     }
-    return __newDurationOfFieldsValueSource(fields, DurationType)
+    return newDurationOfFieldsValueSource(fields, DurationType)
 }
 
 /** The duration in a unit, as Temporal's `total`: a double */
@@ -76,7 +76,7 @@ function totalOf(valueSource: AnyType, options: unknown): any {
     if (!total) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'duration' }, 'Invalid options of total: ' + (typeof options === 'string' ? options : JSON.stringify(options)))
     }
-    return __newSqlOperation2ValueSource('_durationTotal', valueSource, total.relativeTo, total.unit, DoubleType, getOptionalType2(valueSource, total.relativeTo))
+    return newSqlOperation2ValueSource('_durationTotal', valueSource, total.relativeTo, total.unit, DoubleType, getOptionalType2(valueSource, total.relativeTo))
 }
 
 /*
@@ -153,7 +153,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     /** The sign of the duration, as an int: -1, 0 or 1, Temporal's `sign` */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     sign(): any {
-        return __operation0(this, '_durationSign', IntType)
+        return operation0(this, '_durationSign', IntType)
     }
     /** The duration with the opposite sign, Temporal's `negated()` */
     negated(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>

@@ -4,11 +4,11 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, AggregatedArrayShape, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, newValueSource } from './ValueSourceNode.js'
+import { ValueSourceNode, AggregatedArrayShape, type NodeValueSource, type ValueSourceOf, asNodeValueSource, newValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
-import { __sameTypeClassOf } from './dataTypeClassOf.js'
-import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
-import { __classOf } from './adaptedTypeClass.js'
+import { sameTypeClassOf } from './dataTypeClassOf.js'
+import { addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
+import { classOf } from './adaptedTypeClass.js'
 import type { Discovery } from './queryPart.js'
 import { impl } from './impl.js'
 
@@ -51,13 +51,13 @@ abstract class AggregatedArrayBaseNode extends ValueSourceNode {
     /** A node of the same class with the same fields of its own, the optionality and the shape given */
     protected abstract copyWith(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape): AggregatedArrayBaseNode
     override withOptionalType(optionalType: OptionalType): NodeValueSource {
-        return this.derived(__sameTypeClassOf(this.valueSource), optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
+        return this.derived(sameTypeClassOf(this.valueSource), optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
     }
     override asRequiredInOptionalObject(): NodeValueSource {
-        return this.derived(__sameTypeClassOf(this.valueSource), 'requiredInOptionalObject', this.aggregatedArray!.projectingOptionalValuesAsNullable)
+        return this.derived(sameTypeClassOf(this.valueSource), 'requiredInOptionalObject', this.aggregatedArray!.projectingOptionalValuesAsNullable)
     }
     override allowWhen(allowed: boolean, error: Error): NodeValueSource {
-        const result = this.derived(__sameTypeClassOf(this.valueSource), this.optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
+        const result = this.derived(sameTypeClassOf(this.valueSource), this.optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
         const node = result[impl] as AggregatedArrayBaseNode
         if (this.error === undefined || !allowed) {
             node.allowed = allowed
@@ -69,7 +69,7 @@ abstract class AggregatedArrayBaseNode extends ValueSourceNode {
         if (this.aggregatedArray!.projectingOptionalValuesAsNullable) {
             return this.valueSource
         }
-        return this.derived(__classOf(this.valueSource), this.optionalType, true)
+        return this.derived(classOf(this.valueSource), this.optionalType, true)
     }
 }
 
@@ -101,7 +101,7 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
         return '_inlineSelectAsValue'
     }
     override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
-        __addInlineQueryWiths(discovery, withs, this.selectData)
+        addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         this.selectData.registerTableOrView(discovery, requiredTablesOrViews)
@@ -119,12 +119,12 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
         return this.selectData.isAllowed(discovery)
     }
     override asNull(): NodeValueSource {
-        return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_inlineSelectAsValue'))
+        return newValueSource(sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_inlineSelectAsValue'))
     }
 }
 
 /** A select used as an aggregated array, of the class of its data type */
-export function __newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayMode: AggregatedArrayMode, optionalType: OptionalType): any {
+export function newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayMode: AggregatedArrayMode, optionalType: OptionalType): any {
     return newValueSource(typeClass, new AggregateSelectNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), selectData))
 }
 
@@ -133,7 +133,7 @@ function aggregatedColumnsAddWiths(discovery: Discovery, withs: IWithView<any>[]
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns)[impl].addWiths(discovery, withs)
+        asNodeValueSource(aggregatedArrayColumns)[impl].addWiths(discovery, withs)
     } else {
         for (let prop in aggregatedArrayColumns) {
             aggregatedColumnsAddWiths(discovery, withs, aggregatedArrayColumns[prop])
@@ -145,7 +145,7 @@ function aggregatedColumnsRegisterTableOrView(discovery: Discovery, requiredTabl
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns)[impl].registerTableOrView(discovery, requiredTablesOrViews)
+        asNodeValueSource(aggregatedArrayColumns)[impl].registerTableOrView(discovery, requiredTablesOrViews)
     } else {
         for (let prop in aggregatedArrayColumns) {
             aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, aggregatedArrayColumns[prop])
@@ -157,7 +157,7 @@ function aggregatedColumnsRegisterRequiredColumn(discovery: Discovery, requiredC
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        __asNodeValueSource(aggregatedArrayColumns)[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        asNodeValueSource(aggregatedArrayColumns)[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     } else {
         for (let prop in aggregatedArrayColumns) {
             aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, aggregatedArrayColumns[prop])
@@ -169,7 +169,7 @@ function aggregatedColumnsGetOldValues(discovery: Discovery, aggregatedArrayColu
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns)[impl].getOldValues(discovery)
+        return asNodeValueSource(aggregatedArrayColumns)[impl].getOldValues(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
             const result = aggregatedColumnsGetOldValues(discovery, aggregatedArrayColumns[prop])
@@ -185,7 +185,7 @@ function aggregatedColumnsGetValuesForInsert(discovery: Discovery, aggregatedArr
     if (!aggregatedArrayColumns) {
         return undefined
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns)[impl].getValuesForInsert(discovery)
+        return asNodeValueSource(aggregatedArrayColumns)[impl].getValuesForInsert(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
             const result = aggregatedColumnsGetValuesForInsert(discovery, aggregatedArrayColumns[prop])
@@ -201,7 +201,7 @@ function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns
     if (!aggregatedArrayColumns) {
         return true
     } else if (isValueSource(aggregatedArrayColumns)) {
-        return __asNodeValueSource(aggregatedArrayColumns)[impl].isAllowed(discovery)
+        return asNodeValueSource(aggregatedArrayColumns)[impl].isAllowed(discovery)
     } else {
         for (let prop in aggregatedArrayColumns) {
             if (!aggregatedColumnsIsAllowed(discovery, aggregatedArrayColumns[prop])) {
@@ -259,14 +259,14 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
         return aggregatedColumnsIsAllowed(discovery, this.aggregatedArray!.columns)
     }
     override asNull(): NodeValueSource {
-        return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_aggregateValueAsArray'))
+        return newValueSource(sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_aggregateValueAsArray'))
     }
 }
 
 export type AggregateValueAsArrayValueSource = ValueSourceOf<AggregateValueAsArrayNode>
 
 /** An aggregate function of the database that gives an array, of the class of its data type */
-export function __newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayMode: AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): any {
+export function newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, aggregatedArrayMode: AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): any {
     return newValueSource(typeClass, new AggregateValueAsArrayNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), distinct))
 }
 
@@ -286,7 +286,7 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
         if (!this.allowed) {
             throw this.error
         }
-        return sqlBuilder._asNullValue(context, __classOf(this.valueSource))
+        return sqlBuilder._asNullValue(context, classOf(this.valueSource))
     }
     override operationName(): keyof SqlOperation {
         return this.operation as keyof SqlOperation
@@ -295,7 +295,7 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
         return super.derived(typeClass, optionalType, undefined)
     }
     override asNull(): NodeValueSource {
-        return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', this.aggregatedArray!, this.operation))
+        return newValueSource(sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', this.aggregatedArray!, this.operation))
     }
     override projectingOptionalValuesAsNullable(): NodeValueSource {
         return this.valueSource

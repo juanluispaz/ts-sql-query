@@ -6,7 +6,7 @@ import { QueryParamContextImpl, type QueryContextImpl } from '../queryRunners/Qu
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
-import { __typeAdapterOf, __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
+import { typeAdapterOf, unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
 interface RequestedTypeOfProjection {
@@ -72,7 +72,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
         this.pendingProjection = undefined
         this.valueSentToDB = undefined
         this.queryContext = this.builtQueryContext
-        state.setOriginalType(__unadaptedClassOf(originalType))
+        state.setOriginalType(unadaptedClassOf(originalType))
         state.setOriginalSqlDataType(sqlDataType)
         state.forceTypeCast = forceTypeCast
         this.startConversion(originalType)
@@ -92,7 +92,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
         this.clearParam()
         this.pendingProjection = undefined
         this.queryContext = queryContext
-        this.own.setOriginalType(__unadaptedClassOf(originalType))
+        this.own.setOriginalType(unadaptedClassOf(originalType))
         this.own.setOriginalSqlDataType(sqlDataType)
         this.startConversion(originalType)
         this.output = output
@@ -106,7 +106,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
     prepareRead(originalType: DataTypeClass, sqlDataType: SqlDataType | undefined, projector: RequestedTypeOfProjection | undefined, value: AnyValueSource | undefined, output: ProjectionOutput): void {
         this.clearParam()
         this.queryContext = undefined
-        this.own.setOriginalType(__unadaptedClassOf(originalType))
+        this.own.setOriginalType(unadaptedClassOf(originalType))
         this.own.setOriginalSqlDataType(sqlDataType)
         this.startConversion(originalType)
         this.projector = projector
@@ -117,7 +117,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
 
     private startConversion(originalType: DataTypeClass): void {
         this.conversionClass = originalType as unknown as DataTypeConversions
-        this.conversionTypeAdapter = __typeAdapterOf(originalType)
+        this.conversionTypeAdapter = typeAdapterOf(originalType)
         this.requestedTypeAdapter = undefined
         this.conversionStep = conversionStepTypeAdapter
     }
@@ -127,7 +127,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
      */
     startPlaceholder(typeClass: DataTypeClass): void {
         this.conversionClass = typeClass as unknown as DataTypeConversions
-        this.conversionTypeAdapter = __typeAdapterOf(typeClass)
+        this.conversionTypeAdapter = typeAdapterOf(typeClass)
         this.conversionStep = conversionStepTypeAdapter
     }
 
@@ -148,7 +148,7 @@ export class TypeAdapterContextImpl implements TypeAdapterValueToDBContext, Type
     }
     setRequestedType(type: DataTypeName | DataTypeClass, typeAdapter?: TypeAdapter): void {
         this.pendingProjection = undefined
-        this.state.requestedType = __unadaptedClassOf(dataTypeClassFrom(type))
+        this.state.requestedType = unadaptedClassOf(dataTypeClassFrom(type))
         this.requestedTypeAdapter = typeAdapter
     }
     resetRequestedType(): void {

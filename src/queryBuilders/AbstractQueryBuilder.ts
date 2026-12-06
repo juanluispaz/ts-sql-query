@@ -3,8 +3,8 @@ import { flattenQueryColumns, isUsableValue, isUsableValueSource } from '../tabl
 import { paramsForExecution, QueryParamContextImpl, queryContextOf } from '../queryRunners/QueryContextImpl.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, __typeAdapterOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource, type AggregatedArrayShape } from '../nodes/ValueSourceNode.js'
+import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOf } from '../nodes/adaptedTypeClass.js'
+import { asNodeValueSource, type AggregatedArrayShape } from '../nodes/ValueSourceNode.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../errors/TsSqlError.js'
 import type { ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import { isUuidTextClass } from '../typeSystem/familyQuestions.js'
@@ -93,12 +93,12 @@ export function __unnamedResultColumn(valueSource: AnyValueSource, projectedBy?:
  * when the SQL builder that writes it is given (resolved in `types`)
  */
 function resultColumnOf(name: string, path: string, valueSource: AnyValueSource, projectedBy: SqlBuilder | undefined, types: QueryParamContextImpl): QueryResultColumn {
-    const nodeValueSource = __asNodeValueSource(valueSource)
-    types.setOriginalType(__unadaptedClassOf(__classOf(nodeValueSource)))
+    const nodeValueSource = asNodeValueSource(valueSource)
+    types.setOriginalType(unadaptedClassOf(classOf(nodeValueSource)))
     if (projectedBy) {
         projectedBy._resolveRequestedTypeOfProjection(valueSource, 'resultColumn', types)
     }
-    const originalSqlDataType = __sqlDataTypeOf(__classOf(nodeValueSource))
+    const originalSqlDataType = sqlDataTypeOf(classOf(nodeValueSource))
     const requestedSqlDataType = projectedBy ? types.requestedSqlDataType : originalSqlDataType
     if (originalSqlDataType === undefined && requestedSqlDataType === undefined) {
         return { name, path, originalType: types.originalType!, requestedType: types.requestedType! }
@@ -226,8 +226,8 @@ export function checkRowCount(source: QueryExecutionSource, count: number, min: 
  * there is an error
  */
 export function transformValueFromDB(data: QueryData, valueSource: AnyValueSource, value: any, output: ProjectionOutput | undefined, columnPrefix: string, column: string | undefined, index?: number, count?: boolean) {
-    const nodeValueSource = __asNodeValueSource(valueSource)
-    if (isUuidTextClass(__classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
+    const nodeValueSource = asNodeValueSource(valueSource)
+    if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
         // The text of a uuid, which the database gives in upper case
         value = value.toLowerCase()
     }
@@ -278,7 +278,7 @@ function transformRow(data: QueryData, row: any, read: number, index?: number): 
  * same handling it gets as a property of an object (its JSON parsed, and each element transformed)
  */
 function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
-    const nodeValueSource = __asNodeValueSource(valueSource)
+    const nodeValueSource = asNodeValueSource(valueSource)
     if (nodeValueSource[impl].aggregatedArray?.columns) {
         return transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, '', valueSource, value, read, index)
     }
@@ -293,7 +293,7 @@ function transformRootObject(data: QueryData, projectOptionalValuesAsNullable: b
         let transformed
         if (isUsableValueSource(valueSource)) {
             const value = prop in row ? row[prop] : row[data.sqlBuilder._resultColumnKey(prop)]
-            const nodeValueSource = __asNodeValueSource(valueSource)
+            const nodeValueSource = asNodeValueSource(valueSource)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
                 transformed = transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, read, index)
             } else {
@@ -314,7 +314,7 @@ function transformRootObject(data: QueryData, projectOptionalValuesAsNullable: b
 }
 
 function transformAggregatedArray(data: QueryData, projectOptionalValuesAsNullable: boolean, errorPrefix: string, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
-    const nodeValueSource = __asNodeValueSource(valueSource)
+    const nodeValueSource = asNodeValueSource(valueSource)
     if (value === null || value === undefined) {
         if (nodeValueSource[impl].optionalType === 'required') {
             return []
@@ -357,7 +357,7 @@ function transformAggregatedArray(data: QueryData, projectOptionalValuesAsNullab
     const result: any[] = []
 
     if (isValueSource(columns)) {
-        const nodeColumn = __asNodeValueSource(columns)
+        const nodeColumn = asNodeValueSource(columns)
         if (nodeColumn[impl].aggregatedArray?.columns) {
             for (let i = 0, length = json.length; i < length; i++) {
                 const resultValue = transformAggregatedArray(data, !!nodeColumn[impl].aggregatedArray?.projectingOptionalValuesAsNullable, errorPrefix + '[' + i + ']', columns, json[i], read, index)
@@ -440,7 +440,7 @@ function transformProjectedObject(data: QueryData, projectOptionalValuesAsNullab
                     }
                 }
             }
-            const nodeValueSource = __asNodeValueSource(valueSource)
+            const nodeValueSource = asNodeValueSource(valueSource)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
                 transformed = transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, propName, valueSource, value, read, index)
             } else {
@@ -585,16 +585,16 @@ function objectNeedsTheTextOfItsNumbers(columns: QueryColumns): boolean {
 }
 
 function valueNeedsTheTextOfItsNumber(valueSource: AnyValueSource): boolean {
-    const nodeValueSource = __asNodeValueSource(valueSource)
+    const nodeValueSource = asNodeValueSource(valueSource)
     const aggregatedArray = nodeValueSource[impl].aggregatedArray
     if (aggregatedArray) {
         return needsTheTextOfItsNumbers(aggregatedArray)
     }
-    const typeClass = __classOf(nodeValueSource)
-    if (__typeAdapterOf(typeClass)?.transformValueFromDB !== undefined) {
+    const typeClass = classOf(nodeValueSource)
+    if (typeAdapterOf(typeClass)?.transformValueFromDB !== undefined) {
         return true
     }
-    const unadapted = __unadaptedClassOf(typeClass)
+    const unadapted = unadaptedClassOf(typeClass)
     return !(unadapted === IntType || unadapted === DoubleType || unadapted === BooleanType || unadapted === BooleanConditionType
         || unadapted === LocalDateType || unadapted === LocalTimeType || unadapted === LocalDateTimeType
         || unadapted === PlainDateType || unadapted === PlainTimeType || unadapted === PlainDateTimeType

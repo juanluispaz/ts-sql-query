@@ -6,12 +6,12 @@ import { BigintType } from './bigint.js'
 import type { INumberValue, OptionalityOf, SourceOf, DataTypeOf, ValueSource, AnyType } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass, operandTypeName, typeName, valueOperandClass } from '../vocabulary/symbols.js'
-import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
-import { __newNoopValueSource, __newSqlOperation1ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
+import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
+import { newNoopValueSource, newSqlOperation1ValueSource, operation0, operation1 } from '../nodes/operations.js'
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
-import { __computedClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { computedClassOf, keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
 /**
@@ -53,13 +53,13 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     asInt(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     asInt(): any {
-        return __operation0(this, '_asInt', IntType)
+        return operation0(this, '_asInt', IntType)
     }
     /** The number as a double: a double is kept as it is, and an int is cast to a floating point type */
     asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     asDouble(): any {
-        const vs = __asNodeValueSource(this)
-        return __newNoopValueSource(vs, DoubleType, vs[impl].optionalType)
+        const vs = asNodeValueSource(this)
+        return newNoopValueSource(vs, DoubleType, vs[impl].optionalType)
     }
     /**
      * The number as a bigint: rounded to the nearest integer and cast to an integer type of the database; ties go away
@@ -67,22 +67,22 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
     asBigint(): any {
-        return __operation0(this, '_asBigint', BigintType)
+        return operation0(this, '_asBigint', BigintType)
     }
     /** The absolute value of the number, `abs(x)`, of the same data type */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     abs(): any {
-        return __operation0(this, '_abs', __computedTypeClassOf(this))
+        return operation0(this, '_abs', computedTypeClassOf(this))
     }
     /** The smallest integer greater than or equal to the number, `ceil(x)` (`ceiling` on SQL Server), as an int */
     ceil(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     ceil(): any {
-        return __operation0(this, '_ceil', IntType)
+        return operation0(this, '_ceil', IntType)
     }
     /** The greatest integer less than or equal to the number, `floor(x)`, as an int */
     floor(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     floor(): any {
-        return __operation0(this, '_floor', IntType)
+        return operation0(this, '_floor', IntType)
     }
     /**
      * The number rounded to the nearest integer, `round(x)`, as an int; ties go away from zero (2.5 gives 3, -2.5 gives
@@ -90,27 +90,27 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     round(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     round(): any {
-        return __operation0(this, '_round', IntType)
+        return operation0(this, '_round', IntType)
     }
     /** e raised to the number, `exp(x)`, as a double */
     exp(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     exp(): any {
-        return __operation0(this, '_exp', DoubleType)
+        return operation0(this, '_exp', DoubleType)
     }
     /** The natural logarithm (base e) of the number, `ln(x)`, as a double */
     ln(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     ln(): any {
-        return __operation0(this, '_ln', DoubleType)
+        return operation0(this, '_ln', DoubleType)
     }
     /** The logarithm in base 10 of the number, as a double */
     log10(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     log10(): any {
-        return __operation0(this, '_log10', DoubleType)
+        return operation0(this, '_log10', DoubleType)
     }
     /** The square root of the number, `sqrt(x)`, as a double */
     sqrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     sqrt(): any {
-        return __operation0(this, '_sqrt', DoubleType)
+        return operation0(this, '_sqrt', DoubleType)
     }
     /**
      * The cube root of the number, as a double; a negative number has one too: it is written as
@@ -118,54 +118,54 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     cbrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cbrt(): any {
-        return __operation0(this, '_cbrt', DoubleType)
+        return operation0(this, '_cbrt', DoubleType)
     }
     /** The sign of the number, `sign(x)`: -1, 0 or 1, as an int */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     sign(): any {
-        return __operation0(this, '_sign', IntType)
+        return operation0(this, '_sign', IntType)
     }
     /** The arc cosine of the number, in radians, `acos(x)`, as a double */
     acos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     acos(): any {
-        return __operation0(this, '_acos', DoubleType)
+        return operation0(this, '_acos', DoubleType)
     }
     /** The arc sine of the number, in radians, `asin(x)`, as a double */
     asin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     asin(): any {
-        return __operation0(this, '_asin', DoubleType)
+        return operation0(this, '_asin', DoubleType)
     }
     /** The arc tangent of the number, in radians, `atan(x)`, as a double */
     atan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     atan(): any {
-        return __operation0(this, '_atan', DoubleType)
+        return operation0(this, '_atan', DoubleType)
     }
     /** The cosine of the number, an angle in radians, `cos(x)`, as a double */
     cos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cos(): any {
-        return __operation0(this, '_cos', DoubleType)
+        return operation0(this, '_cos', DoubleType)
     }
     /** The cotangent of the number, an angle in radians, `cot(x)`, as a double */
     cot(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cot(): any {
-        return __operation0(this, '_cot', DoubleType)
+        return operation0(this, '_cot', DoubleType)
     }
     /** The sine of the number, an angle in radians, `sin(x)`, as a double */
     sin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     sin(): any {
-        return __operation0(this, '_sin', DoubleType)
+        return operation0(this, '_sin', DoubleType)
     }
     /** The tangent of the number, an angle in radians, `tan(x)`, as a double */
     tan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     tan(): any {
-        return __operation0(this, '_tan', DoubleType)
+        return operation0(this, '_tan', DoubleType)
     }
     /** The number raised to the power given, `power(x, value)`, as a double; null when either is null */
     power(value: number): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     /** The number raised to the power given, `power(x, value)`, as a double; null when either is null */
     power<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     power(value: any): any {
-        return __operation1(this, '_power', value, DoubleType)
+        return operation1(this, '_power', value, DoubleType)
     }
     /**
      * The logarithm of the number in the base given, `log(base, x)` (`log(x, base)` on SQL Server), as a double; null
@@ -178,7 +178,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     logn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     logn(value: any): any {
-        return __operation1(this, '_logn', value, DoubleType)
+        return operation1(this, '_logn', value, DoubleType)
     }
     /**
      * The number rounded to the decimals given, `round(x, decimals)`, as a double; ties go away from zero (2.5 gives 3,
@@ -193,7 +193,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     roundn<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: any): any {
-        return __operation1(this, '_roundn', value, DoubleType)
+        return operation1(this, '_roundn', value, DoubleType)
     }
     /**
      * The number, but at least the one given: the greater of the two, `greatest(x, value)` (a lower bound); null when
@@ -275,7 +275,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     divide<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     divide(value: any): any {
-        return __operation1(this, '_divide', value, DoubleType)
+        return operation1(this, '_divide', value, DoubleType)
     }
     /**
      * The remainder of dividing the number by the one given, `x % value` (`mod(x, value)` on Oracle), with the sign of
@@ -303,7 +303,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     atan2<VALUE extends INumberValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     atan2(value: any): any {
-        return __operation1(this, '_atan2', value, DoubleType)
+        return operation1(this, '_atan2', value, DoubleType)
     }
 }
 
@@ -321,19 +321,19 @@ export abstract class IntType extends NumberType {
     /** An int is already an int */
     override asInt(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     override asInt(): any {
-        const vs = __asNodeValueSource(this)
-        return __newNoopValueSource(vs, IntType, vs[impl].optionalType)
+        const vs = asNodeValueSource(this)
+        return newNoopValueSource(vs, IntType, vs[impl].optionalType)
     }
     /** An int is converted to a double */
     override asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     override asDouble(): any {
-        return __operation0(this, '_asDouble', DoubleType)
+        return operation0(this, '_asDouble', DoubleType)
     }
     /** An int is a bigint as it is */
     override asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
     override asBigint(): any {
-        const vs = __asNodeValueSource(this)
-        return __newNoopValueSource(vs, BigintType, vs[impl].optionalType)
+        const vs = asNodeValueSource(this)
+        return newNoopValueSource(vs, BigintType, vs[impl].optionalType)
     }
 }
 
@@ -368,16 +368,16 @@ function hasFraction(value: unknown): boolean {
  * tell 2 from 2.5, the value decides); a double otherwise
  */
 function promotedNumberOperation(valueSource: AnyType, value: any, operation: keyof SqlOperation1): any {
-    const vs = __asNodeValueSource(valueSource)
+    const vs = asNodeValueSource(valueSource)
     // The result keeps the conversions of the type adapter of the receiver while it keeps its data type. The minimum and
-    // the maximum of two values are one of them, so they also keep its SQL data type (__keptClassOf); a value computed
-    // from it doesn't (__computedClassOf). An int that becomes a double has neither
-    const sameType = operation === '_minimumBetweenTwoValues' || operation === '_maximumBetweenTwoValues' ? __keptClassOf : __computedClassOf
+    // the maximum of two values are one of them, so they also keep its SQL data type (keptClassOf); a value computed
+    // from it doesn't (computedClassOf). An int that becomes a double has neither
+    const sameType = operation === '_minimumBetweenTwoValues' || operation === '_maximumBetweenTwoValues' ? keptClassOf : computedClassOf
     if (vs instanceof DoubleType) {
-        return __operation1(vs, operation, value, sameType(vs, DoubleType))
+        return operation1(vs, operation, value, sameType(vs, DoubleType))
     }
-    if (__intOperandIsDouble(value, DoubleType)) {
-        return __newSqlOperation1ValueSource(operation, vs, value, DoubleType, getOptionalType2(vs, value))
+    if (intOperandIsDouble(value, DoubleType)) {
+        return newSqlOperation1ValueSource(operation, vs, value, DoubleType, getOptionalType2(vs, value))
     }
-    return __newSqlOperation1ValueSource(operation, vs, value, sameType(vs, IntType), getOptionalType2(vs, value))
+    return newSqlOperation1ValueSource(operation, vs, value, sameType(vs, IntType), getOptionalType2(vs, value))
 }

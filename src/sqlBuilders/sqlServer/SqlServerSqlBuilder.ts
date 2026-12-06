@@ -1,4 +1,4 @@
-import { __durationFieldsOf } from '../../nodes/durationOfFields.js'
+import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from './sqlServerOperationsThatNeedParenthesis.js'
@@ -16,11 +16,11 @@ import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
 import { isJsonDocumentSql, sqlDataTypeDescribes, sqlFamilyOf, temporalFieldsOf, isBooleanValueSource, isLocalDateTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../../typeSystem/valueSource.js'
 import { __isUuidText } from '../uuidTextSql.js'
-import { __isColumn } from '../../nodes/nodeQuestions.js'
-import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { isColumn } from '../../nodes/nodeQuestions.js'
+import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
+import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
-import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
+import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isCondition, isUuidTextClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
@@ -44,7 +44,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return selectColumn.sql
     }
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         if (tableOrViewImplOf(tableOrView).oldValues) {
             return 'deleted.' + this._escapedColumnName(nodeColumn)
@@ -150,7 +150,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     _isUuid(value: any): boolean {
         if (value instanceof ValueSourceNode) {
             const nodeValue = value.valueSource
-            if (isUuidValueSource(nodeValue) || isUuidTextClass(__classOf(nodeValue))) {
+            if (isUuidValueSource(nodeValue) || isUuidTextClass(classOf(nodeValue))) {
                 return true
             }
         }
@@ -231,7 +231,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendParam(value, context, typeClass, forceTypeCast)
     }
     override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -247,7 +247,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this._appendRawColumnName(column, context)
     }
     override _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -306,7 +306,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             if (columns) {
                 columns += ', '
             }
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             columns += this._appendColumnAlias(nodeColumn[impl].name, context)
         }
         result += '(' + columns + ')'
@@ -334,8 +334,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             for (const property in columns) {
                 index++
                 const column = columns[property]
-                if (__isColumn(column)) {
-                    if (__asDBColumnValueSource(column)[impl].isPrimaryKey) {
+                if (isColumn(column)) {
+                    if (asDBColumnValueSource(column)[impl].isPrimaryKey) {
                         return ' order by ' + index
                     }
                 }
@@ -1041,7 +1041,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (this._isDeclaredWithoutZone(valueSource)) {
             // Its arithmetic keeps every digit Temporal has in a datetime2(7): a datetime, a smalldatetime or a datetime2
             // of fewer digits is converted to it first
-            const sqlDataType = __sqlDataTypeOf(__classOf((valueSource as ValueSourceNode).valueSource))
+            const sqlDataType = sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource))
             const sql = this._appendSql(valueSource, context, false)
             return sqlDataType?.family === 'datetime' && sqlDataType.precision === 7 ? sql : 'cast(' + sql + ' as datetime2)'
         }
@@ -1162,7 +1162,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             nanoseconds = constant.nanoseconds === 0 ? undefined : this._appendValue(constant.nanoseconds, context, int, false)
         } else {
             const duration = value
-            if (__durationFieldsOf(duration)) {
+            if (durationFieldsOf(duration)) {
                 const hasSeconds = this._durationHasPart(duration, 'S')
                 if (fields !== 'time') {
                     months = this._durationHasPart(duration, 'M') ? this._signedDurationTextPart(context, duration, 'M', sign) : undefined
@@ -1412,7 +1412,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     /** The type of the database of an operand, by the SQL data type of its column (withSqlDataType), if it says it */
     _nativeSqlDataTypeOfOperand(operand: SqlPart): string | undefined {
-        const sqlDataType = operand instanceof ValueSourceNode ? __sqlDataTypeOf(__classOf(operand.valueSource)) : undefined
+        const sqlDataType = operand instanceof ValueSourceNode ? sqlDataTypeOf(classOf(operand.valueSource)) : undefined
         return sqlDataType === undefined ? undefined : this._connectionConfiguration.nativeSqlDataTypeOf(sqlDataType)
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
@@ -1732,13 +1732,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     /** A leaf of the JSON written by the library, as JSON text: `sql` is the value */
     _appendJsonValue(valueSource: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        const nodeValueSource = __asNodeValueSource(valueSource)
+        const nodeValueSource = asNodeValueSource(valueSource)
         // What the value is, by the SQL data type of its data type
-        const typeClass = __classOf(nodeValueSource)
+        const typeClass = classOf(nodeValueSource)
         const sqlDataType = typeClass.sqlDataType
         const family = sqlDataType?.family
         // The one declared (the column's), which says a money
-        const declaredSqlDataType = __sqlDataTypeOf(typeClass)
+        const declaredSqlDataType = sqlDataTypeOf(typeClass)
 
         let result: string
 

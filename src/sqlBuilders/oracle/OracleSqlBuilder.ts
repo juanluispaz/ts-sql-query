@@ -1,4 +1,4 @@
-import { __durationFieldsOf } from '../../nodes/durationOfFields.js'
+import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
@@ -14,15 +14,15 @@ import type { ZonedDisambiguation, ZonedInterpretation } from '../../typeSystem/
 import type { PlainTemporalRoundingMode } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
 import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
 import { __columnPathsOf } from '../../tables/columnPaths.js'
-import { __isColumn } from '../../nodes/nodeQuestions.js'
-import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { isColumn } from '../../nodes/nodeQuestions.js'
+import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
+import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { durationSqlDataTypeOf, sqlFamilyOf, temporalFieldsOf, isBooleanValueSource, isLocalDateTimeValueSource, isLocalTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isOracleReservedWord } from './oracleReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
+import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../../nodes/adaptedTypeClass.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { oracleUtcOfInstantOfUtc } from './oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
@@ -74,7 +74,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     // is `ORA-00918: column ambiguously specified`, where the other databases take the target: with a from or joins
     // (no safe table) it is qualified with the target or its alias
     override _appendColumnNameForUpdate(column: DBColumn, context: SqlBuildContext) {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         if (context.safeTableOrView === undefined) {
             const tableOrView = nodeColumn[impl].tableOrView
             const tableOrViewImpl = tableOrViewImplOf(tableOrView)
@@ -210,7 +210,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._isConcatChainNode(value)) {
             right = this._concatChainSql(context, value.receiver, value.value, this._concatChainDropsValue(value))
         } else {
-            right = this._appendValueParenthesisExcluding(value, context, __classOf((valueSource as ValueSourceNode).valueSource), '_concat', false)
+            right = this._appendValueParenthesisExcluding(value, context, classOf((valueSource as ValueSourceNode).valueSource), '_concat', false)
         }
         if (!left) {
             return right
@@ -417,7 +417,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
         if (this._nativeBoolean()) {
-            if (__isColumn(column) && !(typeAdapterOfValueSource(__asDBColumnValueSource(column)) instanceof CustomBooleanTypeAdapter)) {
+            if (isColumn(column) && !(typeAdapterOfValueSource(asDBColumnValueSource(column)) instanceof CustomBooleanTypeAdapter)) {
                 // A BOOLEAN column of the table is a condition by itself
                 return super._appendSelectColumnReferenceForCondition(column, context)
             }
@@ -471,8 +471,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      * toString (a TIMESTAMP WITH TIME ZONE keeps it otherwise)
      */
     _isOracleZonedTextColumn(column: DBColumn): boolean {
-        const typeClass = __classOf(__asDBColumnValueSource(column))
-        return isZonedDateTimeClass(typeClass) && __sqlDataTypeOf(typeClass)?.family === 'character string'
+        const typeClass = classOf(asDBColumnValueSource(column))
+        return isZonedDateTimeClass(typeClass) && sqlDataTypeOf(typeClass)?.family === 'character string'
     }
     /**
      * The value of a column of a zoned date and time kept as its text: of a value, the text of Temporal's toString; of a
@@ -507,7 +507,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._nativeBoolean()) {
             return super._appendColumnName(column, context)
         }
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -526,7 +526,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (this._nativeBoolean()) {
             return super._appendColumnNameForCondition(column, context)
         }
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -546,7 +546,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             const columns = query.columns
             for (const prop in columns) {
                 const column = columns[prop]
-                if (isValueSource(column) && isBooleanValueSource(__asNodeValueSource(column))) {
+                if (isValueSource(column) && isBooleanValueSource(asNodeValueSource(column))) {
                     return '((' + this._buildInlineSelect(query, context) + ') = 1)'
                 } else {
                     return this._buildInlineSelect(query, context)
@@ -573,7 +573,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             if (columns) {
                 columns += ', '
             }
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             columns += this._appendColumnAlias(nodeColumn[impl].name, context)
         }
 
@@ -635,7 +635,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this._uuidUsesRawFunctions()) {
-            if (isUuidValueSource(__asNodeValueSource(value))) {
+            if (isUuidValueSource(asNodeValueSource(value))) {
                 return this._rawToUuidFunction() + '(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
@@ -760,9 +760,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 values += ', '
             }
 
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             if (nodeColumn[impl].sequenceName) {
-                values += this._nextSequenceValue(context, nodeColumn[impl].sequenceName, __classOf(nodeColumn))
+                values += this._nextSequenceValue(context, nodeColumn[impl].sequenceName, classOf(nodeColumn))
             } else {
                 values += 'default'
             }
@@ -966,7 +966,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return undefined
         }
         const nodeValueSource = valueSource.valueSource
-        const zoned = oracleZonedValueSql(this._appendSql(valueSource, context, false), __classOf(nodeValueSource), this._connectionConfiguration.dateToConvertTimesBetweenZones)
+        const zoned = oracleZonedValueSql(this._appendSql(valueSource, context, false), classOf(nodeValueSource), this._connectionConfiguration.dateToConvertTimesBetweenZones)
         return zoned ? 'sys_extract_utc(' + zoned + ')' : undefined
     }
     // Oracle counts a negative start from the end like JS, but answers '' once the start runs
@@ -1030,7 +1030,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      */
     _oracleDeclaredWallClock(context: SqlBuildContext, valueSource: SqlPart): string {
         const sql = this._appendSql(valueSource, context, false)
-        const sqlDataType = __sqlDataTypeOf(__classOf((valueSource as ValueSourceNode).valueSource))
+        const sqlDataType = sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource))
         return sqlDataType?.family === 'datetime' && sqlDataType.precision === 0 ? 'cast(' + sql + ' as timestamp(9))' : sql
     }
     /** The wall clock in UTC of a value declared without zone of a database in UTC (see _oracleDeclaredWallClock); undefined otherwise */
@@ -1167,7 +1167,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             }
         }
         const duration: SqlPart = value
-        if (__durationFieldsOf(duration)) {
+        if (durationFieldsOf(duration)) {
             const parts = this._zonedDurationOfFieldsParts(context, duration, sign)
             const time = parts.seconds === undefined ? (parts.nanoseconds === undefined ? undefined : parts.nanoseconds + ' / 1000000000') : parts.nanoseconds === undefined ? parts.seconds : parts.seconds + ' + ' + parts.nanoseconds + ' / 1000000000'
             if (parts.months === undefined && parts.days === undefined && time === undefined) {
@@ -1370,7 +1370,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      */
     _appendValueForTheDay(context: SqlBuildContext, valueSource: SqlPart): string {
         // A Temporal value without zone has no instant: its day is the one of its digits, as it is read
-        if (valueSource instanceof ValueSourceNode && isPlainTemporalClass(__classOf(valueSource.valueSource))) {
+        if (valueSource instanceof ValueSourceNode && isPlainTemporalClass(classOf(valueSource.valueSource))) {
             return this._appendSql(valueSource, context, false)
         }
         return this._appendZonedUtcTimestamp(context, valueSource) ?? (valueSource instanceof ValueSourceNode && isLocalDateTimeValueSource(valueSource.valueSource) && !this._isDateReadAsTimestamp(valueSource)
@@ -1453,7 +1453,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             }
         } else {
             const duration = value
-            if (__durationFieldsOf(duration)) {
+            if (durationFieldsOf(duration)) {
                 const hasSeconds = this._durationHasPart(duration, 'S')
                 if (fields !== 'time') {
                     months = this._durationHasPart(duration, 'M') ? this._signedDurationTextPart(context, duration, 'M', sign) : undefined
@@ -1566,7 +1566,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      */
     override _isDurationKeptAsText(valueSource: SqlPart): boolean {
         // A duration of fields of the query is its text, as a difference: an interval keeps days to seconds or years to months
-        return isDifference(valueSource) || __durationFieldsOf(valueSource) !== undefined || super._isDurationKeptAsText(valueSource)
+        return isDifference(valueSource) || durationFieldsOf(valueSource) !== undefined || super._isDurationKeptAsText(valueSource)
     }
     override _durationHasDaysSql(context: SqlBuildContext, duration: SqlPart): string {
         if (this._isDurationKeptAsText(duration)) {
@@ -1654,7 +1654,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _durationTextAsInterval(context: SqlBuildContext, valueSource: SqlPart, column: SqlPart): string {
         // The interval of its parts the column keeps; the query fails, as the value would be rejected, when it has others,
         // or, for a duration of fields of the query, when they have different signs, as Temporal throws
-        const fields = __durationFieldsOf(valueSource)
+        const fields = durationFieldsOf(valueSource)
         let condition = ''
         let interval: string
         if (this._isYearToMonthDuration(column)) {
@@ -1782,7 +1782,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (from) {
             return this._isYearToMonthDuration(from)
         }
-        const sqlDataType = durationSqlDataTypeOf(__sqlDataTypeOf(__classOf((valueSource as ValueSourceNode).valueSource)), __classOf((valueSource as ValueSourceNode).valueSource))
+        const sqlDataType = durationSqlDataTypeOf(sqlDataTypeOf(classOf((valueSource as ValueSourceNode).valueSource)), classOf((valueSource as ValueSourceNode).valueSource))
         return sqlDataType?.family === 'interval' && sqlDataType.fields === 'year to month'
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: any, _typeClass: DataTypeClass): string {
@@ -1880,13 +1880,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         return ' value '
     }
     override _appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
-        if (isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
+        if (isUuidValueSource(asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
             return this._rawToUuidFunction() + '(' + this._appendSql(nodeOf(value), context, false) + ')'
         }
         return this._appendSql(nodeOf(value), context, false)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (isUuidValueSource(__asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
+        if (isUuidValueSource(asNodeValueSource(value)) && this._uuidUsesRawFunctions()) {
             return this._rawToUuidFunction() + '(' + sql + ')'
         }
         return sql

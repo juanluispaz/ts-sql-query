@@ -3,9 +3,9 @@
 // which only the date counts), or a value source of a plainDate or a plainDateTime. A unit of years, months or weeks
 // needs the date of reference.
 
-import { __asNodeValueSource } from '../../nodes/ValueSourceNode.js'
+import { asNodeValueSource } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
-import { __classOf } from '../../nodes/adaptedTypeClass.js'
+import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
 import { temporalIfAvailable, type TemporalPlainDate } from '../../values/temporal/temporal.js'
 
@@ -55,7 +55,7 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
         return isCalendarTotalUnit(unit) ? undefined : { unit, relativeTo: undefined }
     }
     if (isValueSource(relativeTo)) {
-        const typeClass = __classOf(__asNodeValueSource(relativeTo))
+        const typeClass = classOf(asNodeValueSource(relativeTo))
         return (isPlainDateClass(typeClass) || isPlainDateTimeClass(typeClass)) ? { unit, relativeTo } : undefined
     }
     const temporal = relativeTo !== null && typeof relativeTo === 'object' ? temporalIfAvailable() : undefined

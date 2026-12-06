@@ -5,7 +5,7 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, __keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
+import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, asNodeValueSource, keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, type QueryPart, operandOf } from './queryPart.js'
@@ -32,7 +32,7 @@ export class InlineSelectNode extends ValueSourceNode {
         return '_inlineSelectAsValue'
     }
     override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
-        __addInlineQueryWiths(discovery, withs, this.selectData)
+        addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         this.selectData.registerTableOrView(discovery, requiredTablesOrViews)
@@ -59,10 +59,10 @@ export class InlineSelectNode extends ValueSourceNode {
 
 export type InlineSelectValueSource = ValueSourceOf<InlineSelectNode>
 
-export function __newInlineSelectValueSource(selectData: InlineSelectData, required: boolean, typeClass: DataTypeClass): any {
+export function newInlineSelectValueSource(selectData: InlineSelectData, required: boolean, typeClass: DataTypeClass): any {
     const vs = newValueSource(typeClass, new InlineSelectNode(required ? 'required' : 'optional', selectData))
     // A select of one column used as a value is that column: an aggregated array keeps its shape
-    __keepAggregatedArrayShape(vs, resultColumnOfInlineSelect(selectData))
+    keepAggregatedArrayShape(vs, resultColumnOfInlineSelect(selectData))
     return vs
 }
 
@@ -71,7 +71,7 @@ export function __newInlineSelectValueSource(selectData: InlineSelectData, requi
  * the outer query (subSelectUsing), the ones already there, and the ones that depend on the outer query
  * (hasExternalDependencies of its `[impl]`), which stay inside the select
  */
-export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
+export function addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
     const withViews: IWithView<any>[] = []
     const subSelectUsing = selectData.subSelectUsing || []
     selectData.addWiths(discovery, withViews)
@@ -111,7 +111,7 @@ function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {
         if (!isValueSource(result)) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')
         }
-        return __asNodeValueSource(result)
+        return asNodeValueSource(result)
     } else {
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unexpected inline select')
     }

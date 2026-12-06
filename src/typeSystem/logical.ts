@@ -4,12 +4,12 @@ import { EqualableType } from './equalable.js'
 import { type CombinedOptionality, type OptionalType, mergeOptional } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { computedType, operandTypeName, typeName } from '../vocabulary/symbols.js'
-import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __newValueWhenNoValueValueSource, __newBooleanValueWhenNoValueValueSource, __createIfValueAlwaysNoop } from '../nodes/ifValue.js'
+import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { newValueWhenNoValueValueSource, newBooleanValueWhenNoValueValueSource, createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { getOptionalType2 } from '../nodes/operands.js'
-import { __newSqlOperation1ValueSource, __operation0 } from '../nodes/operations.js'
-import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { newSqlOperation1ValueSource, operation0 } from '../nodes/operations.js'
+import { keptClassOf } from '../nodes/adaptedTypeClass.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
 /** What a position that takes a boolean value accepts */
@@ -30,7 +30,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
     /** The opposite of this boolean, SQL `not`: a null stays null */
     negate(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     negate(): any {
-        return __operation0(this, '_negate', BooleanConditionType)
+        return operation0(this, '_negate', BooleanConditionType)
     }
     /**
      * Both booleans, SQL `and`. A condition without a value (of an `*IfValue` method, `onlyWhen` or
@@ -43,7 +43,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      */
     and<VALUE extends ILogicalValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     and(value: any): any {
-        return __newSqlOperation1ValueSource('_and', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('_and', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Either boolean, SQL `or`. A condition without a value (of an `*IfValue` method, `onlyWhen` or
@@ -56,7 +56,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      */
     or<VALUE extends ILogicalValue>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     or(value: any): any {
-        return __newSqlOperation1ValueSource('_or', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('_or', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * This boolean as a condition when `condition` is true; when it is false, no condition: `and` and
@@ -64,11 +64,11 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      */
     onlyWhen(condition: boolean): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     onlyWhen(condition: boolean): any {
-        const vs = __asNodeValueSource(this)
+        const vs = asNodeValueSource(this)
         if (condition) {
             return vs
         } else {
-            return __createIfValueAlwaysNoop(vs[impl].optionalType)
+            return createIfValueAlwaysNoop(vs[impl].optionalType)
         }
     }
     /**
@@ -77,9 +77,9 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
      */
     ignoreWhen(condition: boolean): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     ignoreWhen(condition: boolean): any {
-        const vs = __asNodeValueSource(this)
+        const vs = asNodeValueSource(this)
         if (condition) {
-            return __createIfValueAlwaysNoop(vs[impl].optionalType)
+            return createIfValueAlwaysNoop(vs[impl].optionalType)
         } else {
             return vs
         }
@@ -100,17 +100,17 @@ export abstract class BooleanConditionType extends BooleanType {
 
     /** The implementation of `trueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     trueWhenNoValue(): any {
-        const vs = __asNodeValueSource(this)
-        return __newBooleanValueWhenNoValueValueSource('_true', vs, __keptClassOf(vs, __sameTypeClassOf(vs)), vs[impl].optionalType)
+        const vs = asNodeValueSource(this)
+        return newBooleanValueWhenNoValueValueSource('_true', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `falseWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     falseWhenNoValue(): any {
-        const vs = __asNodeValueSource(this)
-        return __newBooleanValueWhenNoValueValueSource('_false', vs, __keptClassOf(vs, __sameTypeClassOf(vs)), vs[impl].optionalType)
+        const vs = asNodeValueSource(this)
+        return newBooleanValueWhenNoValueValueSource('_false', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `valueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     valueWhenNoValue(value: any): any {
-        const vs = __asNodeValueSource(this)
+        const vs = asNodeValueSource(this)
         const nodeResult = vs[impl].valueWhenNoValue(value)
         if (nodeResult !== undefined) {
             return nodeResult
@@ -122,7 +122,7 @@ export abstract class BooleanConditionType extends BooleanType {
             return this.falseWhenNoValue()
         }
 
-        return __newValueWhenNoValueValueSource(value, vs, __keptClassOf(vs, __sameTypeClassOf(vs)), mergeOptional(vs[impl].optionalType, __asNodeValueSource(value)[impl].optionalType))
+        return newValueWhenNoValueValueSource(value, vs, keptClassOf(vs, sameTypeClassOf(vs)), mergeOptional(vs[impl].optionalType, asNodeValueSource(value)[impl].optionalType))
     }
 }
 

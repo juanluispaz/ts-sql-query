@@ -6,7 +6,7 @@ import type { BooleanType, IfValueSource } from './logical.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { UuidTextType } from './uuidText.js'
-import { __operation0 } from '../nodes/operations.js'
+import { operation0 } from '../nodes/operations.js'
 
 /** The type in the database of a uuid */
 const uuidSqlDataType: SqlDataType = { family: 'uuid' }
@@ -42,7 +42,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      */
     asString(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     asString(): any {
-        return __operation0(this, '_asString', UuidTextType)
+        return operation0(this, '_asString', UuidTextType)
     }
 
     // The text operators, on the text of the uuid: asString writes it only where the database needs it

@@ -9,25 +9,25 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
-import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
-import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
+import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
+import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { DurationType, durationArgument } from './durations.js'
-import { durationFieldNames, __hasWithFieldOfTheQuery, __newWithFieldsValueSource } from '../nodes/durationOfFields.js'
+import { durationFieldNames, hasWithFieldOfTheQuery, newWithFieldsValueSource } from '../nodes/durationOfFields.js'
 import { InstantType } from './instants.js'
 import { ZonedDateTimeType, zonedOfWallClock, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
 import { IntType } from './number.js'
 import { StringType } from './strings.js'
 import { BooleanConditionType, BooleanType } from './logical.js'
 import { PlainMonthDayType, PlainYearMonthType } from './plainYearMonths.js'
-import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
+import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** The value plus or minus a duration, of the same data type */
 function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
     const rejecting = isRejectingOverflow(options)
-    return __operation1(valueSource, rejecting ? (operation === '_addDuration' ? '_addDurationRejecting' : '_subtractDurationRejecting') : operation, durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource))
+    return operation1(valueSource, rejecting ? (operation === '_addDuration' ? '_addDurationRejecting' : '_subtractDurationRejecting') : operation, durationArgument(duration, durationFieldNames), computedTypeClassOf(valueSource))
 }
 
 /**
@@ -44,8 +44,8 @@ export function isRejectingOverflow(options: unknown): boolean {
 
 /** The value with the fields given, of the same data type */
 function withFields(valueSource: AnyType, fields: unknown, options: unknown): any {
-    const sameClass = __computedTypeClassOf(valueSource)
-    return __operation1(valueSource, isRejectingOverflow(options) ? '_withFieldsRejecting' : '_withFields', withFieldsArgument(fields, sameClass), sameClass)
+    const sameClass = computedTypeClassOf(valueSource)
+    return operation1(valueSource, isRejectingOverflow(options) ? '_withFieldsRejecting' : '_withFields', withFieldsArgument(fields, sameClass), sameClass)
 }
 
 /**
@@ -53,15 +53,15 @@ function withFields(valueSource: AnyType, fields: unknown, options: unknown): an
  * operand that reaches each of them (see durationOfFields), of the class given
  */
 export function withFieldsArgument(fields: unknown, typeClass: DataTypeClass): unknown {
-    if (fields === null || typeof fields !== 'object' || isValueSource(fields) || !__hasWithFieldOfTheQuery(fields)) {
+    if (fields === null || typeof fields !== 'object' || isValueSource(fields) || !hasWithFieldOfTheQuery(fields)) {
         return fields
     }
-    return __newWithFieldsValueSource(fields, typeClass)
+    return newWithFieldsValueSource(fields, typeClass)
 }
 
 /** The value rounded, of the same data type */
 function rounded(valueSource: AnyType, options: unknown): any {
-    return __operation1(valueSource, '_roundTemporal', options, __computedTypeClassOf(valueSource))
+    return operation1(valueSource, '_roundTemporal', options, computedTypeClassOf(valueSource))
 }
 
 /**
@@ -69,13 +69,13 @@ function rounded(valueSource: AnyType, options: unknown): any {
  * of Temporal. A value given is a const of the data type of the value
  */
 export function plainTemporalDifference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
-    const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, __computedTypeClassOf(valueSource), 'required')
-    return __newSqlOperation2ValueSource(operation, valueSource, operand, options, DurationType, getOptionalType2(valueSource, operand))
+    const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
+    return newSqlOperation2ValueSource(operation, valueSource, operand, options, DurationType, getOptionalType2(valueSource, operand))
 }
 
 /** A part of a date or a time (its month, its microseconds, ...): an int */
 function partOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
-    return __operation0(valueSource, operation, IntType)
+    return operation0(valueSource, operation, IntType)
 }
 
 /*
@@ -124,7 +124,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` */
     monthCode(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     monthCode(): any {
-        return __operation0(this, '_monthCode', StringType)
+        return operation0(this, '_monthCode', StringType)
     }
     /** The days of the month of the date, from 28 to 31, as an int: Temporal's `daysInMonth` */
     daysInMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
@@ -144,7 +144,7 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** Whether the year is a leap year, with a February 29: Temporal's `inLeapYear` */
     inLeapYear(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     inLeapYear(): any {
-        return __operation0(this, '_inLeapYearOf', BooleanConditionType)
+        return operation0(this, '_inLeapYearOf', BooleanConditionType)
     }
 
     /** This date at 00:00, a plainDateTime: Temporal's `toPlainDateTime()` */
@@ -155,9 +155,9 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     toPlainDateTime<VALUE extends IValueWithType<'type:plainTime:'>>(time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, PlainDateTimeType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     toPlainDateTime(time?: unknown): any {
         if (time === undefined) {
-            return __operation0(this, '_toPlainDateTime', PlainDateTimeType)
+            return operation0(this, '_toPlainDateTime', PlainDateTimeType)
         }
-        return __operation1(this, '_toPlainDateTimeAt', time, PlainDateTimeType)
+        return operation1(this, '_toPlainDateTimeAt', time, PlainDateTimeType)
     }
     /**
      * This date as a localDate, a Date at 10:00 UTC of the day, whose UTC getters give it: what the same column gives
@@ -165,17 +165,17 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toLocalDate(): ValueSource<SourceOf<this>, LocalDateType, OptionalityOf<this>>
     toLocalDate(): any {
-        return __operation0(this, '_toDateValue', LocalDateType)
+        return operation0(this, '_toDateValue', LocalDateType)
     }
     /** The month of the year of this date, a plainYearMonth: Temporal's `toPlainYearMonth()` */
     toPlainYearMonth(): ValueSource<SourceOf<this>, PlainYearMonthType, OptionalityOf<this>>
     toPlainYearMonth(): any {
-        return __operation0(this, '_toPlainYearMonth', PlainYearMonthType)
+        return operation0(this, '_toPlainYearMonth', PlainYearMonthType)
     }
     /** The day of the month of this date, a plainMonthDay: Temporal's `toPlainMonthDay()` */
     toPlainMonthDay(): ValueSource<SourceOf<this>, PlainMonthDayType, OptionalityOf<this>>
     toPlainMonthDay(): any {
-        return __operation0(this, '_toPlainMonthDay', PlainMonthDayType)
+        return operation0(this, '_toPlainMonthDay', PlainMonthDayType)
     }
 
     /**
@@ -258,7 +258,7 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toLocalTime(): ValueSource<SourceOf<this>, LocalTimeType, OptionalityOf<this>>
     toLocalTime(): any {
-        return __operation0(this, '_toDateValue', LocalTimeType)
+        return operation0(this, '_toDateValue', LocalTimeType)
     }
 
     /** The hour, as an int from 0 to 23: Temporal's `hour` */
@@ -401,7 +401,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` */
     monthCode(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     monthCode(): any {
-        return __operation0(this, '_monthCode', StringType)
+        return operation0(this, '_monthCode', StringType)
     }
     /** The days of the month of the date, from 28 to 31, as an int: Temporal's `daysInMonth` */
     daysInMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
@@ -421,7 +421,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** Whether the year is a leap year, with a February 29: Temporal's `inLeapYear` */
     inLeapYear(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     inLeapYear(): any {
-        return __operation0(this, '_inLeapYearOf', BooleanConditionType)
+        return operation0(this, '_inLeapYearOf', BooleanConditionType)
     }
 
     /** The hour, as an int from 0 to 23: Temporal's `hour` */
@@ -459,17 +459,17 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toLocalDateTime(): ValueSource<SourceOf<this>, LocalDateTimeType, OptionalityOf<this>>
     toLocalDateTime(): any {
-        return __operation0(this, '_toDateValue', __wallClockClassOf(this, LocalDateTimeType))
+        return operation0(this, '_toDateValue', wallClockClassOf(this, LocalDateTimeType))
     }
     /** The date of this date and time, a plainDate: Temporal's `toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(this, '_toPlainDate', PlainDateType)
+        return operation0(this, '_toPlainDate', PlainDateType)
     }
     /** The time of the day of this date and time, a plainTime: Temporal's `toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(this, '_toPlainTime', PlainTimeType)
+        return operation0(this, '_toPlainTime', PlainTimeType)
     }
     /**
      * The instant of this date and time as a wall clock of the zone of the database, an instant: Temporal's
@@ -477,7 +477,7 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
     toInstant(): any {
-        return __operation0(this, '_toInstant', __wallClockClassOf(this, InstantType))
+        return operation0(this, '_toInstant', wallClockClassOf(this, InstantType))
     }
     /**
      * This date and time as a wall clock of the zone given (an IANA name or an offset), a zonedDateTime: Temporal's
@@ -532,9 +532,9 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date of this date and time at the time of the day of the plainTime given, as Temporal's `withPlainTime(time)` */
     withPlainTime<VALUE extends IValueWithType<'type:plainTime:'>>(time: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withPlainTime(time?: unknown): any {
-        const date = __operation0(this, '_toPlainDate', PlainDateType)
-        const sameClass = __computedTypeClassOf(this)
-        return time === undefined ? __operation0(date, '_toPlainDateTime', sameClass) : __operation1(date, '_toPlainDateTimeAt', time, sameClass)
+        const date = operation0(this, '_toPlainDate', PlainDateType)
+        const sameClass = computedTypeClassOf(this)
+        return time === undefined ? operation0(date, '_toPlainDateTime', sameClass) : operation1(date, '_toPlainDateTimeAt', time, sameClass)
     }
     /**
      * The date and time rounded, as Temporal's `round`: to the unit given (`'minute'`), or with options, to multiples of

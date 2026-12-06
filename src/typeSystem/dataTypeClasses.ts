@@ -1,8 +1,8 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { arithmeticOperandClass, valueOperandClass } from '../vocabulary/symbols.js'
-import { __sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
-import { __unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
+import { unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /** The class a method that takes a data type gets: the class itself, or the class of a built-in data type by its name */
@@ -16,7 +16,7 @@ export function dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {
  * uuid), but the boolean of a condition is projected as a boolean value
  */
 export function projectedTypeClassOf(valueSource: NodeValueSource): DataTypeClass {
-    const typeClass = __sameTypeClassOf(valueSource)
+    const typeClass = sameTypeClassOf(valueSource)
     return typeClass === internalDataType('condition') ? registeredDataType('boolean') : typeClass
 }
 
@@ -32,7 +32,7 @@ interface OperandClassHooks {
  * unless the data type says another one for that value (a fraction compared with an int is a double)
  */
 export function valueOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
-    const hooks = __unadaptedClassOf(typeClass) as OperandClassHooks
+    const hooks = unadaptedClassOf(typeClass) as OperandClassHooks
     return hooks[valueOperandClass]?.(value) ?? typeClass
 }
 
@@ -42,6 +42,6 @@ export function valueOperandClassOf(typeClass: DataTypeClass, value: unknown): D
  * JavaScript given to an exact decimal is an int or a double)
  */
 export function arithmeticOperandClassOf(typeClass: DataTypeClass, value: unknown): DataTypeClass {
-    const hooks = __unadaptedClassOf(typeClass) as OperandClassHooks
+    const hooks = unadaptedClassOf(typeClass) as OperandClassHooks
     return hooks[arithmeticOperandClass]?.(value) ?? typeClass
 }

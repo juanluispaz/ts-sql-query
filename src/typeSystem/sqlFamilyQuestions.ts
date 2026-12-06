@@ -1,11 +1,11 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
-import { __classOf } from '../nodes/adaptedTypeClass.js'
+import { classOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /** The type name of the data type of a value source, for the messages of the errors */
 export function valueSourceTypeNameOf(valueSource: object): string {
-    return __classOf(valueSource).type
+    return classOf(valueSource).type
 }
 
 /**
@@ -112,30 +112,30 @@ export function isJsonDocumentSql(typeClass: DataTypeClass | undefined): boolean
 
 /** Whether the value source holds a boolean, by the SQL data type of its class */
 export function isBooleanValueSource(nodeValueSource: NodeValueSource): boolean {
-    return sqlFamilyOf(__classOf(nodeValueSource)) === 'boolean'
+    return sqlFamilyOf(classOf(nodeValueSource)) === 'boolean'
 }
 
 /** Whether the value source holds a uuid, by the SQL data type of its class */
 export function isUuidValueSource(nodeValueSource: NodeValueSource): boolean {
-    return sqlFamilyOf(__classOf(nodeValueSource)) === 'uuid'
+    return sqlFamilyOf(classOf(nodeValueSource)) === 'uuid'
 }
 
 /** Whether the value source holds a text, by the SQL data type of its class */
 export function isStringValueSource(nodeValueSource: NodeValueSource): boolean {
-    return sqlFamilyOf(__classOf(nodeValueSource)) === 'character string'
+    return sqlFamilyOf(classOf(nodeValueSource)) === 'character string'
 }
 
 /** Whether the value source holds a date without time, by the SQL data type of its class */
 export function isLocalDateValueSource(nodeValueSource: NodeValueSource): boolean {
-    return temporalFieldsOf(__classOf(nodeValueSource)) === 'date'
+    return temporalFieldsOf(classOf(nodeValueSource)) === 'date'
 }
 
 /** Whether the value source holds a time without date, by the SQL data type of its class */
 export function isLocalTimeValueSource(nodeValueSource: NodeValueSource): boolean {
-    return temporalFieldsOf(__classOf(nodeValueSource)) === 'time'
+    return temporalFieldsOf(classOf(nodeValueSource)) === 'time'
 }
 
 /** Whether the value source holds a date with time, by the SQL data type of its class */
 export function isLocalDateTimeValueSource(nodeValueSource: NodeValueSource): boolean {
-    return temporalFieldsOf(__classOf(nodeValueSource)) === 'timestamp'
+    return temporalFieldsOf(classOf(nodeValueSource)) === 'timestamp'
 }

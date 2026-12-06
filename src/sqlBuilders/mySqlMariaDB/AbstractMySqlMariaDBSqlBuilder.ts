@@ -1,4 +1,4 @@
-import { __withFieldsOf } from '../../nodes/durationOfFields.js'
+import { withFieldsOf } from '../../nodes/durationOfFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from './mySqlMariaDBOperationsThatNeedParenthesis.js'
 import type { SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from '../SqlBuilder.js'
@@ -11,13 +11,13 @@ import { ZonedTextInstantOperand, __withChangesOnlyWholeTime, __zonedTextInstant
 import { type DBColumn, __getColumnOfObject } from '../../tables/Column.js'
 import { __columnPathsOf } from '../../tables/columnPaths.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
-import { __isColumn } from '../../nodes/nodeQuestions.js'
-import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
+import { isColumn } from '../../nodes/nodeQuestions.js'
+import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../../typeSystem/base.js'
-import { __classOf } from '../../nodes/adaptedTypeClass.js'
+import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
@@ -70,17 +70,17 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             const groupBy = query.groupBy
             for (let i = 0, length = groupBy.length; i < length; i++) {
                 const entry = groupBy[i]!
-                if (!__isColumn(entry)) {
+                if (!isColumn(entry)) {
                     continue
                 }
-                const nodeEntry = __asDBColumnValueSource(entry)
+                const nodeEntry = asDBColumnValueSource(entry)
                 const entryName = nodeEntry[impl].name.toLowerCase()
                 for (const [column, selectColumn] of selectColumnsSql) {
                     if (selectColumn.name.toLowerCase() !== entryName) {
                         continue
                     }
-                    if (__isColumn(column)) {
-                        const nodeColumn = __asDBColumnValueSource(column)
+                    if (isColumn(column)) {
+                        const nodeColumn = asDBColumnValueSource(column)
                         if (nodeColumn[impl].name === nodeEntry[impl].name && nodeColumn[impl].tableOrView === nodeEntry[impl].tableOrView) {
                             // The column of the select is that same column
                             continue
@@ -334,7 +334,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         return 'values(' + this._escapedColumnName(nodeColumn) + ')'
     }
     override _buildAfterUpdateTable(query: UpdateData, context: SqlBuildContext): string {
@@ -499,7 +499,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             }
             const target = shape ? shape[property] : property
             const column = typeof target === 'string' ? __getColumnOfObject(table, target) : target
-            if (!__isColumn(column)) {
+            if (!isColumn(column)) {
                 continue
             }
             result.push({ property, column, value: sets[property] })
@@ -559,7 +559,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      * changes any row, correlated with the row by its primary key
      */
     _appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
         const tableName = this._escapedTableOrViewName(tableOrViewImpl, context)
@@ -572,17 +572,17 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const key = __getColumnOfObject(tableOrView, property)
-            if (!key || !__asDBColumnValueSource(key)[impl].isPrimaryKey) {
+            if (!key || !asDBColumnValueSource(key)[impl].isPrimaryKey) {
                 continue
             }
-            const keyName = this._escape(__asDBColumnValueSource(key)[impl].name, true)
+            const keyName = this._escape(asDBColumnValueSource(key)[impl].name, true)
             if (keyName === name) {
                 continue
             }
             keys += keyName + ', '
             where += (where ? ' and ' : '') + oldAlias + '.' + keyName + ' = ' + outer + '.' + keyName
         }
-        if (__asDBColumnValueSource(column)[impl].isPrimaryKey) {
+        if (asDBColumnValueSource(column)[impl].isPrimaryKey) {
             where += (where ? ' and ' : '') + oldAlias + '.' + name + ' = ' + outer + '.' + name
         }
         return '(select ' + oldAlias + '.' + name + ' from (select ' + keys + name + ' from ' + tableName + ') ' + (this._supportTableAliasWithAs() ? 'as ' : '') + oldAlias + ' where ' + where + ')'
@@ -609,7 +609,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const column = __getColumnOfObject(table, property)
-            if (column && __asDBColumnValueSource(column)[impl].isPrimaryKey) {
+            if (column && asDBColumnValueSource(column)[impl].isPrimaryKey) {
                 return true
             }
         }
@@ -859,7 +859,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             } else if (value === '') {
                 result += "''"
             } else {
-                result += this._appendValue(value, context, __classOf(valueSource.valueSource), false)
+                result += this._appendValue(value, context, classOf(valueSource.valueSource), false)
             }
             return result
         }
@@ -873,7 +873,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                 } else if (value === '') {
                     result += "''"
                 } else {
-                    result += this._appendValue(value, context, __classOf(valueSource.valueSource), false)
+                    result += this._appendValue(value, context, classOf(valueSource.valueSource), false)
                 }
             }
             return result
@@ -1065,7 +1065,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      */
     override _appendWithFields(context: SqlBuildContext, valueSource: SqlPart, value: any, typeClass: DataTypeClass, reject: boolean, inYear?: number): string {
         const fields = this._temporalFieldsOfDurationOperation(typeClass)
-        const given = plainTemporalFieldsOf(__withFieldsOf(value) ?? value, fields, reject, inYear)
+        const given = plainTemporalFieldsOf(withFieldsOf(value) ?? value, fields, reject, inYear)
         if (!given) {
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: typeClass.type }, 'Invalid fields to put in a ' + typeClass.type + ': ' + JSON.stringify(value))
         }

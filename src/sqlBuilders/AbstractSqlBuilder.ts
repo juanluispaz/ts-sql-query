@@ -5,16 +5,16 @@ import type { AnyTableOrView, ITable } from '../tables/ITableOrView.js'
 import { type DBColumn, __getColumnOfObject } from '../tables/Column.js'
 import { __columnPathsOf } from '../tables/columnPaths.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { __newSequenceValueSource } from '../nodes/constants.js'
-import { __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __isColumn } from '../nodes/nodeQuestions.js'
-import { __asDBColumnValueSource } from '../nodes/column.js'
+import { newSequenceValueSource } from '../nodes/constants.js'
+import { typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { isColumn } from '../nodes/nodeQuestions.js'
+import { asDBColumnValueSource } from '../nodes/column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { getValueSourceOfObject } from '../typeSystem/valueSource.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { EqualableType } from '../typeSystem/equalable.js'
-import { __classOf, __adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
+import { classOf, adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
 import { registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
@@ -129,10 +129,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                     setPropertyName = columnName
                 }
                 const value = sets[setPropertyName]
-                const nodeColumn = __asDBColumnValueSource(column)
+                const nodeColumn = asDBColumnValueSource(column)
                 const sequenceName = nodeColumn[impl].sequenceName
                 if (!(setPropertyName in sets) && sequenceName) {
-                    values += this._nextSequenceValue(context, sequenceName, __classOf(nodeColumn))
+                    values += this._nextSequenceValue(context, sequenceName, classOf(nodeColumn))
                 } else {
                     values += this._appendSetValue(setPropertyName, i, column, value, context)
                 }
@@ -262,7 +262,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             if (!column) {
                 continue
             }
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             const sequenceName = nodeColumn[impl].sequenceName
             if (!sequenceName) {
                 continue
@@ -272,7 +272,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 result += ', '
             }
             if (nextValues) {
-                result += this._nextSequenceValue(context, sequenceName, __classOf(nodeColumn))
+                result += this._nextSequenceValue(context, sequenceName, classOf(nodeColumn))
             } else {
                 result += this._appendRawColumnName(column, context)
             }
@@ -357,14 +357,14 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 if (!column) {
                     continue
                 }
-                const nodeColumn = __asDBColumnValueSource(column)
+                const nodeColumn = asDBColumnValueSource(column)
                 if (!nodeColumn[impl].sequenceName) {
                     continue
                 }
 
                 addedColumns.push(columnName)
                 columnsForInsert[columnName] = column
-                const sequenceValue = __newSequenceValueSource('_nextSequenceValue', nodeColumn[impl].sequenceName, __adaptedTypeClassOf(__typeClassOf(nodeColumn), typeAdapterOfValueSource(nodeColumn)), 'required')
+                const sequenceValue = newSequenceValueSource('_nextSequenceValue', nodeColumn[impl].sequenceName, adaptedTypeClassOf(typeClassOf(nodeColumn), typeAdapterOfValueSource(nodeColumn)), 'required')
                 selectColumns[columnName] = sequenceValue
                 flatSelectColumns[columnName] = sequenceValue
             }
@@ -615,7 +615,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 } else {
                     column = shapePropertyValue
                 }
-                if (!__isColumn(column) || !(property in sets)) {
+                if (!isColumn(column) || !(property in sets)) {
                     continue
                 }
             } else {
@@ -625,7 +625,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 }
             }
 
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             updatePrimaryKey = updatePrimaryKey || nodeColumn[impl].isPrimaryKey
 
             if (columns) {
@@ -653,7 +653,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 if (!column) {
                     continue
                 }
-                const nodeColumn = __asDBColumnValueSource(column)
+                const nodeColumn = asDBColumnValueSource(column)
                 if (!nodeColumn[impl].isPrimaryKey) {
                     continue
                 }
@@ -784,7 +784,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         return true
     }
     _appendColumnNameForUpdate(column: DBColumn, _context: SqlBuildContext) {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         return this._escapedColumnName(nodeColumn)
     }
     _appendUpdateOldValueForUpdate(query: UpdateData, updatePrimaryKey: boolean, _requiredTables: Set<AnyTableOrView> | undefined, _context: SqlBuildContext) {
@@ -843,8 +843,8 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         if (requiredColumns) {
             const additionalColumns = Array.from(requiredColumns).sort((c1, c2) => {
-                const c1Private = __asDBColumnValueSource(c1)
-                const c2Private = __asDBColumnValueSource(c2)
+                const c1Private = asDBColumnValueSource(c1)
+                const c2Private = asDBColumnValueSource(c2)
                 const t1 = c1Private[impl].tableOrView
                 const t2 = c2Private[impl].tableOrView
                 const t1Impl = tableOrViewImplOf(t1)
@@ -873,7 +873,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 from += this._appendSql(nodeOf(column), context, false)
                 from += ' as '
 
-                const nodeColumn = __asDBColumnValueSource(column)
+                const nodeColumn = asDBColumnValueSource(column)
                 const tableOrViewImpl = tableOrViewImplOf(nodeColumn[impl].tableOrView)
                 if (tableOrViewImpl.as) {
                     from += this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)

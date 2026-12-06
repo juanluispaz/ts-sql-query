@@ -1,7 +1,7 @@
 import type { DynamicConditionExpression, DynamicFilter, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
-import { __createIfValueAlwaysNoop } from '../nodes/ifValue.js'
-import { __isIfValueAlwaysNoop } from '../nodes/nodeQuestions.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { createIfValueAlwaysNoop } from '../nodes/ifValue.js'
+import { isIfValueAlwaysNoop } from '../nodes/nodeQuestions.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from '../tables/queryColumns.js'
@@ -9,7 +9,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isBooleanValueSource, valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
-import { __classOf } from '../nodes/adaptedTypeClass.js'
+import { classOf } from '../nodes/adaptedTypeClass.js'
 import { filterOperation } from '../typeSystem/filterOperations.js'
 
 function joinPath(prefix: string, key: string): string {
@@ -33,7 +33,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processFilter(filter: DynamicFilter<any, any>, definitionColumns: QueryColumns, extension: any, prefix: string): ValueSource<any, BooleanType, any> {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
         
         if (filter === null || filter === undefined) {
             return result
@@ -94,7 +94,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processColumnFilter(filter: any, valueSource: any, extension: any, column: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
         for (const key in filter) {
             const value = filter[key]
 
@@ -116,7 +116,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 continue
             }
 
-            const valueClass = __classOf(valueSource) as FilterOperationsClass
+            const valueClass = classOf(valueSource) as FilterOperationsClass
             const operation = filterMethodOf(valueClass, key)
             if (operation === undefined) {
                 throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key }, 'Unknown operation with name "' + key + '" for the column "' + column + '" provided as dynamic filter condition')
@@ -143,7 +143,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processAndFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i]!, definition, extension, prefix)
             result = result.and(condition)
@@ -152,7 +152,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processOrFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i]!, definition, extension, prefix)
             result = result.or(condition)
@@ -161,7 +161,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
     }
 
     processAdditionalColumnFilter(filter: any, extension: any, path: string) {
-        let result: ValueSource<any, BooleanType, any> = __createIfValueAlwaysNoop('required')
+        let result: ValueSource<any, BooleanType, any> = createIfValueAlwaysNoop('required')
         for (const key in filter) {
             const value = filter[key]
 
@@ -225,8 +225,8 @@ function extensionConditionOf(extensionResult: unknown, value: unknown, path: st
     if (!isValueSource(extensionResult)) {
         error = new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_INVALID_EXTENSION_RETURN_TYPE', processedValue: value, returnedValue: extensionResult, path, extensionName: name }, 'Invalid return type for the ' + (isRule ? 'rule ' + name + ' at ' + path : 'extension ' + path) + '. Expected a boolean value source, but found ' + extensionResult + '. Processed value: ' + value)
     } else {
-        const nodeValueSource = __asNodeValueSource(extensionResult)
-        if (isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(extensionResult)) {
+        const nodeValueSource = asNodeValueSource(extensionResult)
+        if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(extensionResult)) {
             return extensionResult as ValueSource<any, BooleanType, any>
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
@@ -255,8 +255,8 @@ function filterMethodOf(valueClass: FilterOperationsClass, name: string): string
  */
 function conditionOf(result: unknown, value: unknown, column: string, key: string): ValueSource<any, BooleanType, any> {
     if (isValueSource(result)) {
-        const nodeValueSource = __asNodeValueSource(result)
-        if (isBooleanValueSource(nodeValueSource) || __isIfValueAlwaysNoop(result)) {
+        const nodeValueSource = asNodeValueSource(result)
+        if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(result)) {
             return result as ValueSource<any, BooleanType, any>
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)

@@ -4,9 +4,9 @@ import { projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { __newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
-import { __keptClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
-import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/ValueSourceNode.js'
+import { newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
+import { keptClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
+import { type NodeValueSource, asNodeValueSource, keepAggregatedArrayShape } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { tableOrViewImplOf } from './TableOrViewImpl.js'
 import { isUsableValue } from './queryColumns.js'
@@ -20,7 +20,7 @@ import { impl } from '../nodes/impl.js'
  */
 export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeClass {
     const projected = projectedTypeClassOf(valueSource)
-    return typeAdapterOfValueSource(valueSource) instanceof CustomBooleanTypeAdapter ? projected : __keptClassOf(valueSource, projected)
+    return typeAdapterOfValueSource(valueSource) instanceof CustomBooleanTypeAdapter ? projected : keptClassOf(valueSource, projected)
 }
 
 // See src/complexProjections/README.md, "The run-time twins"
@@ -39,8 +39,8 @@ function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, targ
             continue
         }
         if (isValueSource(column)) {
-            const nodeColumn = __asNodeValueSource(column)
-            const withColumn = __newDBColumn(projectedColumnClassOf(nodeColumn), table, prefix + property)
+            const nodeColumn = asNodeValueSource(column)
+            const withColumn = newDBColumn(projectedColumnClassOf(nodeColumn), table, prefix + property)
             if (forWithView) {
                 withColumnOptionalType(withColumn, nodeColumn[impl].optionalType)
             } else {
@@ -65,7 +65,7 @@ function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, targ
                 }
                 withColumn[impl].optionalType = optionalType
             }
-            __keepAggregatedArrayShape(withColumn, nodeColumn)
+            keepAggregatedArrayShape(withColumn, nodeColumn)
             target[property] = withColumn
         } else {
             const newTarget = {}
@@ -86,7 +86,7 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
             continue
         }
         if (isValueSource(column)) {
-            const nodeColumn = __asNodeValueSource(column)
+            const nodeColumn = asNodeValueSource(column)
             const optionalType = nodeColumn[impl].optionalType
 
             switch (optionalType) {
@@ -127,7 +127,7 @@ export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryCo
             continue
         }
         requiredTables.clear()
-        __asNodeValueSource(column)[impl].registerTableOrView(discovery, requiredTables)
+        asNodeValueSource(column)[impl].registerTableOrView(discovery, requiredTables)
         if (requiredTables.size > 1) {
             return false
         }

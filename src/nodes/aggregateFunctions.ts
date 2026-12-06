@@ -26,7 +26,7 @@ class AggregateFunctions0Node extends ValueSourceNode {
     }
 }
 
-export function __newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newAggregateFunctions0ValueSource(operation: keyof AggregateFunctions0, typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new AggregateFunctions0Node(optionalType, operation))
 }
 
@@ -74,7 +74,7 @@ class AggregateFunctions1Node extends ValueSourceNode {
     }
 }
 
-export function __newAggregateFunctions1ValueSource(operation: keyof AggregateFunctions1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newAggregateFunctions1ValueSource(operation: keyof AggregateFunctions1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new AggregateFunctions1Node(optionalType, operation, value))
 }
 
@@ -124,6 +124,6 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
     }
 }
 
-export function __newAggregateFunctions1or2ValueSource(operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newAggregateFunctions1or2ValueSource(operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new AggregateFunctions1or2Node(optionalType, operation, separator, value))
 }

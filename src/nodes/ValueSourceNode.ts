@@ -123,7 +123,7 @@ export abstract class ReceiverNode extends ValueSourceNode {
     }
 }
 
-export function __asNodeValueSource(valueSource: AnyValueSource | ILogicalValue | AnyType): NodeValueSource {
+export function asNodeValueSource(valueSource: AnyValueSource | ILogicalValue | AnyType): NodeValueSource {
     return valueSource as unknown as NodeValueSource
 }
 
@@ -160,7 +160,7 @@ export function newValueSourceLike<NODE extends ValueSourceNode>(valueSource: No
     return new (valueSource.constructor as ValueSourceConstructor)(node) as ValueSourceOf<NODE>
 }
 
-export function __keepAggregatedArrayShape(valueSource: NodeValueSource, source: NodeValueSource): void {
+export function keepAggregatedArrayShape(valueSource: NodeValueSource, source: NodeValueSource): void {
     const aggregatedArray = source[impl].aggregatedArray
     if (aggregatedArray) {
         valueSource[impl].aggregatedArray = aggregatedArray

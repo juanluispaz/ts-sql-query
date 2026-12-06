@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { ReceiverNode, type NodeValueSource, __keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
+import { ReceiverNode, type NodeValueSource, keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
 import type { Discovery } from './queryPart.js'
 import { impl } from './impl.js'
 
@@ -40,10 +40,10 @@ class AllowWhenNode extends ReceiverNode {
     // hasAggregation is the receiver's: a disallowed expression still contains its aggregate
 }
 
-export function __newAllowWhenValueSource(allowed: boolean, error: Error, valueSource: NodeValueSource, typeClass: DataTypeClass): NodeValueSource {
+export function newAllowWhenValueSource(allowed: boolean, error: Error, valueSource: NodeValueSource, typeClass: DataTypeClass): NodeValueSource {
     const vs = newValueSource(typeClass, new AllowWhenNode(valueSource, allowed, error))
     // The result reads the shape of an aggregated array from the value source it finds in the columns: an aggregated
     // array guarded by `allowWhen` (a select of one aggregated column used as a value, then `allowWhen`) keeps it
-    __keepAggregatedArrayShape(vs, valueSource)
+    keepAggregatedArrayShape(vs, valueSource)
     return vs
 }

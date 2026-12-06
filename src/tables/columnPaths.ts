@@ -1,6 +1,6 @@
 import { __isTableOrView } from './TableOrViewRoot.js'
 import { impl } from '../nodes/impl.js'
-import { __isColumn } from '../nodes/nodeQuestions.js'
+import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 
 /*
@@ -78,7 +78,7 @@ function collectColumnPaths(container: any, prefix: string, depth: number, targe
         if (!value || typeof value !== 'object') {
             continue
         }
-        if (__isColumn(value)) {
+        if (isColumn(value)) {
             target.push(prefix + property)
         } else if (depth < maxGroupDepth && isColumnsGroupCandidate(value)) {
             collectColumnPaths(value, prefix + property + '.', depth + 1, target)
@@ -224,7 +224,7 @@ function flattenShapeInto(shape: any, prefix: string, target: any): void {
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         const value = shape[property]
-        if (isColumnsGroupCandidate(value) && !__isColumn(value)) {
+        if (isColumnsGroupCandidate(value) && !isColumn(value)) {
             flattenShapeInto(value, prefix + property + '.', target)
         } else {
             target[prefix + property] = value

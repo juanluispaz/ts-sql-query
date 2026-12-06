@@ -5,7 +5,7 @@ import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
-import { __classOf } from './adaptedTypeClass.js'
+import { classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { type Discovery, QueryPart, operandOf } from './queryPart.js'
@@ -26,7 +26,7 @@ class SqlOperationStatic0Node extends ValueSourceNode {
     }
 }
 
-export function __newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newSqlOperationStatic0ValueSource(operation: keyof SqlOperationStatic0, typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new SqlOperationStatic0Node(optionalType, operation))
 }
 
@@ -66,7 +66,7 @@ class SqlOperationStatic1Node extends ValueSourceNode {
         this.valuePart = this.value instanceof QueryPart ? this.value : undefined
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, this.value, __classOf(this.valueSource), forceTypeCast)
+        return sqlBuilder[this.operation](context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
@@ -94,7 +94,7 @@ class SqlOperationStatic1Node extends ValueSourceNode {
     }
 }
 
-export function __newSqlOperationStatic1ValueSource(operation: keyof SqlOperationStatic1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newSqlOperationStatic1ValueSource(operation: keyof SqlOperationStatic1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new SqlOperationStatic1Node(optionalType, operation, value))
 }
 
@@ -116,15 +116,15 @@ abstract class ConstBaseNode extends ValueSourceNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
-            return sqlBuilder._typedConst(context, this.value, __classOf(this.valueSource))
+            return sqlBuilder._typedConst(context, this.value, classOf(this.valueSource))
         }
-        return sqlBuilder._const(context, this.value, __classOf(this.valueSource), forceTypeCast)
+        return sqlBuilder._const(context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
-            return sqlBuilder._typedConstForCondition(context, this.value, __classOf(this.valueSource))
+            return sqlBuilder._typedConstForCondition(context, this.value, classOf(this.valueSource))
         }
-        return sqlBuilder._constForCondition(context, this.value, __classOf(this.valueSource), forceTypeCast)
+        return sqlBuilder._constForCondition(context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override operationName(): keyof SqlOperation {
         return '_const'
@@ -172,7 +172,7 @@ export class ConstNode extends ConstBaseNode {
 
 export type SqlOperationConstValueSource = ValueSourceOf<ConstNode>
 
-export function __newSqlOperationConstValueSource(value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationConstValueSource {
+export function newSqlOperationConstValueSource(value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationConstValueSource {
     return newValueSource(typeClass, new ConstNode(optionalType, value, false))
 }
 
@@ -203,14 +203,14 @@ class ReusedConstNode extends ConstBaseNode {
 }
 
 /** The const, written with its type when typed, whose SQL is written once and then repeated (see ReusedConstNode) */
-export function __reusedConstOf(valueSource: AnyValueSource, typed: boolean): AnyValueSource {
+export function reusedConstOf(valueSource: AnyValueSource, typed: boolean): AnyValueSource {
     const vs = valueSource as unknown as ValueSourceOf<ConstBaseNode>
     const node = vs[impl]
     return newValueSourceLike(vs, new ReusedConstNode(node.optionalType, node.value, typed || node.forceTypeCast, { sql: undefined }))
 }
 
 /** The const written with its type: a copy, which keeps the SQL a reused const shares */
-export function __typedConstOf(valueSource: NodeValueSource): NodeValueSource {
+export function typedConstOf(valueSource: NodeValueSource): NodeValueSource {
     return newValueSourceLike(valueSource, (valueSource[impl] as ConstBaseNode).typedCopy())
 }
 
@@ -225,32 +225,32 @@ class SequenceNode extends ValueSourceNode {
         this.sequenceName = sequenceName
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, this.sequenceName, __classOf(this.valueSource))
+        return sqlBuilder[this.operation](context, this.sequenceName, classOf(this.valueSource))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
     }
 }
 
-export function __newSequenceValueSource(operation: keyof SqlSequenceOperation, sequenceName: string, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newSequenceValueSource(operation: keyof SqlSequenceOperation, sequenceName: string, typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new SequenceNode(optionalType, operation, sequenceName))
 }
 
 /** The null of a data type (`onlyWhenOrNull`, `ignoreWhenAsNull`): it reaches nothing */
 class NullNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._asNullValue(context, __classOf(this.valueSource))
+        return sqlBuilder._asNullValue(context, classOf(this.valueSource))
     }
     override operationName(): keyof SqlOperation {
         return '_asNullValue'
     }
 }
 
-export function __newNullValueSource(typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newNullValueSource(typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new NullNode(optionalType))
 }
 
 /** `true` or `false`, written as a condition where a condition goes */
-export function __createStaticBoolean(operation: '_true' | '_false'): any {
+export function createStaticBoolean(operation: '_true' | '_false'): any {
     return newValueSource(registeredDataType('boolean'), new SqlOperationStaticBooleanNode(operation))
 }

@@ -59,7 +59,7 @@ copy of a table or a view is a new instance of the user's class (`__newInstanceO
 arguments), so its constructor declares the columns again, now of the copy. `as` and `forUseInLeftJoinAs` give it
 the alias, the mark of a left join (every column optional, `__setColumnsForLeftJoin`) and the customization of the
 original; `oldValues` and `valuesForInsert` of a table, their alias (`_old_`, `_values_for_insert_`) and their mark. Values make their copies with `copyOfValues` (the same rows, written as the one `with` of
-the original, which the `source` of the impl of the copy keeps). A declared column is created by its node (`__newDBColumn`) with the class of its data type carrying its type adapter
+the original, which the `source` of the impl of the copy keeps). A declared column is created by its node (`newDBColumn`) with the class of its data type carrying its type adapter
 (`__declaredColumn`); a virtual column made with a fragment runs its builder the first time it is written
 (`__virtualColumnFromFragment`; see the exception in [nodes, "Rules"](../nodes/README.md#rules)).
 
@@ -95,7 +95,7 @@ type of the source (`ITable`), never by these marks: the columns of `Values` are
 updated. At run time its node, a `ColumnNode`, has `writable`, `isComputed`, `hasDefault` and
 `isPrimaryKey` ([`nodes/column.ts`](../nodes/column.ts)); `writable` must agree with the mark on every source, because
 [`extras/extractColumns.ts`](../extras/extractColumns.ts) filters by it: the `__as…Column` that each method of `Table` and `Values` calls
-gives the mark its type declares. `DBColumn` alone is rarely what a type asks for; at run time `__isColumn` answers it.
+gives the mark its type declares. `DBColumn` alone is rarely what a type asks for; at run time `isColumn` answers it.
 
 ## The columns in a group
 

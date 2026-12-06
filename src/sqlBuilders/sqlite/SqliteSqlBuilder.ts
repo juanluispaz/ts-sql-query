@@ -1,4 +1,4 @@
-import { __durationFieldsOf } from '../../nodes/durationOfFields.js'
+import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import type { PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns, OrderByEntry, PlainSelectData, CompoundSelectData } from '../SqlBuilder.js'
@@ -11,12 +11,12 @@ import type { DBColumn } from '../../tables/Column.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from '../../connections/sqlite/SqliteConfiguration.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { __asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { isExactDecimalSql, sqlFamilyOf, valueSourceTypeNameOf, isLocalDateTimeValueSource, isLocalDateValueSource, isLocalTimeValueSource, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isSqliteReservedWord } from './sqliteReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import { __classOf } from '../../nodes/adaptedTypeClass.js'
+import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { sqliteOperationsThatNeedParenthesis } from './sqliteOperationsThatNeedParenthesis.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
@@ -148,11 +148,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     /** An operand of the SQL builder (a part) of an exact decimal */
     _isCustomDecimal(value: unknown): boolean {
-        return value instanceof ValueSourceNode && isExactDecimalSql(__classOf(value.valueSource))
+        return value instanceof ValueSourceNode && isExactDecimalSql(classOf(value.valueSource))
     }
     /** A column of a projection, a table or an order by (a value source the user holds) of an exact decimal */
     _isCustomDecimalValueSource(value: unknown): boolean {
-        return isValueSource(value) && isExactDecimalSql(__classOf(__asNodeValueSource(value)))
+        return isValueSource(value) && isExactDecimalSql(classOf(asNodeValueSource(value)))
     }
     _canBeNull(value: unknown): boolean {
         if (value instanceof ValueSourceNode) {
@@ -824,7 +824,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         const inApplicationZone = !!this._connectionConfiguration.sqliteRunsInApplicationTimeZone
             && !isDate
             && !isLocalTextFormat(format)
-            && !(valueSource instanceof ValueSourceNode && isPlainTemporalClass(__classOf(valueSource.valueSource)))
+            && !(valueSource instanceof ValueSourceNode && isPlainTemporalClass(classOf(valueSource.valueSource)))
         const modifier = inApplicationZone ? ", 'localtime'" : ''
         switch (format) {
             case 'Unix time seconds as integer':
@@ -1386,7 +1386,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             seconds = constant.seconds === 0 && constant.nanoseconds === 0 ? undefined : this._appendValue(secondsModifier(constant.seconds, constant.nanoseconds), context, text, false)
         } else {
             const duration = value
-            if (__durationFieldsOf(duration)) {
+            if (durationFieldsOf(duration)) {
                 if (fields !== 'time' && this._durationHasPart(duration, 'M')) {
                     months = '(' + this._signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
                 }
@@ -1665,7 +1665,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             return this._canonicalDecimalSql(nodeOf(value), this._appendSql(nodeOf(value), context, false))
         }
         if (isOutermostQuery && this._getUuidStrategy() === 'uuid-extension') {
-            if (isUuidValueSource(__asNodeValueSource(value))) {
+            if (isUuidValueSource(asNodeValueSource(value))) {
                 return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
@@ -1687,7 +1687,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return 'json_object'
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
-        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+        if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
             return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
         }
         if (this._isCustomDecimalValueSource(value) && (distinct || this._isCanonicalDecimalText())) {
@@ -1698,7 +1698,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return this._appendSql(nodeOf(value), context, false)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+        if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
             return 'uuid_str(' + sql + ')'
         }
         return sql

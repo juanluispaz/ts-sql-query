@@ -41,6 +41,6 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
 }
 
 /** The name or the alias of a table or view; `rootClass` is ValueSourceRoot, which the factory gives */
-export function __newTableOrViewRawFragment(rootClass: DataTypeClass, tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): NodeValueSource {
+export function newTableOrViewRawFragment(rootClass: DataTypeClass, tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): NodeValueSource {
     return newValueSource(rootClass, new TableOrViewRawFragmentNode(tableOrView, operation, true, undefined))
 }

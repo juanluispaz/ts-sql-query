@@ -6,7 +6,7 @@ import { adapterKeptByValueWhenNull } from '../typeAdapters/adapterQuestions.js'
 import type { DataTypeName, DataTypeOfName, DataTypeValueOfName, DataTypeValueSourceOfName } from './dataTypeNames.js'
 import type { DataTypeFragmentExpression } from './fragments.js'
 import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
-import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
+import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { dataTypeClassFrom } from './dataTypeClasses.js'
 import { ValueSourceBaseType } from './valueSourceBase.js'
 import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
@@ -14,12 +14,12 @@ import type { BooleanType } from './logical.js'
 import type { DoubleType, IntType, NumberType } from './number.js'
 import type { ColumnMarkersOf } from './valueSource.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
-import { __sameTypeClassOf, __typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { __intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
-import { __newNoopValueSource, __newSqlOperation1ValueSource, __newSqlOperationIsNullValueSource } from '../nodes/operations.js'
-import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf, isValueSource } from '../nodes/valueSourceRoot.js'
-import { __adaptedTypeClassOf, __keptClassOf, __sqlDataTypeOf, __classOf, __computedClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { sameTypeClassOf, typeClassOf } from '../nodes/dataTypeClassOf.js'
+import { intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
+import { newNoopValueSource, newSqlOperation1ValueSource, newSqlOperationIsNullValueSource } from '../nodes/operations.js'
+import { asRequiredInOptionalObjectOf, ignoreWhenAsNullOf, onlyWhenOrNullOf, isValueSource } from '../nodes/valueSourceRoot.js'
+import { adaptedTypeClassOf, keptClassOf, sqlDataTypeOf, classOf, computedClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /**
  * The data type of the value of a null replaced by a fallback: the data type of the value source, but a number widens
@@ -121,27 +121,27 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
     protected const<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE>, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'required'>
     protected const<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE>, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'required'>
     protected const(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'required')
+        return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'required')
     }
 
     /** A value of a data type that can be null, for a method of a class of a data type of the user, as `optionalConst` of the connection */
     protected optionalConst<TYPE extends DataTypeName>(value: DataTypeValueOfName<TYPE> | null | undefined, type: TYPE, adapter?: TypeAdapter): DataTypeValueSourceOfName<TYPE, never, 'optional'>
     protected optionalConst<TYPE extends AnyNullableType>(value: ValueTypeOf<TYPE> | null | undefined, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<never, TYPE, 'optional'>
     protected optionalConst(value: any, type: string | AnyTypeClass, adapter?: TypeAdapter): any {
-        return __newSqlOperationConstValueSource(value, __adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'optional')
+        return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'optional')
     }
 
     /** Whether this value is null, SQL `is null`. The result is never null */
     isNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
     isNull(): any {
-        const vs = __asNodeValueSource(this)
-        return __newSqlOperationIsNullValueSource('_isNull', vs, internalDataType('condition'), 'required')
+        const vs = asNodeValueSource(this)
+        return newSqlOperationIsNullValueSource('_isNull', vs, internalDataType('condition'), 'required')
     }
     /** Whether this value is not null, SQL `is not null`. The result is never null */
     isNotNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
     isNotNull(): any {
-        const vs = __asNodeValueSource(this)
-        return __newSqlOperationIsNullValueSource('_isNotNull', vs, internalDataType('condition'), 'required')
+        const vs = asNodeValueSource(this)
+        return newSqlOperationIsNullValueSource('_isNotNull', vs, internalDataType('condition'), 'required')
     }
     /**
      * This value, or the one given when it is null: SQL `coalesce` (or the function of the
@@ -156,8 +156,8 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     valueWhenNull<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, OptionalityOf<VALUE>>
     valueWhenNull(value: any): any {
-        const vs = __asNodeValueSource(this)
-        let typeClass = __typeClassOf(vs)
+        const vs = asNodeValueSource(this)
+        let typeClass = typeClassOf(vs)
         // An int with a fallback that is a double gives a double, as the operations of the group number do
         // (promotedNumberOperation in number.ts): the database computes coalesce(<int>, <double>) as a double, so a row
         // where the int is null gives the fraction of the fallback, which an int would reject. TypeScript can't tell 2
@@ -166,23 +166,23 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         // and the types accept only a fallback of it.
         if (vs instanceof (registeredDataType('int') as unknown as abstract new () => unknown)) {
             const doubleClass = registeredDataType('double')
-            if (__intOperandIsDouble(value, doubleClass as unknown as abstract new () => unknown)) {
+            if (intOperandIsDouble(value, doubleClass as unknown as abstract new () => unknown)) {
                 typeClass = doubleClass
             }
         }
         // The value is the one of the receiver or of the fallback: the receiver's type adapter, when the data type
         // stays the one of the receiver (an int that becomes a double has none)
-        let resultClass = typeClass === __typeClassOf(vs) ? __keptClassOf(vs, typeClass) : typeClass
-        if (isValueSource(value) && !sameSqlDataType(__sqlDataTypeOf(resultClass), __sqlDataTypeOf(__classOf(value)))) {
+        let resultClass = typeClass === typeClassOf(vs) ? keptClassOf(vs, typeClass) : typeClass
+        if (isValueSource(value) && !sameSqlDataType(sqlDataTypeOf(resultClass), sqlDataTypeOf(classOf(value)))) {
             // The value can be the one of the fallback, of another SQL data type: it has the conversions of the receiver,
             // but not its SQL data type
-            resultClass = __computedClassOf(vs, resultClass)
+            resultClass = computedClassOf(vs, resultClass)
         }
         const typeAdapter = typeAdapterOfValueSource(vs)
         if (typeAdapter !== undefined && !adapterKeptByValueWhenNull(typeAdapter, isValueSource(value) ? typeAdapterOfValueSource(value) : undefined)) {
             resultClass = typeClass
         }
-        return __newSqlOperation1ValueSource('_valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))
+        return newSqlOperation1ValueSource('_valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))
     }
     /**
      * Null when this value is equal to the one given, and this value otherwise: SQL `nullif`.
@@ -195,7 +195,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     nullIfValue<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, 'optional'>
     nullIfValue(value: any): any {
-        return __newSqlOperation1ValueSource('_nullIfValue', this, value, __keptClassOf(this, __typeClassOf(this)), 'optional')
+        return newSqlOperation1ValueSource('_nullIfValue', this, value, keptClassOf(this, typeClassOf(this)), 'optional')
     }
     /**
      * This same value, typed as optional (it can be null). The SQL doesn't change: use it to
@@ -203,8 +203,8 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     asOptional(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
     asOptional(): any {
-        const vs = __asNodeValueSource(this)
-        const result = __newNoopValueSource(vs, __keptClassOf(vs, __sameTypeClassOf(vs)), 'optional')
+        const vs = asNodeValueSource(this)
+        const result = newNoopValueSource(vs, keptClassOf(vs, sameTypeClassOf(vs)), 'optional')
         return result
     }
     /**
@@ -214,7 +214,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     asRequiredInOptionalObject(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'requiredInOptionalObject'> & ColumnMarkersOf<this>
     asRequiredInOptionalObject(): any {
-        return __asRequiredInOptionalObjectOf(this)
+        return asRequiredInOptionalObjectOf(this)
     }
     /**
      * This value when `when` is true; otherwise a null in its place, so the query keeps the
@@ -222,7 +222,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     onlyWhenOrNull(when: boolean): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
     onlyWhenOrNull(when: boolean): any {
-        return __onlyWhenOrNullOf(this, when)
+        return onlyWhenOrNullOf(this, when)
     }
     /**
      * A null in place of this value when `when` is true, and this value otherwise, so the
@@ -230,6 +230,6 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     ignoreWhenAsNull(when: boolean): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
     ignoreWhenAsNull(when: boolean): any {
-        return __ignoreWhenAsNullOf(this, when)
+        return ignoreWhenAsNullOf(this, when)
     }
 }

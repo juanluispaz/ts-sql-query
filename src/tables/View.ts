@@ -3,7 +3,7 @@ import { TableOrViewRuntime } from './TableOrViewRoot.js'
 import { __newInstanceOf, __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
-import { __asOptional } from '../nodes/column.js'
+import { asOptionalViewColumn } from '../nodes/column.js'
 import type { connection, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
 import type { NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NView } from '../vocabulary/sourceName.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -72,7 +72,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      */
     protected optionalColumn<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapter?: TypeAdapter): ValueSource<SOURCE, TYPE, 'optional'>
     protected optionalColumn(name: string, type: string | AnyTypeClass, adapter?: TypeAdapter): any { // Returns any to avoid: Type instantiation is excessively deep and possibly infinite.ts(2589)
-        return __asOptional(__declaredColumn(this, name, type, adapter))
+        return asOptionalViewColumn(__declaredColumn(this, name, type, adapter))
     }
 
     /**

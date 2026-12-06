@@ -1,4 +1,4 @@
-import { __durationFieldsOf } from '../../nodes/durationOfFields.js'
+import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { SelectData, WithValuesData } from '../SqlBuilder.js'
@@ -15,18 +15,18 @@ import { sqlFamilyOf, temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestio
 import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlParamTypes.js'
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import { __asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { __asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
+import { asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode } from '../../nodes/operations.js'
-import { __typedConstOf, ConstNode } from '../../nodes/constants.js'
+import { typedConstOf, ConstNode } from '../../nodes/constants.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { temporalFor } from '../../values/temporal/temporal.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { durationOfParts, isZeroDuration } from '../../values/temporal/durationValues.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
-import { __classOf } from '../../nodes/adaptedTypeClass.js'
+import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
@@ -106,7 +106,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         // From 18 a column of `oldValues()` is `old.col` in the returning; a bare column there is the new value
         if (this._connectionConfiguration.compatibilityVersion >= 18_000_000) {
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             const tableOrView = nodeColumn[impl].tableOrView
             if (tableOrViewImplOf(tableOrView).oldValues) {
                 return 'old.' + this._escapedColumnName(nodeColumn)
@@ -149,7 +149,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return result + '_' + (hash >>> 0).toString(16)
     }
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
-        const nodeValueSource = __asNodeValueSource(value)
+        const nodeValueSource = asNodeValueSource(value)
         if (nodeValueSource.isConstValue()) {
             return this._appendSql(nodeOf(value), context, true)
         }
@@ -171,14 +171,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         if (operation !== undefined) {
             // An aggregated array (`json_agg($1)`, `json_build_object('a', $1)`) has no operation and always needs it
-            if (sqlFamilyOf(__classOf(nodeOperand)) === 'character string' || !this._operationNeedsTypedConst(operation, operand, __classOf(nodeOperand), otherOperand)) {
+            if (sqlFamilyOf(classOf(nodeOperand)) === 'character string' || !this._operationNeedsTypedConst(operation, operand, classOf(nodeOperand), otherOperand)) {
                 return operand
             }
         }
         if (this._isTypedOperand(otherOperand) || this._isTypedOperand(otherOperand2)) {
             return operand
         }
-        return nodeOf(__typedConstOf(nodeOperand)) as T
+        return nodeOf(typedConstOf(nodeOperand)) as T
     }
     override _typesTemporalConsts(): boolean {
         // The parts of a const are taken with extract, and two dates subtracted: they need its type
@@ -271,7 +271,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             if (columns) {
                 columns += ', '
             }
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             columns += this._appendColumnAlias(nodeColumn[impl].name, context)
         }
         result += '(' + columns + ')'
@@ -490,7 +490,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * the instant of the text, a timestamptz, and its zone the one in brackets (see _pgZoneOf)
      */
     override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
-        if (isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
+        if (isZonedDateTimeClass(classOf(asDBColumnValueSource(column)))) {
             return "split_part(" + super._appendColumnName(column, context) + ", '[', 1)::timestamptz"
         }
         return super._appendColumnName(column, context)
@@ -500,7 +500,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * value computed in the query, its instant in UTC with a Z, followed by its zone in brackets
      */
     override _appendValueForColumn(column: DBColumn, value: any, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (!isZonedDateTimeClass(__classOf(__asDBColumnValueSource(column)))) {
+        if (!isZonedDateTimeClass(classOf(asDBColumnValueSource(column)))) {
             return super._appendValueForColumn(column, value, context, forceTypeCast)
         }
         if (isZonedDateTimeValue(value)) {
@@ -891,7 +891,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             }
         }
         const duration: SqlPart = value
-        if (__durationFieldsOf(duration)) {
+        if (durationFieldsOf(duration)) {
             const parts = this._zonedDurationOfFieldsParts(context, duration, sign)
             const time = parts.seconds === undefined ? (parts.nanoseconds === undefined ? undefined : parts.nanoseconds + ' / 1000000000.0') : parts.nanoseconds === undefined ? parts.seconds : parts.seconds + ' + ' + parts.nanoseconds + ' / 1000000000.0'
             if (parts.months === undefined && parts.days === undefined && time === undefined) {
@@ -912,14 +912,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return { months: negative + months, days: negative + days, seconds: negative + '(' + sql + " - date_trunc('day', " + sql + '))', hasDate: months + ' <> 0 or ' + days + ' <> 0' }
     }
     override _datePlusDurationMonths(context: SqlBuildContext, valueSource: SqlPart, duration: SqlPart, sign: 1 | -1): string {
-        if (this._isDurationKeptAsText(duration) || __durationFieldsOf(duration)) {
+        if (this._isDurationKeptAsText(duration) || durationFieldsOf(duration)) {
             return super._datePlusDurationMonths(context, valueSource, duration, sign)
         }
         // An interval that is its months (else the query fails): added as it is, the day kept in the month
         return 'cast(' + this._appendSqlParenthesis(valueSource, context, false) + (sign < 0 ? ' - ' : ' + ') + this._appendSqlParenthesis(duration, context, false) + ' as date)'
     }
     override _durationIntervalAsText(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (__durationFieldsOf(valueSource)) {
+        if (durationFieldsOf(valueSource)) {
             // The text of its fields, as given, as the library writes a duration it sends (an interval would balance its time)
             return super._durationOfFields(context, valueSource)
         }
@@ -928,7 +928,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     /** A duration of fields of the query, an interval of them; an error of the query when they have different signs */
     override _durationOfFields(context: SqlBuildContext, valueSource: SqlPart): string {
-        const fields = __durationFieldsOf(valueSource)!
+        const fields = durationFieldsOf(valueSource)!
         let interval = ''
         interval = this._makeIntervalArgument(context, interval, 'years', fields.years)
         interval = this._makeIntervalArgument(context, interval, 'months', fields.months)
@@ -1034,7 +1034,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * its era, and its zone in brackets (null for a null instant: PostgreSQL concatenates a null as a null)
      */
     override _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        if (isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
+        if (isZonedDateTimeClass(classOf(asNodeValueSource(value)))) {
             if (sql === '') {
                 // Only whether the column is converted is asked
                 return 'zonedDateTime'
@@ -1079,7 +1079,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * a_N_, where the text of the column isn't)
      */
     override _appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
-        if (!isValueSource(value) || !isZonedDateTimeClass(__classOf(__asNodeValueSource(value)))) {
+        if (!isValueSource(value) || !isZonedDateTimeClass(classOf(asNodeValueSource(value)))) {
             return super._appendAggregatedArrayValueProjection(value, sql, context)
         }
         if (sql === '' || !context) {
@@ -1115,7 +1115,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             return sql
         }
         const nodeValueSource = valueSource.valueSource
-        const zoned = postgreSqlZonedValueSql(sql, __classOf(nodeValueSource), this._connectionConfiguration.dateToConvertTimesBetweenZones)
+        const zoned = postgreSqlZonedValueSql(sql, classOf(nodeValueSource), this._connectionConfiguration.dateToConvertTimesBetweenZones)
         return zoned ? '(' + zoned + " at time zone 'UTC')" : sql
     }
 }

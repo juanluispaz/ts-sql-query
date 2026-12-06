@@ -6,7 +6,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isIntegerSql, sqlFamilyOf, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextAsTextOperand, __hasUuidText, __isUuidOperand, __isUuidText, __uuidTextAsTextValue } from './uuidTextSql.js'
-import { __classOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
+import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { arithmeticOperandClassOf, valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
@@ -657,7 +657,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (!(operand instanceof ValueSourceNode)) {
             return 'unknown'
         }
-        switch (sqlFamilyOf(__classOf(operand.valueSource))) {
+        switch (sqlFamilyOf(classOf(operand.valueSource))) {
             case 'approximate numeric':
                 return 'approximate'
             case 'exact numeric':
@@ -772,7 +772,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     _asNullValue(context: SqlBuildContext, typeClass: DataTypeClass): string {
         // The literal null is not a parameter
         const adapterContext = this._typeAdapterContextOf(context)
-        adapterContext.prepareParam(undefined, undefined, false, typeClass, __sqlDataTypeOf(typeClass))
+        adapterContext.prepareParam(undefined, undefined, false, typeClass, sqlDataTypeOf(typeClass))
         adapterContext.valueSentToDB = null
         let result
         result = this._nextTypeAdapter.transformPlaceholder('null', adapterContext)
@@ -981,7 +981,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
             return true
         }
         if (value instanceof ValueSourceNode) {
-            return sqlFamilyOf(__classOf(value.valueSource)) === 'approximate numeric'
+            return sqlFamilyOf(classOf(value.valueSource)) === 'approximate numeric'
         }
         return typeof value === 'number' && !Number.isInteger(value)
     }
@@ -1033,9 +1033,9 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (value instanceof ValueSourceNode) {
             const nodeValue = value.valueSource
             if (nodeValue.isConstValue()) {
-                return Number.isInteger(this._transformParamToDB(nodeValue.getConstValue(), __classOf(nodeValue)))
+                return Number.isInteger(this._transformParamToDB(nodeValue.getConstValue(), classOf(nodeValue)))
             }
-            return isIntegerSql(__classOf(nodeValue))
+            return isIntegerSql(classOf(nodeValue))
         }
         return false
     }
@@ -1441,13 +1441,13 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         return 'count(distinct ' + this._appendSql(value, context, false) + ')'
     }
     _max(context: SqlBuildContext, value: any): string {
-        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(__classOf(value.valueSource))) {
+        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(classOf(value.valueSource))) {
             return this._zonedTextMinOrMax('max', context, value)
         }
         return 'max(' + this._appendSql(value, context, false) + ')'
     }
     _min(context: SqlBuildContext, value: any): string {
-        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(__classOf(value.valueSource))) {
+        if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(classOf(value.valueSource))) {
             return this._zonedTextMinOrMax('min', context, value)
         }
         return 'min(' + this._appendSql(value, context, false) + ')'

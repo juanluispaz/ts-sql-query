@@ -160,8 +160,8 @@ result, the base declares it through a type that asks the data type, like `Coale
   `ValueSourceRoot`, in [`src/nodes/`](../nodes/README.md). `BaseType` extends it through a cast that TypeScript doesn't
   see (`ValueSourceRoot as unknown as abstract new () => object`), so the types and the `.d.ts` are only those of the
   classes. A method doesn't read those fields: it passes `this` to the functions of the nodes, which take it as its data
-  type (`AnyType`) and read the fields with `__asNodeValueSource` (see the README of the nodes).
-- A method gives a value source of the same data type with `__typeClassOf(this)` (or `__sameTypeClassOf(this)` when the
+  type (`AnyType`) and read the fields with `asNodeValueSource` (see the README of the nodes).
+- A method gives a value source of the same data type with `typeClassOf(this)` (or `sameTypeClassOf(this)` when the
   result keeps the SQL of the receiver): the class of its data type, without the subclass that carries a type adapter.
   A base can't import at run time the data types that extend it (see below): it asks the registry of the data types
   for them when the method is called (`internalDataType('condition')`, the boolean of a condition its comparisons
@@ -171,9 +171,9 @@ result, the base declares it through a type that asks the data type, like `Coale
 - A data type can say, in `static [computedType]`, the class a value computed from it gets, when it is not its own:
   the text of a uuid (`UuidTextType`, [`uuidText.ts`](./uuidText.ts), only for the run time: TypeScript sees a
   `StringType`) is still the uuid in SQL, and the SQL builder converts it where it meets another text. A method gives
-  a computed value the class `__typeClassOf` says (`concat`, `valueWhenNull` or `max` of the text of a uuid give a
+  a computed value the class `typeClassOf` says (`concat`, `valueWhenNull` or `max` of the text of a uuid give a
   text), and a value source that keeps the SQL of another one (`allowWhen`, `asOptional`, a column of a `with`, a
-  select used as a value) its very class (`__sameTypeClassOf`). The boolean of a condition is the other one
+  select used as a value) its very class (`sameTypeClassOf`). The boolean of a condition is the other one
   (`BooleanConditionType`, in [`logical.ts`](./logical.ts)): a comparison, `and`, `or`, `negate`, `exists`, a fragment of
   a boolean and the neutral are conditions in SQL, which a database without a boolean value writes as they are where a
   condition goes and turns into a value elsewhere (`isCondition`); it has the methods only the conditions have
@@ -185,8 +185,8 @@ result, the base declares it through a type that asks the data type, like `Coale
 - A value source has two axes apart: its data type (its class) and its **node**: how it is written and what it
   reaches in the tree (a constant, a function of a value source, a fragment, a column, an aggregate, ...). The nodes are
   in [`src/nodes/`](../nodes/README.md), which explains them; a method of a class creates its result with the function of
-  a node, passing `this` and the class of the result, which says its type adapter (`__operation1(this, '_add', value,
-  __computedTypeClassOf(this))`, `__operation0(this, '_length', IntType)`; see "The type adapter of a
+  a node, passing `this` and the class of the result, which says its type adapter (`operation1(this, '_add', value,
+  computedTypeClassOf(this))`, `operation0(this, '_length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
 - Outside the classes, the value sources are created with the creation of their node, imported from its file of
   `src/nodes/`, and recognised with [`nodeQuestions.ts`](../nodes/nodeQuestions.ts) (`__is*`); the doors to the nodes
@@ -194,7 +194,7 @@ result, the base declares it through a type that asks the data type, like `Coale
   runtime is not typed by the data type: the code that calls them declares what it creates. They receive the class of
   the data type: a method that takes a data type turns a name of a built-in one into its class once, with
   `dataTypeClassFrom` of [`dataTypeClasses.ts`](./dataTypeClasses.ts), and a value source of the data type of another
-  one takes its class (`__typeClassOf`). `dataTypeClasses.ts` also gives the class a value given to an operation is sent
+  one takes its class (`typeClassOf`). `dataTypeClasses.ts` also gives the class a value given to an operation is sent
   with (see "The class of a value given to an operation"). Among the classes, only `NullableType` imports it, for the
   methods a data type of the user writes its own methods with (`fragmentWithType`, `const`, `optionalConst`).
 

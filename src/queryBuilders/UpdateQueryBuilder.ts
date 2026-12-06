@@ -14,8 +14,8 @@ import { __expandColumnNames, __flattenSets, __flattenShape, __tableWithColumnPa
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __isColumn } from '../nodes/nodeQuestions.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { isColumn } from '../nodes/nodeQuestions.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
@@ -181,7 +181,7 @@ export class UpdateData extends MutationData {
             return false
         }
         if (this.where) {
-            result = __asNodeValueSource(this.where)[impl].isAllowed(discovery)
+            result = asNodeValueSource(this.where)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -219,7 +219,7 @@ export class UpdateData extends MutationData {
         if (__joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && __asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
+        if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
@@ -345,9 +345,9 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
             const property = properties[i]!
             const value = shape[property]
             // It will review only the properties that can be used as shape, skipping the other one to allow more complex usages
-            if (typeof value === 'string' || __isColumn(value)) {
+            if (typeof value === 'string' || isColumn(value)) {
                 const currentShapeValue = currentShape[property]
-                if (typeof currentShapeValue === 'string' || __isColumn(currentShapeValue)) {
+                if (typeof currentShapeValue === 'string' || isColumn(currentShapeValue)) {
                     throw new TsSqlProcessingError({ reason: 'INVALID_SHAPE_OVERRIDE', property }, 'You cannot override the previously defined shape property with name ' + property)
                 }
             }
@@ -471,7 +471,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> imp
 
     override returningOneColumn(column: AnyValueSource): any {
         const result = super.returningOneColumn(column)
-        result[impl].oldValues = __asNodeValueSource(column)[impl].getOldValues(this[impl].sqlBuilder.discovery)
+        result[impl].oldValues = asNodeValueSource(column)[impl].getOldValues(this[impl].sqlBuilder.discovery)
         return result
     }
 }

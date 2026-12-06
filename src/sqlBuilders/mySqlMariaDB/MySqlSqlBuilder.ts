@@ -10,8 +10,8 @@ import type { DBColumn } from '../../tables/Column.js'
 import { isMySqlReservedWord } from './mySqlReservedWords.js'
 import { sqlFamilyOf, isUuidValueSource } from '../../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
-import { __asDBColumnValueSource } from '../../nodes/column.js'
-import { __asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
+import { asDBColumnValueSource } from '../../nodes/column.js'
+import { asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 
@@ -40,7 +40,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, context: SqlBuildContext): string {
         // MySQL 8.0.19 adds a row alias to insert … on duplicate key update (`as _new_`), and 8.0.20 deprecates values(col)
         if (this._connectionConfiguration.compatibilityVersion >= 8_000_019) {
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             return this._escape(this._updateNewAlias(), true) + '.' + this._escapedColumnName(nodeColumn)
         }
         return super._appendRawColumnNameForValuesForInsert(column, context)
@@ -90,7 +90,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     }
     override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this._getUuidStrategy() === 'binary') {
-            if (isUuidValueSource(__asNodeValueSource(value))) {
+            if (isUuidValueSource(asNodeValueSource(value))) {
                 return 'bin_to_uuid(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
         }
@@ -126,13 +126,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return "replace(" + super._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast) + ", '$', '" + this._literalBackslash() + "$')"
     }
     override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
-        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
+        if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
             return 'bin_to_uuid(' + super._appendAggregateArrayValue(value, distinct, context) + ')'
         }
         return super._appendAggregateArrayValue(value, distinct, context)
     }
     override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (isUuidValueSource(__asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
+        if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'binary') {
             return 'bin_to_uuid(' + sql + ')'
         }
         return sql

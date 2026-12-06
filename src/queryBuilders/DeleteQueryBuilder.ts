@@ -10,7 +10,7 @@ import { AbstractMutationQueryBuilder, MutationData } from './AbstractMutationQu
 import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, addWithsOf, hasAggregationIn, isAllowedIn } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
@@ -115,7 +115,7 @@ export class DeleteData extends MutationData {
             return false
         }
         if (this.where) {
-            result = __asNodeValueSource(this.where)[impl].isAllowed(discovery)
+            result = asNodeValueSource(this.where)[impl].isAllowed(discovery)
             if (!result) {
                 return false
             }
@@ -147,7 +147,7 @@ export class DeleteData extends MutationData {
         if (__joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
-        if (this.where && __asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
+        if (this.where && asNodeValueSource(this.where)[impl].hasAggregation(discovery)) {
             return true
         }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {

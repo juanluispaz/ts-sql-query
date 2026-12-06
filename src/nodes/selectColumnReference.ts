@@ -34,11 +34,11 @@ export class SelectColumnReferenceNode extends ReceiverNode {
 }
 
 /** The reference to the column of a select given, used in its having */
-export function __newSelectColumnReference(column: NodeValueSource): NodeValueSource {
+export function newSelectColumnReference(column: NodeValueSource): NodeValueSource {
     return newValueSourceLike(column, new SelectColumnReferenceNode(column))
 }
 
 /** Whether the value is the reference to a column of a select, used in its having */
-export function __isSelectColumnReference(value: unknown): boolean {
+export function isSelectColumnReference(value: unknown): boolean {
     return value instanceof ValueSourceRoot && value[impl] instanceof SelectColumnReferenceNode
 }

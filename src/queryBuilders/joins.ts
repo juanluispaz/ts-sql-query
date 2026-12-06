@@ -2,7 +2,7 @@ import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
-import { __asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -60,7 +60,7 @@ export function __joinsAreAllowed(joins: Array<JoinData> | undefined, discovery:
         if (!tableOrViewImplOf(join.tableOrView).isAllowed(discovery)) {
             return false
         }
-        if (join.on && !__asNodeValueSource(join.on)[impl].isAllowed(discovery)) {
+        if (join.on && !asNodeValueSource(join.on)[impl].isAllowed(discovery)) {
             return false
         }
     }
@@ -73,7 +73,7 @@ export function __joinsHaveAggregation(joins: Array<JoinData> | undefined, disco
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (join.on && __asNodeValueSource(join.on)[impl].hasAggregation(discovery)) {
+        if (join.on && asNodeValueSource(join.on)[impl].hasAggregation(discovery)) {
             return true
         }
     }

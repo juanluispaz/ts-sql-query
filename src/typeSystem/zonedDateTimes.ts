@@ -6,8 +6,8 @@ import type { IntOfQuery, AnyValueSource, CombinedOptionality, CombinedOptionali
 import type { DataTypeOf, AnyType, IValueWithType, OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import type { NSource, NDBWithType } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
-import { __newSqlOperation2ValueSource, __operation0, __operation1 } from '../nodes/operations.js'
-import { __newSqlOperationConstValueSource } from '../nodes/constants.js'
+import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
+import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { getOptionalType2 } from '../nodes/operands.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -16,7 +16,7 @@ import { plainTemporalDifferenceOf } from './temporalOptions/plainTemporalDiffer
 import { plainTemporalRoundingOf } from './temporalOptions/plainTemporalRounding.js'
 import { instantDifferenceOptionsOf } from './temporalOptions/instantOptions.js'
 
-import { __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
+import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { DoubleType, IntType } from './number.js'
 import { DurationType, durationArgument } from './durations.js'
 import { durationFieldNames } from '../nodes/durationOfFields.js'
@@ -45,7 +45,7 @@ const zonedDateTimeSqlDataType: SqlDataType = { family: 'datetime', fields: 'tim
 
 /** The date and time of the zoned date and time in its zone: a plainDateTime */
 function plainDateTimeOf(valueSource: AnyType): any {
-    return __operation0(valueSource, '_zonedToPlainDateTime', PlainDateTimeType)
+    return operation0(valueSource, '_zonedToPlainDateTime', PlainDateTimeType)
 }
 
 /**
@@ -53,7 +53,7 @@ function plainDateTimeOf(valueSource: AnyType): any {
  * it: the database computes the value once and names it
  */
 function referenceOf(zoned: AnyType): any {
-    return __operation0(zoned, '_zonedOperandReference', __computedTypeClassOf(zoned))
+    return operation0(zoned, '_zonedOperandReference', computedTypeClassOf(zoned))
 }
 
 /**
@@ -61,13 +61,13 @@ function referenceOf(zoned: AnyType): any {
  * in the zone of the zoned date and time, as Temporal interprets it
  */
 function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: unknown): any {
-    return __newSqlOperation2ValueSource('_zonedOfWallClockIn', wallClock, zoned, interpretation, __computedTypeClassOf(zoned), getOptionalType2(wallClock, zoned))
+    return newSqlOperation2ValueSource('_zonedOfWallClockIn', wallClock, zoned, interpretation, computedTypeClassOf(zoned), getOptionalType2(wallClock, zoned))
 }
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
 function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): any {
     const rejecting = isRejectingOverflow(options) ? (operation === '_zonedAddDuration' ? '_zonedAddDurationRejecting' : '_zonedSubtractDurationRejecting') : operation
-    return __operation1(valueSource, rejecting, durationArgument(duration, durationFieldNames), __computedTypeClassOf(valueSource))
+    return operation1(valueSource, rejecting, durationArgument(duration, durationFieldNames), computedTypeClassOf(valueSource))
 }
 
 /**
@@ -80,18 +80,18 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
     if (!settings) {
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + JSON.stringify(options))
     }
-    const operand = isValueSource(other) ? other : __newSqlOperationConstValueSource(other, __computedTypeClassOf(valueSource), 'required')
+    const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
     const optionalType = getOptionalType2(valueSource, operand)
     const largestUnit = settings.largestUnit
     if (largestUnit === 'year' || largestUnit === 'month' || largestUnit === 'week' || largestUnit === 'day') {
-        return __newSqlOperation2ValueSource(operation === '_until' ? '_zonedUntil' : '_zonedSince', valueSource, operand, options, DurationType, optionalType)
+        return newSqlOperation2ValueSource(operation === '_until' ? '_zonedUntil' : '_zonedSince', valueSource, operand, options, DurationType, optionalType)
     }
-    return __newSqlOperation2ValueSource(operation, inUtcOf(valueSource), inUtcOf(operand), instantDifferenceOptionsOf(options, 'hour'), DurationType, optionalType)
+    return newSqlOperation2ValueSource(operation, inUtcOf(valueSource), inUtcOf(operand), instantDifferenceOptionsOf(options, 'hour'), DurationType, optionalType)
 }
 
 /** The wall clock in UTC of the instant of the zoned date and time, a plainDateTime: where the time is computed */
 function inUtcOf(valueSource: AnyType | AnyValueSource): any {
-    return __operation0(valueSource, '_zonedInUtc', PlainDateTimeType)
+    return operation0(valueSource, '_zonedInUtc', PlainDateTimeType)
 }
 
 /** The zone given checked as Temporal checks it, when it is a value: an IANA name or an offset; a value source as it is */
@@ -113,7 +113,7 @@ function checkedTimeZone(timeZone: unknown): unknown {
 
 /** The instant of the value source in the zone given, of the class given (see InstantsType.toZonedDateTimeISO) */
 export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: DataTypeClass): any {
-    return __operation1(instant, '_instantToZoned', checkedTimeZone(timeZone), typeClass)
+    return operation1(instant, '_instantToZoned', checkedTimeZone(timeZone), typeClass)
 }
 
 /** The wall clock of the value source in the zone given, with its disambiguation (see PlainDateTimesType.toZonedDateTime) */
@@ -123,7 +123,7 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
         throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options of toZonedDateTime: ' + JSON.stringify(options))
     }
     const zone = checkedTimeZone(timeZone)
-    return __newSqlOperation2ValueSource('_plainDateTimeToZoned', wallClock, zone, disambiguation, ZonedDateTimeType, getOptionalType2(wallClock, zone))
+    return newSqlOperation2ValueSource('_plainDateTimeToZoned', wallClock, zone, disambiguation, ZonedDateTimeType, getOptionalType2(wallClock, zone))
 }
 
 /**
@@ -139,12 +139,12 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The instant of the zoned date and time: Temporal's `toInstant` */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
     toInstant(): any {
-        return __operation0(this, '_zonedToInstant', InstantType)
+        return operation0(this, '_zonedToInstant', InstantType)
     }
     /** The instant of the zoned date and time as a localDateTime, a Date, which stops at the millisecond */
     toLocalDateTime(): ValueSource<SourceOf<this>, LocalDateTimeType, OptionalityOf<this>>
     toLocalDateTime(): any {
-        return __operation0(__operation0(this, '_zonedToInstant', InstantType), '_toDateValue', LocalDateTimeType)
+        return operation0(operation0(this, '_zonedToInstant', InstantType), '_toDateValue', LocalDateTimeType)
     }
     /** The date and time in its zone, a plainDateTime: Temporal's `toPlainDateTime` */
     toPlainDateTime(): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
@@ -154,94 +154,94 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date in its zone, a plainDate: Temporal's `toPlainDate` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(plainDateTimeOf(this), '_toPlainDate', PlainDateType)
+        return operation0(plainDateTimeOf(this), '_toPlainDate', PlainDateType)
     }
     /** The time of the day in its zone, a plainTime: Temporal's `toPlainTime` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(plainDateTimeOf(this), '_toPlainTime', PlainTimeType)
+        return operation0(plainDateTimeOf(this), '_toPlainTime', PlainTimeType)
     }
     /** The name of its zone, as a string: Temporal's `timeZoneId` (`'Europe/Madrid'`, or an offset like `'+05:30'`) */
     timeZoneId(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     timeZoneId(): any {
-        return __operation0(this, '_zonedTimeZoneId', StringType)
+        return operation0(this, '_zonedTimeZoneId', StringType)
     }
     /** The offset from UTC of its zone at its instant, as a string: Temporal's `offset` (`'+01:00'`) */
     offset(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     offset(): any {
-        return __operation0(this, '_zonedOffset', StringType)
+        return operation0(this, '_zonedOffset', StringType)
     }
     /** The offset from UTC of its zone at its instant, in nanoseconds, as an int: Temporal's `offsetNanoseconds` */
     offsetNanoseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     offsetNanoseconds(): any {
-        return __operation0(this, '_zonedOffsetNanoseconds', IntType)
+        return operation0(this, '_zonedOffsetNanoseconds', IntType)
     }
     /** The milliseconds since 1970-01-01T00:00Z of its instant, as an int, rounded down: Temporal's `epochMilliseconds` */
     epochMilliseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     epochMilliseconds(): any {
-        return __operation0(this.toInstant(), '_epochMilliseconds', IntType)
+        return operation0(this.toInstant(), '_epochMilliseconds', IntType)
     }
     /** The nanoseconds since 1970-01-01T00:00Z of its instant, as a bigint: Temporal's `epochNanoseconds` */
     epochNanoseconds(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
     epochNanoseconds(): any {
-        return __operation0(this.toInstant(), '_epochNanoseconds', BigintType)
+        return operation0(this.toInstant(), '_epochNanoseconds', BigintType)
     }
     /** The year in its zone, as an int: Temporal's `year` */
     year(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     year(): any {
-        return __operation0(plainDateTimeOf(this), '_year', IntType)
+        return operation0(plainDateTimeOf(this), '_year', IntType)
     }
     /** The month in its zone, from 1 to 12, as an int: Temporal's `month` */
     month(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     month(): any {
-        return __operation0(plainDateTimeOf(this), '_month', IntType)
+        return operation0(plainDateTimeOf(this), '_month', IntType)
     }
     /** The day of the month in its zone, as an int: Temporal's `day` */
     day(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     day(): any {
-        return __operation0(plainDateTimeOf(this), '_day', IntType)
+        return operation0(plainDateTimeOf(this), '_day', IntType)
     }
     /** The day of the week in its zone, from 1 (Monday) to 7 (Sunday), as an int: Temporal's `dayOfWeek` */
     dayOfWeek(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     dayOfWeek(): any {
-        return __operation0(plainDateTimeOf(this), '_dayOfWeek', IntType)
+        return operation0(plainDateTimeOf(this), '_dayOfWeek', IntType)
     }
     /** The day of the year in its zone, from 1, as an int: Temporal's `dayOfYear` */
     dayOfYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     dayOfYear(): any {
-        return __operation0(plainDateTimeOf(this), '_dayOfYear', IntType)
+        return operation0(plainDateTimeOf(this), '_dayOfYear', IntType)
     }
     /** The hour in its zone, as an int: Temporal's `hour` */
     hour(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     hour(): any {
-        return __operation0(plainDateTimeOf(this), '_hour', IntType)
+        return operation0(plainDateTimeOf(this), '_hour', IntType)
     }
     /** The minute in its zone, as an int: Temporal's `minute` */
     minute(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     minute(): any {
-        return __operation0(plainDateTimeOf(this), '_minute', IntType)
+        return operation0(plainDateTimeOf(this), '_minute', IntType)
     }
     /** The second in its zone, as an int: Temporal's `second` */
     second(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     second(): any {
-        return __operation0(plainDateTimeOf(this), '_second', IntType)
+        return operation0(plainDateTimeOf(this), '_second', IntType)
     }
     /** The millisecond of the second, as an int: Temporal's `millisecond` */
     millisecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     millisecond(): any {
-        return __operation0(plainDateTimeOf(this), '_millisecond', IntType)
+        return operation0(plainDateTimeOf(this), '_millisecond', IntType)
     }
     /** The microsecond of the millisecond, from 0 to 999, as an int: Temporal's `microsecond` */
     microsecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     microsecond(): any {
-        return __operation0(plainDateTimeOf(this), '_microsecond', IntType)
+        return operation0(plainDateTimeOf(this), '_microsecond', IntType)
     }
     /** The same instant in the zone given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone(this: OfDatabaseWithZoneRules, timeZone: string): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /** The same instant in the zone of the string given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone<VALUE extends IValueWithType<'type:string:'>>(this: OfDatabaseWithZoneRules, timeZone: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     withTimeZone(timeZone: unknown): any {
-        return zonedOfInstant(this.toInstant(), timeZone, __computedTypeClassOf(this))
+        return zonedOfInstant(this.toInstant(), timeZone, computedTypeClassOf(this))
     }
 
     /**
@@ -321,7 +321,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The hours of its day in its zone, as a double: Temporal's `hoursInDay` (23 or 25 where the zone changes its offset) */
     hoursInDay(this: OfDatabaseWithZoneRules): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     hoursInDay(): any {
-        return __operation0(this, '_zonedHoursInDay', DoubleType)
+        return operation0(this, '_zonedHoursInDay', DoubleType)
     }
     /**
      * The zoned date and time rounded, as Temporal's `round`: to the start of its day or of the next one (`'day'`, the
@@ -336,7 +336,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' }, 'Invalid options to round a zoned date and time: ' + JSON.stringify(options))
         }
         if (rounding.step === 86_400_000_000_000n) {
-            return __operation1(this, '_zonedRoundToDay', rounding.mode, __computedTypeClassOf(this))
+            return operation1(this, '_zonedRoundToDay', rounding.mode, computedTypeClassOf(this))
         }
         return wallClockIn(plainDateTimeOf(referenceOf(this)).round(options), this, preferringOffsetInterpretation)
     }

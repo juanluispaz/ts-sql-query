@@ -6,7 +6,7 @@ import type { DBColumn } from '../../tables/Column.js'
 import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
 import { __isUuidText } from '../uuidTextSql.js'
 import { valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { __asDBColumnValueSource } from '../../nodes/column.js'
+import { asDBColumnValueSource } from '../../nodes/column.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
@@ -102,7 +102,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         // MariaDB 10.3 renamed VALUES() to VALUE() (MDEV-12172); VALUES() still works in on duplicate key update
         if (this._connectionConfiguration.compatibilityVersion >= 10_003_003) {
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             return 'value(' + this._escapedColumnName(nodeColumn) + ')'
         }
         return super._appendRawColumnNameForValuesForInsert(column, _context)
@@ -110,7 +110,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         // MariaDB 13.0.1 reads the value before the update with OLD_VALUE(col) in the returning (MDEV-5092)
         if (this._connectionConfiguration.compatibilityVersion >= 13_000_001) {
-            const nodeColumn = __asDBColumnValueSource(column)
+            const nodeColumn = asDBColumnValueSource(column)
             const tableOrView = nodeColumn[impl].tableOrView
             if (tableOrViewImplOf(tableOrView).oldValues) {
                 return 'old_value(' + this._escapedColumnName(nodeColumn) + ')'

@@ -1,8 +1,8 @@
 import type { Sequence } from '../expressions/sequence.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { __newSequenceValueSource } from '../nodes/constants.js'
-import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
+import { newSequenceValueSource } from '../nodes/constants.js'
+import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 
 export class SequenceQueryBuilder implements Sequence<any> {
     private readonly sequenceName: string
@@ -15,9 +15,9 @@ export class SequenceQueryBuilder implements Sequence<any> {
         this.typeAdapter = typeAdapter
     }
     nextValue(): any {
-        return __newSequenceValueSource('_nextSequenceValue', this.sequenceName, __adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
+        return newSequenceValueSource('_nextSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
     }
     currentValue(): any {
-        return __newSequenceValueSource('_currentSequenceValue', this.sequenceName, __adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
+        return newSequenceValueSource('_currentSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
     }
 }

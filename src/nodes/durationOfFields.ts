@@ -4,7 +4,7 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, type NodeValueSource, __asNodeValueSource, newValueSource } from './ValueSourceNode.js'
+import { ValueSourceNode, type NodeValueSource, asNodeValueSource, newValueSource } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { type Discovery, operandOf, addWithsOf, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf } from './queryPart.js'
@@ -108,7 +108,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
     }
 }
 
-export function __hasFieldOfTheQuery(fields: DurationFieldsGiven): boolean {
+export function hasDurationFieldOfTheQuery(fields: DurationFieldsGiven): boolean {
     for (let i = 0, length = durationFieldNames.length; i < length; i++) {
         if (isValueSource(fields[durationFieldNames[i]!])) {
             return true
@@ -121,7 +121,7 @@ export function __hasFieldOfTheQuery(fields: DurationFieldsGiven): boolean {
  * The duration of the fields given (checked by the caller), of the class given (a duration): optional when a field of
  * the query is
  */
-export function __newDurationOfFieldsValueSource(fields: DurationFieldsGiven, typeClass: DataTypeClass): NodeValueSource {
+export function newDurationOfFieldsValueSource(fields: DurationFieldsGiven, typeClass: DataTypeClass): NodeValueSource {
     return newFieldsOfQuery(fields, typeClass, durationFieldNames)
 }
 
@@ -129,11 +129,11 @@ export function __newDurationOfFieldsValueSource(fields: DurationFieldsGiven, ty
  * The fields of a with given (checked by the caller), some of them of the query, as an operand of the class given (the
  * one of the value): optional when a field of the query is
  */
-export function __newWithFieldsValueSource(fields: object, typeClass: DataTypeClass): NodeValueSource {
+export function newWithFieldsValueSource(fields: object, typeClass: DataTypeClass): NodeValueSource {
     return newFieldsOfQuery(fields as DurationFieldsGiven, typeClass, withFieldNames)
 }
 
-export function __hasWithFieldOfTheQuery(fields: object): boolean {
+export function hasWithFieldOfTheQuery(fields: object): boolean {
     for (let i = 0, length = withFieldNames.length; i < length; i++) {
         if (isValueSource((fields as Record<string, unknown>)[withFieldNames[i]!])) {
             return true
@@ -147,18 +147,18 @@ function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass,
     for (let i = 0, length = names.length; i < length; i++) {
         const field = (fields as Record<string, unknown>)[names[i]!]
         if (isValueSource(field)) {
-            optionalType = mergeOptional(optionalType, __asNodeValueSource(field)[impl].optionalType)
+            optionalType = mergeOptional(optionalType, asNodeValueSource(field)[impl].optionalType)
         }
     }
     return newValueSource(typeClass, new DurationOfFieldsNode(optionalType, fields, names))
 }
 
 /** The fields of a duration with fields of the query, or undefined for another value */
-export function __durationFieldsOf(operand: unknown): DurationFieldsGiven | undefined {
+export function durationFieldsOf(operand: unknown): DurationFieldsGiven | undefined {
     return operand instanceof DurationOfFieldsNode && operand.fieldNames === durationFieldNames ? operand.durationFields : undefined
 }
 
 /** The fields of a with with fields of the query, or undefined for another value */
-export function __withFieldsOf(operand: unknown): object | undefined {
+export function withFieldsOf(operand: unknown): object | undefined {
     return operand instanceof DurationOfFieldsNode && operand.fieldNames === withFieldNames ? operand.durationFields : undefined
 }

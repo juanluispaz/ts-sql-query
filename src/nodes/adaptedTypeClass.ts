@@ -25,7 +25,7 @@ interface AdapterWithClasses {
     [adaptedClassesKey]?: Array<DataTypeClass | undefined> | undefined
 }
 
-export function __unadaptedClassOf(typeClass: DataTypeClass): DataTypeClass {
+export function unadaptedClassOf(typeClass: DataTypeClass): DataTypeClass {
     return (typeClass as AdaptableClass)[unadaptedClass] ?? typeClass
 }
 
@@ -34,8 +34,8 @@ export function __unadaptedClassOf(typeClass: DataTypeClass): DataTypeClass {
  * `withSqlDataType` false, the class has the conversions of the adapter but not its SQL data type: a value computed
  * from a column is not a value of that column
  */
-export function __adaptedTypeClassOf(typeClass: DataTypeClass, typeAdapter: TypeAdapter | undefined, withSqlDataType: boolean = true): DataTypeClass {
-    const base = __unadaptedClassOf(typeClass)
+export function adaptedTypeClassOf(typeClass: DataTypeClass, typeAdapter: TypeAdapter | undefined, withSqlDataType: boolean = true): DataTypeClass {
+    const base = unadaptedClassOf(typeClass)
     if (!typeAdapter) {
         return base
     }
@@ -80,11 +80,11 @@ function createAdaptedClass(base: DataTypeClass, typeAdapter: TypeAdapter, withS
 }
 
 /** The class of a value source the user holds; a part (with `toSql`) is not one: its class is its node's `valueSource` */
-export function __classOf(valueSource: object & { readonly toSql?: never }): DataTypeClass {
+export function classOf(valueSource: object & { readonly toSql?: never }): DataTypeClass {
     return valueSource.constructor as unknown as DataTypeClass
 }
 
-export function __typeAdapterOf(typeClass: DataTypeClass): TypeAdapter | undefined {
+export function typeAdapterOf(typeClass: DataTypeClass): TypeAdapter | undefined {
     return (typeClass as AdaptableClass)[typeAdapterOfClass]
 }
 
@@ -94,7 +94,7 @@ export function typeAdapterOfValueSource(valueSource: object): TypeAdapter | und
 }
 
 /** The SQL data type a class of a data type says: the one of its type adapter, unless it is a computed value */
-export function __sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefined {
+export function sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefined {
     const adaptable = typeClass as AdaptableClass
     return adaptable[keepsSqlDataType] ? adaptable[typeAdapterOfClass]?.sqlDataType : undefined
 }
@@ -103,17 +103,17 @@ export function __sqlDataTypeOf(typeClass: DataTypeClass): SqlDataType | undefin
  * The class of a value whose value is the one of the value source given, in the data type given (nullIfValue,
  * valueWhenNull, max, a no-op, ...): its type adapter as it has it, with its SQL data type if it has it
  */
-export function __keptClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
+export function keptClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
     const adaptable = valueSource.constructor as AdaptableClass
-    return __adaptedTypeClassOf(typeClass, adaptable[typeAdapterOfClass], adaptable[keepsSqlDataType] ?? true)
+    return adaptedTypeClassOf(typeClass, adaptable[typeAdapterOfClass], adaptable[keepsSqlDataType] ?? true)
 }
 
 /**
  * The class of a value computed from the value source given, of the same data type (add, concat, sum, ...): the
  * conversions of its type adapter, without its SQL data type
  */
-export function __computedClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
-    return __adaptedTypeClassOf(typeClass, (valueSource.constructor as AdaptableClass)[typeAdapterOfClass], false)
+export function computedClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
+    return adaptedTypeClassOf(typeClass, (valueSource.constructor as AdaptableClass)[typeAdapterOfClass], false)
 }
 
 /**
@@ -122,7 +122,7 @@ export function __computedClassOf(valueSource: object, typeClass: DataTypeClass)
  * database computes its own way. Without either, the class of the data type: a text computed from a column is not a
  * value of that column. The operands that aren't value sources (a text given to the operation) count as plain texts
  */
-export function __computedTextClassOf(typeClass: DataTypeClass, receiver: object, operand?: unknown, operand2?: unknown): DataTypeClass {
+export function computedTextClassOf(typeClass: DataTypeClass, receiver: object, operand?: unknown, operand2?: unknown): DataTypeClass {
     const largeObject = isLargeObjectText(receiver) || isLargeObjectText(operand) || isLargeObjectText(operand2)
     const national = isNationalText(receiver) || isNationalText(operand) || isNationalText(operand2)
     if (!largeObject && !national) {
@@ -134,11 +134,11 @@ export function __computedTextClassOf(typeClass: DataTypeClass, receiver: object
         const sqlDataType: SqlDataType = largeObject && national ? { family: 'character string', largeObject: true, national: true } : largeObject ? { family: 'character string', largeObject: true } : { family: 'character string', national: true }
         adapter = computedTextAdapters[index] = new ComputedTextAdapter(sqlDataType)
     }
-    return __adaptedTypeClassOf(typeClass, adapter)
+    return adaptedTypeClassOf(typeClass, adapter)
 }
 
 /** Whether the class is the one of a computed text that says it is a large object or a national text */
-export function __isComputedTextClass(typeClass: DataTypeClass): boolean {
+export function isComputedTextClass(typeClass: DataTypeClass): boolean {
     return (typeClass as AdaptableClass)[typeAdapterOfClass] instanceof ComputedTextAdapter
 }
 
@@ -148,8 +148,8 @@ export function __isComputedTextClass(typeClass: DataTypeClass): boolean {
  * and time): with that declaration, so the operations on it write it as it is too; the class of the data type otherwise.
  * Without the type adapter of the value, whose conversions are of its own data type
  */
-export function __wallClockClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
-    const sqlDataType = __sqlDataTypeOf(__classOf(valueSource))
+export function wallClockClassOf(valueSource: object, typeClass: DataTypeClass): DataTypeClass {
+    const sqlDataType = sqlDataTypeOf(classOf(valueSource))
     if (sqlDataType?.family !== 'datetime' || sqlDataType.fields !== 'timestamp' || sqlDataType.timeZone !== 'none') {
         return typeClass
     }
@@ -163,7 +163,7 @@ export function __wallClockClassOf(valueSource: object, typeClass: DataTypeClass
     if (!adapter) {
         adapter = wallClockAdapters[index] = new WallClockAdapter({ family: 'datetime', fields: 'timestamp', precision, timeZone: 'none' })
     }
-    return __adaptedTypeClassOf(typeClass, adapter)
+    return adaptedTypeClassOf(typeClass, adapter)
 }
 
 /** The adapters of the dates and times declared without zone, by their digits of the fraction of a second (10: unknown) */
@@ -192,7 +192,7 @@ function textSqlDataTypeOf(value: unknown): CharacterStringSqlDataType | undefin
     if (typeof value !== 'object' || value === null) {
         return undefined
     }
-    const sqlDataType = __sqlDataTypeOf(__classOf(value))
+    const sqlDataType = sqlDataTypeOf(classOf(value))
     return sqlDataType?.family === 'character string' ? sqlDataType : undefined
 }
 

@@ -3,16 +3,16 @@ import type { isValueSourceObject } from '../vocabulary/symbols.js'
 import type { AnyType } from '../typeSystem/base.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { type NodeValueSource, type ValueSourceNode, __asNodeValueSource, __keepAggregatedArrayShape } from './ValueSourceNode.js'
+import { type NodeValueSource, type ValueSourceNode, asNodeValueSource, keepAggregatedArrayShape } from './ValueSourceNode.js'
 import { impl } from './impl.js'
-import { __newAllowWhenValueSource } from './allowWhen.js'
-import { __newNullValueSource } from './constants.js'
-import { __sameTypeClassOf, __typeClassOf } from './dataTypeClassOf.js'
+import { newAllowWhenValueSource } from './allowWhen.js'
+import { newNullValueSource } from './constants.js'
+import { sameTypeClassOf, typeClassOf } from './dataTypeClassOf.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { __newNoopValueSource } from './operations.js'
-import { __keptClassOf } from './adaptedTypeClass.js'
+import { newNoopValueSource } from './operations.js'
+import { keptClassOf } from './adaptedTypeClass.js'
 import { LibraryObject } from './queryPart.js'
-import { __newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
+import { newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
 
 /** What every value source has at run time: see README.md, "The root: `ValueSourceRoot`" */
 export class ValueSourceRoot extends LibraryObject implements NodeValueSource {
@@ -46,42 +46,42 @@ export function isValueSource(value: unknown): value is AnyValueSource {
 
 function allowWhenOf(vs: ValueSourceRoot, allowed: boolean, error: string | Error, functionName: 'allowWhen' | 'disallowWhen'): any {
     const processedError = typeof error === 'string' ? new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName }, error) : error
-    return vs[impl].allowWhen(allowed, processedError) ?? __newAllowWhenValueSource(allowed, processedError, vs, __keptClassOf(vs, __sameTypeClassOf(vs)))
+    return vs[impl].allowWhen(allowed, processedError) ?? newAllowWhenValueSource(allowed, processedError, vs, keptClassOf(vs, sameTypeClassOf(vs)))
 }
 
 /** What `asRequiredInOptionalObject` gives, for every data type that has it (the nullable ones, the aggregated arrays) */
-export function __asRequiredInOptionalObjectOf(valueSource: AnyType): any {
-    const vs = __asNodeValueSource(valueSource)
+export function asRequiredInOptionalObjectOf(valueSource: AnyType): any {
+    const vs = asNodeValueSource(valueSource)
     const nodeResult = vs[impl].asRequiredInOptionalObject()
     if (nodeResult) {
         return nodeResult
     }
-    const result = __newNoopValueSource(vs, __keptClassOf(vs, __sameTypeClassOf(vs)), 'requiredInOptionalObject')
-    __keepAggregatedArrayShape(result, vs)
+    const result = newNoopValueSource(vs, keptClassOf(vs, sameTypeClassOf(vs)), 'requiredInOptionalObject')
+    keepAggregatedArrayShape(result, vs)
     return result
 }
 
 /** What `onlyWhenOrNull` gives, for every data type that has it (the nullable ones, the aggregated arrays) */
-export function __onlyWhenOrNullOf(valueSource: AnyType, when: boolean): any {
-    const vs = __asNodeValueSource(valueSource)
+export function onlyWhenOrNullOf(valueSource: AnyType, when: boolean): any {
+    const vs = asNodeValueSource(valueSource)
     if (when) {
         return vs
     } else {
-        return vs[impl].asNull() ?? __newNullValueSource(__keptClassOf(vs, __typeClassOf(vs)), 'optional')
+        return vs[impl].asNull() ?? newNullValueSource(keptClassOf(vs, typeClassOf(vs)), 'optional')
     }
 }
 
 /** What `ignoreWhenAsNull` gives, for every data type that has it (the nullable ones, the aggregated arrays) */
-export function __ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): any {
-    const vs = __asNodeValueSource(valueSource)
+export function ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): any {
+    const vs = asNodeValueSource(valueSource)
     if (when) {
-        return vs[impl].asNull() ?? __newNullValueSource(__keptClassOf(vs, __typeClassOf(vs)), 'optional')
+        return vs[impl].asNull() ?? newNullValueSource(keptClassOf(vs, typeClassOf(vs)), 'optional')
     } else {
         return vs
     }
 }
 
 /** The name or the alias of a table or a view in a raw fragment: a value source without a data type, an instance of ValueSourceRoot itself */
-export function __createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): any {
-    return __newTableOrViewRawFragment(ValueSourceRoot as unknown as DataTypeClass, tableOrView, operation)
+export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): any {
+    return newTableOrViewRawFragment(ValueSourceRoot as unknown as DataTypeClass, tableOrView, operation)
 }

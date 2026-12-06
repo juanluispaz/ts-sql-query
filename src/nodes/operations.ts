@@ -4,12 +4,12 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, newValueSource, __asNodeValueSource } from './ValueSourceNode.js'
-import { __typeClassOf } from './dataTypeClassOf.js'
+import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, newValueSource, asNodeValueSource } from './ValueSourceNode.js'
+import { typeClassOf } from './dataTypeClassOf.js'
 import { impl } from './impl.js'
-import { __addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
+import { addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
-import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
+import { classOf, isComputedTextClass, keptClassOf, unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { type Discovery, oldValuesOf, valuesForInsertOf, hasAggregationIn, isAllowedIn, registerRequiredColumnOf, registerTableOrViewOf, addWithsOf, QueryPart, operandOf, operandsOf } from './queryPart.js'
 
@@ -22,24 +22,24 @@ function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, opera
     if (scalarOperations.has(operation)) {
         // A number without a unit (a factor, a divisor, a number of decimals, an exponent, a base): the data type of
         // the receiver (the SQL builder decides by it), without its type adapter
-        return __unadaptedClassOf(__classOf(receiver))
+        return unadaptedClassOf(classOf(receiver))
     }
-    const result = __classOf(node.valueSource)
-    const receiverClass = __classOf(receiver)
-    if (__unadaptedClassOf(result) !== __unadaptedClassOf(receiverClass)) {
+    const result = classOf(node.valueSource)
+    const receiverClass = classOf(receiver)
+    if (unadaptedClassOf(result) !== unadaptedClassOf(receiverClass)) {
         return receiverClass
     }
     // A text given to an operation that gives a large object or a national text is a plain text
-    return __isComputedTextClass(result) ? __unadaptedClassOf(result) : result
+    return isComputedTextClass(result) ? unadaptedClassOf(result) : result
 }
 
 /** The operations whose value is a number without a unit, not a value of the data type of the receiver */
 const scalarOperations = new Set(['_multiply', '_divide', '_roundn', '_power', '_logn', '_atan2'])
 
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
-export function __priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): any {
-    const vs = __asNodeValueSource(valueSource)
-    return __newSqlOperation0ValueSource('_prior', vs, __keptClassOf(vs, __typeClassOf(vs)), vs[impl].optionalType)
+export function priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): any {
+    const vs = asNodeValueSource(valueSource)
+    return newSqlOperation0ValueSource('_prior', vs, keptClassOf(vs, typeClassOf(vs)), vs[impl].optionalType)
 }
 
 /** A function or an operator of the receiver alone (abs, length, negate, ...) */
@@ -60,7 +60,7 @@ export class SqlOperation0Node extends ReceiverNode {
 
 export type SqlOperation0ValueSource = ValueSourceOf<SqlOperation0Node>
 
-function __newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
+function newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
     return newValueSource(typeClass, new SqlOperation0Node(optionalType, valueSource as NodeValueSource, operation))
 }
 
@@ -80,7 +80,7 @@ class SqlOperationCollateNode extends ReceiverNode {
     }
 }
 
-export function __newSqlOperationCollateValueSource(valueSource: AnyType | NodeValueSource, collation: string, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationCollateValueSource(valueSource: AnyType | NodeValueSource, collation: string, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationCollateNode(optionalType, valueSource as NodeValueSource, collation))
 }
 
@@ -100,7 +100,7 @@ class SqlOperationIsNullNode extends ReceiverNode {
     }
 }
 
-export function __newSqlOperationIsNullValueSource(operation: keyof SqlComparator0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationIsNullValueSource(operation: keyof SqlComparator0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationIsNullNode(optionalType, valueSource as NodeValueSource, operation))
 }
 
@@ -154,7 +154,7 @@ export class SqlOperation1Node extends SqlOperation1BaseNode {
 
 export type SqlOperation1ValueSource = ValueSourceOf<SqlOperation1Node>
 
-export function __newSqlOperation1ValueSource(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSource {
+export function newSqlOperation1ValueSource(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSource {
     return newValueSource(typeClass, new SqlOperation1Node(optionalType, valueSource as NodeValueSource, operation, value))
 }
 
@@ -184,7 +184,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         } else {
             const selectData = selectDataOf(values)
             if (selectData) {
-                __addInlineQueryWiths(discovery, withs, selectData)
+                addInlineQueryWiths(discovery, withs, selectData)
             } else {
                 addWithsOf(values, discovery, withs)
             }
@@ -287,7 +287,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
 class SqlOperationInNode extends SqlOperationInBaseNode {
 }
 
-export function __newSqlOperationInValueSource(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newSqlOperationInValueSource(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new SqlOperationInNode(optionalType, valueSource as NodeValueSource, operation, value))
 }
 
@@ -348,7 +348,7 @@ export class SqlOperation2Node extends SqlOperation2BaseNode {
 
 export type SqlOperation2ValueSource = ValueSourceOf<SqlOperation2Node>
 
-export function __newSqlOperation2ValueSource(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSource {
+export function newSqlOperation2ValueSource(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSource {
     return newValueSource(typeClass, new SqlOperation2Node(optionalType, valueSource as NodeValueSource, operation, value, value2))
 }
 
@@ -359,18 +359,18 @@ export class NoopNode extends ReceiverNode {
     }
 }
 
-export function __newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new NoopNode(optionalType, valueSource as NodeValueSource))
 }
 
 /** An operation of the value source alone, whose result has the class given (with its type adapter, if any) */
-export function __operation0(valueSource: AnyType | AnyValueSource, operation: keyof SqlFunction0 | keyof SqlBoolean0, typeClass: DataTypeClass): any {
-    const vs = __asNodeValueSource(valueSource)
-    return __newSqlOperation0ValueSource(operation, vs, typeClass, vs[impl].optionalType)
+export function operation0(valueSource: AnyType | AnyValueSource, operation: keyof SqlFunction0 | keyof SqlBoolean0, typeClass: DataTypeClass): any {
+    const vs = asNodeValueSource(valueSource)
+    return newSqlOperation0ValueSource(operation, vs, typeClass, vs[impl].optionalType)
 }
 
 /** An operation of the value source with a value, whose result has the class given (with its type adapter, if any) */
-export function __operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: any, typeClass: DataTypeClass): any {
-    const vs = __asNodeValueSource(valueSource)
-    return __newSqlOperation1ValueSource(operation, vs, value, typeClass, getOptionalType2(vs, value))
+export function operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: any, typeClass: DataTypeClass): any {
+    const vs = asNodeValueSource(valueSource)
+    return newSqlOperation1ValueSource(operation, vs, value, typeClass, getOptionalType2(vs, value))
 }

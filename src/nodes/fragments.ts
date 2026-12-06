@@ -8,7 +8,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, nodesOf } from './ValueSourceNode.js'
-import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
+import { adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { internalDataType, registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { sqlPartOf, queryPartOf, isAllowedIn, hasAggregationIn, type Discovery } from './queryPart.js'
@@ -105,7 +105,7 @@ export class FragmentNode extends ValueSourceNode {
 
 export type FragmentValueSource = ValueSourceOf<FragmentNode>
 
-export function __newFragmentValueSource(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, isAggregate?: boolean): FragmentValueSource {
+export function newFragmentValueSource(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, isAggregate?: boolean): FragmentValueSource {
     const node = new FragmentNode(optionalType, sql, sqlParams)
     if (isAggregate) {
         node.isAggregate = true
@@ -131,7 +131,7 @@ class FunctionCallNode extends ValueSourceNode {
     }
 }
 
-export function __newFunctionCallValueSource(functionName: string, functionParams: readonly AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newFunctionCallValueSource(functionName: string, functionParams: readonly AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType): any {
     return newValueSource(typeClass, new FunctionCallNode(optionalType, functionName, functionParams))
 }
 
@@ -185,7 +185,7 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     }
 }
 
-export function __newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+export function newValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
     return newValueSource(typeClass, new ValueSourceFromBuilderNode(optionalType, builder, fragmentBuilder))
 }
 
@@ -195,11 +195,11 @@ function conditionIfBoolean(typeClass: DataTypeClass): DataTypeClass {
 }
 
 /** A fragment of SQL with the class of its data type carrying its type adapter */
-export function __createFragment(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined, isAggregate: boolean | undefined): any {
-    return __newFragmentValueSource(sql, sqlParams, __adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType, isAggregate)
+export function createFragment(sql: TemplateStringsArray, sqlParams: AnyValueSource[], typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined, isAggregate: boolean | undefined): any {
+    return newFragmentValueSource(sql, sqlParams, adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType, isAggregate)
 }
 
 /** A virtual column made with a fragment: its builder runs the first time the column is written, so it can use the columns declared after it */
-export function __createValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined): any {
-    return __newValueSourceFromBuilder(builder, fragmentBuilder, __adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType)
+export function createValueSourceFromBuilder(builder: (fragmentBuilder: FragmentQueryBuilder) => AnyValueSource, fragmentBuilder: FragmentQueryBuilder, typeClass: DataTypeClass, optionalType: OptionalType, typeAdapter: TypeAdapter | undefined): any {
+    return newValueSourceFromBuilder(builder, fragmentBuilder, adaptedTypeClassOf(conditionIfBoolean(typeClass), typeAdapter), optionalType)
 }

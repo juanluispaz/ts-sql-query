@@ -9,16 +9,16 @@ import type { DBColumn } from '../tables/Column.js'
 import { type DefaultTypeAdapter, type ProjectionComparison, type ProjectionOutput, CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { ConnectionConfiguration, QueryRunner } from '../queryRunners/QueryRunner.js'
-import { __isAggregateValueAsArray } from '../nodes/nodeQuestions.js'
-import { __asDBColumnValueSource, type DBColumnValueSource } from '../nodes/column.js'
-import { __asNodeValueSource, nodeOf } from '../nodes/ValueSourceNode.js'
+import { isAggregateValueAsArray } from '../nodes/nodeQuestions.js'
+import { asDBColumnValueSource, type DBColumnValueSource } from '../nodes/column.js'
+import { asNodeValueSource, nodeOf } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import { TsSqlError } from '../errors/TsSqlError.js'
 import { isJsonDocumentSql, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import { type AnyValueSource, type AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
-import { __classOf, __unadaptedClassOf, __sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
+import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
@@ -344,7 +344,7 @@ export abstract class AbstractSqlBuilderCore {
         return false
     }
     _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
             return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
@@ -352,7 +352,7 @@ export abstract class AbstractSqlBuilderCore {
         return this._appendRawColumnName(column, context)
     }
     _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
             return this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context)
@@ -360,7 +360,7 @@ export abstract class AbstractSqlBuilderCore {
         return this._appendRawColumnName(column, context)
     }
     _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
 
@@ -393,7 +393,7 @@ export abstract class AbstractSqlBuilderCore {
         }
     }
     _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
-        const nodeColumn = __asDBColumnValueSource(column)
+        const nodeColumn = asDBColumnValueSource(column)
         return 'excluded.' + this._escapedColumnName(nodeColumn)
     }
     /** Writes a value of the declaration (the values of a `CustomBooleanTypeAdapter`) as a literal */
@@ -561,9 +561,9 @@ export abstract class AbstractSqlBuilderCore {
         const adapterContext = this._typeAdapterContextOf(context)
         if (context) {
             const index = context.params.length
-            adapterContext.prepareParam(context.queryContext.paramAt(index), index, forceTypeCast, typeClass, __sqlDataTypeOf(typeClass))
+            adapterContext.prepareParam(context.queryContext.paramAt(index), index, forceTypeCast, typeClass, sqlDataTypeOf(typeClass))
         } else {
-            adapterContext.prepareParam(undefined, undefined, forceTypeCast, typeClass, __sqlDataTypeOf(typeClass))
+            adapterContext.prepareParam(undefined, undefined, forceTypeCast, typeClass, sqlDataTypeOf(typeClass))
         }
         try {
             return this._nextTypeAdapter.transformValueToDB(value, adapterContext)
@@ -619,9 +619,9 @@ export abstract class AbstractSqlBuilderCore {
      * requested type is the original one)
      */
     _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined): TypeAdapterContextImpl {
-        const nodeValueSource = __asNodeValueSource(value)
+        const nodeValueSource = asNodeValueSource(value)
         const result = this._typeAdapterReadContextOf()
-        result.prepareRead(__classOf(nodeValueSource), __sqlDataTypeOf(__classOf(nodeValueSource)), output ? this : undefined, value, output ?? 'resultColumn')
+        result.prepareRead(classOf(nodeValueSource), sqlDataTypeOf(classOf(nodeValueSource)), output ? this : undefined, value, output ?? 'resultColumn')
         return result
     }
     _appendParam(value: any, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
@@ -633,7 +633,7 @@ export abstract class AbstractSqlBuilderCore {
         const paramContext = context.queryContext.paramAt(index)
         const adapterContext = this._typeAdapterContextOf(context)
         if (adapterContext.index !== index) {
-            adapterContext.prepareParam(paramContext, index, forceTypeCast, typeClass, __sqlDataTypeOf(typeClass))
+            adapterContext.prepareParam(paramContext, index, forceTypeCast, typeClass, sqlDataTypeOf(typeClass))
         }
         if (context.assigningValueToColumn) {
             paramContext.isValueForColumn = true
@@ -654,10 +654,10 @@ export abstract class AbstractSqlBuilderCore {
      */
     _addOutParam(context: SqlBuildContext, name: string, value: AnyValueSource, output: ProjectionOutput | undefined): string {
         const paramContext = context.queryContext.paramAt(context.params.length)
-        const nodeValueSource = __asNodeValueSource(value)
-        paramContext.setOriginalType(__unadaptedClassOf(__classOf(nodeValueSource)))
+        const nodeValueSource = asNodeValueSource(value)
+        paramContext.setOriginalType(unadaptedClassOf(classOf(nodeValueSource)))
         // The SQL data type of the column; the requested one, the one its transformProjection requests
-        paramContext.setOriginalSqlDataType(__sqlDataTypeOf(__classOf(nodeValueSource)))
+        paramContext.setOriginalSqlDataType(sqlDataTypeOf(classOf(nodeValueSource)))
         if (output) {
             this._resolveRequestedTypeOfProjection(value, output, paramContext)
         }
@@ -696,7 +696,7 @@ export abstract class AbstractSqlBuilderCore {
     _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         const sql = this._appendSql(nodeOf(value), context, false)
         // See README.md, "Aggregated arrays"
-        if (isOutermostQuery && isValueSource(value) && isJsonDocumentSql(__classOf(__asNodeValueSource(value)))) {
+        if (isOutermostQuery && isValueSource(value) && isJsonDocumentSql(classOf(asNodeValueSource(value)))) {
             return this._finalizeAggregatedArrayResult(sql)
         }
         return sql
@@ -790,8 +790,8 @@ export abstract class AbstractSqlBuilderCore {
     /** `_appendValueProjection` of a value already known to be a value source */
     _appendValueSourceProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
         const adapterContext = this._typeAdapterContextOf(undefined)
-        const nodeValueSource = __asNodeValueSource(value)
-        adapterContext.prepareProjection(__classOf(nodeValueSource), __sqlDataTypeOf(__classOf(nodeValueSource)), output, context?.queryContext)
+        const nodeValueSource = asNodeValueSource(value)
+        adapterContext.prepareProjection(classOf(nodeValueSource), sqlDataTypeOf(classOf(nodeValueSource)), output, context?.queryContext)
         return this._nextTypeAdapter.transformProjection(sql, adapterContext)
     }
     /**
@@ -880,7 +880,7 @@ export abstract class AbstractSqlBuilderCore {
             return undefined
         }
         const column = columns[property]
-        if (!__isAggregateValueAsArray(column)) {
+        if (!isAggregateValueAsArray(column)) {
             return undefined
         }
         const node = column[impl]

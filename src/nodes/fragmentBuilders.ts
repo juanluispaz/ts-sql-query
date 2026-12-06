@@ -1,14 +1,14 @@
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { __newSqlOperationConstValueSource } from './constants.js'
-import { __createFragment } from './fragments.js'
-import { __createIfValueAlwaysNoop } from './ifValue.js'
-import { __asNodeValueSource, copyOfNode, newValueSourceLike } from './ValueSourceNode.js'
+import { newSqlOperationConstValueSource } from './constants.js'
+import { createFragment } from './fragments.js'
+import { createIfValueAlwaysNoop } from './ifValue.js'
+import { asNodeValueSource, copyOfNode, newValueSourceLike } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
 import { Argument } from '../typeSystem/arguments.js'
-import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
+import { adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 
 export class FragmentQueryBuilder {
@@ -25,7 +25,7 @@ export class FragmentQueryBuilder {
     }
 
     sql(sql: TemplateStringsArray, ...params: AnyValueSource[]): AnyValueSource {
-        return __createFragment(sql, params, this.typeClass, this.optionalType, this.adapter, this.isAggregate)
+        return createFragment(sql, params, this.typeClass, this.optionalType, this.adapter, this.isAggregate)
     }
 }
 
@@ -47,7 +47,7 @@ export class FragmentFunctionBuilder {
                     newArgs.push(arg)
                 } else {
                     const definition = this.definitions[i]!
-                    const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
+                    const newArg = newSqlOperationConstValueSource(arg, adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
             }
@@ -85,7 +85,7 @@ export class FragmentFunctionBuilderIfValue {
                             noValue = true
                         }
                     }
-                    const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
+                    const newArg = newSqlOperationConstValueSource(arg, adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
             }
@@ -95,7 +95,7 @@ export class FragmentFunctionBuilderIfValue {
                 // boolean expression the fragment builds, the same one returned when the value is provided. The
                 // expression is built and discarded here only to get it: it is not stored anywhere else, it lives in
                 // the value returned by the implementation function.
-                return __createIfValueAlwaysNoop(__asNodeValueSource(result)[impl].optionalType)
+                return createIfValueAlwaysNoop(asNodeValueSource(result)[impl].optionalType)
             }
             return this.isAggregate ? asAggregate(result) : result
         }
@@ -121,7 +121,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                 const arg = args[i]
                 let argOptionalType: OptionalType
                 if (isValueSource(arg)) {
-                    argOptionalType = __asNodeValueSource(arg)[impl].optionalType
+                    argOptionalType = asNodeValueSource(arg)[impl].optionalType
                     newArgs.push(arg)
                 } else {
                     if (this.sqlBuilder._isValue(arg)) {
@@ -130,7 +130,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                         argOptionalType = 'optional'
                     }
                     const definition = this.definitions[i]!
-                    const newArg = __newSqlOperationConstValueSource(arg, __adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
+                    const newArg = newSqlOperationConstValueSource(arg, adaptedTypeClassOf(definition.typeClass, definition.adapter), definition.optionalType)
                     newArgs.push(newArg)
                 }
                 optionalType = mergeOptional(optionalType, argOptionalType)
@@ -144,7 +144,7 @@ export class FragmentFunctionBuilderMaybeOptional {
 
 // See README.md, "The other builders"
 function withOptionalType(valueSource: AnyValueSource, optionalType: OptionalType): AnyValueSource {
-    const nodeValueSource = __asNodeValueSource(valueSource)
+    const nodeValueSource = asNodeValueSource(valueSource)
     if (nodeValueSource[impl].optionalType === optionalType) {
         return valueSource
     }
@@ -154,7 +154,7 @@ function withOptionalType(valueSource: AnyValueSource, optionalType: OptionalTyp
 }
 
 function asAggregate(valueSource: AnyValueSource): AnyValueSource {
-    const nodeValueSource = __asNodeValueSource(valueSource)
+    const nodeValueSource = asNodeValueSource(valueSource)
     if (nodeValueSource[impl].isAggregate) {
         return valueSource
     }

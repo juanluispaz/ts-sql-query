@@ -1,17 +1,17 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import type { OptionalityOf, SourceOf, ValueSource, DataTypeOfClass, AnyType } from './base.js'
-import { __operation0 } from '../nodes/operations.js'
+import { operation0 } from '../nodes/operations.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
 import { IntType } from './number.js'
 import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } from './dateTimeSqlDataTypes.js'
 import { PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { InstantType, plainDateTimeOfInstant } from './instants.js'
-import { __wallClockClassOf } from '../nodes/adaptedTypeClass.js'
+import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** A part of a date or a time (its day, its hours, ...): an int */
 function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
-    return __operation0(valueSource, operation, IntType)
+    return operation0(valueSource, operation, IntType)
 }
 
 /**
@@ -56,7 +56,7 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(this, '_toTemporalValue', PlainDateType)
+        return operation0(this, '_toTemporalValue', PlainDateType)
     }
 }
 
@@ -103,7 +103,7 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(this, '_toTemporalValue', PlainTimeType)
+        return operation0(this, '_toTemporalValue', PlainTimeType)
     }
 }
 
@@ -184,7 +184,7 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
     toInstant(): any {
-        return __operation0(this, '_toInstant', __wallClockClassOf(this, InstantType))
+        return operation0(this, '_toInstant', wallClockClassOf(this, InstantType))
     }
     /**
      * The date and time as a plainDateTime, with all the digits the database keeps: the UTC getters of the Date read,
@@ -197,12 +197,12 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date as a plainDate, as `toPlainDateTime().toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): any {
-        return __operation0(plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
+        return operation0(plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
     }
     /** The time of the day as a plainTime, as `toPlainDateTime().toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): any {
-        return __operation0(plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
+        return operation0(plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
     }
 }
 

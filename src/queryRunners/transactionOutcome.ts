@@ -10,7 +10,13 @@ import { TsSqlError } from '../errors/TsSqlError.js'
 export class TransactionOutcome {
     protected firstFailedStatement: unknown
     private endingStatement: unknown
-    private rolledBack = false
+    private rolledBack: boolean
+
+    constructor() {
+        this.firstFailedStatement = undefined
+        this.endingStatement = undefined
+        this.rolledBack = false
+    }
 
     /** A statement of the transaction failed */
     statementFailed(error: unknown, inTransaction: boolean): void {

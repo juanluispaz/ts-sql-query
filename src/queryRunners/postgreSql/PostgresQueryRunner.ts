@@ -34,7 +34,7 @@ export interface PostgresQueryRunnerConfig {
  */
 export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, TransactionSql, ReservedSql> {
     database: DatabaseType
-    protected override readonly transactionOutcome = new PostgresTransactionOutcome()
+    declare protected readonly transactionOutcome: PostgresTransactionOutcome
     private config?: PostgresQueryRunnerConfig | undefined
     /** The zone the configuration of postgres.js gives the session, checked for each query */
     private readonly sessionTimeZone: SessionTimeZone | undefined
@@ -47,6 +47,9 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         this.sessionTimeZone = postgresJsSessionTimeZone(connection)
         this.database = 'postgreSql'
         this.config = config
+    }
+    protected override createTransactionOutcome(): PostgresTransactionOutcome {
+        return new PostgresTransactionOutcome()
     }
     useDatabase(database: DatabaseType): void {
         assertDatabase(database, 'postgreSql', 'PostgresQueryRunner')

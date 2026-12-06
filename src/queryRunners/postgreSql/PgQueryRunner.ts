@@ -28,7 +28,7 @@ export interface PgQueryRunnerConfig {
  */
 export class PgQueryRunner extends SqlTransactionQueryRunner {
     readonly database: DatabaseType
-    protected override readonly transactionOutcome = new PostgresTransactionOutcome()
+    declare protected readonly transactionOutcome: PostgresTransactionOutcome
     /** The client of pg the query runner was created with */
     readonly connection: ClientBase
     private config?: PgQueryRunnerConfig | undefined
@@ -48,6 +48,9 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
         this.plainTemporalTypes = pgQueryTypes(connection, true)
         this.database = 'postgreSql'
         this.config = config
+    }
+    protected override createTransactionOutcome(): PostgresTransactionOutcome {
+        return new PostgresTransactionOutcome()
     }
 
     useDatabase(database: DatabaseType): void {

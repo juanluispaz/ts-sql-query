@@ -11,8 +11,15 @@ import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
     /** The connection the queries of this runner run on: the one of the transaction, or of the queries running outside one */
     private current?: ConnectionUse | undefined
-    private transactionLevel = 0
+    private transactionLevel: number
     private transactionOpts?: BeginTransactionOpts | undefined
+
+    constructor() {
+        super()
+        this.current = undefined
+        this.transactionLevel = 0
+        this.transactionOpts = undefined
+    }
 
     execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return this.getConnectionUse().then(use => {
@@ -237,14 +244,17 @@ const connectionUseKey: unique symbol = Symbol('ts-sql-query.connectionUseKey')
 class ConnectionUse {
     readonly poolQueryRunner: AbstractPoolQueryRunner
     readonly queryRunner: QueryRunner
-    queries = 0
-    released = false
-    begun: Promise<void> | undefined = undefined
+    queries: number
+    released: boolean
+    begun: Promise<void> | undefined
     readonly ended: () => void
 
     constructor(poolQueryRunner: AbstractPoolQueryRunner, queryRunner: QueryRunner, connectionUseEnded: (use: ConnectionUse) => void) {
         this.poolQueryRunner = poolQueryRunner
         this.queryRunner = queryRunner
+        this.queries = 0
+        this.released = false
+        this.begun = undefined
         this.ended = () => {
             this.queries--
             connectionUseEnded(this)

@@ -37,7 +37,7 @@ export interface PgLiteQueryRunnerConfig {
  */
 export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     readonly database: DatabaseType
-    protected override readonly transactionOutcome = new PostgresTransactionOutcome()
+    declare protected readonly transactionOutcome: PostgresTransactionOutcome
     /** The `PGlite` database, or the `Transaction` of PGlite, the query runner was created with */
     readonly connection: PGlite
     private config?: PgLiteQueryRunnerConfig | undefined
@@ -49,6 +49,9 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         this.connection = connection as PGlite
         this.database = 'postgreSql'
         this.config = config
+    }
+    protected override createTransactionOutcome(): PostgresTransactionOutcome {
+        return new PostgresTransactionOutcome()
     }
 
     useDatabase(database: DatabaseType): void {

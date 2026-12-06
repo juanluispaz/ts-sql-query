@@ -85,8 +85,8 @@ export interface MockQueryRunnerConfig {
 export class MockQueryRunner extends AbstractQueryRunner {
     /** The function that gives the result of each query by default: the one given, or noopQueryExecutor */
     readonly queryExecutor: MockQueryExecutor
-    private count = 0
-    private transactionDepth = 0
+    private count: number
+    private transactionDepth: number
     private currentDatabase: DatabaseType | undefined
     private readonly allowNestedTransactions: boolean
     private readonly paramBinding: ParamBinding | undefined
@@ -99,6 +99,8 @@ export class MockQueryRunner extends AbstractQueryRunner {
     constructor(queryExecutorOrConfig?: MockQueryExecutor | MockQueryRunnerConfig, maybeConfig?: MockQueryRunnerConfig) {
         super()
         let config: MockQueryRunnerConfig
+        this.count = 0
+        this.transactionDepth = 0
         if (typeof queryExecutorOrConfig === 'function') {
             this.queryExecutor = queryExecutorOrConfig
             config = maybeConfig || {}

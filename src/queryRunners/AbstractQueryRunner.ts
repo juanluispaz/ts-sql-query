@@ -14,7 +14,11 @@ import { noParamsWithTheHiddenPropertiesOf } from './QueryContextImpl.js'
  */
 export abstract class AbstractQueryRunner implements QueryRunner {
     /** The provider of the promises the query runner gives; a subclass with a synchronous provider sets its own */
-    protected promise: PromiseProvider = Promise
+    protected promise: PromiseProvider
+
+    constructor() {
+        this.promise = Promise
+    }
 
     abstract readonly database: DatabaseType
     abstract useDatabase(database: DatabaseType): void

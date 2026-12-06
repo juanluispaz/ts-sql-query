@@ -15,8 +15,18 @@ import { existingQueryContextOf } from './QueryContextImpl.js'
  */
 export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner {
     /** Whether the database rolled the current transaction back by itself */
-    protected readonly transactionOutcome: TransactionOutcome = new TransactionOutcome()
-    private transactionLevel = 0
+    protected readonly transactionOutcome: TransactionOutcome
+    private transactionLevel: number
+
+    constructor() {
+        super()
+        this.transactionOutcome = this.createTransactionOutcome()
+        this.transactionLevel = 0
+    }
+    /** What follows the transactions the database rolls back by itself: PostgreSQL checks the answer to the commit too */
+    protected createTransactionOutcome(): TransactionOutcome {
+        return new TransactionOutcome()
+    }
 
     executeQuery(queryType: ExecutableQueryType, query: string, params: any[]): Promise<any> {
         switch (queryType) {

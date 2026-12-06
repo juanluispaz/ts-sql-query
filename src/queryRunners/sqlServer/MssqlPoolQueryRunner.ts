@@ -72,6 +72,8 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         this.pool = pool as ConnectionPool
         this.database = 'sqlServer'
         this.config = config
+        this.restoreIsolationLevel = false
+        this.transactionConnection = undefined
     }
 
     useDatabase(database: DatabaseType): void {
@@ -208,7 +210,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         this.restoreIsolationLevel = false
         this.transactionConnection = undefined
     }
-    private restoreIsolationLevel = false
+    private restoreIsolationLevel: boolean
     /** The tedious connection of the current transaction, when its isolation level has to be put back. */
     private transactionConnection: { hasError?: boolean | undefined } | undefined
     /**

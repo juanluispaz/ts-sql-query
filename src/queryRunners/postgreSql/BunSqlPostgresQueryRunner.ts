@@ -15,7 +15,7 @@ import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
  * The query runner of PostgreSQL through Bun SQL, over a `SQL` created with the `postgres` adapter.
  */
 export class BunSqlPostgresQueryRunner extends AbstractBunSqlQueryRunner {
-    protected override readonly transactionOutcome = new PostgresTransactionOutcome()
+    declare protected readonly transactionOutcome: PostgresTransactionOutcome
 
     constructor(connection: SQL) {
         super(connection, 'postgreSql')
@@ -23,6 +23,9 @@ export class BunSqlPostgresQueryRunner extends AbstractBunSqlQueryRunner {
         if (!(adapter == undefined || adapter == 'postgres')) {
             throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'adapter', value: adapter }, 'BunSqlPostgresQueryRunner only supports Bun.SQL connections using the postgres adapter')
         }
+    }
+    protected override createTransactionOutcome(): PostgresTransactionOutcome {
+        return new PostgresTransactionOutcome()
     }
     protected override driverParams(params: any[]): any[] {
         return postgreSqlDriverParams(params)

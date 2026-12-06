@@ -2,7 +2,7 @@ import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import type { OrderByMode } from '../expressions/select.js'
 import type { SqlBuilder, SelectData, PlainSelectData, CompoundSelectData, WithQueryData, CompoundOperator, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry } from './SqlBuilder.js'
-import { getWithData, hasWithData, isWithValuesData } from './queryData.js'
+import { getWithData, withDataOf, isWithValuesData } from './queryData.js'
 import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isUsableValue } from '../tables/queryColumns.js'
 import type { AnyTableOrView } from '../tables/ITableOrView.js'
 import { DefaultImpl } from '../nodes/Default.js'
@@ -24,7 +24,7 @@ import { __isUuidText } from './uuidTextSql.js'
 import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { __isDurationClass, __isUuidTextClass, __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { type ToSql, SqlPart, hasToSql } from '../nodes/queryPart.js'
@@ -40,7 +40,7 @@ function isIntersectOperator(operator: CompoundOperator): boolean {
 function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, prefix: string): string | undefined {
     for (const property in columns) {
         const column = columns[property]
-        if (!isUsableValue(property, column, columns)) {
+        if (!isUsableValue(column, columns)) {
             continue
         }
         const name = prefix ? prefix + '.' + property : property
@@ -110,7 +110,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 withs = []
                 for (let i = 0, length = allWiths.length; i < length; i++) {
                     const value = allWiths[i]!
-                    if (__asTableOrViewRoot(value).__hasExternalDependencies) {
+                    if (tableOrViewImplOf(value).hasExternalDependencies) {
                         withs.push(value)
                     }
                 }
@@ -141,7 +141,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 }
                 continue
             }
-            const customization = withView.__selectData.__customization
+            const customization = withView.selectData.__customization
             if (result) {
                 result += ', '
             }
@@ -152,23 +152,23 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 result += this._appendRawFragment(customization.beforeWithQuery, context) + ' '
             }
             result += '('
-            result += this._buildSelect(withView.__selectData, context)
+            result += this._buildSelect(withView.selectData, context)
             result += ')'
             if (customization && customization.afterWithQuery) {
                 result += ' ' + this._appendRawFragment(customization.afterWithQuery, context)
             }
-            recursive = recursive || !!withView.__recursive
+            recursive = recursive || !!withView.recursive
         }
         context.withGeneratedFinished = true
         return this._appendWithKeyword(recursive) + ' ' + result + ' '
     }
     _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
-        let result = this._escape(withValues.__name, false)
+        let result = this._escape(withValues.name, false)
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        const columnNames = __columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
+            const column = __getColumnOfObject(withValues.tableOrView, columnName)
             if (!column) {
                 continue
             }
@@ -181,7 +181,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         result += '(' + columns + ')'
         result += ' as (values '
 
-        const values = withValues.__values
+        const values = withValues.values
         let valuesSql = ''
         for (let i = 0, length = values.length; i < length; i++) {
             if (valuesSql) {
@@ -189,10 +189,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            const columnNames = __columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
+                const column = __getColumnOfObject(withValues.tableOrView, columnName)
                 if (!column) {
                     continue
                 }
@@ -346,8 +346,8 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             // A dynamic condition can end up empty (`dynamicOn()` without conditions, or only IfValue conditions
             // without value): it means no restriction, but most databases require the ON clause
             const onCondition = join.__on ? this._appendCondition(join.__on, context) : ''
-            const joinedTableOrView = join.__tableOrView
-            if (!onCondition && hasWithData(joinedTableOrView) && !isWithValuesData(joinedTableOrView) && joinedTableOrView.__ignoreWith) {
+            const joinedWith = onCondition ? undefined : withDataOf(join.__tableOrView)
+            if (joinedWith && !isWithValuesData(joinedWith) && joinedWith.ignoreWith) {
                 // The join with the recursive query (the view built by recursiveUnion*) is what links each level
                 // with the previous one. Without it every row of the table joins every row of the previous level:
                 // union returns every row of the table, and union all never ends (or the database aborts it)
@@ -1494,7 +1494,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 e.errorReason.columnPath = columnPath
                 e.errorReason.rowIndex = rowIndex
                 // The name in the database of the table, view or values the value goes to, as a database error names it
-                e.errorReason.tableName = __asTableOrViewRoot(__asDBColumnValueSource(column).__tableOrView).__name
+                e.errorReason.tableName = tableOrViewImplOf(__asDBColumnValueSource(column).__tableOrView).name
             }
             throw e
         }
@@ -1515,7 +1515,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         // A value given for a column of a table takes the type of the column, not the one of its parameter: its parameter
         // is marked so (isValueForColumn in the context of the parameter), which a query runner may use not to cast it
-        if (hasToSql(value) || hasWithData(nodeColumn.__tableOrView) && isWithValuesData(nodeColumn.__tableOrView)) {
+        if (hasToSql(value) || tableOrViewImplOf(nodeColumn.__tableOrView) instanceof ValuesImpl) {
             return this._appendValue(value, context, __classOf(nodeColumn), forceTypeCast)
         }
         const oldAssigningValueToColumn = context.assigningValueToColumn

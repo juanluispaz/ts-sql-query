@@ -37,13 +37,13 @@ export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSou
 export function flattenQueryColumns(columns: QueryColumns, target: FlatQueryColumns, prefix: string) {
     for (let prop in columns) {
         const column = columns[prop]!
-        if (isUsableValueSource(prop, column)) {
+        if (isUsableValueSource(column)) {
             const name = prefix + prop
             if (Object.hasOwn(target, name)) {
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'repeated column', columnPath: name }, "The column '" + name + "' appears twice in the result of the query: a property whose name contains a dot is the same result column as the property it names inside a nested object (`{ 'a.b': ... }` and `{ a: { b: ... } }` are both 'a.b'); rename one of them")
             }
             target[name] = column
-        } else if (isUsableValue(prop, column, columns)) {
+        } else if (isUsableValue(column, columns)) {
             flattenQueryColumns(column, target, prefix + prop + '.')
         }
     }
@@ -59,12 +59,12 @@ export function queryColumnPosition(columns: QueryColumns, name: string): number
 function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: string, walked: number): number {
     for (let prop in columns) {
         const column = columns[prop]!
-        if (isUsableValueSource(prop, column)) {
+        if (isUsableValueSource(column)) {
             walked++
             if (prefix + prop === name) {
                 return walked
             }
-        } else if (isUsableValue(prop, column, columns)) {
+        } else if (isUsableValue(column, columns)) {
             const result = queryColumnPositionFrom(column, name, prefix + prop + '.', walked)
             if (result > 0) {
                 return result
@@ -78,12 +78,12 @@ function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: st
 export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discovery) {
     for (let prop in columns) {
         const column = columns[prop]!
-        if (isUsableValueSource(prop, column)) {
+        if (isUsableValueSource(column)) {
             const result = __asNodeValueSource(column).__isAllowed(discovery)
             if (!result) {
                 return false
             }
-        } else if (isUsableValue(prop, column, columns)) {
+        } else if (isUsableValue(column, columns)) {
             const result = isAllowedQueryColumns(column, discovery)
             if (!result) {
                 return false
@@ -96,11 +96,11 @@ export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discover
 export function hasAggregationQueryColumns(columns: QueryColumns, discovery: Discovery): boolean {
     for (let prop in columns) {
         const column = columns[prop]!
-        if (isUsableValueSource(prop, column)) {
+        if (isUsableValueSource(column)) {
             if (__asNodeValueSource(column).__hasAggregation(discovery)) {
                 return true
             }
-        } else if (isUsableValue(prop, column, columns)) {
+        } else if (isUsableValue(column, columns)) {
             if (hasAggregationQueryColumns(column, discovery)) {
                 return true
             }
@@ -110,14 +110,11 @@ export function hasAggregationQueryColumns(columns: QueryColumns, discovery: Dis
 }
 
 /** The property is a value source of the projection: the usable values of `isUsableValue` that are value sources */
-export function isUsableValueSource(prop: string, value: unknown): value is AnyValueSource {
-    return !prop.startsWith('__') && isValueSource(value)
+export function isUsableValueSource(value: unknown): value is AnyValueSource {
+    return isValueSource(value)
 }
 
-export function isUsableValue(prop: string, value: any, columns: QueryColumns) {
-    if (prop.startsWith('__')) {
-        return false
-    }
+export function isUsableValue(value: any, columns: QueryColumns) {
     if (!value) {
         return false
     }

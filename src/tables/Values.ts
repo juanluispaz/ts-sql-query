@@ -1,4 +1,4 @@
-import type { AnyTableOrView, IValues, IWithView, NoTableOrViewRequiredOfSameDB, IConnection } from './ITableOrView.js'
+import type { IValues, NoTableOrViewRequiredOfSameDB, IConnection } from './ITableOrView.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
@@ -12,7 +12,7 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { connection, dontCallConstructor, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
 import type { MandatoryInsertSets } from '../expressions/insert.js'
 import type { NDBWithType, NGetNameFrom, NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NValues } from '../vocabulary/sourceName.js'
-import type { QueryColumns, WithValuesData } from '../sqlBuilders/SqlBuilder.js'
+import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from './queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -22,62 +22,46 @@ import type { AnyNullableType } from '../typeSystem/nullable.js'
 import type { FragmentExpression } from '../typeSystem/fragments.js'
 // Registers the data types of the library (the only module with side effects)
 import '../typeSystem/registerDataTypes.js'
-import type { Discovery } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
+import { ValuesImpl } from './TableOrViewImpl.js'
 
 /**
  * Values at run time: a TableOrViewRoot with its rows, written as a `with`. ValuesOf extends it through a cast TypeScript
  * doesn't see, so the public type has only what ValuesOf declares
  */
-class ValuesRoot extends TableOrViewRoot implements WithValuesData {
-    /** The rows, each one with the value of every column */
-    readonly __values: object[]
-    /** The values a copy (`as`, `forUseInLeftJoinAs`) was made from: the `with` the query writes */
-    private declare __source?: ValuesRoot | undefined
+class ValuesRoot extends TableOrViewRoot {
+    declare readonly [impl]: ValuesImpl
 
     constructor(name: string, values: object[]) {
-        super(name)
-        this.__values = values
+        super(new ValuesImpl(name, values))
     }
+}
 
-    /** A copy with the same rows, written with the `with` of the values it was made from */
-    __copy(): ValuesRoot {
-        const result = new (this.constructor as new (name: string, values: object[]) => ValuesRoot)(this.__name, this.__values)
-        result.__source = this.__source || this
-        result.__setColumnsName(result as any, '')
-        return result
-    }
+/** A copy with the same rows, written with the `with` of the values it was made from */
+function copyOfValues(values: ValuesRoot): ValuesRoot {
+    const original = values[impl]
+    const result = new (values.constructor as new (name: string, values: object[]) => ValuesRoot)(original.name, original.values)
+    result[impl].source = original.source || original
+    setColumnsName(result as any, '')
+    return result
+}
 
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        // The values are one `with`, the one of the values a copy was made from: written once, however many copies of them
-        // the query uses (a self-join of the values with a copy of them)
-        const target = (this.__source || this) as any
-        if (!withs.includes(target)) {
-            withs.push(target)
+/** Each column is named by its path in the values, which is how the rows give its value */
+function setColumnsName(columns: QueryColumns, prefix: string): void {
+    for (const prop in columns) {
+        const column = columns[prop]!
+        if (!isUsableValue(column, columns)) {
+            continue
         }
-        super.__addWiths(discovery, withs)
-    }
-
-    /** Each column is named by its path in the values, which is how the rows give its value */
-    __setColumnsName(columns: QueryColumns, prefix: string): void {
-        for (const prop in columns) {
-            const column = columns[prop]!
-            if (!isUsableValue(prop, column, columns)) {
-                continue
-            }
-            if (__isColumn(column)) {
-                const nodeColumn = __asDBColumnValueSource(column)
-                // The columns of the values being created
-                __inCreation(nodeColumn).__name = prefix + prop
-            } else if (isValueSource(column)) {
-                continue // Computed value
-            } else {
-                this.__setColumnsName(column, prefix + prop + '.')
-            }
+        if (__isColumn(column)) {
+            const nodeColumn = __asDBColumnValueSource(column)
+            // The columns of the values being created
+            __inCreation(nodeColumn).__name = prefix + prop
+        } else if (isValueSource(column)) {
+            continue // Computed value
+        } else {
+            setColumnsName(column, prefix + prop + '.')
         }
-    }
-
-    __getTableOrView(): AnyTableOrView {
-        return this
     }
 }
 
@@ -99,7 +83,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return __aliasedCopy(this, __inCreation((this as unknown as ValuesRoot).__copy()), as)
+        return __aliasedCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
     }
     /**
      * A copy of the table or view for a left join, where every column is optional: a row without a matching row gets
@@ -113,7 +97,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        return __leftJoinCopy(this, __inCreation((this as unknown as ValuesRoot).__copy()), as)
+        return __leftJoinCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
     }
 
     /**
@@ -201,14 +185,13 @@ export class Values<CONNECTION extends IConnection<NDBWithType<'postgreSql' | 's
             throw new TsSqlProcessingError({ reason: 'CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY' }, 'Values requires at least one element in the list')
         }
         const result = new type(name, values as any)
-        const valuesRoot = result as unknown as ValuesRoot
-        valuesRoot.__setColumnsName(result as any, '')
+        setColumnsName(result as any, '')
         // The rows, with the columns named by their path
         const rows: any[] = []
         for (let i = 0, length = values.length; i < length; i++) {
             rows.push(__flattenSets(result, undefined, values[i]))
         }
-        __inCreation(valuesRoot).__values = rows
+        (result as unknown as ValuesRoot)[impl].values = rows
         return result
     }
 }

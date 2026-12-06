@@ -65,8 +65,7 @@ import { __dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import '../typeSystem/registerDataTypes.js'
 import { __adaptedTypeClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { NextTypeAdapter } from '../sqlBuilders/TypeAdapterContextImpl.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
-import { __inCreation } from '../nodes/inCreation.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TransactionState } from './transactionState.js'
 import { bigintFromDB, booleanFromDB, doubleFromDB, durationFromDB, enumValueReceived, exactDecimalFromDB, instantFromDB, intFromDB, localDateFromDB, localDateTimeFromDB, localTimeFromDB, plainDateFromDB, plainDateTimeFromDB, plainTimeFromDB, plainYearMonthOrMonthDayFromDB, scaledBigIntFromDB, scaleOfScaledBigInt, stringFromDB, zonedDateTimeFromDB } from './valuesFromDB.js'
 import { bigintToDB, booleanToDB, dnumDecimalToDB, doubleToDB, enumToDB, exactDecimalToDB, instantToDB, intToDB, localDateTimeToDB, localDateToDB, localTimeToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB, scaledBigIntToDB, stringToDB, zonedDateTimeToDB } from './valuesToDB.js'
@@ -1095,12 +1094,12 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 const table = __createTableOrViewRawFragment(target, '_rawFragmentTableName')
                 const alias = __createTableOrViewRawFragment(target, '_rawFragmentTableAlias')
                 // The target is a copy being created (`as`, `forUseInLeftJoinAs`)
-                const p = __inCreation(__asTableOrViewRoot(target))
-                p.__template = fn(table, alias, ...params)
-                p.__customizationName = name
-                p.__customizationApply = apply
+                const targetImpl = tableOrViewImplOf(target)
+                targetImpl.template = fn(table, alias, ...params)
+                targetImpl.customizationName = name
+                targetImpl.customizationApply = apply
             }
-            const as = __asTableOrViewRoot(tableOrView).__as
+            const as = tableOrViewImplOf(tableOrView).as
             const result = (tableOrView as any).as(as)
             apply(result)
             return result as any

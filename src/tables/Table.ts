@@ -2,6 +2,7 @@ import type { HasSource, OfDB } from '../vocabulary/sources.js'
 import type { ITable, IConnection } from './ITableOrView.js'
 import type { NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
+import { impl } from '../nodes/impl.js'
 import { __newInstanceOf, __aliasedCopy, __leftJoinCopy, __declaredColumn, __virtualColumnFromFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsOldValues, AsValuesForInsert, AsForUseInLeftJoin, AsAliasedForUseInLeftJoin } from './tableOrViewTypes.js'
@@ -79,8 +80,9 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
     oldValues<T extends HasSource<any>>(this: T & NotOnThisDatabase<T, 'oldValues', 'MariaDB, PostgreSQL and SQL Server', 'Read the values before the update with a select in the same transaction'>): never
     oldValues(): any {
         const result = __newInstanceOf(this)
-        result.__as = '_old_'
-        result.__oldValues = true
+        const resultImpl = result[impl]
+        resultImpl.as = '_old_'
+        resultImpl.oldValues = true
         return result
     }
 
@@ -117,8 +119,9 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
     valuesForInsert<T extends HasSource<any>>(this: T & NotOnThisDatabase<T, 'valuesForInsert', 'MariaDB, MySQL, PostgreSQL and SQLite'>): never
     valuesForInsert(): any {
         const result = __newInstanceOf(this)
-        result.__as = '_values_for_insert_'
-        result.__valuesForInsert = true
+        const resultImpl = result[impl]
+        resultImpl.as = '_values_for_insert_'
+        resultImpl.valuesForInsert = true
         return result
     }
 

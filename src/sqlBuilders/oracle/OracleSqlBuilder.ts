@@ -32,7 +32,7 @@ import { __isCondition, __isZonedDateTimeClass } from '../../typeSystem/familyQu
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { type ToSql, type HasOperation, operationOf } from '../../nodes/queryPart.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
@@ -71,10 +71,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         const nodeColumn = __asDBColumnValueSource(column)
         if (context.safeTableOrView === undefined) {
             const tableOrView = nodeColumn.__tableOrView
-            const tableRoot = __asTableOrViewRoot(tableOrView)
-            const qualifier = tableRoot.__as
-                ? this._escape(tableRoot.__as, true)
-                : this._escapedTableOrViewName(tableRoot, context)
+            const tableOrViewImpl = tableOrViewImplOf(tableOrView)
+            const qualifier = tableOrViewImpl.as
+                ? this._escape(tableOrViewImpl.as, true)
+                : this._escapedTableOrViewName(tableOrViewImpl, context)
             return qualifier + '.' + this._escapedColumnName(nodeColumn)
         }
         return this._escapedColumnName(nodeColumn)
@@ -554,9 +554,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         // Oracle < 23ai has no SQL-standard VALUES table constructor;
         // emulate as `select … from dual union all select … from dual`.
-        const tableOrView = withValues.__getTableOrView()
+        const tableOrView = withValues.tableOrView
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        const columnNames = __columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
             const column = __getColumnOfObject(tableOrView, columnName)
@@ -570,7 +570,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             columns += this._appendColumnAlias(nodeColumn.__name, context)
         }
 
-        const values = withValues.__values
+        const values = withValues.values
         let valuesSql = ''
         for (let i = 0, length = values.length; i < length; i++) {
             if (valuesSql) {
@@ -578,7 +578,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            const columnNames = __columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
                 const column = __getColumnOfObject(tableOrView, columnName)
@@ -593,15 +593,15 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             valuesSql += 'select ' + valueSql + ' from dual'
         }
 
-        return this._escape(withValues.__name, false) + '(' + columns + ') as (' + valuesSql + ')'
+        return this._escape(withValues.name, false) + '(' + columns + ') as (' + valuesSql + ')'
     }
     override _appendWithColumns(withData: WithSelectData, context: SqlBuildContext): string {
-        if (withData.__selectData.__type === 'plain') {
+        if (withData.selectData.__type === 'plain') {
             return ''
         }
         
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(withData.__selectData.__columns, columns, '')
+        flattenQueryColumns(withData.selectData.__columns, columns, '')
 
         let result = ''
         for (const property in columns) {

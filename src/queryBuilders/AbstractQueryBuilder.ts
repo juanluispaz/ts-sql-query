@@ -216,7 +216,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
         for (let prop in columns) {
             const valueSource = columns[prop]!
             let transformed
-            if (isUsableValueSource(prop, valueSource)) {
+            if (isUsableValueSource(valueSource)) {
                 const value = prop in row ? row[prop] : row[this.__sqlBuilder._resultColumnKey(prop)]
                 const nodeValueSource = __asNodeValueSource(valueSource)
                 if (nodeValueSource.__aggregatedArrayColumns) {
@@ -224,7 +224,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
                 } else {
                     transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix, prop, index)
                 }
-            } else if (isUsableValue(prop, valueSource, columns)) {
+            } else if (isUsableValue(valueSource, columns)) {
                 transformed = this.__transformProjectedObject(projectOptionalValuesAsNullable, errorPrefix, prop + '.', valueSource, row, output, read, index)
             } else {
                 continue
@@ -411,12 +411,12 @@ export abstract class AbstractQueryBuilder extends SqlPart {
     protected __getOldValueOfColumns(columns: QueryColumns | undefined): AnyTableOrView | undefined {
         for (const property in columns) {
             const column = columns[property]!
-            if (isUsableValueSource(property, column)) {
+            if (isUsableValueSource(column)) {
                 const oldValues = __asNodeValueSource(column).__getOldValues(this.__sqlBuilder.discovery)
                 if (oldValues) {
                     return oldValues
                 }
-            } else if (isUsableValue(property, column, columns)) {
+            } else if (isUsableValue(column, columns)) {
                 const oldValues = this.__getOldValueOfColumns(column)
                 if (oldValues) {
                     return oldValues
@@ -442,9 +442,9 @@ export abstract class AbstractQueryBuilder extends SqlPart {
     protected __registerTableOrViewOfColumns(columns: QueryColumns | undefined, requiredTablesOrViews: Set<AnyTableOrView>) {
         for (const property in columns) {
             const column = columns[property]!
-            if (isUsableValueSource(property, column)) {
+            if (isUsableValueSource(column)) {
                 __asNodeValueSource(column).__registerTableOrView(this.__sqlBuilder.discovery, requiredTablesOrViews)
-            } else if (isUsableValue(property, column, columns)) {
+            } else if (isUsableValue(column, columns)) {
                 this.__registerTableOrViewOfColumns(column, requiredTablesOrViews)
             }
         }
@@ -453,9 +453,9 @@ export abstract class AbstractQueryBuilder extends SqlPart {
     protected __registerTableOrViewWithOfColumns(columns: QueryColumns | undefined, withs: IWithView<any>[]) {
         for (const property in columns) {
             const column = columns[property]!
-            if (isUsableValueSource(property, column)) {
+            if (isUsableValueSource(column)) {
                 __asNodeValueSource(column).__addWiths(this.__sqlBuilder.discovery, withs)
-            } else if (isUsableValue(property, column, columns)) {
+            } else if (isUsableValue(column, columns)) {
                 this.__registerTableOrViewWithOfColumns(column, withs)
             }
         }
@@ -464,9 +464,9 @@ export abstract class AbstractQueryBuilder extends SqlPart {
     protected __registerRequiredColumnOfColumns(columns: QueryColumns | undefined, requiredColumns: Set<DBColumn>, newOnly: Set<AnyTableOrView>) {
         for (const property in columns) {
             const column = columns[property]!
-            if (isUsableValueSource(property, column)) {
+            if (isUsableValueSource(column)) {
                 __asNodeValueSource(column).__registerRequiredColumn(this.__sqlBuilder.discovery, requiredColumns, newOnly)
-            } else if (isUsableValue(property, column, columns)) {
+            } else if (isUsableValue(column, columns)) {
                 this.__registerRequiredColumnOfColumns(column, requiredColumns, newOnly)
             }
         }
@@ -506,7 +506,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
 
     for (let prop in columns) {
         const valueSource = columns[prop]!
-        if (!isUsableValue(prop, valueSource, columns)) {
+        if (!isUsableValue(valueSource, columns)) {
             continue
         }
         const propName = pathPrefix + prop
@@ -641,7 +641,7 @@ function needsTheTextOfItsNumbers(aggregatedArray: object): boolean {
 function objectNeedsTheTextOfItsNumbers(columns: QueryColumns): boolean {
     for (const prop in columns) {
         const column = columns[prop]
-        if (!isUsableValue(prop, column, columns)) {
+        if (!isUsableValue(column, columns)) {
             continue
         }
         if (isValueSource(column) ? valueNeedsTheTextOfItsNumber(column) : objectNeedsTheTextOfItsNumbers(column as QueryColumns)) {

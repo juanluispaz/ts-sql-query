@@ -22,7 +22,7 @@ import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { type ToSql, LibraryObject, __registerRequiredColumn } from '../../nodes/queryPart.js'
 
 interface UpdateAssignment {
@@ -556,9 +556,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
     _appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const tableOrView = nodeColumn.__tableOrView
-        const tableRoot = __asTableOrViewRoot(tableOrView)
-        const tableName = this._escapedTableOrViewName(tableRoot, context)
-        const outer = tableRoot.__as ? this._escape(tableRoot.__as, true) : tableName
+        const tableOrViewImpl = tableOrViewImplOf(tableOrView)
+        const tableName = this._escapedTableOrViewName(tableOrViewImpl, context)
+        const outer = tableOrViewImpl.as ? this._escape(tableOrViewImpl.as, true) : tableName
         const oldAlias = this._escape('_old_', true)
         const name = this._escapedColumnName(nodeColumn)
         let keys = ''

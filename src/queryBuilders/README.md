@@ -228,7 +228,7 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
 ### Reading the result
 
 - `__transformRow(row, read, index)` reads a row of the projection: `__transformRootObject` walks the properties of
-  `__columns` (only the usable ones: `isUsableValue` skips a property starting with `__`, what isn't an object, and an
+  `__columns` (only the usable ones: `isUsableValue` skips what isn't an object, and an
   object that is neither a group nor a nested object of the projection), reads each value by its name or by its `_resultColumnKey`, and converts it.
 - `__transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
   (`_lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, with the context prepared by the SQL builder

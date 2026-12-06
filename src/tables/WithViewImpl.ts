@@ -1,88 +1,46 @@
 import type { IWithView } from './ITableOrView.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
-import type { SelectData, SqlBuilder, WithSelectData } from '../sqlBuilders/SqlBuilder.js'
+import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { createColumnsFrom } from './columnsFrom.js'
 import type { source, type } from '../vocabulary/symbols.js'
 import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
-import { TableOrViewRoot, __asTableOrViewRoot } from './TableOrViewRoot.js'
-import { __inCreation } from '../nodes/inCreation.js'
-import type { Discovery } from '../nodes/queryPart.js'
+import { TableOrViewRoot } from './TableOrViewRoot.js'
+import { WithSelectImpl } from './TableOrViewImpl.js'
+import { impl } from '../nodes/impl.js'
 
 /** A `with` of a select (`forUseInQueryAs`): a TableOrViewRoot with the select it writes */
-export class WithViewImpl extends TableOrViewRoot implements IWithView<any>, WithSelectData {
+export class WithViewImpl extends TableOrViewRoot implements IWithView<any> {
     /** For TypeScript only */
     declare [source]: any
     declare [type]: 'with'
-
-    readonly __sqlBuilder: SqlBuilder
-    readonly __selectData: SelectData
-    /** The `with` a copy (`as`, `forUseInLeftJoinAs`) was made from: the one the query writes */
-    private declare __originalWith?: WithViewImpl | undefined
-    /** The view of a recursive select used inside its own recursive member: it writes no `with` of its own */
-    declare readonly __ignoreWith?: boolean | undefined
-    declare readonly __recursive?: boolean | undefined
+    declare readonly [impl]: WithSelectImpl
 
     constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData) {
-        super(name)
-        this.__sqlBuilder = sqlBuilder
-        this.__selectData = selectData
-        if (selectData.__subSelectUsing) {
-            __inCreation(this).__hasExternalDependencies = selectData.__subSelectUsing.length > 0
-        }
-
-        const columns = selectData.__columns
-        createColumnsFrom(sqlBuilder.discovery, columns, this as any, this, true)
+        super(new WithSelectImpl(sqlBuilder, name, selectData))
+        createColumnsFrom(sqlBuilder.discovery, selectData.__columns, this as any, this, true)
     }
 
     /** A copy of a with view under another alias; the query writes the with of the original */
-    private static __copyOf(withView: WithViewImpl, as: string) {
-        const copy = new WithViewImpl(withView.__sqlBuilder, withView.__name, withView.__selectData)
-        const result = __inCreation(copy)
-        if (withView.__generatedName !== undefined) {
-            result.__generatedName = withView.__generatedName
-        }
-        result.__as = as
-        copy.__originalWith = withView
-        return result
+    private static copyOf(withView: WithViewImpl, as: string): WithViewImpl {
+        const original = withView[impl]
+        const copy = new WithViewImpl(original.sqlBuilder, original.name, original.selectData)
+        const copyImpl = copy[impl]
+        copyImpl.generatedName = original.generatedName
+        copyImpl.as = as
+        copyImpl.originalWith = original
+        return copy
     }
 
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return WithViewImpl.__copyOf(this, as) as any
+        return WithViewImpl.copyOf(this, as) as any
     }
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
         return this.forUseInLeftJoinAs('') as any
     }
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        const result = WithViewImpl.__copyOf(this, as)
-        result.__forUseInLeftJoin = true
+        const result = WithViewImpl.copyOf(this, as)
+        result[impl].forUseInLeftJoin = true
         __setColumnsForLeftJoin(result as any)
         return result as any
-    }
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
-        if (this.__ignoreWith) {
-            return
-        }
-
-        if (this.__originalWith) {
-            this.__originalWith.__addWiths(discovery, withs)
-        } else if (!withs.includes(this)) {
-            const withViews = this.__selectData.__withs
-            for (let i = 0, length = withViews.length; i < length; i++) {
-                const withView = withViews[i]!
-                __asTableOrViewRoot(withView).__addWiths(discovery, withs)
-            }
-            withs.push(this)
-        }
-        super.__addWiths(discovery, withs)
-    }
-    override __isAllowed(discovery: Discovery): boolean {
-        // The with writes its select, so a gate inside it applies to the with. SelectData doesn't declare this method:
-        // the select of a with is a select query builder, except the with of the count of executeSelectPage, which
-        // gets a copy of the data, without methods, and that nothing asks this.
-        return (this.__selectData as unknown as { __isAllowed(discovery: Discovery): boolean }).__isAllowed(discovery)
-    }
-    override __hasAggregation(discovery: Discovery): boolean {
-        // As __isAllowed: an aggregate inside the select of the with is one of the with.
-        return (this.__selectData as unknown as { __hasAggregation(discovery: Discovery): boolean }).__hasAggregation(discovery)
     }
 }

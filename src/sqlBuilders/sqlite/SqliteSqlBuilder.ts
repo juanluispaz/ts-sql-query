@@ -645,7 +645,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     _hasCustomDecimalColumn(columns: QueryColumns): boolean {
         for (const property in columns) {
             const column = columns[property]
-            if (!isUsableValue(property, column, columns)) {
+            if (!isUsableValue(column, columns)) {
                 continue
             }
             if (isValueSource(column) ? this._isCustomDecimal(column) : this._hasCustomDecimalColumn(column as QueryColumns)) {

@@ -11,7 +11,7 @@ import { __addJoin, __addOnToLastJoin, __addWithsOfJoins, __joinsAreAllowed, __j
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, __addWiths, __hasAggregation, __isAllowed } from '../nodes/queryPart.js'
 
 export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements DeleteData, DeleteExpression<any, any, any, any>, ExecutableDelete<any, any>, ComposableCustomizableExecutableDelete<any, any, any, any>, ExecutableDeleteReturning<any, any, any, any>, CustomizableExecutableDeleteProjectableAsNullable<any, any, any> {
@@ -187,14 +187,14 @@ export class DeleteQueryBuilder extends AbstractMutationQueryBuilder implements 
         }
     }
     override __isAllowed(discovery: Discovery): boolean {
-        let result = __asTableOrViewRoot(this.__table).__isAllowed(discovery)
+        let result = tableOrViewImplOf(this.__table).isAllowed(discovery)
         if (!result) {
             return false
         }
         const using = this.__using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                result = __asTableOrViewRoot(using[i]!).__isAllowed(discovery)
+                result = tableOrViewImplOf(using[i]!).isAllowed(discovery)
                 if (!result) {
                     return false
                 }

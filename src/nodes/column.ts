@@ -3,7 +3,7 @@ import type { DBColumn } from '../tables/Column.js'
 import { valueSourceNode, type NodeValueSource, __copyOfValueSource, __newValueSource } from './NodeStrategy.js'
 import { type InCreation } from './inCreation.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { __registerTableOrView, type NodeStrategy } from './queryPart.js'
 
 /**
@@ -37,7 +37,7 @@ export const dbColumnNode: NodeStrategy<DBColumnValueSource> = {
         return sqlBuilder._appendColumnNameForCondition(vs, context)
     },
     __registerTableOrView(vs, discovery, requiredTablesOrViews) {
-        __asTableOrViewRoot(vs.__tableOrView).__registerTableOrView(discovery, requiredTablesOrViews)
+        tableOrViewImplOf(vs.__tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
     },
     __registerRequiredColumn(vs, _discovery, requiredColumns, onlyForTablesOrViews) {
         if (onlyForTablesOrViews.has(vs.__tableOrView)) {
@@ -45,13 +45,13 @@ export const dbColumnNode: NodeStrategy<DBColumnValueSource> = {
         }
     },
     __getOldValues(vs, discovery) {
-        return __asTableOrViewRoot(vs.__tableOrView).__getOldValues(discovery)
+        return tableOrViewImplOf(vs.__tableOrView).getOldValues(discovery)
     },
     __getValuesForInsert(vs, discovery) {
-        return __asTableOrViewRoot(vs.__tableOrView).__getValuesForInsert(discovery)
+        return tableOrViewImplOf(vs.__tableOrView).getValuesForInsert(discovery)
     },
     __isAllowed(vs, discovery) {
-        return __asTableOrViewRoot(vs.__tableOrView).__isAllowed(discovery)
+        return tableOrViewImplOf(vs.__tableOrView).isAllowed(discovery)
     },
     // A column in the definition of a table, view or values can be marked: it must remain a column
     asRequiredInOptionalObject(vs) {

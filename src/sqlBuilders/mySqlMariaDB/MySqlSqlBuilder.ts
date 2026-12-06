@@ -3,7 +3,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { AnyTableOrView } from '../../tables/ITableOrView.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
 import type { InsertData, SelectData, WithQueryData } from '../SqlBuilder.js'
-import { hasWithData, isWithValuesData } from '../queryData.js'
+import { withDataOf, isWithValuesData } from '../queryData.js'
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { DBColumn } from '../../tables/Column.js'
@@ -13,7 +13,7 @@ import { type AnyValueSource } from '../../typeSystem/valueSource.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { __asNodeValueSource } from '../../nodes/NodeStrategy.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
-import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { ToSql } from '../../nodes/queryPart.js'
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
@@ -62,7 +62,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         const oldForceAliasFor = context.forceAliasFor
         const oldForceAliasAs = context.forceAliasAs
         context.forceAliasFor = query.__table
-        context.forceAliasAs = __asTableOrViewRoot(query.__table).__name
+        context.forceAliasAs = tableOrViewImplOf(query.__table).name
         const result = super._buildInsertOnConflictBeforeReturning(query, context)
         context.forceAliasFor = oldForceAliasFor
         context.forceAliasAs = oldForceAliasAs
@@ -148,12 +148,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     }
     override _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
         if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
-            if (hasWithData(table)) {
-                if (!isWithValuesData(table)) {
-                    if (table.__recursive) {
+            const withData = withDataOf(table)
+            if (withData) {
+                if (!isWithValuesData(withData)) {
+                    if (withData.recursive) {
                         throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Recursive queries are not supported in MySql compatibility mode')
                     }
-                    return '(' + this._buildSelect(table.__selectData, context) + ')'
+                    return '(' + this._buildSelect(withData.selectData, context) + ')'
                 } else {
                     throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Values are not supported in MySql compatibility mode')
                 }
@@ -164,8 +165,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _appendTableOrViewNoAliasForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
         if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
             // The with name must be used as alias
-            if (hasWithData(table)) {
-                return this._tableOrViewName(__asTableOrViewRoot(table), context)
+            if (withDataOf(table)) {
+                return this._tableOrViewName(tableOrViewImplOf(table), context)
             }
         }
 
@@ -217,7 +218,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     override _setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
         if (this._connectionConfiguration.compatibilityVersion < 8_000_000) {
             // The inline query alias (from the with) always requires explicit name
-            if (hasWithData(tableOrView)) {
+            if (withDataOf(tableOrView)) {
                 super._setSafeTableOrView(context, undefined)
                 return
             }

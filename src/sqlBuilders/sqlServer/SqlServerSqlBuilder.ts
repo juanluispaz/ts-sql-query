@@ -25,7 +25,7 @@ import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { type ToSql, type HasOperation, hasToSql } from '../../nodes/queryPart.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a
@@ -45,7 +45,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const tableOrView = nodeColumn.__tableOrView
-        if (__asTableOrViewRoot(tableOrView).__oldValues) {
+        if (tableOrViewImplOf(tableOrView).oldValues) {
             return 'deleted.' + this._escapedColumnName(nodeColumn)
         }
         return super._appendRawColumnName(column, context)
@@ -266,10 +266,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'with'
     }
     override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
-        let result = this._escape(withValues.__name, false)
+        let result = this._escape(withValues.name, false)
         result += ' as (select * from (values '
 
-        const values = withValues.__values
+        const values = withValues.values
         let valuesSql = ''
         for (let i = 0, length = values.length; i < length; i++) {
             if (valuesSql) {
@@ -277,10 +277,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            const columnNames = __columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
+                const column = __getColumnOfObject(withValues.tableOrView, columnName)
                 if (!column) {
                     continue
                 }
@@ -293,13 +293,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         result += valuesSql
         result += ') as '
-        result += this._escape(withValues.__name, false)
+        result += this._escape(withValues.name, false)
 
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        const columnNames = __columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
+            const column = __getColumnOfObject(withValues.tableOrView, columnName)
             if (!column) {
                 continue
             }

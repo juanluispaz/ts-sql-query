@@ -7,7 +7,7 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 export function __setColumnsForLeftJoin(columns: QueryColumns): void {
   for (const prop in columns) {
       const column = columns[prop]!
-      if (!isUsableValue(prop, column, columns)) {
+      if (!isUsableValue(column, columns)) {
           continue
       }
       if (isValueSource(column)) {

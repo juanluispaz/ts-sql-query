@@ -3,7 +3,7 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { type Discovery, __addWiths } from '../nodes/queryPart.js'
 
@@ -56,7 +56,7 @@ export function __joinsAreAllowed(joins: Array<JoinData> | undefined, discovery:
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (!__asTableOrViewRoot(join.__tableOrView).__isAllowed(discovery)) {
+        if (!tableOrViewImplOf(join.__tableOrView).isAllowed(discovery)) {
             return false
         }
         if (join.__on && !__asNodeValueSource(join.__on).__isAllowed(discovery)) {

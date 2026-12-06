@@ -19,7 +19,7 @@ import { __isJsonDocumentSql, __isBooleanValueSource } from '../typeSystem/sqlFa
 import { type AnyValueSource, type IExecutableDeleteQuery, type IExecutableInsertQuery, type IExecutableSelectQuery, type IExecutableUpdateQuery, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
 
 // A run of the characters of a name that MariaDB and MySQL accept without quotes, with the dots between the parts of
@@ -44,19 +44,18 @@ export function __endOfQuotedNamePart(identifier: string, i: number, open: strin
     return end + 1
 }
 
-// Where a column or a table keeps its escaped name, per class of connection: see README.md, "Invariants and traps"
+// Where a column keeps its escaped name, per class of connection: see README.md, "Invariants and traps"
 const escapedNameKey: unique symbol = Symbol('escapedName')
-const escapedAliasKey: unique symbol = Symbol('escapedAlias')
-type EscapedNames = { [escapedNameKey]?: (string | undefined)[], [escapedAliasKey]?: (string | undefined)[] }
+type EscapedNames = { [escapedNameKey]?: (string | undefined)[] }
 
-function keptEscapedName(owner: object, key: typeof escapedNameKey | typeof escapedAliasKey, connectionClassId: number): string | undefined {
+function keptEscapedName(owner: object, key: typeof escapedNameKey, connectionClassId: number): string | undefined {
     if (!Object.hasOwn(owner, key)) {
         return undefined
     }
     return (owner as EscapedNames)[key]![connectionClassId]
 }
 
-function keepEscapedName(owner: object, key: typeof escapedNameKey | typeof escapedAliasKey, connectionClassId: number, escaped: string): void {
+function keepEscapedName(owner: object, key: typeof escapedNameKey, connectionClassId: number, escaped: string): void {
     if (Object.hasOwn(owner, key)) {
         (owner as EscapedNames)[key]![connectionClassId] = escaped
         return
@@ -90,8 +89,8 @@ export abstract class AbstractSqlBuilderCore {
         return operationsThatNeedParenthesis
     }
     /** The name of a table or view as it is written in the query (a generated name gets the one it has there) */
-    _tableOrViewName(tableRoot: { __name: string, __generatedName?: boolean | undefined }, context: SqlBuildContext): string {
-        return tableRoot.__generatedName ? context.generatedNameOf(tableRoot.__name) : tableRoot.__name
+    _tableOrViewName(tableOrViewImpl: { readonly name: string, readonly generatedName: boolean }, context: SqlBuildContext): string {
+        return tableOrViewImpl.generatedName ? context.generatedNameOf(tableOrViewImpl.name) : tableOrViewImpl.name
     }
     /** Sets the table or view whose columns are written without its name; a dialect may refuse one */
     _setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
@@ -287,32 +286,45 @@ export abstract class AbstractSqlBuilderCore {
         }
         return escaped
     }
-    /** The alias of the table or view escaped (strict), kept on it */
-    _escapedTableOrViewAlias(tableRoot: { __as?: string | undefined }): string {
+    /** The alias of the table or view escaped (strict), kept in its `[impl]` */
+    _escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl): string {
         if (!this._keepsEscapedNames) {
-            return this._escape(tableRoot.__as!, true)
+            return this._escape(tableOrViewImpl.as!, true)
         }
         const connectionClassId = this._connectionClassId
-        let escaped = keptEscapedName(tableRoot, escapedAliasKey, connectionClassId)
+        let kept = tableOrViewImpl.escapedAliases
+        let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(tableRoot.__as!, true)
-            keepEscapedName(tableRoot, escapedAliasKey, connectionClassId, escaped)
+            escaped = this._escape(tableOrViewImpl.as!, true)
+            if (kept === undefined) {
+                kept = []
+                tableOrViewImpl.escapedAliases = kept
+            }
+            kept[connectionClassId] = escaped
         }
         return escaped
     }
-    /** The name of the table or view as it is written in the query, escaped; kept on it unless it is a generated name */
-    _escapedTableOrViewName(tableRoot: { __name: string, __generatedName?: boolean | undefined }, context: SqlBuildContext): string {
-        if (tableRoot.__generatedName) {
-            return this._escape(context.generatedNameOf(tableRoot.__name), false)
+    /**
+     * The name of the table or view as it is written in the query, escaped; kept in its `[impl]` unless it is a
+     * generated name
+     */
+    _escapedTableOrViewName(tableOrViewImpl: TableOrViewImpl, context: SqlBuildContext): string {
+        if (tableOrViewImpl.generatedName) {
+            return this._escape(context.generatedNameOf(tableOrViewImpl.name), false)
         }
         if (!this._keepsEscapedNames) {
-            return this._escape(tableRoot.__name, false)
+            return this._escape(tableOrViewImpl.name, false)
         }
         const connectionClassId = this._connectionClassId
-        let escaped = keptEscapedName(tableRoot, escapedNameKey, connectionClassId)
+        let kept = tableOrViewImpl.escapedNames
+        let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(tableRoot.__name, false)
-            keepEscapedName(tableRoot, escapedNameKey, connectionClassId, escaped)
+            escaped = this._escape(tableOrViewImpl.name, false)
+            if (kept === undefined) {
+                kept = []
+                tableOrViewImpl.escapedNames = kept
+            }
+            kept[connectionClassId] = escaped
         }
         return escaped
     }
@@ -358,13 +370,13 @@ export abstract class AbstractSqlBuilderCore {
     _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
         const tableOrView = nodeColumn.__tableOrView
-        const tableRoot = __asTableOrViewRoot(tableOrView)
+        const tableOrViewImpl = tableOrViewImplOf(tableOrView)
 
         const forceAliasFor = context.forceAliasFor
         const forceAliasAs = context.forceAliasAs
         const fakeNamesOf = context.fakeNamesOf
 
-        if (tableRoot.__valuesForInsert) {
+        if (tableOrViewImpl.valuesForInsert) {
             return this._appendRawColumnNameForValuesForInsert(column, context)
         }
 
@@ -373,19 +385,19 @@ export abstract class AbstractSqlBuilderCore {
         }
 
         if (fakeNamesOf && fakeNamesOf.has(tableOrView)) {
-            if (tableRoot.__as) {
-                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(tableRoot.__as + '__' + nodeColumn.__name), true)
+            if (tableOrViewImpl.as) {
+                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn.__name), true)
             } else {
-                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableRoot, context) + '__' + nodeColumn.__name), true)
+                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn.__name), true)
             }
         }
 
-        if (tableRoot.__as) {
-            return this._escapedTableOrViewAlias(tableRoot) + '.' + this._escapedColumnName(nodeColumn)
+        if (tableOrViewImpl.as) {
+            return this._escapedTableOrViewAlias(tableOrViewImpl) + '.' + this._escapedColumnName(nodeColumn)
         } else if (context.safeTableOrView === tableOrView) {
                 return this._escapedColumnName(nodeColumn)
         } else {
-            return this._escapedTableOrViewName(tableRoot, context) + '.' + this._escapedColumnName(nodeColumn)
+            return this._escapedTableOrViewName(tableOrViewImpl, context) + '.' + this._escapedColumnName(nodeColumn)
         }
     }
     _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
@@ -409,13 +421,13 @@ export abstract class AbstractSqlBuilderCore {
         return '\\'
     }
     _getTableOrViewVisibleName(table: AnyTableOrView): string {
-        const t = __asTableOrViewRoot(table)
-        let result = this._escape(t.__name, false)
-        if (t.__as) {
-            result += ' as ' + this._escape(t.__as, true)
+        const t = tableOrViewImplOf(table)
+        let result = this._escape(t.name, false)
+        if (t.as) {
+            result += ' as ' + this._escape(t.as, true)
         }
-        if (t.__customizationName) {
-            result += ' (customization name: ' + t.__customizationName + ')'
+        if (t.customizationName) {
+            result += ' (customization name: ' + t.customizationName + ')'
         }
         return result
     }
@@ -423,9 +435,9 @@ export abstract class AbstractSqlBuilderCore {
         return true
     }
     _appendTableOrViewName(table: AnyTableOrView, context: SqlBuildContext): string {
-        const t = __asTableOrViewRoot(table)
-        if (t.__template) {
-            return this._appendRawFragment(t.__template, context)
+        const t = tableOrViewImplOf(table)
+        if (t.template) {
+            return this._appendRawFragment(t.template, context)
         }
 
         const forceAliasFor = context.forceAliasFor
@@ -439,7 +451,7 @@ export abstract class AbstractSqlBuilderCore {
                 result += ' '
             }
             result += this._escape(forceAliasAs, true)
-        } else if (t.__as) {
+        } else if (t.as) {
             if (this._supportTableAliasWithAs()) {
                 result += ' as '
             } else {
@@ -460,7 +472,7 @@ export abstract class AbstractSqlBuilderCore {
         return result
     }
     _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
-        const t = __asTableOrViewRoot(table)
+        const t = tableOrViewImplOf(table)
         return this._escapedTableOrViewName(t, context)
     }
     _appendTableOrViewNoAliasForFrom(_table: AnyTableOrView, _context: SqlBuildContext): string {

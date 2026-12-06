@@ -14,7 +14,7 @@ function extractTree(obj: any, prefix: string, ignore: any, accept: (value: any)
         const value = obj[key]
         if (accept(value)) {
             result[key] = leaf(value, path)
-        } else if (isColumnsGroupCandidate(value) && !key.startsWith('__') && !ancestors.includes(value)) {
+        } else if (isColumnsGroupCandidate(value) && !ancestors.includes(value)) {
             ancestors.push(value)
             const group = extractTree(value, path + '.', ignore, accept, leaf, ancestors)
             ancestors.pop()
@@ -35,7 +35,7 @@ function extractPaths(obj: any, prefix: string, ignore: any, accept: (value: any
         const value = obj[key]
         if (accept(value)) {
             target.push(path)
-        } else if (isColumnsGroupCandidate(value) && !key.startsWith('__') && !ancestors.includes(value)) {
+        } else if (isColumnsGroupCandidate(value) && !ancestors.includes(value)) {
             ancestors.push(value)
             extractPaths(value, path + '.', ignore, accept, ancestors, target)
             ancestors.pop()

@@ -1,7 +1,7 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import type { IWithView } from '../tables/ITableOrView.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
 import type { Discovery } from '../nodes/queryPart.js'
 
@@ -44,7 +44,7 @@ export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder 
         const withViews = this.__withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(discovery, withs)
+            tableOrViewImplOf(withView).addWiths(discovery, withs)
         }
     }
 }

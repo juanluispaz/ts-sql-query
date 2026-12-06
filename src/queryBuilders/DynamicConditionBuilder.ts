@@ -73,7 +73,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 condition = extensionConditionOf(extension[key](value), value, joinPath(prefix, key), key, false)
             } else {
                 const column = Object.hasOwn(definitionColumns, key) ? definitionColumns[key] : undefined
-                if (!column || !isUsableValue(key, column, definitionColumns)) {
+                if (!column || !isUsableValue(column, definitionColumns)) {
                     throw new TsSqlProcessingError({ reason: 'DYNAMIC_CONDITION_UNKNOWN_COLUMN', path: joinPath(prefix, key) }, 'Unknown column with name "' + joinPath(prefix, key) + '" provided as dynamic filter condition')
                 }
                 if (value === null || value === undefined) {

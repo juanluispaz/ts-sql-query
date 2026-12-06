@@ -7,7 +7,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type HasOperation, type IQueryDataDiscovery, type Discovery, SqlPart, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
@@ -66,7 +66,7 @@ export function __newInlineSelectValueSource(selectData: InlineSelectData, requi
 /**
  * The withs a select used as a value brings to the query that holds it: the ones it uses, except the ones it takes from
  * the outer query (subSelectUsing), the ones already there, and the ones that depend on the outer query
- * (__hasExternalDependencies), which stay inside the select
+ * (hasExternalDependencies of its `[impl]`), which stay inside the select
  */
 export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
     const withViews: IWithView<any>[] = []
@@ -80,11 +80,11 @@ export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any
         if (withs.includes(withView)) {
             continue
         }
-        const withViewRoot = __asTableOrViewRoot(withView)
-        if (withViewRoot.__hasExternalDependencies) {
+        const withViewImpl = tableOrViewImplOf(withView)
+        if (withViewImpl.hasExternalDependencies) {
             continue
         }
-        withViewRoot.__addWiths(discovery, withs)
+        withViewImpl.addWiths(discovery, withs)
     }
 }
 

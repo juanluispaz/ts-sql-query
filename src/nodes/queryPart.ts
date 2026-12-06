@@ -42,6 +42,28 @@ export interface IQueryDataDiscovery {
 }
 
 /**
+ * What the `[impl]` of an object of the library answers to the walks of the discovery, with the neutral answers: see
+ * README.md, "The protocol of the parts of a query"
+ */
+export abstract class QueryPart {
+    addWiths(_discovery: Discovery, _withs: Array<IWithView<any>>): void {}
+    registerTableOrView(_discovery: Discovery, _requiredTablesOrViews: Set<AnyTableOrView>): void {}
+    registerRequiredColumn(_discovery: Discovery, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {}
+    getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
+        return undefined
+    }
+    getValuesForInsert(_discovery: Discovery): AnyTableOrView | undefined {
+        return undefined
+    }
+    isAllowed(_discovery: Discovery): boolean {
+        return true
+    }
+    hasAggregation(_discovery: Discovery): boolean {
+        return false
+    }
+}
+
+/**
  * The root of every object of the library the user holds, recognised with `instanceof`, with the neutral answers of the
  * walks of the discovery: see README.md, "The protocol of the parts of a query"
  */

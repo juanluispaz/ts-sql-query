@@ -19,7 +19,7 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 | File | What it has |
 |---|---|
 | [`SqlBuilder.ts`](./SqlBuilder.ts) | The data of the queries (`SelectData` = `PlainSelectData` \| `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, `WithData`, `JoinData`, `OrderByEntry`, `QueryColumns`), the interface `SqlBuilder` (what the rest of the library calls) and `SqlOperation` (one method per operation a node can name); only types |
-| [`queryData.ts`](./queryData.ts) | The questions asked of the data of a `with` at run time: `hasWithData`, `isWithValuesData`, `getWithData`. Whether a value writes its own SQL (`hasToSql`) and the operation it writes (`operationOf`) are questions of the protocol of the parts of a query, in [`src/nodes/queryPart.ts`](../nodes/queryPart.ts) |
+| [`queryData.ts`](./queryData.ts) | The questions asked of the data of a `with` at run time, the `[impl]` of the `with` or the values: `withDataOf`, `isWithValuesData`, `getWithData`. Whether a value writes its own SQL (`hasToSql`) and the operation it writes (`operationOf`) are questions of the protocol of the parts of a query, in [`src/nodes/queryPart.ts`](../nodes/queryPart.ts) |
 | [`AbstractSqlBuilderCore.ts`](./AbstractSqlBuilderCore.ts) | The first link of `AbstractSqlBuilder` (see [The chain of the base](#the-chain-of-the-base)): its fields, the identifiers and their quoting, the literals, the names of the tables, `_appendSql…` / `_appendValue…` / `_appendCondition…`, the params and the contexts of the type adapters, the aliases and the projection and conversion of the result columns |
 | [`AbstractExpressionsSqlBuilder.ts`](./AbstractExpressionsSqlBuilder.ts) | The operations of the values: null checks, comparisons, `in`, like and its insensitive forms, between, the constants, text functions, numbers and math, `and` / `or`, concat, substr, replace, the typed constants, calls of procedures and functions, fragments and the aggregate functions |
 | [`AbstractTemporalSqlBuilder.ts`](./AbstractTemporalSqlBuilder.ts) | The temporal operations: the parts of a date and a time, instants and epochs, zoned date-times, durations, `with`, rounding, differences, and the check of the zone of the database (`_isDatabaseOutsideUtc`, `_checkConnectionConfiguration`) |
@@ -728,14 +728,14 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   above).
 - **The escaped names, kept.** The escaped name of a column (`_escapedColumnName`), of a table or view
   (`_escapedTableOrViewName`, not for a generated name) and of its alias (`_escapedTableOrViewAlias`) is computed once
-  and kept on the column or the table itself, under a symbol, not enumerable, in an array indexed by
-  `_connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
+  and kept in an array indexed by `_connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
   [sqlDataTypes](../sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)): what the library's `escape` gives depends
-  only on the database. A connection whose class overrides `escape`, `isReservedKeyword` or `forceAsIdentifier`
+  only on the database. The array of a table or view is a field of its `[impl]` (`escapedNames`, `escapedAliases`);
+  the one of a column is kept on the column, under a symbol, not enumerable. A connection whose class overrides `escape`, `isReservedKeyword` or `forceAsIdentifier`
   (the documentation invites it, and an override can depend on the instance, like its `compatibilityVersion`) keeps
   nothing: `_keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
-  A kept name is read only as an own property, so a copy made with `Object.create` doesn't read the one of its
-  prototype; an object that can't be extended keeps nothing. A name used once (a `with`, a forced alias) is escaped
+  The name kept on a column is read only as an own property, so a copy made with `Object.create` doesn't read the one
+  of its prototype; a column that can't be extended keeps nothing. A name used once (a `with`, a forced alias) is escaped
   each time.
 - **A builder doesn't change the data it reads**, except `_buildInsertFromSelect` (see "Insert"): keep its `finally`.
 - **No text ends early.** Every value goes as a parameter; the text written in the SQL can't close what holds it:

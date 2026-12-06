@@ -16,7 +16,7 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { __isColumn } from '../nodes/nodeQuestions.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type Discovery, __hasAggregation, __isAllowed, __addWiths } from '../nodes/queryPart.js'
 
 export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements UpdateData, UpdateExpression<any, any, any, any, any, any>, ExecutableUpdate<any, any>, ExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateReturning<any, any, any, any>, CustomizableExecutableUpdateProjectableAsNullable<any, any, any> {
@@ -384,7 +384,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements Upda
         }
     }
     override __isAllowed(discovery: Discovery): boolean {
-        let result = __asTableOrViewRoot(this.__table).__isAllowed(discovery)
+        let result = tableOrViewImplOf(this.__table).isAllowed(discovery)
         if (!result) {
             return false
         }
@@ -399,7 +399,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder implements Upda
         const from = this.__froms
         if (from) {
             for (let i = 0, length = from.length; i < length; i++) {
-                result = __asTableOrViewRoot(from[i]!).__isAllowed(discovery)
+                result = tableOrViewImplOf(from[i]!).isAllowed(discovery)
                 if (!result) {
                     return false
                 }

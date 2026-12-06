@@ -8,7 +8,7 @@ import type { AnyValueSource, IExecutableDeleteQuery, IExecutableInsertQuery, IE
 import { __isUuidText } from '../uuidTextSql.js'
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
-import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { ToSql } from '../../nodes/queryPart.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
@@ -112,7 +112,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         if (this._connectionConfiguration.compatibilityVersion >= 13_000_001) {
             const nodeColumn = __asDBColumnValueSource(column)
             const tableOrView = nodeColumn.__tableOrView
-            if (__asTableOrViewRoot(tableOrView).__oldValues) {
+            if (tableOrViewImplOf(tableOrView).oldValues) {
                 return 'old_value(' + this._escapedColumnName(nodeColumn) + ')'
             }
         }

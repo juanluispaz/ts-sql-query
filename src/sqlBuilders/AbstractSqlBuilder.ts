@@ -15,7 +15,7 @@ import type { ValueSource } from '../typeSystem/base.js'
 import type { BooleanType } from '../typeSystem/logical.js'
 import type { EqualableType } from '../typeSystem/equalable.js'
 import { __classOf, __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
 import { __registerRequiredColumn, __registerTableOrView } from '../nodes/queryPart.js'
 
@@ -790,15 +790,15 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         if (!oldValues) {
             return ''
         }
-        const oldValuesRoot = __asTableOrViewRoot(oldValues)
-        if (!oldValuesRoot.__as) {
+        const oldValuesImpl = tableOrViewImplOf(oldValues)
+        if (!oldValuesImpl.as) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'No alias found for the old values to define the locking strategy')
         }
         let result
         if (updatePrimaryKey) {
-            result = ' for update of ' + this._escape(oldValuesRoot.__as, true)
+            result = ' for update of ' + this._escape(oldValuesImpl.as, true)
         } else {
-            result = ' for no key update of ' + this._escape(oldValuesRoot.__as, true)
+            result = ' for no key update of ' + this._escape(oldValuesImpl.as, true)
         }
         return result
     }
@@ -824,8 +824,8 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
         let from = ' from '
 
-        const oldValuesRoot = __asTableOrViewRoot(oldValues)
-        if (!oldValuesRoot.__as) {
+        const oldValuesImpl = tableOrViewImplOf(oldValues)
+        if (!oldValuesImpl.as) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'incomplete old value query' }, 'No alias found for the old values')
         }
 
@@ -835,9 +835,9 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         context.fakeNamesOf = undefined
 
         context.forceAliasFor = query.__table
-        context.forceAliasAs = oldValuesRoot.__as
+        context.forceAliasAs = oldValuesImpl.as
 
-        from += '(select ' + this._escape(oldValuesRoot.__as, true) + '.*'
+        from += '(select ' + this._escape(oldValuesImpl.as, true) + '.*'
 
         if (requiredColumns) {
             const additionalColumns = Array.from(requiredColumns).sort((c1, c2) => {
@@ -845,10 +845,10 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 const c2Private = __asDBColumnValueSource(c2)
                 const t1 = c1Private.__tableOrView
                 const t2 = c2Private.__tableOrView
-                const t1Private = __asTableOrViewRoot(t1)
-                const t1Name = t1Private.__as || this._tableOrViewName(t1Private, context)
-                const t2Private = __asTableOrViewRoot(t2)
-                const t2Name = t2Private.__as || this._tableOrViewName(t2Private, context)
+                const t1Impl = tableOrViewImplOf(t1)
+                const t1Name = t1Impl.as || this._tableOrViewName(t1Impl, context)
+                const t2Impl = tableOrViewImplOf(t2)
+                const t2Name = t2Impl.as || this._tableOrViewName(t2Impl, context)
 
                 if (t1Name > t2Name) {
                     return 1;
@@ -872,11 +872,11 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
                 from += ' as '
 
                 const nodeColumn = __asDBColumnValueSource(column)
-                const tableRoot = __asTableOrViewRoot(nodeColumn.__tableOrView)
-                if (tableRoot.__as) {
-                    from += this._escape(this._identifierWithoutQuotes(tableRoot.__as + '__' + nodeColumn.__name), true)
+                const tableOrViewImpl = tableOrViewImplOf(nodeColumn.__tableOrView)
+                if (tableOrViewImpl.as) {
+                    from += this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn.__name), true)
                 } else {
-                    from += this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableRoot, context) + '__' + nodeColumn.__name), true)
+                    from += this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn.__name), true)
                 }
             }
         }
@@ -909,7 +909,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             from += ' '
         }
 
-        from += this._escape(oldValuesRoot.__as, true)
+        from += this._escape(oldValuesImpl.as, true)
 
         context.forceAliasFor = oldForceAliasFor
         context.forceAliasAs = oldForceAliasAs

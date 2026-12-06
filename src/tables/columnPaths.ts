@@ -1,4 +1,5 @@
 import { __isTableOrView } from './TableOrViewRoot.js'
+import { impl } from '../nodes/impl.js'
 import { __isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 
@@ -29,9 +30,6 @@ export function isColumnsGroupCandidate(value: any): boolean {
 
 function hasValueSourceInside(value: any, levels: number): boolean {
     for (const property in value) {
-        if (property.startsWith('__')) {
-            continue
-        }
         const inner = value[property]
         if (!inner || typeof inner !== 'object') {
             continue
@@ -50,18 +48,17 @@ export function __isColumnsGroup(value: any): boolean {
     return isColumnsGroupCandidate(value) && hasValueSourceInside(value, maxGroupDepth)
 }
 
-interface ColumnsInfo {
+export interface ColumnsInfo {
     paths: string[]
     // Every group, with the paths of all the columns it has, at any depth
     groups: Map<string, string[]>
 }
 
 /**
- * Where a table, a view or a values, and a shape, keep their columns info once computed: in the object itself, hidden
- * (not enumerable, under a symbol); an object that inherits from one (__tableWithColumnPaths) doesn't read it
+ * Where a shape, an object of the user, keeps its columns info once computed: in the object itself, hidden (not
+ * enumerable, under a symbol). A table, a view or values keeps it in its `[impl]`
  */
-const columnsInfoOfTableKey: unique symbol = Symbol('columnsInfoOfTable')
-const columnsInfoOfShapeKey: unique symbol = Symbol('columnsInfoOfShape')
+const columnsInfoOfShapeKey: unique symbol = Symbol('ts-sql-query.columnsInfoOfShape')
 
 /** The columns info kept in the object under that key, not inherited */
 function keptColumnsInfo(object: object, key: symbol): ColumnsInfo | undefined {
@@ -77,9 +74,6 @@ function keepColumnsInfo(object: object, key: symbol, info: ColumnsInfo): void {
 
 function collectColumnPaths(container: any, prefix: string, depth: number, target: string[]): void {
     for (const property in container) {
-        if (property.startsWith('__')) {
-            continue
-        }
         const value = container[property]
         if (!value || typeof value !== 'object') {
             continue
@@ -112,14 +106,22 @@ function infoFromPaths(paths: string[]): ColumnsInfo {
 }
 
 function columnsInfoOf(table: object): ColumnsInfo {
-    let result = keptColumnsInfo(table, columnsInfoOfTableKey)
+    if (!__isTableOrView(table)) {
+        return computedColumnsInfoOf(table)
+    }
+    const tableOrViewImpl = table[impl]
+    let result = tableOrViewImpl.columnsInfo
     if (!result) {
-        const paths: string[] = []
-        collectColumnPaths(table, '', 0, paths)
-        result = infoFromPaths(paths)
-        keepColumnsInfo(table, columnsInfoOfTableKey, result)
+        result = computedColumnsInfoOf(table)
+        tableOrViewImpl.columnsInfo = result
     }
     return result
+}
+
+function computedColumnsInfoOf(table: object): ColumnsInfo {
+    const paths: string[] = []
+    collectColumnPaths(table, '', 0, paths)
+    return infoFromPaths(paths)
 }
 
 function shapeInfoOf(shape: object): ColumnsInfo {
@@ -137,17 +139,18 @@ export function __columnPathsOf(table: object): string[] {
 }
 
 /**
- * The object to ask `name in …` when the shape is not set: it answers the same as the table, and also for the path of
- * the columns in a group.
+ * The object to ask `name in …` when the shape is not set: it answers for each column of the table, by its name or the
+ * path of a column in a group, and for each group.
  */
 export function __tableWithColumnPaths(table: object): object {
-    const result = Object.create(table)
-    const paths = columnsInfoOf(table).paths
+    const result = Object.create(null)
+    const info = columnsInfoOf(table)
+    const paths = info.paths
     for (let i = 0, length = paths.length; i < length; i++) {
-        const path = paths[i]!
-        if (path.includes('.')) {
-            result[path] = true
-        }
+        result[paths[i]!] = true
+    }
+    for (const group of info.groups.keys()) {
+        result[group] = true
     }
     return result
 }

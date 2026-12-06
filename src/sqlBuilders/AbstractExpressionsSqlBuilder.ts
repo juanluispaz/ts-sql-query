@@ -15,7 +15,7 @@ import { __classOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { __isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.js'
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
 import type { ToSql } from '../nodes/queryPart.js'
@@ -1424,7 +1424,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
     _rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string {
         const forceAliasFor = context.forceAliasFor
         const forceAliasAs = context.forceAliasAs
-        const as = __asTableOrViewRoot(tableOrView).__as
+        const as = tableOrViewImplOf(tableOrView).as
         const prefix = this._supportTableAliasWithAs() ? 'as ' : ''
 
         if (forceAliasFor === tableOrView && forceAliasAs) {

@@ -1,20 +1,25 @@
 import type { IWithView } from '../tables/ITableOrView.js'
 import type { WithData, WithValuesData } from './SqlBuilder.js'
+import { impl } from '../nodes/impl.js'
+import { TableOrViewRoot } from '../tables/TableOrViewRoot.js'
+import { ValuesImpl, WithSelectImpl } from '../tables/TableOrViewImpl.js'
 
-export function hasWithData(value: any): value is WithData {
-    if (value && value.__name && (value.__selectData || value.__values)) {
-        return true
-    } else {
-        return false
+/** What a `with` (of a select or of values) writes, when the value is one; undefined for anything else */
+export function withDataOf(value: unknown): WithData | undefined {
+    if (value instanceof TableOrViewRoot) {
+        const tableOrViewImpl = value[impl]
+        if (tableOrViewImpl instanceof WithSelectImpl || tableOrViewImpl instanceof ValuesImpl) {
+            return tableOrViewImpl
+        }
     }
+    return undefined
 }
 
 /** Whether a `with` is values (it has rows) and not the `with` of a select */
 export function isWithValuesData(withData: WithData): withData is WithValuesData {
-    return (withData as WithValuesData).__values !== undefined
+    return withData instanceof ValuesImpl
 }
 
 export function getWithData(withView: IWithView<any>): WithData {
-    return withView as any
+    return (withView as unknown as TableOrViewRoot)[impl] as WithSelectImpl | ValuesImpl
 }
-

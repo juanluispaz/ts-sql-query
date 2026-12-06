@@ -12,7 +12,8 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | File | What it has |
 |---|---|
 | [`Table.ts`](./Table.ts), [`View.ts`](./View.ts), [`Values.ts`](./Values.ts) | The public classes `Table`, `View` and `Values` (with `OpaqueValues` and `ValuesRoot`), with the methods that declare the columns and make the copies of a source |
-| [`TableOrViewRoot.ts`](./TableOrViewRoot.ts) | `TableOrViewRoot`, the class every table, view, values and `with` is an instance of at run time; `__asTableOrViewRoot`, `__isTableOrView` and `TableOrViewRuntime` |
+| [`TableOrViewRoot.ts`](./TableOrViewRoot.ts) | `TableOrViewRoot`, the class every table, view, values and `with` is an instance of at run time, with its state under `[impl]`; `__isTableOrView` and `TableOrViewRuntime` |
+| [`TableOrViewImpl.ts`](./TableOrViewImpl.ts) | The state of a source under its `[impl]`: `TableOrViewImpl` (name, alias, marks, customization, the walks of the discovery and the caches), `WithSelectImpl` (a `with` of a select) and `ValuesImpl` (values), and `tableOrViewImplOf` |
 | [`tableOrViewMembers.ts`](./tableOrViewMembers.ts) | The bodies of the methods that `Table`, `View` and `Values` share: the copies (`as`, `forUseInLeftJoinAs`, the old values and the values for insert of a table), a declared column, a virtual column made with a fragment |
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
 | [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`) and their optionality; `allValuesFromSameLeftJoin`, which the reading of a result shares |
@@ -28,20 +29,27 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 
 ## What a source is at run time
 
-`TableOrViewRoot` is what a table, a view, values and a `with` are at run time: the name, the alias of a copy, the
-customization (`createTableOrViewCustomization`: its SQL in `__template`, its name, and `__customizationApply`, which
-gives it again to a copy), the marks of a copy for a left join, of the old values of an update and of the values of an
-insert, and what the query reaches through it (the walks of the discovery: itself, and what its customization
-reaches). It extends `LibraryObject`, the root of every object of the library the user holds (see
-[the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)), and keeps its neutral
-answers where it reaches nothing.
+`TableOrViewRoot` is what a table, a view, values and a `with` are at run time. Its own properties are only the
+columns and the groups of columns of the user: whatever the library keeps of it is in one object under the key
+`[impl]` ([`src/CONVENTIONS.md` §2](../CONVENTIONS.md#2-internal-state)), defined by the constructor of the root, not
+enumerable, so a spread or a `for…in` of a table sees only its columns, and no name of the user is reserved: a column
+or a group called `__name` or `__legacy` is a column like any other. That object, a `TableOrViewImpl`
+([`TableOrViewImpl.ts`](./TableOrViewImpl.ts)), has the name, the alias of a copy, the customization
+(`createTableOrViewCustomization`: its SQL in `template`, its name, and `customizationApply`, which gives it again to a
+copy), the marks of a copy for a left join, of the old values of an update and of the values of an insert, the caches
+(the escaped name and alias, the paths of the columns), and what the query reaches through it (the walks of the
+discovery: the table itself, which is the object the user holds, and what its customization reaches). It extends
+`QueryPart` (see [the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)).
+`TableOrViewRoot` extends `LibraryObject`, the root of every object of the library the user holds, and answers the
+walks of the discovery by asking its `[impl]`. `tableOrViewImplOf(tableOrView)` gives the `[impl]` of a table of the
+public types.
 
 - `Table` and `View` extend it through `TableOrViewRuntime`, a cast TypeScript doesn't see, so their public types and
   their `.d.ts` have only what they declare; `Values` extends it directly in `ValuesRoot`, which its public class
   extends through a cast the same way; `WithViewImpl` extends it directly.
-- A field only some of them have is declared without an initial value (`declare`): it exists only on the objects that
-  get it. Its fields are written while the object is created, through `__inCreation` (see
-  [nodes, "Rules"](../nodes/README.md#rules)).
+- Every field of the impl is written by its constructor, always in the same order, so every impl of a class has one
+  shape; a copy (`as`, `forUseInLeftJoinAs`, `oldValues`, ...) writes its alias and its marks in the impl of the new
+  object right after creating it.
 - `__isTableOrView` (`instanceof`) tells a table from a group of columns, which is any other object: the paths of the
   columns (`columnPaths.ts`) and `isUsableValue` (`queryColumns.ts`) ask it.
 
@@ -50,24 +58,26 @@ declares its methods, because their overloads and their types are its own, and c
 copy of a table or a view is a new instance of the user's class (`__newInstanceOf`, its constructor called without
 arguments), so its constructor declares the columns again, now of the copy. `as` and `forUseInLeftJoinAs` give it
 the alias, the mark of a left join (every column optional, `__setColumnsForLeftJoin`) and the customization of the
-original; `oldValues` and `valuesForInsert` of a table, their alias (`_old_`, `_values_for_insert_`) and their mark. Values make their copies with `__copy` of `ValuesRoot` (the same rows, written as the one `with` of
-the original). A declared column is created by its node (`__newDBColumn`) with the class of its data type carrying its type adapter
+original; `oldValues` and `valuesForInsert` of a table, their alias (`_old_`, `_values_for_insert_`) and their mark. Values make their copies with `copyOfValues` (the same rows, written as the one `with` of
+the original, which the `source` of the impl of the copy keeps). A declared column is created by its node (`__newDBColumn`) with the class of its data type carrying its type adapter
 (`__declaredColumn`); a virtual column made with a fragment runs its builder the first time it is written
 (`__virtualColumnFromFragment`; see the exception in [nodes, "Rules"](../nodes/README.md#rules)).
 
-**A `with` of a select** (`WithViewImpl`) keeps the SQL builder and the data of its select; its columns are created by
-its constructor (`createColumnsFrom`, see below). A copy (`as`, `forUseInLeftJoinAs`) keeps the `with` it was made
-from in `__originalWith`, and the query writes the original once, however many copies it uses. The view of a recursive
-select inside its own recursive member writes no `with` of its own (`__ignoreWith`). A `with` whose select uses tables
-of the query around it (`subSelectUsing`) has `__hasExternalDependencies`, so the select used as a value writes it. A
-gate (`allowWhen`) or an aggregate inside its select is one of the `with` (`__isAllowed`, `__hasAggregation` ask the
-select).
+**A `with` of a select** (`WithViewImpl`) keeps the SQL builder and the data of its select in its impl
+(`WithSelectImpl`); its columns are created by its constructor (`createColumnsFrom`, see below). A copy (`as`,
+`forUseInLeftJoinAs`) keeps the impl of the `with` it was made from in `originalWith`, and the query writes the
+original once, however many copies it uses. The view of a recursive select inside its own recursive member writes no
+`with` of its own (`ignoreWith`). A `with` whose select uses tables of the query around it (`subSelectUsing`) has
+`hasExternalDependencies`, so the select used as a value writes it. A
+gate (`allowWhen`) or an aggregate inside its select is one of the `with` (`isAllowed`, `hasAggregation` of its impl
+ask the select).
 
 **The columns of a `with` or a compound select** ([`columnsFrom.ts`](./columnsFrom.ts)) are new columns of the view
 that copy the columns of the select. Their class is the data type the select projects with the type adapter of the
 value as it has it (`projectedColumnClassOf`: the text of a uuid stays the uuid, the boolean of a condition is a
 value; a boolean whose adapter is a `CustomBooleanTypeAdapter` is projected as a boolean of the database, and has no
-adapter). Their optionality is the run-time twin of the types of `src/complexProjections/`, and must give the same
+adapter). The columns of a compound select belong to one view without a name, shared by every compound select: no query
+writes it nor compares it. Their optionality is the run-time twin of the types of `src/complexProjections/`, and must give the same
 answer: the rules and why are in [complexProjections, "The run-time twins"](../complexProjections/README.md#the-run-time-twins).
 
 ## The types of a source and of a column
@@ -91,7 +101,7 @@ gives the mark its type declares. `DBColumn` alone is rarely what a type asks fo
 
 A table can group columns in plain objects (`coords = { lat: …, lng: … }`). The query builders and the SQL builders
 work with flat names, the path of the column (`'coords.lat'`), the same name a nested property of a select has.
-[`columnPaths.ts`](./columnPaths.ts) translates: it lists the paths of a table (kept on the table under a symbol, once),
+[`columnPaths.ts`](./columnPaths.ts) translates: it lists the paths of a table (kept in its `[impl]`, once),
 flattens the values of a set, expands the name of a group given to `ignoreIfSet` or `keepOnly` into its columns, and
 flattens a shape. Its head comment says why the definition, never the value, decides what is a group. How the insert
 and the update use it is in the [README of the query builders](../queryBuilders/README.md).
@@ -102,17 +112,20 @@ and the update use it is in the [README of the query builders](../queryBuilders/
 nested object is a dotted name (`a.b`). `flattenQueryColumns` gives the flat map in select-list order and throws when
 two paths give the same name (`{ 'a.b': … }` and `{ a: { b: … } }`); `getQueryColumn` finds one by dotted name;
 `queryColumnPosition` gives its position from 1 in that order; `isUsableValue` says which properties are columns
-(not `__…`, a value source, a table, an object literal of a projection or a group, as
+(a value source, a table, an object literal of a projection or a group, whatever its name, as
 [the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `hasAggregationQueryColumns` answers whether a column is an
 aggregate; with the `discoveryOfThisQueryOnly` of the SQL builder, an aggregate of this select, not of a subquery
 inside it.
 
 ## Invariants and traps
 
-- **Caches live on the object, under a symbol.** The columns of a table and of a shape (`columnPaths.ts`) and the
-  escaped names the SQL builder keeps on a table: never a `WeakMap`, and an object that can't be extended keeps
-  nothing and is computed again. `columnPaths.ts` reads its cache only as an own property, so a table made with
-  `Object.create` of another one (`__tableWithColumnPaths`) doesn't read the one of its prototype.
+- **The caches of a source are fields of its `[impl]`**: the paths of its columns (`columnPaths.ts`) and the escaped
+  name and alias the SQL builder keeps (never a `WeakMap`). A shape, an object of the user, keeps its paths under a
+  module symbol, not enumerable, read only as an own property; a shape that can't be extended keeps nothing and is
+  computed again. `__tableWithColumnPaths` gives a new object without prototype with a key for each column and group,
+  never an `Object.create` of the table, which would inherit its `[impl]`.
+- **Nothing of the library is a property of a table.** A walk over the properties of a table, a group or a projection
+  (`for…in`) sees only what the user declared, so it needs no filter by name.
 - **The run-time twins.** The optionality of the columns of a `with`, of a compound select and of a copy for a left
   join must give the answer of the types of `src/complexProjections/`
   ([complexProjections, "The run-time twins"](../complexProjections/README.md#the-run-time-twins)).
@@ -122,6 +135,8 @@ inside it.
 In [`test/runners/general/`](../../test/runners/general/), besides the matrix: `ColumnGroupObjects.test.ts` (a table
 and a group of columns), `WithNames.test.ts`, `ProjectionRulesCompound.test.ts` (the columns of a compound select).
 In each cell of the matrix: `columns.groups.test.ts` and the `insert.*` and `docs.shapes` files (the columns in groups),
+`columns.names-with-two-underscores.test.ts` (columns, groups and keys of a projection named like the library's own
+properties once were),
 the `with-values*` and `cte.*` files (the `with`s and the values), and the `types.negative` cells (what a source
 accepts).
 
@@ -130,7 +145,7 @@ accepts).
 - **A new kind of source** gets its `N*` form in [`vocabulary/sourceName.ts`](../vocabulary/sourceName.ts), its
   `[type]` interface in `ITableOrView.ts`, and, when it has columns derived from a table, its type in
   `tableOrViewTypes.ts`.
-- **What is computed once per object** is kept as `columnPaths.ts` keeps it: under a symbol, not enumerable.
+- **What is computed once per object** is a field of its impl, written as `undefined` by the constructor.
 
 ## Casts that stay
 
@@ -138,6 +153,7 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - `Values.ts` declares its class over a runtime base TypeScript doesn't see (`ValuesRuntime`, like `TableOrViewRuntime`), so it reaches the members of `ValuesRoot`, and gives its columns and rows to them, through casts.
 - `forUseInLeftJoin()` of `Table`, `View` and `Values` returns `forUseInLeftJoinAs('')`, whose public type (`AsAliasedForUseInLeftJoin<this, ''>`) TypeScript doesn't take for `AsForUseInLeftJoin<this>`.
-- `WithViewImpl` is its own columns object for `createColumnsFrom` and `__setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `__isAllowed` and `__hasAggregation` read methods the `SelectData` doesn't declare (the comment there says why).
+- `WithViewImpl` is its own columns object for `createColumnsFrom` and `__setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `hasAggregation` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `IWithView`.
+- `tableOrViewImplOf` reads the `[impl]` of a table of the public types, which don't declare it.
 - `TableOrViewRuntime` is the runtime base of `Table` and `View`; `__leftJoinCopy` passes the copy as its columns object.
 - `__getColumnOfObject` walks a path of groups of columns by name (`Column.ts`).

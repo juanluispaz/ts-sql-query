@@ -157,7 +157,11 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   `__registerTableOrView`, `__registerRequiredColumn`, `__getOldValues`, `__getValuesForInsert`, `__isAllowed`,
   `__hasAggregation`) with their neutral answer: nothing added, allowed, no aggregation. A class overrides the ones
   where it reaches something.
-- **`SqlPart`** extends it with what writes its own SQL (`__toSql`, and `__toSqlForCondition`, which is `__toSql` unless
+- **`QueryPart`** has the same walks, with plain names (`addWiths`, `registerTableOrView`, ...) and the same neutral
+  answers, for the object under the `[impl]` of an object of the library ([`impl.ts`](./impl.ts)): the
+  `TableOrViewImpl` of a table, a view, values or a `with` (see [tables](../tables/README.md#what-a-source-is-at-run-time))
+  extends it, and its `TableOrViewRoot` answers the walks by asking it.
+- **`SqlPart`** extends `LibraryObject` with what writes its own SQL (`__toSql`, and `__toSqlForCondition`, which is `__toSql` unless
   the part says otherwise): every root above except `TableOrViewRoot`, which the SQL builder writes with its own
   methods. The operands the SQL builder wraps while it writes (`ZonedTextInstantOperand`, `UuidTextAsTextOperand`,
   `OrderByEntryOperand`) extend it too, without being anything the user holds.
@@ -177,8 +181,9 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   columns outside it groups those columns.
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
-cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). For now each object the user
-holds is its own part; the facades and their parts will be apart (`[impl]`), and the walks will keep these answers.
+cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A table, a view, values and a
+`with` keep their state apart, under `[impl]`; the other objects the user holds are still their own part, and will be
+apart the same way, with the walks keeping these answers.
 
 ## A value source for TypeScript and at run time
 
@@ -268,7 +273,8 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 
 | File | What it has |
 |---|---|
-| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `LibraryObject`, `SqlPart`, `Discovery`, `NodeStrategy`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
+| [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `LibraryObject`, `SqlPart`, `Discovery`, `NodeStrategy`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
 | [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `valueSourceNode`, `ReceiverValueSource` and `receiverValueSourceNode`; `__newValueSource` (the start of every creation), `__copyOfValueSource`, `__keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |

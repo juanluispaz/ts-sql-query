@@ -23,8 +23,8 @@ import type { ILogicalValueSource, IValueSource } from '../typeSystem/base.js'
 import { type AlwaysIfValueSource, type BooleanType, asAlwaysIfValueSource } from '../typeSystem/logical.js'
 import { type NumberType, IntType } from '../typeSystem/number.js'
 import { __adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
-import { __asTableOrViewRoot } from '../tables/TableOrViewRoot.js'
-import { __inCreation } from '../nodes/inCreation.js'
+import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
+import { impl } from '../nodes/impl.js'
 import { __addJoin, __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../nodes/queryPart.js'
 
@@ -370,7 +370,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
         const withViews = data.__withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
-            __asTableOrViewRoot(withView).__addWiths(discovery, withs)
+            tableOrViewImplOf(withView).addWiths(discovery, withs)
         }
     }
     override __registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -380,7 +380,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
         }
         for (let i = 0, length = subSelectUsing.length; i < length; i++) {
             const tableOrView = subSelectUsing[i]!
-            __asTableOrViewRoot(tableOrView).__registerTableOrView(discovery, requiredTablesOrViews)
+            tableOrViewImplOf(tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
     override __registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
@@ -427,7 +427,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
         }
         for (let i = 0, length = subSelectUsing.length; i < length; i++) {
             const tableOrView = subSelectUsing[i]!
-            const result = __asTableOrViewRoot(tableOrView).__getOldValues(discovery)
+            const result = tableOrViewImplOf(tableOrView).getOldValues(discovery)
             if (result) {
                 return result
             }
@@ -441,7 +441,7 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
         }
         for (let i = 0, length = subSelectUsing.length; i < length; i++) {
             const tableOrView = subSelectUsing[i]!
-            const result = __asTableOrViewRoot(tableOrView).__getValuesForInsert(discovery)
+            const result = tableOrViewImplOf(tableOrView).getValuesForInsert(discovery)
             if (result) {
                 return result
             }
@@ -493,6 +493,12 @@ abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutabl
 }
 
 let lastRecursiveSelect = 0
+
+/**
+ * The source of the columns of every compound select: a view without a name that no query writes nor compares, made the
+ * first time a compound select is built
+ */
+let compoundColumnsSource: AnyTableOrView | undefined
 
 export class SelectQueryBuilder extends AbstractSelect implements PlainSelectData, SelectExpression<any, any, any, any, any>, SubSelectExpression<any, any>, ConnectByExpression<any, any, any, any, any> {
     __type: 'plain' = 'plain'
@@ -881,9 +887,10 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
             anchor.__customization = undefined
         }
         const name = 'recursive_select_' + (++lastRecursiveSelect)
-        const internalView = __inCreation(new WithViewImpl(sqlBuilder, name, anchor))
-        internalView.__generatedName = true
-        internalView.__ignoreWith = true
+        const internalView = new WithViewImpl(sqlBuilder, name, anchor)
+        const internalViewImpl = internalView[impl]
+        internalViewImpl.generatedName = true
+        internalViewImpl.ignoreWith = true
         let recursivePart
         if (this.__recursiveOn) {
             recursivePart = SelectQueryBuilder.__recursivePartOn(anchor, internalView, this.__recursiveFn!(internalView))
@@ -896,9 +903,10 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         } else {
             cteBody = anchor.union(recursivePart)
         }
-        const view = __inCreation(new WithViewImpl(sqlBuilder, name, cteBody))
-        view.__generatedName = true
-        view.__recursive = true
+        const view = new WithViewImpl(sqlBuilder, name, cteBody)
+        const viewImpl = view[impl]
+        viewImpl.generatedName = true
+        viewImpl.recursive = true
 
         const outer = new SelectQueryBuilder(sqlBuilder, [view], false)
         const columns = outer.__columns
@@ -952,7 +960,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         // future projection-only hook from silently landing on a body that cannot emit it. See
         // docs/queries/sql-fragments.md § Customizing a select.
         if (outerCustomization) {
-            const cteBody = recursiveView.__selectData
+            const cteBody = recursiveView[impl].selectData
             const cteBodyCustomization: SelectCustomization<any> = { ...cteBody.__customization }
             if (outerCustomization.beforeQuery !== undefined) {
                 cteBodyCustomization.beforeQuery = outerCustomization.beforeQuery
@@ -1002,10 +1010,12 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         }
         // No outer ordering / paging: the recursive member IS the CTE `as`. Its views are finished now that the select
         // has its name, which the recursive member, built before, uses too
-        __inCreation(recursiveView).__name = as
-        __inCreation(recursiveView).__generatedName = false
-        __inCreation(recursiveInternalView).__name = as
-        __inCreation(recursiveInternalView).__generatedName = false
+        const recursiveViewImpl = recursiveView[impl]
+        recursiveViewImpl.name = as
+        recursiveViewImpl.generatedName = false
+        const recursiveInternalViewImpl = recursiveInternalView[impl]
+        recursiveInternalViewImpl.name = as
+        recursiveInternalViewImpl.generatedName = false
         return recursiveView
     }
 
@@ -1159,7 +1169,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             const tableOrView = tablesOrViews[i]!
-            result = __asTableOrViewRoot(tableOrView).__getOldValues(discovery)
+            result = tableOrViewImplOf(tableOrView).getOldValues(discovery)
             if (result) {
                 return result
             }
@@ -1174,7 +1184,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         const tablesOrViews = this.__tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             const tableOrView = tablesOrViews[i]!
-            result = __asTableOrViewRoot(tableOrView).__getValuesForInsert(discovery)
+            result = tableOrViewImplOf(tableOrView).getValuesForInsert(discovery)
             if (result) {
                 return result
             }
@@ -1186,7 +1196,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         const subSelectUsing = this.__subSelectUsing
         if (subSelectUsing) {
             for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                result = __asTableOrViewRoot(subSelectUsing[i]!).__isAllowed(discovery)
+                result = tableOrViewImplOf(subSelectUsing[i]!).isAllowed(discovery)
                 if (!result) {
                     return false
                 }
@@ -1195,7 +1205,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         const tablesOrViews = this.__tablesOrViews
         if (tablesOrViews) {
             for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-                result = __asTableOrViewRoot(tablesOrViews[i]!).__isAllowed(discovery)
+                result = tableOrViewImplOf(tablesOrViews[i]!).isAllowed(discovery)
                 if (!result) {
                     return false
                 }
@@ -1399,7 +1409,7 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements CompoundSelec
             }
         }
 
-        createColumnsFrom(this.__sqlBuilder.discovery, firstQuery.__columns, this.__columns, new View(''), false)
+        createColumnsFrom(this.__sqlBuilder.discovery, firstQuery.__columns, this.__columns, compoundColumnsSource ??= new View(''), false)
     }
 
     override __derive(): this {
@@ -1510,7 +1520,7 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements CompoundSelec
         const subSelectUsing = this.__subSelectUsing
         if (subSelectUsing) {
             for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                result = __asTableOrViewRoot(subSelectUsing[i]!).__isAllowed(discovery)
+                result = tableOrViewImplOf(subSelectUsing[i]!).isAllowed(discovery)
                 if (!result) {
                     return false
                 }
@@ -1624,7 +1634,7 @@ class CompoundSelectQueryBuilder extends AbstractSelect implements CompoundSelec
 function usablePropertyInLowerCase(object: any, nameInLowerCase: string): string | undefined {
     let result: string | undefined
     for (const property in object) {
-        if (isUsableValue(property, object[property], object) && property.toLowerCase() === nameInLowerCase) {
+        if (isUsableValue(object[property], object) && property.toLowerCase() === nameInLowerCase) {
             result = property
         }
     }

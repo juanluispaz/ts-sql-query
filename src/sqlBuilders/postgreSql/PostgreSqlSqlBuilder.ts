@@ -30,7 +30,7 @@ import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plai
 import { __classOf } from '../../nodes/adaptedTypeClass.js'
 import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { __arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
-import { __asTableOrViewRoot } from '../../tables/TableOrViewRoot.js'
+import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { ToSql } from '../../nodes/queryPart.js'
 
 /** Whether the text takes at most that many bytes in UTF-8 (a lone surrogate takes 3, the U+FFFD that replaces it) */
@@ -107,7 +107,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (this._connectionConfiguration.compatibilityVersion >= 18_000_000) {
             const nodeColumn = __asDBColumnValueSource(column)
             const tableOrView = nodeColumn.__tableOrView
-            if (__asTableOrViewRoot(tableOrView).__oldValues) {
+            if (tableOrViewImplOf(tableOrView).oldValues) {
                 return 'old.' + this._escapedColumnName(nodeColumn)
             }
         }
@@ -260,12 +260,12 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     override _buildWithValues(withValues: WithValuesData, context: SqlBuildContext) {
-        let result = this._escape(withValues.__name, false)
+        let result = this._escape(withValues.name, false)
         let columns = ''
-        const columnNames = __columnPathsOf(withValues.__getTableOrView())
+        const columnNames = __columnPathsOf(withValues.tableOrView)
         for (let i = 0, length = columnNames.length; i < length; i++) {
             const columnName = columnNames[i]!
-            const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
+            const column = __getColumnOfObject(withValues.tableOrView, columnName)
             if (!column) {
                 continue
             }
@@ -278,7 +278,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         result += '(' + columns + ')'
         result += ' as (values '
 
-        const values = withValues.__values
+        const values = withValues.values
         let valuesSql = ''
         for (let i = 0, length = values.length; i < length; i++) {
             if (valuesSql) {
@@ -286,10 +286,10 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             }
             const value = values[i]!
             let valueSql = ''
-            const columnNames = __columnPathsOf(withValues.__getTableOrView())
+            const columnNames = __columnPathsOf(withValues.tableOrView)
             for (let j = 0, length = columnNames.length; j < length; j++) {
                 const columnName = columnNames[j]!
-                const column = __getColumnOfObject(withValues.__getTableOrView(), columnName)
+                const column = __getColumnOfObject(withValues.tableOrView, columnName)
                 if (!column) {
                     continue
                 }

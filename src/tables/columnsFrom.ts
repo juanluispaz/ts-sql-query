@@ -9,7 +9,7 @@ import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
 import { type InCreation, __inCreation } from '../nodes/inCreation.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import { __asTableOrViewRoot } from './TableOrViewRoot.js'
+import { tableOrViewImplOf } from './TableOrViewImpl.js'
 import { isUsableValue } from './queryColumns.js'
 import { type Discovery, __registerTableOrView } from '../nodes/queryPart.js'
 
@@ -35,7 +35,7 @@ export function createColumnsFrom(discovery: Discovery, columns: QueryColumns, t
 function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, prefix: string, forWithView: boolean, rule: 0 | 1 | 2 | 3 | 4) {
     for (const property in columns) {
         const column = columns[property]!
-        if (!isUsableValue(property, column, columns)) {
+        if (!isUsableValue(column, columns)) {
             continue
         }
         if (isValueSource(column)) {
@@ -82,7 +82,7 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
 
     for (const property in columns) {
         const column = columns[property]!
-        if (!isUsableValue(property, column, columns)) {
+        if (!isUsableValue(column, columns)) {
             continue
         }
         if (isValueSource(column)) {
@@ -123,7 +123,7 @@ export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryCo
     const requiredTables = new Set<AnyTableOrView>()
     for (const property in columns) {
         const column = columns[property]
-        if (property.startsWith('__') || !isValueSource(column)) {
+        if (!isValueSource(column)) {
             continue
         }
         requiredTables.clear()
@@ -133,7 +133,7 @@ export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryCo
         }
         for (const table of requiredTables) {
             if (leftJoin === undefined) {
-                if (!__asTableOrViewRoot(table).__forUseInLeftJoin) {
+                if (!tableOrViewImplOf(table).forUseInLeftJoin) {
                     return false
                 }
                 leftJoin = table

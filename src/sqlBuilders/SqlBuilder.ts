@@ -24,20 +24,22 @@ export type FlatQueryColumns = { [property: string]: AnyValueSource }
 
 /** A `with` of a select */
 export interface WithSelectData {
-    __name: string
-    __as?: string | undefined
-    __selectData: SelectData
-    __recursive?: boolean | undefined
+    readonly name: string
+    readonly as: string | undefined
+    readonly generatedName: boolean
+    readonly selectData: SelectData
+    readonly recursive: boolean
     // The view of the recursive query used inside its own recursive member
-    __ignoreWith?: boolean | undefined
+    readonly ignoreWith: boolean
 }
 
 /** Values, written as a `with` */
 export interface WithValuesData {
-    __name: string
-    __as?: string | undefined
-    __values: any[]
-    __getTableOrView(): AnyTableOrView
+    readonly name: string
+    readonly as: string | undefined
+    readonly values: any[]
+    /** The values the user holds, with their columns */
+    readonly tableOrView: AnyTableOrView
 }
 
 export type WithData = WithSelectData | WithValuesData

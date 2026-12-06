@@ -72,7 +72,7 @@ path, a whole group). The `…NamesFrom` forms give the paths; `extractWritableS
 paths. The types are the `…ColumnKeys` of [`rowTypes.ts`](./rowTypes.ts) with `ColumnsAtPaths` and `ShapeAtPaths`.
 
 - **What a group is.** At run time a group is an object `isColumnsGroupCandidate` of
-  [`tables/columnPaths.ts`](../tables/columnPaths.ts) accepts, whose key doesn't start with `__`, that isn't already on the
+  [`tables/columnPaths.ts`](../tables/columnPaths.ts) accepts, that isn't already on the
   path being walked (a helper of the table that refers back to it doesn't loop), and that keeps at least one column. The
   types ask `IsColumnsGroupCandidate`. The pair is one of the
   [run-time twins](../complexProjections/README.md#the-run-time-twins) of the column groups.

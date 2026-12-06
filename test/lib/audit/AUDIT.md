@@ -1287,8 +1287,8 @@ code as `tests:sync-transform --check`) for the scoped cell files, so the gate a
 disagree. A file-level finding, like `symmetry`: no `tests-audit-disable` applies; the fix is
 `tests:sync-transform <file>`.
 
-**Status**: **built** (`error`). Anchor: 2180 files of the -sync cells carried 11,220 such rewrites
-when it landed (all rewritten in the same change).
+**Status**: **built** (`error`). Anchor: 2140 files of the -sync cells kept such an `await` when
+it landed; all were rewritten with the tool.
 
 ## Folder layout
 

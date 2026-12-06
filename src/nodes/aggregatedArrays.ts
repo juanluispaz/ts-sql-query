@@ -4,7 +4,7 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, AggregatedArrayShape, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, newValueSource, copyOfNode } from './NodeStrategy.js'
+import { ValueSourceNode, AggregatedArrayShape, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { __sameTypeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
@@ -36,14 +36,18 @@ abstract class AggregatedArrayBaseNode extends ValueSourceNode {
     }
     /** A value source of the class given with a copy of this node, of the optionality given */
     protected derived(typeClass: DataTypeClass, optionalType: OptionalType, projectingOptionalValuesAsNullable: boolean | undefined): NodeValueSource {
-        const copy = copyOfNode(this)
-        copy.optionalType = optionalType
-        const aggregatedArray = this.aggregatedArray!
+        let aggregatedArray = this.aggregatedArray!
         if (aggregatedArray.projectingOptionalValuesAsNullable !== projectingOptionalValuesAsNullable) {
-            copy.aggregatedArray = new AggregatedArrayShape(aggregatedArray.columns, aggregatedArray.mode, projectingOptionalValuesAsNullable)
+            aggregatedArray = new AggregatedArrayShape(aggregatedArray.columns, aggregatedArray.mode, projectingOptionalValuesAsNullable)
         }
+        const copy = this.copyWith(optionalType, aggregatedArray)
+        copy.isAggregate = this.isAggregate
+        copy.allowed = this.allowed
+        copy.error = this.error
         return newValueSource(typeClass, copy)
     }
+    /** A node of the same class with the same fields of its own, the optionality and the shape given */
+    protected abstract copyWith(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape): AggregatedArrayBaseNode
     override withOptionalType(optionalType: OptionalType): NodeValueSource {
         return this.derived(__sameTypeClassOf(this.valueSource), optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
     }
@@ -74,6 +78,9 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
     constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, selectData: InlineSelectData) {
         super(optionalType, aggregatedArray)
         this.selectData = selectData
+    }
+    protected copyWith(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape): AggregateSelectNode {
+        return new AggregateSelectNode(optionalType, aggregatedArray, this.selectData)
     }
     // An aggregate (its null, below, is not), of the rows of its own select
     override hasAggregation(discovery: Discovery): boolean {
@@ -211,6 +218,9 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
         super(optionalType, aggregatedArray)
         this.distinct = distinct
     }
+    protected copyWith(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape): AggregateValueAsArrayNode {
+        return new AggregateValueAsArrayNode(optionalType, aggregatedArray, this.distinct)
+    }
     // An aggregate function (its null, below, is not)
     override hasAggregation(_discovery: Discovery): boolean {
         return true
@@ -266,6 +276,9 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
     constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, operation: '_inlineSelectAsValue' | '_aggregateValueAsArray') {
         super(optionalType, aggregatedArray)
         this.operation = operation
+    }
+    protected copyWith(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape): NullAggregatedArrayNode {
+        return new NullAggregatedArrayNode(optionalType, aggregatedArray, this.operation)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         if (!this.allowed) {

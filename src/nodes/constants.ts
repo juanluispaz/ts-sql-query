@@ -4,7 +4,7 @@ import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike, copyOfNode } from './NodeStrategy.js'
+import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike } from './NodeStrategy.js'
 import { __classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -156,10 +156,18 @@ abstract class ConstBaseNode extends ValueSourceNode {
     override hasAggregation(discovery: Discovery): boolean {
         return (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
     }
+    /** The same const written with its type */
+    abstract typedCopy(): ConstBaseNode
 }
 
 /** A value of JavaScript sent as a parameter */
 export class ConstNode extends ConstBaseNode {
+    typedCopy(): ConstNode {
+        const copy = new ConstNode(this.optionalType, this.value, true)
+        copy.isAggregate = this.isAggregate
+        copy.aggregatedArray = this.aggregatedArray
+        return copy
+    }
 }
 
 export type SqlOperationConstValueSource = ValueSourceOf<ConstNode>
@@ -174,7 +182,18 @@ export function __newSqlOperationConstValueSource(value: any, typeClass: DataTyp
  */
 class ReusedConstNode extends ConstBaseNode {
     /** Shared with the copies made of it (a copy written with its type, ...) */
-    readonly reused: { sql: string | undefined } = { sql: undefined }
+    readonly reused: { sql: string | undefined }
+
+    constructor(optionalType: OptionalType, value: any, forceTypeCast: boolean, reused: { sql: string | undefined }) {
+        super(optionalType, value, forceTypeCast)
+        this.reused = reused
+    }
+    typedCopy(): ReusedConstNode {
+        const copy = new ReusedConstNode(this.optionalType, this.value, true, this.reused)
+        copy.isAggregate = this.isAggregate
+        copy.aggregatedArray = this.aggregatedArray
+        return copy
+    }
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.reused.sql === undefined) {
             this.reused.sql = super.toSql(sqlBuilder, context, forceTypeCast)
@@ -187,14 +206,12 @@ class ReusedConstNode extends ConstBaseNode {
 export function __reusedConstOf(valueSource: AnyValueSource, typed: boolean): AnyValueSource {
     const vs = valueSource as unknown as ValueSourceOf<ConstBaseNode>
     const node = vs[impl]
-    return newValueSourceLike(vs, new ReusedConstNode(node.optionalType, node.value, typed || node.forceTypeCast))
+    return newValueSourceLike(vs, new ReusedConstNode(node.optionalType, node.value, typed || node.forceTypeCast, { sql: undefined }))
 }
 
 /** The const written with its type: a copy, which keeps the SQL a reused const shares */
 export function __typedConstOf(valueSource: NodeValueSource): NodeValueSource {
-    const copy = copyOfNode(valueSource[impl] as ConstBaseNode)
-    copy.forceTypeCast = true
-    return newValueSourceLike(valueSource, copy)
+    return newValueSourceLike(valueSource, (valueSource[impl] as ConstBaseNode).typedCopy())
 }
 
 /** The next or the current value of a sequence */

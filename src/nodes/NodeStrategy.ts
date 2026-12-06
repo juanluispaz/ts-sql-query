@@ -149,7 +149,11 @@ export function newValueSource<NODE extends ValueSourceNode>(typeClass: DataType
     return new (typeClass as unknown as ValueSourceConstructor)(node) as ValueSourceOf<NODE>
 }
 
-/** A copy of the node, for a value source of the same class that changes one of its fields */
+/**
+ * A copy of a node of any class, for a value source of the same class that changes one of its fields: only for the
+ * result of the function of a fragment, which can be any node; a node copied on a known path is copied by its
+ * constructor (see README.md, "Rules")
+ */
 export function copyOfNode<NODE extends ValueSourceNode>(node: NODE): NODE {
     return Object.assign(Object.create(Object.getPrototypeOf(node)) as NODE, node)
 }

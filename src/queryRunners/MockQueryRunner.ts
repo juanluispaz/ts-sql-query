@@ -99,8 +99,6 @@ export class MockQueryRunner extends AbstractQueryRunner {
     constructor(queryExecutorOrConfig?: MockQueryExecutor | MockQueryRunnerConfig, maybeConfig?: MockQueryRunnerConfig) {
         super()
         let config: MockQueryRunnerConfig
-        this.count = 0
-        this.transactionDepth = 0
         if (typeof queryExecutorOrConfig === 'function') {
             this.queryExecutor = queryExecutorOrConfig
             config = maybeConfig || {}
@@ -108,28 +106,31 @@ export class MockQueryRunner extends AbstractQueryRunner {
             this.queryExecutor = noopQueryExecutor
             config = queryExecutorOrConfig || {}
         }
+        this.count = 0
+        this.transactionDepth = 0
         const queryRunner = config.queryRunner
-        this.queryRunnerName = queryRunner
+        let currentDatabase = config.database
+        // Without a query runner, the placeholders of the database are found when a parameter is added: an unknown
+        // database fails there
+        let binding: ParamBinding | undefined = undefined
         if (queryRunner) {
-            const binding = queryRunnerParamBindings[queryRunner]
+            binding = queryRunnerParamBindings[queryRunner]
             if (!binding) {
                 throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown query runner to imitate: ' + queryRunner)
             }
             const databases = queryRunnerDatabases[queryRunner]
-            this.currentDatabase = config.database || databases[0]!
-            if (!databases.includes(this.currentDatabase)) {
-                throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database: this.currentDatabase }, queryRunner + ' doesn\'t support the database ' + this.currentDatabase)
+            currentDatabase = config.database || databases[0]!
+            if (!databases.includes(currentDatabase)) {
+                throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_DATABASE', database: currentDatabase }, queryRunner + ' doesn\'t support the database ' + currentDatabase)
             }
-            this.paramBinding = binding
-        } else {
-            this.currentDatabase = config.database
-            // The placeholders of the database, found when a parameter is added: an unknown database fails there
-            this.paramBinding = undefined
         }
+        this.currentDatabase = currentDatabase
+        this.allowNestedTransactions = config.allowNestedTransactions ?? true
+        this.paramBinding = binding
+        this.queryRunnerName = queryRunner
         if (config.promise) {
             this.promise = config.promise
         }
-        this.allowNestedTransactions = config.allowNestedTransactions ?? true
     }
 
     get database(): DatabaseType {

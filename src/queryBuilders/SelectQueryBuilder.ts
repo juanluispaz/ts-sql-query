@@ -518,7 +518,9 @@ let compoundColumnsSource: AnyTableOrView | undefined
 
 /** The data of a select */
 export class PlainSelectData extends AbstractSelectData {
-    type: 'plain' = 'plain'
+    get type(): 'plain' {
+        return 'plain'
+    }
     distinct: boolean
     tablesOrViews: Array<AnyTableOrView>
     joins: Array<JoinData>
@@ -585,7 +587,6 @@ export class PlainSelectData extends AbstractSelectData {
         this.requiredResult = source.requiredResult
         this.subSelectUsing = source.subSelectUsing
         this.asInlineAggregatedArrayValue = source.asInlineAggregatedArrayValue
-        this.type = source.type
         this.distinct = source.distinct
         this.tablesOrViews = source.tablesOrViews
         this.joins = source.joins
@@ -1399,7 +1400,9 @@ export const SelectQueryBuilderOf = facadeConstructorOf<PlainSelectData, SelectQ
 
 /** The data of a compound select */
 export class CompoundSelectData extends AbstractSelectData {
-    type: 'compound' = 'compound'
+    get type(): 'compound' {
+        return 'compound'
+    }
     firstQuery: SelectData
     compoundOperator: CompoundOperator
     secondQuery: SelectData
@@ -1460,7 +1463,6 @@ export class CompoundSelectData extends AbstractSelectData {
         this.requiredResult = source.requiredResult
         this.subSelectUsing = source.subSelectUsing
         this.asInlineAggregatedArrayValue = source.asInlineAggregatedArrayValue
-        this.type = source.type
         this.firstQuery = source.firstQuery
         this.compoundOperator = source.compoundOperator
         this.secondQuery = source.secondQuery

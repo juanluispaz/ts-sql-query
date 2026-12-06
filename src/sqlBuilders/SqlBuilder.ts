@@ -63,7 +63,7 @@ export type OrderByEntry = {
 export type SelectData = PlainSelectData | CompoundSelectData
 
 export interface PlainSelectData extends WithQueryData {
-    type: 'plain'
+    readonly type: 'plain'
     distinct: boolean
     columns: QueryColumns
     oneColumn: boolean
@@ -90,7 +90,7 @@ export interface PlainSelectData extends WithQueryData {
 export type CompoundOperator = 'union' | 'unionAll' | 'intersect' | 'intersectAll' | 'except' | 'exceptAll' | 'minus' | 'minusAll'
 
 export interface CompoundSelectData extends WithQueryData {
-    type: 'compound'
+    readonly type: 'compound'
     firstQuery: SelectData
     compoundOperator: CompoundOperator
     secondQuery: SelectData

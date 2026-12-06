@@ -357,11 +357,11 @@ Two rules hold them:
 - **Without a value, an operation reaches only what it writes**: the neutral reaches nothing (its receiver must not
   make a table of an optional join required, nor add a `with`), the receiver reaches what the receiver reaches.
 
-One function of [`src/nodes/ifValue.ts`](../nodes/ifValue.ts), `ifValueNode`, makes the node of each of these operations from the node of the
-operation it applies when there is a value (`sqlOperation1ValueSourceNode`, the `in`, the operation of two operands):
-each method of the node asks for the value once, as `__toSql` does, and without one gives what the neutral or the
-receiver gives. The value source keeps the fields of its operation (`__operation`, `__valueSource`, `__value`), so what
-reads them (the flattening of a `concat`) sees the same thing with or without `IfValue`.
+The node of each of these operations, in [`src/nodes/ifValue.ts`](../nodes/ifValue.ts), extends the node of the
+operation it applies when there is a value (`SqlOperation1BaseNode`, the `in`, the operation of two operands): each of
+its methods asks for the value once, as `toSql` does, and without one gives what the neutral or the receiver gives. It
+keeps the fields of its operation (`operation`, `receiver`, `value`), so what reads them (the flattening of a `concat`)
+sees the same thing with or without `IfValue`.
 
 ## The type guard: `is`
 

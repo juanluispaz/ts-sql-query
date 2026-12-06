@@ -158,23 +158,25 @@ time, and the public types and the `.d.ts` have only what the classes declare.
 one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects-and-their-protocol)):
 
 - **`LibraryObject`** is the root of every object of the library the user holds: `ValueSourceRoot`, `TableOrViewRoot`,
-  `AbstractQueryBuilder`, `RawFragmentImpl` and `DefaultImpl`. It has the walks of the discovery (`__addWiths`,
-  `__registerTableOrView`, `__registerRequiredColumn`, `__getOldValues`, `__getValuesForInsert`, `__isAllowed`,
-  `__hasAggregation`) with their neutral answer: nothing added, allowed, no aggregation. A class overrides the ones
-  where it reaches something.
-- **`QueryPart`** has the same walks, with plain names (`addWiths`, `registerTableOrView`, ...) and the same neutral
-  answers, for the object under the `[impl]` of an object of the library ([`impl.ts`](./impl.ts)): the
-  `TableOrViewImpl` of a table, a view, values or a `with` (see [tables](../tables/README.md#what-a-source-is-at-run-time))
-  extends it, and its `TableOrViewRoot` answers the walks by asking it.
+  `AbstractQueryBuilder`, `RawFragmentImpl` and `DefaultImpl`. It has no member: a table, a view, values or a `with`
+  extends it, and a name on its prototype would be a name their columns, groups and keys can't take.
+- **`QueryPart`** has the walks of the discovery (`addWiths`, `registerTableOrView`, `registerRequiredColumn`,
+  `getOldValues`, `getValuesForInsert`, `isAllowed`, `hasAggregation`) with their neutral answer: nothing added,
+  allowed, no aggregation. It is the class of the object under the `[impl]` of an object of the library
+  ([`impl.ts`](./impl.ts)): the node of a value source, and the `TableOrViewImpl` of a table, a view, values or a
+  `with` (see [tables](../tables/README.md#what-a-source-is-at-run-time)). A class overrides the walks where it
+  reaches something.
 - **`SqlPart`** extends `LibraryObject` with what writes its own SQL (`__toSql`, and `__toSqlForCondition`, which is `__toSql` unless
-  the part says otherwise): every root above except `TableOrViewRoot`, which the SQL builder writes with its own
+  the part says otherwise, and `__operationName()`, the operation it writes), and with the walks of the discovery under
+  the names of the facade (`__addWiths`, `__isAllowed`, ...), for the objects that are still their own part: every root above except `TableOrViewRoot`, which the SQL builder writes with its own
   methods. The operands the SQL builder wraps while it writes (`ZonedTextInstantOperand`, `UuidTextAsTextOperand`,
   `OrderByEntryOperand`) extend it too, without being anything the user holds.
 - **The questions that decide** look at the class, never at a property of the value: `hasToSql(value)` is
-  `value instanceof SqlPart`, `operationOf(value)` reads `__operation` only on a `SqlPart`, `isSelectQuery(value)`
+  `value instanceof SqlPart`, `operationOf(value)` asks `__operationName()` only of a `SqlPart`, `isSelectQuery(value)`
   ([`inlineSelect.ts`](./inlineSelect.ts)) reads the mark of a select only on a `SqlPart`, and the walks of the
-  discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask the value only when it is a
-  `LibraryObject`; any other value reaches nothing. A value of the user is never taken for an object of the library,
+  discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask only a `LibraryObject`,
+  through its part: its `[impl]` when it keeps one, never a name on the object, which can be a column of the user; any
+  other value reaches nothing. A value of the user is never taken for an object of the library,
   whatever methods or keys it has: a `__toSql` of its own, a JSON with `__operation`, a `Proxy` that throws on an
   unknown key or a spread of a value source all go to the database as a value.
 - **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `_isValue` of the SQL
@@ -186,9 +188,10 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   columns outside it groups those columns.
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
-cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A table, a view, values and a
-`with` keep their state apart, under `[impl]`; the other objects the user holds are still their own part, and will be
-apart the same way, with the walks keeping these answers.
+cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A value source, a table, a view,
+values and a `with` keep their state apart, under `[impl]`; the queries, raw fragments and `Default` are still their
+own part (a `SqlPart`, which `queryPartOf` wraps in a `LibraryObjectPart` for a node that keeps it), and will be apart
+the same way, with the walks keeping these answers.
 
 ## A value source for TypeScript and at run time
 
@@ -198,9 +201,10 @@ TypeScript and the run time see a value source apart, and neither carries the ot
   OPTIONAL_TYPE>`, see the README of the type system): the NType, `[source]`, `[valueType]`, `[optionalType]` and the
   mark `[isValueSourceObject]` of `AnyValueSource`, which a data type or a condition doesn't have. They are members of
   the types only: no value source has them at run time.
-- **At run time** it is a `NodeValueSource` ([`NodeStrategy.ts`](./NodeStrategy.ts)): its node, its optionality, its
-  type adapter and the fields of its node. A column is a `DBColumnValueSource` ([`column.ts`](./column.ts)), which adds
-  its name, its table and the marks its table gave it. `__asNodeValueSource(valueSource)` and
+- **At run time** it is a `NodeValueSource` ([`NodeStrategy.ts`](./NodeStrategy.ts)): an instance of the class of its
+  data type (which says its type adapter) with its node under `[impl]`; the node keeps its optionality and the fields of
+  its operation. The node of a column is a `ColumnNode` ([`column.ts`](./column.ts)), with its name, its table and the
+  marks its table gave it. `__asNodeValueSource(valueSource)` and
   `__asDBColumnValueSource(column)` give that view of a value source of the public types, of a condition (which
   TypeScript doesn't take for a value source) or of `this` in a method of a class (which TypeScript sees as its data
   type, `AnyType`).
@@ -336,8 +340,11 @@ builder changes on the result goes on a copy of its node, in a new value source 
   gives another optionality, another mark or another shape gives a new value source, and the original stays as it
   was: the hooks of a node create one (`projectingOptionalValuesAsNullable` of an aggregated array), and what must say
   something else of a value source it didn't create, like the result of the function of a fragment, which can be one
-  of its arguments, changes a copy of its node (`copyOfNode`) in a new value source of the same class
-  (`newValueSourceLike`). The fields a node never changes are `readonly`. Three exceptions: a virtual column made with
+  of its arguments, changes a copy of its node in a new value source of the same class (`newValueSourceLike`). A
+  node that is copied on a known path has its copy made by its constructor (`typedCopy` of a const, `copyWith` of an
+  aggregated array, `asRequiredInOptionalObject` of a column), so the copy has the shape of a node just created; the
+  result of the function of a fragment can be a node of any class, and only there `copyOfNode` copies its fields onto
+  an object of its prototype. The fields a node never changes are `readonly`. Three exceptions: a virtual column made with
   a fragment (`ValueSourceFromBuilderNode`), whose builder runs the first time the column is written, not when it is
   created, so it can use the columns declared after it in the table, and keeps what it gives in `builderOutput`; the
   constant the SQL builder writes once and repeats (`__reusedConstOf`, a node of its own), which keeps its SQL,

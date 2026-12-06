@@ -92,8 +92,8 @@ source (`DBColumn`, `[type]: 'column'`), and whether the user gives it a value i
 `Values` (`WritableDBColumn`, `[writable]: true`). A column of a view or of a `with` carries neither mark; a computed
 column and a virtual column carry neither. Whether a source accepts an insert, an update or a delete is decided by the
 type of the source (`ITable`), never by these marks: the columns of `Values` are writable, and `Values` can't be
-updated. At run time the column has `__writable`, `__isComputed`, `__hasDefault` and `__isPrimaryKey`
-([`nodes/column.ts`](../nodes/column.ts)); `__writable` must agree with the mark on every source, because
+updated. At run time its node, a `ColumnNode`, has `writable`, `isComputed`, `hasDefault` and
+`isPrimaryKey` ([`nodes/column.ts`](../nodes/column.ts)); `writable` must agree with the mark on every source, because
 [`extras/extractColumns.ts`](../extras/extractColumns.ts) filters by it: the `__as…Column` that each method of `Table` and `Values` calls
 gives the mark its type declares. `DBColumn` alone is rarely what a type asks for; at run time `__isColumn` answers it.
 

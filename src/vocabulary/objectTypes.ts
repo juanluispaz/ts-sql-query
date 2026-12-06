@@ -67,3 +67,6 @@ export type PrimitiveValue = string | number | boolean | bigint | symbol | null 
 export type TerminalValueObject = Date | TemporalPlainDate | TemporalPlainTime | TemporalPlainDateTime | TemporalPlainYearMonth | TemporalPlainMonthDay | TemporalDuration | TemporalInstant | TemporalZonedDateTime | RegExp | ArrayBuffer | SharedArrayBuffer | ArrayBufferView
 export type NonValueObject = ((...args: any[]) => any) | ReadonlyArray<any> | ReadonlyMap<any, any> | ReadonlySet<any> | WeakMap<object, any> | WeakSet<object> | Promise<any>
 export type TerminalValue = PrimitiveValue | TerminalValueObject | NonValueObject
+
+export type MandatoryPropertiesOf<TYPE> = Exclude<keyof TYPE, OptionalPropertiesOf<TYPE>> // Do the subtraction to deal with union types
+export type OptionalPropertiesOf<TYPE> = ({ [K in keyof TYPE]-?: null extends TYPE[K] ? K : undefined extends TYPE[K] ? K : never })[keyof TYPE]

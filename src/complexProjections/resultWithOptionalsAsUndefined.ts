@@ -1,5 +1,4 @@
-import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
-import type { MandatoryPropertiesOf, OptionalPropertiesOf } from '../vocabulary/resultTypes.js'
+import type { UsableKeyOf, MandatoryPropertiesOf, OptionalPropertiesOf } from '../vocabulary/objectTypes.js'
 import type { AllFromSameLeftJoinWithOriginallyRequired, ContainsRequired, ContainsRequiredInOptionalObject } from './projectionRules.js'
 import type { AnyValueSource, ValueSourceValueTypeForObjectResult, ValueSourceValueTypeForOptionalObjectResultSameOuterJoin, ValueSourceValueTypeForRequiredInOptionalObject } from '../typeSystem/valueSource.js'
 

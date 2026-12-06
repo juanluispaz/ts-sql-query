@@ -1,6 +1,6 @@
 import type { NDB, NGetDBFrom, NNoTableOrViewRequired, NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
-import type { isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
+import type { connection, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
 
 export interface AnyTableOrView {
     [isTableOrViewObject]: true
@@ -51,4 +51,9 @@ export interface ForUseInLeftJoin<SOURCE extends NSource> extends AnyForUseInLef
 
 export interface ResolvedShape<SOURCE extends NSource> extends HasSource<SOURCE> {
     [type]: 'resolvedShape'
+}
+
+/** What a table, a view or values reads of its connection */
+export interface IConnection<DB extends NDB> {
+    [connection]: DB
 }

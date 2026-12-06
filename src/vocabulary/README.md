@@ -15,8 +15,7 @@ Read the [README of `src/`](../README.md) for the place of each layer.
 | [`symbols.ts`](./symbols.ts) | The `unique symbol` keys of the marks of the types (`source`, `type`, `connection`, `valueType`, `optionalType`, …) and the few keys with a value at run time | almost every folder |
 | [`sources.ts`](./sources.ts) | `HasSource`, what has a source for TypeScript (a value source, a table, the old values, ...), and the constraints of a source of a database (`OfDB`) or of the same database as another (`OfSameDB`, `SameDB`) | the expressions, the tables, the type system, the connections |
 | [`compileErrors.ts`](./compileErrors.ts) | `CompileError<MESSAGE>`: the type of a member that is a compile error with a message; `NotOnThisDatabase`, `NeedsWhere`, `NeedsRequiredColumns` | `Table`, the expressions |
-| [`resultTypes.ts`](./resultTypes.ts) | `MandatoryPropertiesOf`, `OptionalPropertiesOf` | the complex projections, the expressions |
-| [`objectTypes.ts`](./objectTypes.ts) | `Expand`, `UsableKeyOf`, `RequiredKeys`, and the values that a walk over a model by dotted path doesn't enter (`TerminalValue` and its parts) | the complex projections, the expressions, `src/dynamic/`, `src/extras/` |
+| [`objectTypes.ts`](./objectTypes.ts) | `Expand`, `UsableKeyOf`, `RequiredKeys`, `MandatoryPropertiesOf`, `OptionalPropertiesOf`, and the values that a walk over a model by dotted path doesn't enter (`TerminalValue` and its parts) | the complex projections, the expressions, `src/dynamic/`, `src/extras/` |
 
 ## The `N*` names
 

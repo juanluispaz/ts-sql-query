@@ -1,2 +1,0 @@
-export type MandatoryPropertiesOf<TYPE> = Exclude<keyof TYPE, OptionalPropertiesOf<TYPE>> // Do the subtraction to deal with union types
-export type OptionalPropertiesOf<TYPE> = ({ [K in keyof TYPE]-?: null extends TYPE[K] ? K : undefined extends TYPE[K] ? K : never })[keyof TYPE]

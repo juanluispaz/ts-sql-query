@@ -197,6 +197,7 @@ the agent consuming them.
 | How the code index is built / how to modify the indexer or searcher (schema, extractors, queries) | [`lib/codeIndexer/CODE_INDEXER.md`](./lib/codeIndexer/CODE_INDEXER.md), [`lib/codeSearcher/CODE_SEARCHER.md`](./lib/codeSearcher/CODE_SEARCHER.md) |
 | The `tests:audit` tool — symmetry check + anti-cheat content rules, the severity model, the `tests-audit-disable-*` suppression | [`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md) |
 | How the mock of a cell imitates its real runner | [`lib/mockRunners/README.md`](./lib/mockRunners/README.md) |
+| The linter (`bun run lint`, `lint:types`) — its profiles, the rules of the project's plugin, the exceptions, how to add a rule | [`lib/lint/README.md`](./lib/lint/README.md) |
 | Docker container reuse, schema/seed revalidation, per-worker DBs | [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md) |
 | The WASM lifecycle (pglite, sqlite-wasm-OO1) | [`ENGINE_LIFECYCLE.md` § WASM lifecycle](./ENGINE_LIFECYCLE.md#wasm-lifecycle) |
 
@@ -215,6 +216,7 @@ test/
 │   ├── backends.ts                       ← `isRealDbEnabled`, `RealDbBackend`
 │   ├── assertType.ts                     ← `Exact<A,B>`, `assertType<T extends true>`
 │   ├── audit/                            ← tests:audit: symmetry check + anti-cheat rules (AUDIT.md)
+│   ├── lint/                             ← the plugin of the linter, the rules of the project (README.md)
 │   ├── containerLifecycle.ts             ← container/per-worker infra
 │   ├── dockerImages.ts                   ← `ENGINE_IMAGES`, the image per version folder
 │   ├── dockerPreflight.ts, dockerVersionGuard.ts ← docker warmup and guardrails

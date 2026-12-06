@@ -395,6 +395,10 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
     listed in the test with its reason, and the test fails when the exception is no longer needed. A rule nobody checks
     gets lost.
 
+The linter (`bun run lint`, and `bun run lint:types` for the rules with types) checks the mechanical rules of this
+file and of `CLAUDE.md`, with the exceptions in `.oxlintrc.json`; what each rule checks is in
+[`test/lib/lint/README.md`](../test/lib/lint/README.md).
+
 ## 8. One copy of the package per program
 
 Two copies of ts-sql-query in the same program (two versions, or the same version installed twice) are not supported.

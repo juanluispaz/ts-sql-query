@@ -118,7 +118,7 @@ async function processFile(
 
     // All API references in the generated cell, ONCE, with gen-file coordinates + token
     // node (to checker-resolve). Each is bucketed into the BEGIN/END region it falls in.
-    const allRefs = collectRefPositions(sf, sf)
+    const allRefs = collectRefPositions(sf, sf, resolver.knownNames)
 
     // Walk the BEGIN/END marker pairs (snippets don't nest).
     let i = 0

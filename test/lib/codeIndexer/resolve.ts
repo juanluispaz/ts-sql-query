@@ -15,6 +15,8 @@
 // the indexed surface (test helpers, locals, Bun globals), keep only the name-based
 // fallback the ref tables still carry.
 
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { relative, resolve as resolvePath } from 'node:path'
 import { SymbolFlags } from 'typescript/async'
 import type { API, Symbol as TsSymbol } from 'typescript/async'
@@ -29,6 +31,11 @@ export interface IndexProgram {
     relFiles: string[]
     /** The source file of a relative path, or undefined when the program doesn't hold it. */
     sourceFile(rel: string): Promise<ts.SourceFile | undefined>
+    /**
+     * Test files left out of the program because a file of the same database has the same text: the
+     * representative (in the program) → its twins. An extractor gives a twin the rows of its representative.
+     */
+    twins: Map<string, string[]>
 }
 
 export interface BuildProgramOptions {
@@ -68,9 +75,36 @@ export function isOlderTierTestFile(fileName: string): boolean {
     return version !== 'newest' && version !== 'types.negative'
 }
 
+// The cell files of the matrix (not the documentation cells nor types.negative) whose database already
+// has a file with the same text: the program holds one of them, the representative. The cells are
+// symmetric, so most files of a database are twins; the imports of a file (../../domain/…, ./setup.js)
+// resolve within its database, so a twin binds as its representative does.
+function findTwins(fileNames: readonly string[]): Map<string, string[]> {
+    const twins = new Map<string, string[]>()
+    const repOf = new Map<string, string>()
+    const cells = fileNames.map(f => relative(process.cwd(), f)).filter(rel => {
+        const parts = rel.split('/')
+        return parts[0] === 'test' && parts[1] === 'db' && parts.length >= 6 && rel.endsWith('.test.ts') && parts[4] !== 'documentation'
+    }).sort()
+    for (const rel of cells) {
+        const key = rel.split('/')[2] + ' ' + createHash('sha1').update(readFileSync(rel)).digest('hex')
+        const rep = repOf.get(key)
+        if (rep === undefined) { repOf.set(key, rel); continue }
+        const list = twins.get(rep) ?? []
+        if (!list.length) twins.set(rep, list)
+        list.push(rel)
+    }
+    return twins
+}
+
 /** Build the single program over src/ + test/ from test/tsconfig.json. */
 export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Promise<IndexProgram> {
-    const { program, checker } = await openProgram(api, 'test/tsconfig.json', opts.newestOnly ? f => !isOlderTierTestFile(f) : undefined)
+    const parsed = await api.parseConfigFile(resolvePath('test/tsconfig.json'))
+    const candidates = opts.newestOnly ? parsed.fileNames.filter(f => !isOlderTierTestFile(f)) : parsed.fileNames
+    const twins = findTwins(candidates)
+    const twinAbs = new Set<string>()
+    for (const list of twins.values()) for (const t of list) twinAbs.add(resolvePath(t))
+    const { program, checker } = await openProgram(api, 'test/tsconfig.json', f => !twinAbs.has(resolvePath(f)) && (!opts.newestOnly || !isOlderTierTestFile(f)))
     const relFiles: string[] = []
     const absByRel = new Map<string, string>()
     for (const abs of await program.getSourceFileNames()) {
@@ -81,7 +115,7 @@ export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Pr
         absByRel.set(rel, abs)
     }
     return {
-        program, checker, relFiles,
+        program, checker, relFiles, twins,
         sourceFile: rel => program.getSourceFile(absByRel.get(rel) ?? resolvePath(rel)),
     }
 }
@@ -122,6 +156,8 @@ export function isResolveEnabled(): boolean { return resolveEnabled }
 export class Resolver {
     readonly checker: Checker
     readonly declMap: DeclMap
+    /** Every name of a symbol or member of the index: a ref of another name can't join anything. */
+    readonly knownNames = new Set<string>()
     private readonly indexedPaths: Set<string>
     private readonly aliasOf = new Map<number, Promise<TsSymbol>>()
     private readonly rowOf = new Map<number, Promise<RowRef | null>>()

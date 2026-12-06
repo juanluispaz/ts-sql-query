@@ -39,6 +39,20 @@ export interface SymbolRow {
 // are public; a class method that implements one is public-by-impl; the rest are internal.
 export type Visibility = 'public' | 'public_impl' | 'internal'
 
+export type Access = 'public' | 'protected' | 'private' | '#private'
+
+export interface ConstructsRow {
+    symbol_id: number
+    class_symbol_id: number
+}
+
+export interface ExportPathRow {
+    symbol_id: number
+    subpath: string
+    version: 'v1' | 'v2'
+    deprecated: 0 | 1
+}
+
 export interface MemberRow {
     id: number
     symbol_id: number
@@ -47,6 +61,7 @@ export interface MemberRow {
     is_optional: 0 | 1
     is_static: 0 | 1
     is_implementation: 0 | 1     // 1 = the impl (has a body); 0 = an overload/interface signature
+    access: Access              // public | protected | private | #private (the modifier, or a # name)
     visibility: Visibility      // public | public_impl | internal (set by the publics-marking phase)
     signature: string | null
     start_line: number
@@ -250,8 +265,16 @@ export const INSERTS = {
         row: (r: SymbolRow): SqlValue[] => [r.id, r.module_id, r.name, r.kind, r.is_abstract, r.is_exported, r.is_public, r.is_public_surface, r.exported_name, r.start_line, r.start_col, r.end_line, r.end_col, r.jsdoc],
     },
     member: {
-        sql: 'INSERT INTO member (id,symbol_id,name,kind,is_optional,is_static,is_implementation,visibility,signature,start_line,start_col,end_line,end_col,jsdoc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        row: (r: MemberRow): SqlValue[] => [r.id, r.symbol_id, r.name, r.kind, r.is_optional, r.is_static, r.is_implementation, r.visibility, r.signature, r.start_line, r.start_col, r.end_line, r.end_col, r.jsdoc],
+        sql: 'INSERT INTO member (id,symbol_id,name,kind,is_optional,is_static,is_implementation,access,visibility,signature,start_line,start_col,end_line,end_col,jsdoc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        row: (r: MemberRow): SqlValue[] => [r.id, r.symbol_id, r.name, r.kind, r.is_optional, r.is_static, r.is_implementation, r.access, r.visibility, r.signature, r.start_line, r.start_col, r.end_line, r.end_col, r.jsdoc],
+    },
+    constructs: {
+        sql: 'INSERT INTO constructs (symbol_id,class_symbol_id) VALUES (?,?)',
+        row: (r: ConstructsRow): SqlValue[] => [r.symbol_id, r.class_symbol_id],
+    },
+    exportPath: {
+        sql: 'INSERT INTO export_path (symbol_id,subpath,version,deprecated) VALUES (?,?,?,?)',
+        row: (r: ExportPathRow): SqlValue[] => [r.symbol_id, r.subpath, r.version, r.deprecated],
     },
     heritage: {
         sql: 'INSERT INTO heritage (symbol_id,base_name,relation,commented,simplified) VALUES (?,?,?,?,?)',

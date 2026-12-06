@@ -219,6 +219,41 @@ if (!existsSync(INDEX)) {
             (() => { const r = report(['--search', 'SelectExpression', '--for', 'bare', '--surface', 'own']); return /## (Surface|Sibling API)/.test(r) && !/## Classification/.test(r) })())
         check('render: a missing symbol reads "not found"',
             /not found/i.test(report(['--search', 'ZzNotARealSymbol_xyz', '--classification', 'summary'])))
+
+        // the findings of the review of the searcher (one check each)
+        const SQL_BUILDERS = ['PostgreSqlSqlBuilder', 'MySqlSqlBuilder', 'MariaDBSqlBuilder', 'SqliteSqlBuilder', 'SqlServerSqlBuilder', 'OracleSqlBuilder']
+        check('private members are indexed, with their access (_appendCompoundOperator)',
+            Q.members(db, '_appendCompoundOperator').some(m => m.access === 'private'))
+        check('chain: the keyof bridge takes _concat up to the public concat',
+            Q.callChain(db, '_concat', false, meta.resolved).hops.some(h => h.caller === 'concat'))
+        check('keyof bridge from the contextual type: _durationAdd has a caller (through a helper of typeSystem/)',
+            Q.callChain(db, '_durationAdd', false, meta.resolved).hops.length > 0)
+        check('public_impl by heritage: ValueSourceNode.allowWhen is internal',
+            Q.members(db, 'allowWhen').some(m => m.owner === 'ValueSourceNode' && m.visibility === 'internal'))
+        check('public_impl by heritage still marks AbstractSelect.orderBy',
+            Q.members(db, 'orderBy').some(m => m.owner === 'AbstractSelect' && m.visibility === 'public_impl'))
+        check('reconcile: no computed key nor protected member as a gap',
+            db.all<{ n: number }>(`SELECT count(*) AS n FROM reconcile_gap WHERE member_name LIKE '[%' OR member_name='facadeOf'`)[0]!.n === 0)
+        check('--ref-new of a class reaches the `new` of its facade constructor (SelectQueryBuilder)',
+            /## Referenced in a construction/.test(report(['--search', 'SelectQueryBuilder', '--for', 'bare', '--ref-new', 'summary'])))
+        check('--ref-implements: _concat lists the six SQL builders of the dialects',
+            (() => { const r = report(['--search', '_concat', '--for', 'bare', '--ref-implements', 'full']); return SQL_BUILDERS.every(c => r.includes(`\`${c}\``)) })())
+        check('--declared lists the members (virtualColumnFromFragment in Table, View and Values)',
+            (() => { const r = report(['--search', 'virtualColumnFromFragment', '--for', 'bare', '--declared', 'full']); return ['src/tables/Table.ts', 'src/tables/View.ts', 'src/tables/Values.ts'].every(p => r.includes(p)) })())
+        check('classification names the import path of v2 (PostgreSqlConnection)',
+            report(['--search', 'PostgreSqlConnection', '--for', 'bare', '--classification', 'summary']).includes('ts-sql-query/postgresql'))
+        check('classification says a name is only in a deprecated path of v1 (IDEncrypter)',
+            /v1.*deprecated/i.test(report(['--search', 'IDEncrypter', '--for', 'bare', '--classification', 'summary'])))
+        check('inverse search lists only resolved API (no `expect`)',
+            (() => { const tb = Q.enclosingTestBlock(db, 'test/db/postgres/newest/pg/select.basic.test.ts', 20); return !!tb && !Q.testBlockApi(db, tb.id).some(a => a.symbol_name === 'expect') })())
+        check('the tests of test/runners/ and test/environments/ are indexed',
+            db.all<{ n: number }>(`SELECT count(DISTINCT version) AS n FROM test_block WHERE version IN ('runners', 'environments')`)[0]!.n === 2)
+        check('--version-gates says when the symbol has no gate of its own',
+            /no gate inside/i.test(report(['--search', '_buildCompoundCore', '--for', 'bare', '--version-gates', 'summary'])))
+        check('identical test files are resolved once (meta.deduplicated_test_files)',
+            Number(meta.map['deduplicated_test_files'] ?? '0') > 0)
+        check('no test ref whose name the index doesn\'t have',
+            db.all<{ n: number }>(`SELECT count(*) AS n FROM test_ref WHERE symbol_name NOT IN (SELECT name FROM symbol UNION SELECT name FROM member)`)[0]!.n === 0)
     } finally {
         db.close()
     }

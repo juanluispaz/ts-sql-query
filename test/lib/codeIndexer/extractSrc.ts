@@ -19,11 +19,13 @@
 // invocation callees, and in the test/doc extractors for their refs.
 
 import * as ts from 'typescript/ast'
-import { SymbolFlags } from 'typescript/async'
+import { SignatureKind, SymbolFlags } from 'typescript/async'
+import type { Type } from 'typescript/async'
 import { readFileSync } from 'node:fs'
-import { Resolver, sourceFilesOf } from './resolve.js'
+import { Resolver, isResolveEnabled, sourceFilesOf } from './resolve.js'
 import type { DeclMap, IndexProgram } from './resolve.js'
-import type { HeritageRow, Ids, InvocationRow, MemberRow, ModuleRow, SymbolRow } from './model.js'
+import { SIMPLIFIED_TO_ROOT } from './reconcileSimplified.js'
+import type { Access, ConstructsRow, ExportPathRow, HeritageRow, Ids, InvocationRow, MemberRow, ModuleRow, SymbolRow } from './model.js'
 
 export interface SrcExtract {
     modules: ModuleRow[]
@@ -31,6 +33,8 @@ export interface SrcExtract {
     members: MemberRow[]
     heritage: HeritageRow[]
     invocations: InvocationRow[]
+    constructs: ConstructsRow[]
+    exportPaths: ExportPathRow[]
     declMap: DeclMap   // declaration node → row, for the ref resolvers downstream
     resolver: Resolver // resolves the refs of the other extractors against declMap
 }
@@ -43,6 +47,7 @@ const SIMPLIFIED = 'src/undistributed/simplifiedQueryDefinition.ts'
 interface PublicInfo {
     publicKeys: Set<string>                 // `${file path key} ${name}`
     moduleSubpath: Map<string, string>      // relative path → export subpath ('.' etc.)
+    paths: Map<string, Omit<ExportPathRow, 'symbol_id'>[]>   // `${file path key} ${name}` → the entries that export it
 }
 
 function zoneOf(subpath: string): string {
@@ -54,7 +59,14 @@ function zoneOf(subpath: string): string {
 async function computePublic(ip: IndexProgram, entries: { subpath: string, src: string }[]): Promise<PublicInfo> {
     const publicKeys = new Set<string>()
     const moduleSubpath = new Map<string, string>()
+    const paths = new Map<string, Omit<ExportPathRow, 'symbol_id'>[]>()
     const { checker } = ip
+    const addPath = (key: string, entry: { subpath: string, src: string }): void => {
+        const v1 = entry.src.startsWith('src/exports/v1/')
+        const list = paths.get(key) ?? []
+        if (!list.length) paths.set(key, list)
+        if (!list.some(p => p.subpath === entry.subpath)) list.push({ subpath: entry.subpath, version: v1 ? 'v1' : 'v2', deprecated: v1 ? 1 : 0 })
+    }
 
     for (const entry of entries) {
         const sf = await ip.sourceFile(entry.src)
@@ -72,10 +84,11 @@ async function computePublic(ip: IndexProgram, entries: { subpath: string, src: 
                 publicKeys.add(`${decl.path} ${target.name}`)
                 // also record under the originally-exported name (re-export rename)
                 publicKeys.add(`${decl.path} ${exp.name}`)
+                addPath(`${decl.path} ${target.name}`, entry)
             }
         }
     }
-    return { publicKeys, moduleSubpath }
+    return { publicKeys, moduleSubpath, paths }
 }
 
 // ── jsdoc / span helpers ────────────────────────────────────────────────────
@@ -105,7 +118,7 @@ function memberKind(m: ts.ClassElement | ts.TypeElement): string {
     return 'other'
 }
 
-function memberName(m: ts.ClassElement | ts.TypeElement): string | null {
+export function memberName(m: ts.ClassElement | ts.TypeElement): string | null {
     const n = (m as { name?: ts.Node }).name
     if (n && (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isPrivateIdentifier(n))) return n.text
     // Computed key `[source]: T` — the phantom/branded-type markers (src/vocabulary/marks.ts). Indexed
@@ -122,6 +135,14 @@ function memberName(m: ts.ClassElement | ts.TypeElement): string | null {
 
 function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
     return ts.canHaveModifiers(node) && (node.getModifiers()?.some(m => m.kind === kind) ?? false)
+}
+
+// The access of a member: its modifier, or `#private` for a # name.
+function accessOf(m: ts.Node, name: string): Access {
+    if (name.startsWith('#')) return '#private'
+    if (hasModifier(m, ts.SyntaxKind.PrivateKeyword)) return 'private'
+    if (hasModifier(m, ts.SyntaxKind.ProtectedKeyword)) return 'protected'
+    return 'public'
 }
 
 function isExported(node: ts.Node): boolean {
@@ -146,10 +167,8 @@ function emitMembers(
     symbolId: number, sf: ts.SourceFile, out: MemberRow[], ids: Ids, declMap: DeclMap,
 ): void {
     for (const m of members) {
-        // skip private (#x or `private`) members — not public API
-        if (hasModifier(m, ts.SyntaxKind.PrivateKeyword)) continue
         const name = memberName(m)
-        if (!name || name.startsWith('#')) continue
+        if (!name) continue
         const sp = span(m, sf)
         const id = ids.next()
         out.push({
@@ -159,6 +178,7 @@ function emitMembers(
             // The IMPLEMENTATION declaration (has a body) vs an overload/interface SIGNATURE (none).
             // Lets a search treat the impl's `: any` catch-all as "the whole function", not an overload.
             is_implementation: (m as { body?: ts.Node }).body ? 1 : 0,
+            access: accessOf(m, name),
             visibility: 'internal',   // provisional — the publics-marking phase sets the real value
             signature: memberSignature(m, sf),
             ...sp, jsdoc: jsdocOf(m, sf),
@@ -247,7 +267,7 @@ function emitAliasComposition(
 // module top-level when none. callee_name is the literal identifier/member name (the
 // name-based fallback); the callee token is also checker-resolved to its declaration
 // row (resolved_*_id) so the call edge is exact, not just a name match.
-async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: InvocationRow[], resolver: Resolver): Promise<void> {
+async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: InvocationRow[], resolver: Resolver, sqlBuilderType: Type | undefined): Promise<void> {
     interface Scope { name: string | null, kind: string, startLine: number | null, endLine: number | null }
     const stack: Scope[] = []
 
@@ -271,7 +291,7 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
     const rows: InvocationRow[] = []
     const tokens: ts.Node[] = []
     const tokenRows: InvocationRow[] = []
-    const push = (name: string, kind: InvocationRow['kind'], at: ts.Node, resolveTok: ts.Node | null): void => {
+    const push = (name: string, kind: InvocationRow['kind'], at: ts.Node, resolveTok: ts.Node | null): InvocationRow => {
         const sc = nearestNamed()
         const pos = sf.getLineAndCharacterOfPosition(at.getStart(sf))
         const row: InvocationRow = {
@@ -282,7 +302,10 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
         }
         rows.push(row)
         if (resolveTok) { tokens.push(resolveTok); tokenRows.push(row) }
+        return row
     }
+    // The keyof bridge: candidate operation names, checked once the walk is done.
+    const operations: { row: InvocationRow, arg: ts.StringLiteralLikeNode }[] = []
 
     const record = (callee: { token: ts.Node, name: string } | null, kind: InvocationRow['kind'], node: ts.Node): void => {
         if (!callee) return
@@ -298,7 +321,7 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
             return { name, kind, startLine: s.line + 1, endLine: e.line + 1 }
         }
         if (ts.isFunctionDeclaration(node)) return named(node.name?.text ?? null, 'function')
-        if (ts.isMethodDeclaration(node)) return named(ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : null, 'method')
+        if (ts.isMethodDeclaration(node)) return named(memberName(node), 'method')
         if (ts.isConstructorDeclaration(node)) return named('constructor', 'constructor')
         if (ts.isGetAccessorDeclaration(node)) return named(ts.isIdentifier(node.name) ? node.name.text : null, 'getter')
         if (ts.isSetAccessorDeclaration(node)) return named(ts.isIdentifier(node.name) ? node.name.text : null, 'setter')
@@ -312,28 +335,16 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
         if (ts.isCallExpression(node)) {
             const callee = calleeOf(node.expression)
             record(callee, ts.isPropertyAccessExpression(node.expression) ? 'method' : 'call', node)
-            // keyof-dispatch bridge: a node creation stores '_op' as
-            // `operation: keyof Sql…` and its node (src/nodes/) later runs
-            // `sqlBuilder[this.operation](…)` via element access — a dynamic index the
-            // checker CANNOT resolve to a method. Capture '_op' (the exact SqlBuilder
-            // method) at the creation site, where the name is statically known, so the
-            // call chain can cross the keyof. The creation sites are the
-            // `newSqlOperation*ValueSource('_op', …)` / `new*ValueSource('_op', …)`
-            // creations, their `…IfValueOrIgnore` / `…IfValueOrNoop` variants and
-            // `createStaticBoolean('_op')` (operation first), the methods of the data
-            // types' shortcuts `operation0(this, '_op', …)` / `operation1(this, '_op', …)`
-            // (operation second), and `newTableOrViewRawFragment(class, table, '_op')`
-            // (operation third). This edge stays name-only (resolved_* = NULL) by design.
-            const opArg = !callee ? undefined
-                : /^operation[01]$/.test(callee.name) ? node.arguments[1]
-                : /^(new\w*ValueSource(IfValueOr(Ignore|Noop))?|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
-                : callee.name === 'newTableOrViewRawFragment' ? node.arguments[2]
-                : undefined
-            if (opArg && ts.isStringLiteralLikeNode(opArg) && opArg.text.startsWith('_')) {
-                push(opArg.text, 'operation', node, null)
+            // keyof-dispatch bridge (CODE_INDEXER.md, pattern 1): a string argument that names an
+            // operation of the SqlBuilder; kept only if its contextual type admits it (below).
+            for (const arg of node.arguments) {
+                if (ts.isStringLiteralLikeNode(arg) && arg.text.startsWith('_')) operations.push({ row: push(arg.text, 'operation', node, null), arg })
             }
         } else if (ts.isNewExpression(node)) {
             record(calleeOf(node.expression), 'new', node)
+            for (const arg of node.arguments ?? []) {
+                if (ts.isStringLiteralLikeNode(arg) && arg.text.startsWith('_')) operations.push({ row: push(arg.text, 'operation', node, null), arg })
+            }
         }
         const sc = scopeFor(node)
         if (sc) stack.push(sc)
@@ -347,7 +358,32 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
         tokenRows[i]!.resolved_symbol_id = r?.symbol_id ?? null
         tokenRows[i]!.resolved_member_id = r?.member_id ?? null
     }
-    out.push(...rows)
+    // An operation name is an edge when the parameter it is passed to is typed with names of operations
+    // (a `keyof` of an interface of SqlBuilder.ts, or a union of them) and the SqlBuilder has it: the
+    // edge resolves to that member of the SqlBuilder.
+    // A --no-resolve build keeps every candidate, name-only, without asking the checker.
+    const rejected = new Set<InvocationRow>()
+    if (isResolveEnabled()) await Promise.all(operations.map(async ({ row, arg }) => {
+        const member = sqlBuilderType ? await operationMember(resolver, sqlBuilderType, arg) : null
+        if (member) row.resolved_member_id = member
+        else rejected.add(row)
+    }))
+    for (const row of rows) if (!rejected.has(row)) out.push(row)
+}
+
+// The member of the SqlBuilder an operation name passed as `arg` dispatches to, when the contextual
+// type of `arg` admits that very name (a literal, or a union of literals, possibly the constraint of a
+// type parameter).
+async function operationMember(resolver: Resolver, sqlBuilderType: Type, arg: ts.StringLiteralLikeNode): Promise<number | null> {
+    const { checker } = resolver
+    let type = await checker.getContextualType(arg)
+    if (type?.isTypeParameter()) type = await checker.getBaseConstraintOfType(type)
+    if (!type) return null
+    const parts = type.isUnionType() ? await type.getTypes() : [type]
+    if (!parts.some(t => t.isStringLiteralType() && t.value === arg.text)) return null
+    const prop = await checker.getPropertyOfType(sqlBuilderType, arg.text)
+    if (!prop) return null
+    return (await resolver.rowOfSymbol(prop))?.member_id ?? null
 }
 
 // Walk one source file's top-level (and namespace) declarations. `inRange`, when
@@ -355,10 +391,14 @@ async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, ou
 function walkModule(
     sf: ts.SourceFile, moduleId: number, pub: PublicInfo,
     ids: Ids, symbols: SymbolRow[], members: MemberRow[], heritage: HeritageRow[], declMap: DeclMap,
+    exportPaths: ExportPathRow[], consts: { id: number, decl: ts.VariableDeclaration }[],
     inRange?: (line: number) => boolean,
 ): void {
     const filePath = sf.path
     const isPublicName = (name: string): boolean => pub.publicKeys.has(`${filePath} ${name}`)
+    const addPaths = (id: number, name: string): void => {
+        for (const p of pub.paths.get(`${filePath} ${name}`) ?? []) exportPaths.push({ symbol_id: id, ...p })
+    }
     const accept = (node: ts.Node): boolean => !inRange || inRange(sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1)
 
     const visit = (node: ts.Node): void => {
@@ -390,6 +430,8 @@ function walkModule(
                     })
                     // Register the VariableDeclaration node (what the symbol resolves to), not the statement.
                     declMap.set(d, { symbol_id: id, member_id: null })
+                    addPaths(id, vn)
+                    if (d.initializer && ts.isCallExpression(d.initializer)) consts.push({ id, decl: d })
                 }
             }
             return
@@ -406,6 +448,7 @@ function walkModule(
             exported_name: isPublicName(name) ? name : null, ...sp, jsdoc: jsdocOf(node, sf),
         })
         declMap.set(node, { symbol_id: symId, member_id: null })
+        addPaths(symId, name)
         if (decl) {
             emitMembers(decl.members, symId, sf, members, ids, declMap)
             emitHeritage(decl, symId, heritage, sf)
@@ -449,6 +492,8 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
     const members: MemberRow[] = []
     const heritage: HeritageRow[] = []
     const invocations: InvocationRow[] = []
+    const exportPaths: ExportPathRow[] = []
+    const consts: { id: number, decl: ts.VariableDeclaration }[] = []
     const declMap: DeclMap = new Map()
 
     // The src/ files we index (the master is one of them, special-cased below).
@@ -473,10 +518,10 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
         // The master: empty public surface (its names live in its own pseudo-namespace),
         // restricted to the BEGIN/END region.
         if (isMaster) {
-            const simpPub: PublicInfo = { publicKeys: new Set(), moduleSubpath: new Map() }
-            walkModule(sf, moduleId, simpPub, ids, symbols, members, heritage, declMap, masterRange(sf))
+            const simpPub: PublicInfo = { publicKeys: new Set(), moduleSubpath: new Map(), paths: new Map() }
+            walkModule(sf, moduleId, simpPub, ids, symbols, members, heritage, declMap, exportPaths, [], masterRange(sf))
         } else {
-            walkModule(sf, moduleId, pub, ids, symbols, members, heritage, declMap)
+            walkModule(sf, moduleId, pub, ids, symbols, members, heritage, declMap, exportPaths, consts)
         }
     }
 
@@ -484,10 +529,25 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
     // that declMap is complete so callees resolve. The simplified master has no runtime,
     // so it is excluded to keep the graph to real library code.
     const resolver = new Resolver(ip.checker, declMap, indexedPaths)
+    const sqlBuilderType = await interfaceType(ip, declMap, symbols, modules, 'src/sqlBuilders/SqlBuilder.ts', 'SqlBuilder')
     for (const { sf, area, moduleId } of srcFiles) {
         if (area === 'simplified') continue
-        await walkInvocations(sf, moduleId, ids, invocations, resolver)
+        await walkInvocations(sf, moduleId, ids, invocations, resolver, sqlBuilderType)
     }
+
+    // A constant whose type has a construct signature that returns an indexed class constructs it
+    // (`const SelectQueryBuilderOf = facadeConstructorOf(SelectQueryBuilder)`).
+    const constructs: ConstructsRow[] = []
+    const constTypes = isResolveEnabled() ? await ip.checker.getTypeAtLocation(consts.map(c => c.decl.name)) : []
+    await Promise.all(consts.map(async (c, i) => {
+        if (!constTypes[i]) return
+        const signatures = await ip.checker.getSignaturesOfType(constTypes[i]!, SignatureKind.Construct)
+        if (!signatures.length) return
+        const sym = await (await ip.checker.getReturnTypeOfSignature(signatures[0]!)).getSymbol()
+        const cls = sym ? await resolver.symbolRowOf(sym) : null
+        if (cls !== null && cls !== c.id) constructs.push({ symbol_id: c.id, class_symbol_id: cls })
+    }))
+    constructs.sort((a, b) => a.symbol_id - b.symbol_id)
 
     // ── publics-marking phase ────────────────────────────────────────────────
     // Now that every symbol and member is known, derive the public-surface flags in
@@ -514,14 +574,92 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
         s.is_public_surface = (s.is_public === 1 || pubIface) ? 1 : 0
         if (pubIface) publicIfaceIds.add(s.id)
     }
-    const publicMemberNames = new Set<string>()
-    for (const mb of members) if (publicIfaceIds.has(mb.symbol_id)) publicMemberNames.add(mb.name)
-    const kindById = new Map<number, string>(symbols.map(s => [s.id, s.kind]))
+    // public_impl: a class member, not private nor protected, whose name a public interface of the
+    // class's heritage closure declares (extends/implements, commented implements included: they are
+    // the contract the compiler couldn't check), or a simplified def the class realizes (its root class
+    // in SIMPLIFIED_TO_ROOT or a descendant of it); or any such member of a class the package exports, or
+    // of a class one of those extends, or of a class of typeSystem/: a value source is an instance of the
+    // class of its data type, so the methods of IntType, of IfType and of their bases are what the user calls.
+    const membersOf = new Map<number, Set<string>>()
+    for (const mb of members) {
+        const set = membersOf.get(mb.symbol_id) ?? new Set<string>()
+        if (!set.size) membersOf.set(mb.symbol_id, set)
+        set.add(mb.name)
+    }
+    const real = symbols.filter(s => areaById.get(s.module_id) !== 'simplified')
+    const byName = new Map<string, SymbolRow[]>()
+    for (const s of real) { const l = byName.get(s.name) ?? []; if (!l.length) byName.set(s.name, l); l.push(s) }
+    const basesOf = new Map<number, SymbolRow[]>()
+    for (const h of heritage) {
+        const l = basesOf.get(h.symbol_id) ?? []
+        if (!l.length) basesOf.set(h.symbol_id, l)
+        l.push(...(byName.get(h.base_name) ?? []))
+    }
+    const simplifiedByName = new Map<string, SymbolRow>()
+    for (const s of symbols) if (areaById.get(s.module_id) === 'simplified' && publicIfaceIds.has(s.id)) simplifiedByName.set(s.name, s)
+    const rootDefs = new Map<string, string[]>()   // root class name → the simplified defs it realizes
+    for (const [def, root] of Object.entries(SIMPLIFIED_TO_ROOT)) { const l = rootDefs.get(root) ?? []; if (!l.length) rootDefs.set(root, l); l.push(def) }
+    const publicNamesOfClass = (cls: SymbolRow): Set<string> => {
+        const names = new Set<string>()
+        const seen = new Set<number>([cls.id])
+        const stack = [cls]
+        while (stack.length) {
+            const s = stack.pop()!
+            if (publicIfaceIds.has(s.id)) for (const n of membersOf.get(s.id) ?? []) names.add(n)
+            for (const def of rootDefs.get(s.name) ?? []) {
+                const d = simplifiedByName.get(def)
+                if (d) for (const n of membersOf.get(d.id) ?? []) names.add(n)
+            }
+            for (const b of basesOf.get(s.id) ?? []) if (!seen.has(b.id)) { seen.add(b.id); stack.push(b) }
+        }
+        return names
+    }
+    // A member declared on a base class is public by implementation when a class that inherits it
+    // exposes its name: the names of a class are those of itself and of every class that extends it.
+    const ownNamesById = new Map<number, Set<string>>()
+    for (const s of real) if (s.kind === 'class') ownNamesById.set(s.id, publicNamesOfClass(s))
+    const childrenOf = new Map<number, number[]>()
+    for (const [id, bases] of basesOf) for (const b of bases) {
+        if (b.kind !== 'class' || !ownNamesById.has(id)) continue
+        const l = childrenOf.get(b.id) ?? []; if (!l.length) childrenOf.set(b.id, l); l.push(id)
+    }
+    const publicNamesById = new Map<number, Set<string>>()
+    for (const id of ownNamesById.keys()) {
+        const names = new Set<string>()
+        const seen = new Set<number>([id]); const down = [id]
+        while (down.length) {
+            const c = down.pop()!
+            for (const n of ownNamesById.get(c) ?? []) names.add(n)
+            for (const k of childrenOf.get(c) ?? []) if (!seen.has(k)) { seen.add(k); down.push(k) }
+        }
+        publicNamesById.set(id, names)
+    }
+    const exportedClassIds = new Set<number>()
+    const stack = real.filter(s => s.kind === 'class' && (s.is_public === 1 || areaById.get(s.module_id) === 'typeSystem'))
+    for (const s of stack) exportedClassIds.add(s.id)
+    while (stack.length) {
+        const s = stack.pop()!
+        for (const b of basesOf.get(s.id) ?? []) if (b.kind === 'class' && !exportedClassIds.has(b.id)) { exportedClassIds.add(b.id); stack.push(b) }
+    }
     for (const mb of members) {
         mb.visibility = publicIfaceIds.has(mb.symbol_id) ? 'public'
-            : (kindById.get(mb.symbol_id) === 'class' && publicMemberNames.has(mb.name)) ? 'public_impl'
+            : (mb.access === 'public' && (exportedClassIds.has(mb.symbol_id) || publicNamesById.get(mb.symbol_id)?.has(mb.name))) ? 'public_impl'
                 : 'internal'
     }
 
-    return { modules, symbols, members, heritage, invocations, declMap, resolver }
+    for (const s of symbols) resolver.knownNames.add(s.name)
+    for (const mb of members) resolver.knownNames.add(mb.name)
+
+    return { modules, symbols, members, heritage, invocations, constructs, exportPaths, declMap, resolver }
+}
+
+// The declared type of an interface of a module, to look its properties up.
+async function interfaceType(ip: IndexProgram, declMap: DeclMap, symbols: SymbolRow[], modules: ModuleRow[], path: string, name: string): Promise<Type | undefined> {
+    const mod = modules.find(m => m.path === path)
+    const sym = mod && symbols.find(s => s.module_id === mod.id && s.name === name)
+    if (!sym) return undefined
+    for (const [node, row] of declMap) {
+        if (row.symbol_id === sym.id && row.member_id === null && ts.isInterfaceDeclaration(node)) return ip.checker.getTypeAtLocation(node.name)
+    }
+    return undefined
 }

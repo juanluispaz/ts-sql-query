@@ -26,7 +26,7 @@
 import * as ts from 'typescript/ast'
 import type { SrcExtract } from './extractSrc.js'
 import type { IndexProgram } from './resolve.js'
-import type { HeritageRow, ReconcileRow, ReconcileGapRow, ReconcileSource, SymbolRow } from './model.js'
+import type { HeritageRow, MemberRow, ReconcileRow, ReconcileGapRow, ReconcileSource, SymbolRow } from './model.js'
 
 // The two generated decl cells: the full reassembly + the in-query SUBSET extracts.
 const GENERATED_SIMPLIFIED = 'test/db/general/newest/documentation/simplifiedDefinition.generated.test.ts'
@@ -106,10 +106,11 @@ export interface ReconcileResult {
     gaps: ReconcileGapRow[]
 }
 
-// Public, named members only — exclude `_`-prefixed internals and the construct/call/
-// index signature placeholders (member.name = '[construct]' etc.), which aren't methods.
+// Public, named members only — exclude `_`-prefixed internals, protected and private members, the
+// computed keys (`[impl]`, `[source]`: symbols of the implementation and brands) and the
+// construct/call/index signature placeholders (member.name = '[construct]' etc.), which aren't methods.
 const NAMED_KINDS = new Set(['method', 'property', 'getter', 'setter'])
-const isPublicMember = (name: string, kind: string): boolean => isCleanMember(name) && NAMED_KINDS.has(kind)
+const isPublicMember = (m: MemberRow): boolean => isCleanMember(m.name) && !m.name.startsWith('[') && m.access === 'public' && NAMED_KINDS.has(m.kind)
 
 export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Promise<ReconcileResult> {
     const heritage: HeritageRow[] = []
@@ -126,7 +127,7 @@ export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Pr
     }
     const membersOf = new Map<number, Set<string>>()
     for (const m of src.members) {
-        if (!isPublicMember(m.name, m.kind)) continue
+        if (!isPublicMember(m)) continue
         const set = membersOf.get(m.symbol_id); if (set) set.add(m.name); else membersOf.set(m.symbol_id, new Set([m.name]))
     }
     const nameOfId = new Map<number, string>()

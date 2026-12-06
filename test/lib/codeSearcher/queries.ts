@@ -84,6 +84,16 @@ export interface SymbolHit {
     jsdoc: string | null
 }
 
+// The paths of the package a symbol is imported from (v2 first), for the classification.
+export interface ExportPathHit { subpath: string, version: string, deprecated: number }
+export function exportPathsOf(db: QueryDb, name: string): ExportPathHit[] {
+    return db.all<ExportPathHit>(
+        `SELECT DISTINCT e.subpath, e.version, e.deprecated FROM export_path e JOIN symbol s ON s.id=e.symbol_id
+         WHERE s.name=? ORDER BY e.version DESC, e.subpath`,
+        [name],
+    )
+}
+
 export function symbols(db: QueryDb, name: string): SymbolHit[] {
     return db.all<SymbolHit>(
         `SELECT s.name, s.kind, s.is_public, s.is_public_surface, s.is_exported, m.path, m.area,
@@ -98,6 +108,7 @@ export interface MemberHit {
     name: string
     kind: string
     visibility: string        // public | public_impl | internal (materialised in the index)
+    access: string            // public | protected | private | #private
     is_implementation: number // 1 = the impl declaration (has a body); 0 = an overload/interface signature
     signature: string | null
     jsdoc: string | null
@@ -112,7 +123,7 @@ export interface MemberHit {
 
 export function members(db: QueryDb, name: string): MemberHit[] {
     return db.all<MemberHit>(
-        `SELECT mb.name, mb.kind, mb.visibility, mb.is_implementation, mb.signature, mb.jsdoc,
+        `SELECT mb.name, mb.kind, mb.visibility, mb.access, mb.is_implementation, mb.signature, mb.jsdoc,
                 s.name AS owner, s.kind AS owner_kind,
                 m.area, m.path, mb.start_line, mb.start_col, mb.end_line
          FROM member mb JOIN symbol s ON s.id=mb.symbol_id JOIN module m ON m.id=s.module_id
@@ -149,21 +160,66 @@ export interface ImplHit {
     class_end: number
     impl_start: number | null   // this class's own declaration of the member (null = inherited)
     impl_end: number | null
+    inherited_from: string | null  // when inherited: the nearest ancestor class that declares it
 }
+// Every class that has the member: one whose heritage closure (extends/implements, through classes,
+// interfaces and composing aliases; synthesised and commented edges left out) reaches a type that
+// declares it. For each, whether it declares the member itself (an override, or the implementation) or
+// from which ancestor class it inherits it. So a member of an interface of the SqlBuilder lists the
+// class of the chain that implements it and each dialect, overriding or not; a protected method that
+// no interface declares starts from the first class that declares it.
 export function implementedBy(db: QueryDb, memberName: string): ImplHit[] {
-    return db.all<ImplHit>(
-        `SELECT DISTINCT cls.name AS cls, cm.path AS path,
-                cls.start_line AS class_start, cls.end_line AS class_end,
-                impl.start_line AS impl_start, impl.end_line AS impl_end
-         FROM member mb
-         JOIN symbol iface ON iface.id=mb.symbol_id AND iface.kind='interface'
-         JOIN heritage h   ON h.base_name=iface.name AND h.relation='implements' AND h.commented=0
-         JOIN symbol cls   ON cls.id=h.symbol_id AND cls.kind='class'
-         JOIN module cm    ON cm.id=cls.module_id
-         LEFT JOIN member impl ON impl.symbol_id=cls.id AND impl.name=mb.name
-         WHERE mb.name=? ORDER BY cls.name`,
-        [memberName],
-    )
+    const declaring = new Set(db.all<{ id: number }>(
+        `SELECT DISTINCT mb.symbol_id AS id FROM member mb JOIN symbol s ON s.id=mb.symbol_id JOIN module m ON m.id=s.module_id
+         WHERE mb.name=? AND m.area!='simplified'`, [memberName]).map(r => r.id))
+    if (!declaring.size) return []
+    const classes = db.all<{ id: number, name: string, path: string, start_line: number, end_line: number }>(
+        `SELECT s.id, s.name, m.path, s.start_line, s.end_line FROM symbol s JOIN module m ON m.id=s.module_id
+         WHERE s.kind='class' AND m.area!='simplified'`)
+    const idsByName = new Map<string, number[]>()
+    for (const s of db.all<{ id: number, name: string }>(`SELECT s.id, s.name FROM symbol s JOIN module m ON m.id=s.module_id WHERE m.area!='simplified'`)) {
+        const l = idsByName.get(s.name) ?? []; if (!l.length) idsByName.set(s.name, l); l.push(s.id)
+    }
+    const bases = new Map<number, { id: number, extendsClass: boolean }[]>()
+    const kindOf = new Map<number, string>(db.all<{ id: number, kind: string }>(`SELECT id, kind FROM symbol`).map(r => [r.id, r.kind]))
+    for (const h of db.all<{ symbol_id: number, base_name: string, relation: string }>(`SELECT symbol_id, base_name, relation FROM heritage WHERE commented=0 AND simplified=0`)) {
+        const l = bases.get(h.symbol_id) ?? []; if (!l.length) bases.set(h.symbol_id, l)
+        for (const b of idsByName.get(h.base_name) ?? []) l.push({ id: b, extendsClass: h.relation === 'extends' && kindOf.get(b) === 'class' })
+    }
+    const own = new Map<number, { start_line: number, end_line: number }>()
+    for (const r of db.all<{ symbol_id: number, start_line: number, end_line: number }>(
+        `SELECT symbol_id, min(start_line) AS start_line, max(end_line) AS end_line FROM member WHERE name=? GROUP BY symbol_id`, [memberName])) own.set(r.symbol_id, r)
+    const reaches = (id: number): boolean => {
+        const seen = new Set<number>([id]); const stack = [id]
+        while (stack.length) {
+            const s = stack.pop()!
+            if (declaring.has(s)) return true
+            for (const b of bases.get(s) ?? []) if (!seen.has(b.id)) { seen.add(b.id); stack.push(b.id) }
+        }
+        return false
+    }
+    const nameOf = new Map(classes.map(c => [c.id, c.name]))
+    const inheritedFrom = (id: number): string | null => {
+        let cur: number | undefined = id
+        for (let guard = 0; cur !== undefined && guard < 50; guard++) {
+            const parent: number | undefined = (bases.get(cur) ?? []).find(b => b.extendsClass)?.id
+            if (parent === undefined) return null
+            if (own.has(parent)) return nameOf.get(parent) ?? null
+            cur = parent
+        }
+        return null
+    }
+    const out: ImplHit[] = []
+    for (const c of classes) {
+        if (!reaches(c.id)) continue
+        const o = own.get(c.id)
+        out.push({
+            cls: c.name, path: c.path, class_start: c.start_line, class_end: c.end_line,
+            impl_start: o?.start_line ?? null, impl_end: o?.end_line ?? null,
+            inherited_from: o ? null : inheritedFrom(c.id),
+        })
+    }
+    return out.sort((a, b) => a.cls.localeCompare(b.cls))
 }
 
 // The simplified-map defs that declare `memberName`, with their location (the curated
@@ -514,11 +570,14 @@ export function enclosingTestBlock(db: QueryDb, file: string, line: number): Tes
     return row ?? null
 }
 // The public API names a test_block exercises (for the inverse-search report).
-export interface ApiInBlock { symbol_name: string, line: number, uses: number }
+export interface ApiInBlock { symbol_name: string, owner: string | null, line: number, uses: number }
 export function testBlockApi(db: QueryDb, blockId: number): ApiInBlock[] {
+    // Only what resolved to the library: a name that binds to a local, a helper or a global isn't its API.
     return db.all<ApiInBlock>(
-        `SELECT symbol_name, min(line) AS line, count(*) AS uses
-         FROM test_ref WHERE test_block_id=? GROUP BY symbol_name ORDER BY line`,
+        `SELECT r.symbol_name, s.name AS owner, min(r.line) AS line, count(*) AS uses
+         FROM test_ref r LEFT JOIN member mb ON mb.id=r.resolved_member_id LEFT JOIN symbol s ON s.id=mb.symbol_id
+         WHERE r.test_block_id=? AND (r.resolved_symbol_id IS NOT NULL OR r.resolved_member_id IS NOT NULL)
+         GROUP BY r.symbol_name, s.name ORDER BY line`,
         [blockId],
     )
 }
@@ -624,9 +683,10 @@ export function referencesByRole(db: QueryDb, name: string, role: string): Refer
          LEFT JOIN member em ON em.id=r.enclosing_member_id
          LEFT JOIN symbol eo ON eo.id=em.symbol_id
          LEFT JOIN symbol es ON es.id=r.enclosing_symbol_id
-         WHERE r.role=? AND r.ref_name=?
+         WHERE r.role=? AND (r.ref_name=? OR (r.role='new' AND r.resolved_symbol_id IN (
+                 SELECT c.symbol_id FROM constructs c JOIN symbol cs ON cs.id=c.class_symbol_id WHERE cs.name=?)))
          ORDER BY m.path, r.line`,
-        [role, name],
+        [role, name, name],
     )
 }
 
@@ -750,8 +810,9 @@ export function surfaceOf(db: QueryDb, name: string, scope: SurfaceScope): Surfa
                 mb.signature, m.path, mb.start_line, mb.end_line
          FROM member mb JOIN symbol s ON s.id=mb.symbol_id JOIN module m ON m.id=s.module_id
          WHERE mb.symbol_id IN (${placeholders(ids.length)}) AND mb.name != ?
+           AND (mb.symbol_id IN (${placeholders(seedIds.size)}) OR mb.access NOT IN ('private', '#private'))
          ORDER BY (mb.visibility='public') DESC, (mb.visibility='public_impl') DESC, s.name, mb.name`,
-        [...ids, name])
+        [...ids, name, ...seedIds])
     return rows.map(r => ({ ...r, is_own: seedIds.has(r.source_id) ? 1 : 0 }))
 }
 

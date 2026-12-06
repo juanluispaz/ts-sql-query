@@ -131,6 +131,8 @@ async function build(api: API, out: string, resolve: boolean, batch: number, new
         // `newest` (older version tiers + domain dropped). Lets a consumer tell a
         // reduced index apart from a full one before trusting an absence of hits.
         ['scope', newestOnly ? 'newest' : 'full'],
+        // Test files resolved as the twin of another file of their database (same text).
+        ['deduplicated_test_files', String([...ip.twins.values()].reduce((n, l) => n + l.length, 0))],
         ['tool', 'code-indexer'],
     ]
     db.insertMany(INSERTS.meta.sql, meta, ([key, value]) => INSERTS.meta.row({ key, value }))
@@ -152,6 +154,8 @@ async function build(api: API, out: string, resolve: boolean, batch: number, new
         db.insertMany(INSERTS.symbol.sql, src.symbols, INSERTS.symbol.row)
         db.insertMany(INSERTS.member.sql, src.members, INSERTS.member.row)
         db.insertMany(INSERTS.heritage.sql, src.heritage, INSERTS.heritage.row)
+        db.insertMany(INSERTS.constructs.sql, src.constructs, INSERTS.constructs.row)
+        db.insertMany(INSERTS.exportPath.sql, src.exportPaths, INSERTS.exportPath.row)
         db.insertMany(INSERTS.reconcile.sql, recon.reconcile, INSERTS.reconcile.row)
         db.insertMany(INSERTS.reconcileGap.sql, recon.gaps, INSERTS.reconcileGap.row)
         db.insertMany(INSERTS.invocation.sql, src.invocations, INSERTS.invocation.row)

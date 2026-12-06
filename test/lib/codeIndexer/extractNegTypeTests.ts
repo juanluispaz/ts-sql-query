@@ -86,7 +86,7 @@ async function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], re
         // Refs from the STATEMENT containing the target line (the API context), resolved.
         const stmt = smallestContaining(statements, targetLine)
         if (stmt) {
-            for (const r of collectRefPositions(stmt.node, sf)) {
+            for (const r of collectRefPositions(stmt.node, sf, resolver.knownNames)) {
                 fileRefs.push({ neg_type_id: negId, symbol_name: r.name, line: r.line, col: r.col, resolved_symbol_id: null, resolved_member_id: null })
                 tokens.push(r.node)
             }

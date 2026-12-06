@@ -339,7 +339,7 @@ function resolveLocation(db: QueryDb, spec: string, target: 'enclosing' | 'enclo
             '',
             '## Public API this test exercises',
             ...(api.length
-                ? api.map(a => `- \`${a.symbol_name}\`${a.uses > 1 ? ` ×${a.uses}` : ''} (first at L${a.line})`)
+                ? api.map(a => `- \`${a.owner ? `${a.owner}.` : ''}${a.symbol_name}\`${a.uses > 1 ? ` ×${a.uses}` : ''} (first at L${a.line})`)
                 : ['- (no resolved API references)']),
             '',
         ]

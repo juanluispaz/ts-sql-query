@@ -14,6 +14,7 @@
 import * as ts from 'typescript/ast'
 import { readFileSync } from 'node:fs'
 import { cellOf } from './extractTests.js'
+import { memberName } from './extractSrc.js'
 import { sourceFilesOf, type DeclMap, type IndexProgram, type Resolver, type RowRef } from './resolve.js'
 import type { EmittedSqlRow, Ids, ModuleRow, ProducerRow, ReferenceRow, SqlEmitRow, TodoMarkerRow, VersionGateRow } from './model.js'
 
@@ -82,7 +83,7 @@ function walkWithScope(sf: ts.SourceFile, onNode: (node: ts.Node, scope: Scope) 
             return { name, startLine: s.line + 1, endLine: e.line + 1 }
         }
         if (ts.isFunctionDeclaration(node)) return at(node.name?.text ?? null)
-        if (ts.isMethodDeclaration(node)) return at(ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : null)
+        if (ts.isMethodDeclaration(node)) return at(memberName(node))
         if (ts.isGetAccessorDeclaration(node)) return at(ts.isIdentifier(node.name) ? node.name.text : null)
         if (ts.isSetAccessorDeclaration(node)) return at(ts.isIdentifier(node.name) ? node.name.text : null)
         if (ts.isConstructorDeclaration(node)) return at('constructor')
@@ -297,6 +298,7 @@ export async function extractEmittedSql(ip: IndexProgram, ids: Ids): Promise<Emi
     const files = ip.relFiles.filter(rel => rel.endsWith('.test.ts') && cellOf(rel) !== null)
     for (const { rel, sf } of await sourceFilesOf(ip, files)) {
         const cell = cellOf(rel)!
+        const first = out.length
         const source: EmittedSqlRow['source'] = cell.connector === 'documentation' ? 'doc' : 'test'
         const visit = (node: ts.Node): void => {
             if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
@@ -310,6 +312,9 @@ export async function extractEmittedSql(ip: IndexProgram, ids: Ids): Promise<Emi
             node.forEachChild(visit)
         }
         visit(sf)
+        // a twin of this file (same database, same text) asserts the same SQL
+        const mine = out.slice(first)
+        for (const twin of ip.twins.get(rel) ?? []) for (const r of mine) out.push({ ...r, id: ids.next(), file: twin })
     }
     return out
 }
@@ -347,7 +352,9 @@ export function extractTodoMarkers(ip: IndexProgram, ids: Ids): TodoMarkerRow[] 
     // construction as per-dialect debt. Matches the audit's MOCK_ONLY_REASON
     // (test/lib/audit/reasons.ts).
     const MOCK_ONLY_RE = /\/\/\s*MOCK-ONLY\s*:\s*(.*)$/
-    for (const rel of ip.relFiles) {
+    const files = [...ip.relFiles]
+    for (const list of ip.twins.values()) files.push(...list)
+    for (const rel of files) {
         // CELLS ONLY. A reason marker means something about a TEST, so it is only ever real
         // under test/db/. Scanning all of test/ swept up the tooling's own prose — the audit
         // checks that DOCUMENT these markers quote them verbatim (`// TODO[BUG]: <reason>`),

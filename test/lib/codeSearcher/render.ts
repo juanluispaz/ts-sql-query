@@ -116,7 +116,12 @@ function ownerBreakdown(mems: Q.MemberHit[]): string {
     return bits.join(' + ')
 }
 
-function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.MemberHit[], pubIfaces: Q.PublicIface[]): string {
+// `ts-sql-query` + the subpath of the exports map ('.' is the root).
+function importPath(subpath: string): string {
+    return subpath === '.' ? 'ts-sql-query' : `ts-sql-query/${subpath.replace(/^\.\//, '')}`
+}
+
+function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.MemberHit[], pubIfaces: Q.PublicIface[], paths: Q.ExportPathHit[]): string {
     if (ex.any_sym === 0 && ex.any_member === 0) {
         return `**not found** — no symbol or member named \`${name}\` is indexed (likely a typo or hallucination).`
     }
@@ -124,8 +129,12 @@ function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.Me
     const publicSym = syms.find(s => s.is_public)
     const surfSym = syms.find(s => s.is_public_surface === 1)
     if (publicSym) {
-        const sub = publicSym.export_subpath ? ` (\`${publicSym.export_subpath}\`)` : ''
-        parts.push(`**public** ${publicSym.kind}${sub}`)
+        const v2 = paths.filter(p => p.version === 'v2')
+        const v1 = paths.filter(p => p.version === 'v1')
+        const from = v2.length
+            ? `, imported from ${v2.map(p => `\`${importPath(p.subpath)}\``).join(', ')}${v1.length ? ` (also through v1, deprecated: ${v1.map(p => `\`${importPath(p.subpath)}\``).join(', ')})` : ''}`
+            : v1.length ? `, only through v1, deprecated: ${v1.map(p => `\`${importPath(p.subpath)}\``).join(', ')}` : ''
+        parts.push(`**public** ${publicSym.kind}${from}`)
     } else if (surfSym) {
         parts.push(`**public-surface** ${surfSym.kind} (used through the fluent API; not directly importable)`)
     } else if (syms[0]) {
@@ -206,7 +215,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
     const pubIfaces = Q.publicInterfacesDeclaring(db, name)
     if (S.classification !== 'none') {
         push('## Classification')
-        push(classify(name, ex, syms, mems, pubIfaces))
+        push(classify(name, ex, syms, mems, pubIfaces, Q.exportPathsOf(db, name)))
         push()
     }
     if (ex.any_sym === 0 && ex.any_member === 0) {
@@ -215,7 +224,8 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
 
     // Declared (symbol declaration sites). A SOURCE-line focus pins it to the declaration at that line
     // (the concrete overload, for an overloaded function), else every declaration shows.
-    if (S.declared !== 'none' && syms.length) {
+    const declaredMems = applyOwnerFilter(mems, F)
+    if (S.declared !== 'none' && (syms.length || declaredMems.length)) {
         const shownSyms = atFocus(syms)
         push('## Declared')
         const cap = S.declared === 'full' ? shownSyms.length : 12
@@ -227,6 +237,22 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         }
         if (shownSyms.length > cap) push(`- …and ${shownSyms.length - cap} more`)
         if (focus && shownSyms.length < syms.length) push(`  (focused on ${focus.path}:${focus.line} — \`--search ${name}\` for all ${syms.length} declarations)`)
+        // members: one line per (owner, file) — the overloads of an owner are one declaration
+        const byOwner = new Map<string, Q.MemberHit[]>()
+        for (const m of atFocus(declaredMems)) {
+            const key = `${m.owner}\u0000${m.path}`
+            const l = byOwner.get(key) ?? []; if (!l.length) byOwner.set(key, l); l.push(m)
+        }
+        const owners = [...byOwner.values()]
+        const mcap = S.declared === 'full' ? owners.length : 12
+        for (const list of owners.slice(0, mcap)) {
+            const m = list[0]!
+            const start = Math.min(...list.map(x => x.start_line)), end = Math.max(...list.map(x => x.end_line))
+            const overloads = list.length > 1 ? ` (${list.length} declarations)` : ''
+            const access = m.access === 'public' ? '' : ` ${m.access}`
+            push(`- ${m.visibility}${access} ${m.kind} \`${m.owner}.${m.name}\`${overloads} — ${m.path}:${start}${block('spans', start, end)}`)
+        }
+        if (owners.length > mcap) push(`- …and ${owners.length - mcap} more owner(s)`)
         push()
     }
 
@@ -304,13 +330,14 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         const impls = Q.implementedBy(db, name)
         if (impls.length) {
             push('## Referenced in implements/extends (implemented by)')
-            push(`Classes implementing an interface that declares \`${name}\`:`)
+            push(`Classes that have \`${name}\` (declare it, or inherit it through extends/implements):`)
             const cap = S.refImplements === 'full' ? impls.length : 20
             for (const c of impls.slice(0, cap)) {
                 if (c.impl_start !== null) {
                     push(`- class \`${c.cls}\` — ${c.path}:${c.impl_start} (implementation spans lines ${c.impl_start}–${c.impl_end}; class spans lines ${c.class_start}–${c.class_end})`)
                 } else {
-                    push(`- class \`${c.cls}\` — ${c.path} (**inherits it, does not override**; class spans lines ${c.class_start}–${c.class_end})`)
+                    const from = c.inherited_from ? ` from \`${c.inherited_from}\`` : ''
+                    push(`- class \`${c.cls}\` — ${c.path} (**inherits it${from}, does not override**; class spans lines ${c.class_start}–${c.class_end})`)
                 }
             }
             if (impls.length > cap) push(`- …and ${impls.length - cap} more`)
@@ -401,7 +428,7 @@ export function render(db: QueryDb, name: string, opts: SearchOptions, meta: Met
         const gates = scoped.length ? scoped : Q.versionGatesAll(db, F.breakpoint)
         if (gates.length) {
             push('## Version gates')
-            if (!scoped.length) push(`Compatibility-version branches across the SqlBuilders${F.breakpoint ? ` (breakpoint ${F.breakpoint})` : ''}:`)
+            if (!scoped.length) push(`No gate inside \`${name}\` — all the compatibility-version branches across the SqlBuilders follow${F.breakpoint ? ` (breakpoint ${F.breakpoint})` : ''}:`)
             const byBp = new Map<string, typeof gates>()
             for (const g of gates) { const l = byBp.get(g.breakpoint) ?? []; if (!l.length) byBp.set(g.breakpoint, l); l.push(g) }
             for (const [bp, list] of byBp) {

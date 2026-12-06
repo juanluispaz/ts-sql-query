@@ -7,7 +7,7 @@
 
 // Bump when the schema (tables/columns) changes, so a consumer can reject an index built
 // by an older/newer tool. Written to the meta table at build time as schema_version.
-export const SCHEMA_VERSION = 7
+export const SCHEMA_VERSION = 8
 
 export const SCHEMA = `
 -- Build metadata (key/value): schema_version, built_at (ISO), git_rev, git_dirty, resolve
@@ -52,7 +52,8 @@ CREATE TABLE member (
     is_optional INTEGER NOT NULL,
     is_static   INTEGER NOT NULL,
     is_implementation INTEGER NOT NULL,     -- 1 = the impl declaration (has a body); 0 = an overload/interface signature. The impl catch-all (returns any) is the WHOLE function, not a callable overload.
-    visibility  TEXT NOT NULL,              -- public | public_impl | internal. ONLY functions exposed by a PUBLIC INTERFACE are public: 'public' = declared on a public-surface interface (the contract); 'public_impl' = a CLASS method whose name a public interface exposes (it implements the contract — public by implementation); 'internal' = on no public interface (e.g. addOrderBy). Set by the publics-marking phase.
+    access      TEXT NOT NULL,              -- public | protected | private | #private: the modifier (or the # name) of the member. A private member is indexed like any other; a section that hides what can't be called from outside filters on it.
+    visibility  TEXT NOT NULL,              -- public | public_impl | internal. ONLY functions exposed by a PUBLIC INTERFACE are public: 'public' = declared on a public-surface interface (the contract); 'public_impl' = a CLASS member, not private nor protected, that a public interface of its heritage closure (extends/implements, through classes, interfaces and composing aliases, commented implements included) or the simplified def its class realizes declares by name (it implements the contract — public by implementation); 'internal' = on no public interface (e.g. addOrderBy). Set by the publics-marking phase.
     signature   TEXT,                       -- the member SIGNATURE only (declaration up to the body / initializer; no implementation), trimmed to 400 chars
     start_line  INTEGER NOT NULL,
     start_col   INTEGER NOT NULL,
@@ -76,6 +77,26 @@ CREATE INDEX idx_member_name     ON member(name);
 CREATE INDEX idx_member_symbol   ON member(symbol_id);
 CREATE INDEX idx_member_vis      ON member(visibility);
 CREATE INDEX idx_heritage_sym    ON heritage(symbol_id);
+
+-- A constant whose value constructs a class (const SelectQueryBuilderOf = facadeConstructorOf(SelectQueryBuilder)):
+-- the type of the constant has a construct signature returning that class. Lets the new of the
+-- constant count as a construction of the class (--ref-new).
+CREATE TABLE constructs (
+    symbol_id       INTEGER NOT NULL REFERENCES symbol(id),   -- the constant
+    class_symbol_id INTEGER NOT NULL REFERENCES symbol(id)    -- the class it constructs
+);
+CREATE INDEX idx_constructs_class ON constructs(class_symbol_id);
+
+-- Each path of the package a public symbol is imported from: one row per (symbol, entry of the
+-- exports map). version 'v2' for src/exports/v2/, 'v1' for src/exports/v1/ (deprecated = 1: version 1
+-- keeps those paths so its code keeps compiling).
+CREATE TABLE export_path (
+    symbol_id  INTEGER NOT NULL REFERENCES symbol(id),
+    subpath    TEXT NOT NULL,                   -- the key of the exports map ('.', './postgresql', ...)
+    version    TEXT NOT NULL,                   -- v1 | v2
+    deprecated INTEGER NOT NULL
+);
+CREATE INDEX idx_export_path_symbol ON export_path(symbol_id);
 CREATE INDEX idx_heritage_base   ON heritage(base_name);   -- implementedBy joins heritage by base_name (interface→class bridge)
 
 -- ── reconcile: simplified definitions ↔ the real implementing class ──────────

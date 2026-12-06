@@ -55,9 +55,11 @@ extra:
       - reject
       - manage
 plugins:
-  # https://squidfunk.github.io/mkdocs-material/setup/setting-up-site-search/#+search.separator + ' (escaped as '') + \- moved at the end of group, added +*<>@{}
+  # The default separator of Material for MkDocs + ' (written '' in YAML) + \- moved at the end of group, added +*<>@{}.
+  # No backslash before the ': Zensical compiles the separator with the u flag of JavaScript, where \' is an invalid
+  # escape and the search of the site stops working without an error in the build.
   - search:
-      separator: '[\s,:!=\[\]()"\''/\-+*<>@{}]+|(?!\b)(?=[A-Z][a-z])|\.(?!\d)|&[lg]t;'
+      separator: '[\s,:!=\[\]()"''/\-+*<>@{}]+|(?!\b)(?=[A-Z][a-z])|\.(?!\d)|&[lg]t;'
   # Pages that moved: the old addresses keep working
   - redirects:
       redirect_maps:
@@ -139,6 +141,8 @@ plugins:
         'supported-operations.md': 'api/introduction.md'
 theme:
   name: material
+  # The look of Material for MkDocs; the default of Zensical, modern, looks different
+  variant: classic
   custom_dir: docs/overrides
   language: en
   icon:

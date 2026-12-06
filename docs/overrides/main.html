@@ -2,8 +2,9 @@
 
 {% block extrahead %}
   <meta name="google-site-verification" content="ruivXg5wqtO4xIU_IijxnP-Tkk87YYdstc7EtMi8iA8" />
-  {% if page and page.file %}
-    <link rel="alternate" type="text/markdown" href="{{ page.file.src_uri | url }}" />
+  {# Zensical has no page.file: the Markdown copy of the page (scripts/llms.py) is found from its edit_url #}
+  {% if page and page.edit_url %}
+    <link rel="alternate" type="text/markdown" href="{{ page.edit_url | replace(config.repo_url ~ '/edit/master/docs/', '') | url }}" />
   {% endif %}
   <link rel="describedby" type="text/plain" href="{{ 'llms.txt' | url }}" />
 {% endblock %}

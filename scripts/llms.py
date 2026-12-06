@@ -8,8 +8,8 @@ Zensical, which adds them to the site) and by the package (`python3 scripts/llms
 pages to docs/ and the files to llms/).
 
 A page that belongs to no area stops the build, and so does a page with a code fence or an HTML comment left open,
-a link of docs/AGENTS.md to a page that doesn't exist, or an area that docs/AGENTS.md or docs/about/ai-agents.md
-doesn't name.
+a link of docs/AGENTS.md to a page that doesn't exist, an entry of the nav of mkdocs.yml to a page that doesn't exist
+(Zensical doesn't check it), or an area that docs/AGENTS.md or docs/about/ai-agents.md doesn't name.
 """
 import glob
 import shutil
@@ -369,6 +369,10 @@ def generate(root, llms_dir, pages_dir, base, files_prefix, intro):
         write(pages_dir, page, read(page))
 
     menu = _menu_order(root)
+    # Zensical doesn't stop the strict build on an entry of the nav of mkdocs.yml to a page that doesn't exist
+    broken = [page for page in menu if page not in pages]
+    if broken:
+        raise ValueError(f'mkdocs.yml: entries of the nav to pages that do not exist: {broken}')
     titles = _menu_titles(root)
     ordered = [page for page in menu if page in pages] + [page for page in pages if page not in menu]
 

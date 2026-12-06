@@ -241,3 +241,18 @@ Each entry says what it is, why it waits, and what is already known.
 - **mkdocs-material:** it announces its end of life on 2027-05-05.
 - **mkdocs-redirects 1.2.3:** it warns about `properdocs` when it runs from the
   `mkdocs` executable.
+
+## Geometry types
+
+- **What:** data types for geometries (points, lines, polygons) and their
+  functions, on the databases that have them (PostGIS on PostgreSQL, MySQL and
+  MariaDB spatial types, SQL Server `geometry`/`geography`, Oracle
+  `SDO_GEOMETRY`, SpatiaLite).
+- **Why deferred:** the library has no geometry data type yet; the maintainer
+  will design it in a later piece of work.
+- **Known:** today a value of a data type of the user without a conversion that
+  is an object is sent as its JSON text on MySQL and MariaDB, in a query the
+  library builds. The mariadb driver alone would turn an object with the shape of
+  GeoJSON (`{ type: 'Point', coordinates: [...] }`) into a geometry
+  (`ST_PointFromText(...)`); the library no longer lets it, so a geometry type
+  will have to say how its values are sent and read on each database.

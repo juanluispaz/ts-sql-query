@@ -3,7 +3,11 @@
 
 import Database from 'better-sqlite3'
 import { SynchronousPromise } from 'synchronous-promise'
-import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
+import { BetterSqlite3QueryRunner, type BetterSqlite3QueryRunnerConfig } from '#ts-sql-query/sqlite/better-sqlite3'
+import type { NodeSqliteQueryRunnerConfig } from '#ts-sql-query/sqlite/node-sqlite'
+import type { PromiseProvider } from '#ts-sql-query'
+import { assertType, type Exact } from '../../lib/assertType.js'
+import { describe, test } from '../../lib/testRunner.js'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
@@ -24,3 +28,11 @@ for (const sync of [false, true]) {
         },
     })
 }
+
+// The options are the ones every query runner of a synchronous SQLite driver has
+describe('BetterSqlite3QueryRunnerConfig', () => {
+    test('has-the-options-of-the-sqlite-query-runners', () => {
+        assertType<Exact<BetterSqlite3QueryRunnerConfig, NodeSqliteQueryRunnerConfig>>()
+        assertType<Exact<BetterSqlite3QueryRunnerConfig, { promise?: PromiseProvider | undefined, forUseInTransaction?: boolean | undefined }>>()
+    })
+})

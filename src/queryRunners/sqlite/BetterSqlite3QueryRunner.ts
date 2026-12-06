@@ -1,6 +1,6 @@
-import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
+import type { DatabaseType } from '../QueryRunner.js'
 import type { Database } from 'better-sqlite3'
-import { AbstractSqliteStatementQueryRunner, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
+import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
 import { TsSqlError } from "../../errors/TsSqlError.js"
 import type { TsSqlErrorReason } from "../../errors/TsSqlErrorReason.js"
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -13,14 +13,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
 /** The options of BetterSqlite3QueryRunner */
-export interface BetterSqlite3QueryRunnerConfig {
-    /**
-     * The provider of the promises, like `SynchronousPromise`, to run the queries without deferring; the global
-     * `Promise` by default
-     */
-    promise?: PromiseProvider
-    /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
-    forUseInTransaction?: boolean | undefined
+export interface BetterSqlite3QueryRunnerConfig extends SqliteQueryRunnerOptions {
 }
 
 /**

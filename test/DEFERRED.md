@@ -254,6 +254,36 @@ Each entry says what it is, why it waits, and what is already known.
   `docs/requirements.txt` because it is still 0.x; it reads `mkdocs.yml` until its
   module system arrives. Raise the version by hand, and re-check the build when 1.0
   (or its module system) is released.
+- **TypeScript 7.1 and tsrs 7.1 final:** `package.json` pins the release
+  candidates, `typescript` `7.1.1-rc` (tsgo: `build`, `measure:compiler`,
+  `validate:tests --compiler tsgo`) and `tsrs` `7.1.0-rc.1` (`validate`,
+  `validate:tests`, the API of the tools through `test/lib/tsApi.ts`). When the
+  finals ship, raise both, run `validate:tests` with each compiler, compare the
+  diagnostics of the `types.negative` cells byte for byte and the `.d.ts` of
+  `dist/`, and save a new baseline of `measure:compiler`.
+
+## The code searcher: three improvements of its review
+
+- **What:** three findings of the review of the searcher (`tests:where-is`) left
+  for later:
+  - `--ref-brand` presents `[impl]` as a brand of types, but `impl` is a symbol
+    of run time (`Symbol('ts-sql-query.impl')`), not a mark (`declare const …:
+    unique symbol` in `src/vocabulary/marks.ts`). The indexer should tell a
+    `brand` (a `declare const` without initializer) from a `key` (a symbol
+    created with `Symbol(...)`), and record an element access whose argument
+    resolves to such a symbol (`obj[impl]`) as a `key-access`, so that "who reads
+    the state of a table" has an answer; today only `x[impl].field` has one,
+    through `--ref-property field`.
+  - "exposed by" repeats a name when it comes from the real interface and from
+    the simplified map (`--search limit` lists `SelectExpression` twice): mark the
+    one of the map with a suffix, "(simplified)".
+  - "Direct callers" repeats the same caller once per line (`--search addOrderBy
+    --chain strict` lists `addOrderByClauseFromString` 14 times): group by caller,
+    with the list of its lines.
+- **Why deferred:** none changes what the searcher finds; the fixes of the same
+  review that did were done first.
+- **Known:** each one needs a check in `tests:where-is:check` that fails before
+  the change and passes after, as the other findings of the review have.
 
 ## Geometry types
 

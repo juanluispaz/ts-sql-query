@@ -9,6 +9,7 @@
 // Exits non-zero on the first failing invariant set. Usage: `npm run tests:index:verify`.
 
 import { setResolveEnabled, buildProgram } from './resolve.js'
+import { openTsApi } from '../tsApi.js'
 import { extractSrc } from './extractSrc.js'
 import { extractExtras, extractTodoMarkers, extractEmittedSql } from './extractExtras.js'
 import { reconcileSimplified } from './reconcileSimplified.js'
@@ -34,20 +35,22 @@ async function main(): Promise<void> {
     const t0 = performance.now()
     setResolveEnabled(false)   // structural smoke — keep it cheap
     const ids = new Ids()
-    const { program, checker } = buildProgram()
-    const src = extractSrc(program, checker, ids)
-    const recon = reconcileSimplified(src, program)
+    const api = await openTsApi()
+    const ip = await buildProgram(api)
+    const src = await extractSrc(ip, ids)
+    const recon = await reconcileSimplified(src, ip)
     src.heritage.push(...recon.heritage)
     // Plain arrays satisfy RowSink: this structural check wants every row in hand to verify
     // referential integrity, so it accumulates where the build streams.
     const testBlocks: TestBlockRow[] = []
     const testRefs: TestRefRow[] = []
-    extractTests(program, checker, src.declMap, ids, testBlocks, testRefs)
-    const docs = extractDocTests(program, checker, src.declMap, ids)
-    const negTypes = extractNegTypeTests(program, checker, src.declMap, ids)
-    const extras = extractExtras(program, checker, src.declMap, src.modules, ids)
-    const todos = extractTodoMarkers(program, ids)
-    const emittedSql = extractEmittedSql(program, ids)
+    await extractTests(ip, src.resolver, ids, testBlocks, testRefs)
+    const docs = await extractDocTests(ip, src.resolver, ids)
+    const negTypes = await extractNegTypeTests(ip, src.resolver, ids)
+    const extras = await extractExtras(ip, src.resolver, src.declMap, src.modules, ids)
+    const todos = extractTodoMarkers(ip, ids)
+    const emittedSql = await extractEmittedSql(ip, ids)
+    await api.close()
     console.log(`code-indexer verify (name-based) — extracted in ${((performance.now() - t0) / 1000).toFixed(1)} s\n`)
 
     // ── counts in a sane range (catch an extractor that silently went empty) ──

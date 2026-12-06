@@ -23,9 +23,9 @@
 // lacks; extra = source shows, real lacks → drift); `reconcile_gap` the member names, also
 // tagged by `source`. The def→doc-location anchor is `doc_test_block.simplified_def`.
 
-import ts from 'typescript6'
-import { resolve } from 'node:path'
+import * as ts from 'typescript/ast'
 import type { SrcExtract } from './extractSrc.js'
+import type { IndexProgram } from './resolve.js'
 import type { HeritageRow, ReconcileRow, ReconcileGapRow, ReconcileSource, SymbolRow } from './model.js'
 
 // The two generated decl cells: the full reassembly + the in-query SUBSET extracts.
@@ -40,9 +40,9 @@ const isCleanMember = (name: string): boolean => !name.startsWith('_')
 // Top-level interface/class declarations in a generated cell → their own public member
 // names (restricted to its BEGIN/END regions, the part that comes from the .md). Reads the
 // COMPILED cell from the unified Program (no isolated parse). Returns empty if not generated.
-function parseGeneratedDecls(program: ts.Program, cellPath: string): Map<string, Set<string>> {
+async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<Map<string, Set<string>>> {
     const out = new Map<string, Set<string>>()
-    const sf = program.getSourceFile(resolve(cellPath))
+    const sf = await ip.sourceFile(cellPath)
     if (!sf) return out
     const text = sf.text
     // ONLY the code between `// BEGIN … // END` comes from the .md (the simplified defs); the
@@ -61,12 +61,12 @@ function parseGeneratedDecls(program: ts.Program, cellPath: string): Map<string,
         if (decl && inRegion(sf.getLineAndCharacterOfPosition(decl.getStart(sf)).line + 1)) {
             const members = out.get(decl.name!.text) ?? new Set<string>()
             for (const m of decl.members) {
-                const n = m.name
+                const n = (m as { name?: ts.Node }).name
                 if (n && (ts.isIdentifier(n) || ts.isStringLiteral(n)) && isCleanMember(n.text)) members.add(n.text)
             }
             out.set(decl.name!.text, members)
         }
-        ts.forEachChild(node, visit)
+        node.forEachChild(visit)
     }
     visit(sf)
     return out
@@ -111,7 +111,7 @@ export interface ReconcileResult {
 const NAMED_KINDS = new Set(['method', 'property', 'getter', 'setter'])
 const isPublicMember = (name: string, kind: string): boolean => isCleanMember(name) && NAMED_KINDS.has(kind)
 
-export function reconcileSimplified(src: SrcExtract, program: ts.Program): ReconcileResult {
+export async function reconcileSimplified(src: SrcExtract, ip: IndexProgram): Promise<ReconcileResult> {
     const heritage: HeritageRow[] = []
     const reconcile: ReconcileRow[] = []
     const gaps: ReconcileGapRow[] = []
@@ -254,7 +254,7 @@ export function reconcileSimplified(src: SrcExtract, program: ts.Program): Recon
         { path: GENERATED_SIMPLIFIED_INQUERY, source: 'doc-inquery', partial: 1 },
     ]
     for (const cell of cells) {
-        for (const [name, docMembers] of parseGeneratedDecls(program, cell.path)) {
+        for (const [name, docMembers] of await parseGeneratedDecls(ip, cell.path)) {
             const rf = realFor(name)
             if (!rf || (!docMembers.size && !rf.real.size)) continue   // no real counterpart → skip
             emit(name, rf.via, cell.source, docMembers, rf.real, cell.partial)

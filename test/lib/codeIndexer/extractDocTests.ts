@@ -18,13 +18,11 @@
 // unchanged. No in-memory .md slice is parsed — the only thing read from the .md is the
 // nearest heading for the block.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { walkFiles } from './walk.js'
 import { cellOf, asTestCall, describeName, firstStringArg, collectRefPositions } from './extractTests.js'
-import { resolveToken } from './resolve.js'
-import type { DeclMap } from './resolve.js'
+import type { IndexProgram, Resolver } from './resolve.js'
 import type { Ids, DocTestBlockRow, DocTestRefRow } from './model.js'
 
 export interface DocTestExtract {
@@ -76,7 +74,7 @@ function collectSpans(sf: ts.SourceFile): { tests: TestSpan[], fns: Span[], decl
             if (dn !== null) {
                 stack.push(dn)
                 const cb = node.arguments.find(a => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
-                if (cb) ts.forEachChild(cb, visit)
+                if (cb) cb.forEachChild(visit)
                 stack.pop()
                 return
             }
@@ -88,21 +86,23 @@ function collectSpans(sf: ts.SourceFile): { tests: TestSpan[], fns: Span[], decl
             }
         }
         if (ts.isFunctionDeclaration(node)) fns.push({ start: lineOf(node.getStart(sf)), end: lineOf(node.getEnd()) })
-        ts.forEachChild(node, visit)
+        node.forEachChild(visit)
     }
     visit(sf)
     return { tests, fns, decls }
 }
 
-function processFile(
+async function processFile(
     relPath: string, ids: Ids, blocks: DocTestBlockRow[], refs: DocTestRefRow[],
-    program: ts.Program, checker: ts.TypeChecker, declMap: DeclMap, mdCache: Map<string, string[]>,
-): void {
+    ip: IndexProgram, resolver: Resolver, mdCache: Map<string, string[]>,
+): Promise<void> {
     const cell = cellOf(relPath)
     if (!cell || cell.connector !== 'documentation') return
-    // The COMPILED generated cell from the unified Program (resolvable, complete file).
-    const sf = program.getSourceFile(resolve(relPath))
+    // The COMPILED generated cell from the unified program (resolvable, complete file).
+    const sf = await ip.sourceFile(relPath)
     if (!sf) return
+    const fileRefs: DocTestRefRow[] = []
+    const tokens: ts.Node[] = []
     const fileLines = sf.text.split('\n')
     const { tests, fns, decls } = collectSpans(sf)
 
@@ -151,23 +151,29 @@ function processFile(
         const offset = mdStart - beginFileLine
         for (const r of allRefs) {
             if (r.line <= beginFileLine || r.line >= endFileLine) continue
-            const res = resolveToken(checker, declMap, r.node)
-            refs.push({
+            fileRefs.push({
                 doc_test_block_id: blockId, symbol_name: r.name,
                 md_line: r.line + offset, md_col: r.col,
-                resolved_symbol_id: res?.symbol_id ?? null, resolved_member_id: res?.member_id ?? null,
+                resolved_symbol_id: null, resolved_member_id: null,
             })
+            tokens.push(r.node)
         }
         i = j + 1
     }
+    const resolved = await resolver.resolveMany(tokens)
+    for (let k = 0; k < fileRefs.length; k++) {
+        fileRefs[k]!.resolved_symbol_id = resolved[k]?.symbol_id ?? null
+        fileRefs[k]!.resolved_member_id = resolved[k]?.member_id ?? null
+        refs.push(fileRefs[k]!)
+    }
 }
 
-export function extractDocTests(program: ts.Program, checker: ts.TypeChecker, declMap: DeclMap, ids: Ids): DocTestExtract {
+export async function extractDocTests(ip: IndexProgram, resolver: Resolver, ids: Ids): Promise<DocTestExtract> {
     // Only the documentation cells — cheap walk, a handful of generated files.
     const files = walkFiles('test/db', '.test.ts').filter(f => f.includes('/documentation/'))
     const docTestBlocks: DocTestBlockRow[] = []
     const docTestRefs: DocTestRefRow[] = []
     const mdCache = new Map<string, string[]>()
-    for (const f of files.sort()) processFile(f, ids, docTestBlocks, docTestRefs, program, checker, declMap, mdCache)
+    for (const f of files.sort()) await processFile(f, ids, docTestBlocks, docTestRefs, ip, resolver, mdCache)
     return { docTestBlocks, docTestRefs }
 }

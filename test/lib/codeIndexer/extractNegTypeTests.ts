@@ -9,14 +9,12 @@
 // and neg_type_ref links the API names in the STATEMENT that contains the target line,
 // resolved through the checker — answering "WHICH API + line does this negative test guard?".
 //
-// Reads the COMPILED source file from the unified Program (no isolated parse).
+// Reads the COMPILED source file from the unified program (no isolated parse).
 
-import ts from 'typescript6'
-import { resolve } from 'node:path'
+import * as ts from 'typescript/ast'
 import { walkFiles } from './walk.js'
 import { cellOf, collectRefPositions } from './extractTests.js'
-import { resolveToken } from './resolve.js'
-import type { DeclMap } from './resolve.js'
+import type { IndexProgram, Resolver } from './resolve.js'
 import type { Ids, NegTypeRow, NegTypeRefRow } from './model.js'
 
 export interface NegTypeExtract {
@@ -29,11 +27,13 @@ const DIRECTIVE_RE = /^\s*\/\/\s*@ts-expect-error\b\s*(.*)$/
 interface Span { start: number, end: number, node: ts.Node }
 interface NamedSpan { start: number, end: number, name: string }
 
-function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], refs: NegTypeRefRow[], program: ts.Program, checker: ts.TypeChecker, declMap: DeclMap): void {
+async function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], refs: NegTypeRefRow[], ip: IndexProgram, resolver: Resolver): Promise<void> {
     const cell = cellOf(relPath)
     if (!cell || cell.version !== 'types.negative') return
-    const sf = program.getSourceFile(resolve(relPath))
+    const sf = await ip.sourceFile(relPath)
     if (!sf) return
+    const fileRefs: NegTypeRefRow[] = []
+    const tokens: ts.Node[] = []
     const fileLines = sf.text.split('\n')
     const lineOf = (pos: number): number => sf.getLineAndCharacterOfPosition(pos).line + 1
 
@@ -46,7 +46,7 @@ function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], refs: Ne
             statements.push({ start: lineOf(n.getStart(sf)), end: lineOf(n.getEnd()), node: n })
         }
         if (ts.isFunctionDeclaration(n) && n.name) scopes.push({ start: lineOf(n.getStart(sf)), end: lineOf(n.getEnd()), name: n.name.text })
-        ts.forEachChild(n, collect)
+        n.forEachChild(collect)
     }
     collect(sf)
 
@@ -87,17 +87,23 @@ function processFile(relPath: string, ids: Ids, negTypes: NegTypeRow[], refs: Ne
         const stmt = smallestContaining(statements, targetLine)
         if (stmt) {
             for (const r of collectRefPositions(stmt.node, sf)) {
-                const res = resolveToken(checker, declMap, r.node)
-                refs.push({ neg_type_id: negId, symbol_name: r.name, line: r.line, col: r.col, resolved_symbol_id: res?.symbol_id ?? null, resolved_member_id: res?.member_id ?? null })
+                fileRefs.push({ neg_type_id: negId, symbol_name: r.name, line: r.line, col: r.col, resolved_symbol_id: null, resolved_member_id: null })
+                tokens.push(r.node)
             }
         }
     }
+    const resolved = await resolver.resolveMany(tokens)
+    for (let i = 0; i < fileRefs.length; i++) {
+        fileRefs[i]!.resolved_symbol_id = resolved[i]?.symbol_id ?? null
+        fileRefs[i]!.resolved_member_id = resolved[i]?.member_id ?? null
+        refs.push(fileRefs[i]!)
+    }
 }
 
-export function extractNegTypeTests(program: ts.Program, checker: ts.TypeChecker, declMap: DeclMap, ids: Ids): NegTypeExtract {
+export async function extractNegTypeTests(ip: IndexProgram, resolver: Resolver, ids: Ids): Promise<NegTypeExtract> {
     const files = walkFiles('test/db', '.test.ts').filter(f => f.includes('/types.negative/'))
     const negTypes: NegTypeRow[] = []
     const negTypeRefs: NegTypeRefRow[] = []
-    for (const f of files.sort()) processFile(f, ids, negTypes, negTypeRefs, program, checker, declMap)
+    for (const f of files.sort()) await processFile(f, ids, negTypes, negTypeRefs, ip, resolver)
     return { negTypes, negTypeRefs }
 }

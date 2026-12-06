@@ -11,10 +11,10 @@
 // version_gate / sql_emit / producer reuse the declMap built by extractSrc (so a
 // producer's return type resolves to our symbol rows). bug_marker is a plain comment scan.
 
-import ts from 'typescript6'
-import { relative } from 'node:path'
+import * as ts from 'typescript/ast'
+import { readFileSync } from 'node:fs'
 import { cellOf } from './extractTests.js'
-import { resolveToken, type DeclMap, type RowRef } from './resolve.js'
+import { sourceFilesOf, type DeclMap, type IndexProgram, type Resolver, type RowRef } from './resolve.js'
 import type { EmittedSqlRow, Ids, ModuleRow, ProducerRow, ReferenceRow, SqlEmitRow, TodoMarkerRow, VersionGateRow } from './model.js'
 
 export interface ExtrasExtract {
@@ -35,8 +35,8 @@ function typeRefRole(node: ts.TypeReferenceNode): 'type-arg' | 'param' | 'field'
     const p = node.parent
     if (!p) return null
     if ((ts.isTypeReferenceNode(p) || ts.isExpressionWithTypeArguments(p)) && !!p.typeArguments && p.typeArguments.indexOf(node) >= 0) return 'type-arg'
-    if (ts.isParameter(p) && p.type === node) return 'param'
-    if ((ts.isPropertyDeclaration(p) || ts.isPropertySignature(p)) && p.type === node) return 'field'
+    if (ts.isParameterDeclaration(p) && p.type === node) return 'param'
+    if ((ts.isPropertyDeclaration(p) || ts.isPropertySignatureDeclaration(p)) && p.type === node) return 'field'
     return null
 }
 
@@ -93,7 +93,7 @@ function walkWithScope(sf: ts.SourceFile, onNode: (node: ts.Node, scope: Scope) 
         onNode(node, nearest())
         const sc = scopeFor(node)
         if (sc) stack.push(sc)
-        ts.forEachChild(node, visit)
+        node.forEachChild(visit)
         if (sc) stack.pop()
     }
     visit(sf)
@@ -106,38 +106,47 @@ function looksLikeSql(text: string): boolean {
     return text.includes(' ') || text.includes('(') || text.length >= 4
 }
 
-// Resolve a return-type node to the indexed symbol it produces (the interface/class the
-// caller gets back), via the declMap. Null when it resolves outside the lib or to `this`/primitive.
-function producedSymbolId(checker: ts.TypeChecker, declMap: DeclMap, typeNode: ts.TypeNode): number | null {
-    let type: ts.Type
-    try { type = checker.getTypeAtLocation(typeNode) } catch { return null }
-    const sym = type.aliasSymbol ?? type.getSymbol()
-    if (!sym) return null
-    for (const d of sym.declarations ?? []) {
-        const row = declMap.get(d)
-        if (row && row.member_id === null) return row.symbol_id
+// The tokens a file's reference roles resolve, in one batch before the walk that records them.
+function referenceTokensOf(sf: ts.SourceFile): ts.Node[] {
+    const tokens: ts.Node[] = []
+    const visit = (node: ts.Node): void => {
+        if (ts.isTypeReferenceNode(node) && typeRefRole(node)) {
+            const tn = node.typeName
+            tokens.push(ts.isQualifiedName(tn) ? tn.right : tn)
+        }
+        if (ts.isNewExpression(node)) {
+            const expr = node.expression
+            const tok = ts.isIdentifier(expr) ? expr : (ts.isPropertyAccessExpression(expr) ? expr.name : null)
+            if (tok) tokens.push(tok)
+        }
+        if (ts.isPropertyAccessExpression(node) && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) tokens.push(node.name)
+        if (ts.isComputedPropertyName(node) && ts.isIdentifier(node.expression)) tokens.push(node.expression)
+        node.forEachChild(visit)
     }
-    return null
+    visit(sf)
+    return tokens
 }
 
 // version_gate + sql_emit + producer, over src/ (moduleIdByPath gives each file its module row).
-export function extractExtras(
-    program: ts.Program, checker: ts.TypeChecker, declMap: DeclMap,
+export async function extractExtras(
+    ip: IndexProgram, resolver: Resolver, declMap: DeclMap,
     modules: ModuleRow[], ids: Ids,
-): ExtrasExtract {
+): Promise<ExtrasExtract> {
     const versionGates: VersionGateRow[] = []
     const sqlEmits: SqlEmitRow[] = []
     const producers: ProducerRow[] = []
     const references: ReferenceRow[] = []
     const moduleByPath = new Map<string, ModuleRow>(modules.map(m => [m.path, m]))
 
-    for (const sf of program.getSourceFiles()) {
-        if (sf.fileName.endsWith('.d.ts')) continue
-        const rel = relative(process.cwd(), sf.fileName)
-        const mod = moduleByPath.get(rel)
-        if (!mod) continue
-        if (mod.area === 'simplified') continue
+    const files = ip.relFiles.filter(rel => { const mod = moduleByPath.get(rel); return mod !== undefined && mod.area !== 'simplified' })
+    for (const { rel, sf } of await sourceFilesOf(ip, files)) {
+        const mod = moduleByPath.get(rel)!
         const isSqlBuilder = mod.area === 'sqlBuilders'
+        const tokens = referenceTokensOf(sf)
+        const resolvedList = await resolver.resolveMany(tokens)
+        const resolved = new Map<ts.Node, RowRef | null>()
+        for (let i = 0; i < tokens.length; i++) resolved.set(tokens[i]!, resolvedList[i] ?? null)
+        const resolveToken = (tok: ts.Node): RowRef | null => resolved.get(tok) ?? null
 
         walkWithScope(sf, (node, scope) => {
             // version_gate: <prop>.compatibilityVersion <op> <number>
@@ -180,7 +189,7 @@ export function extractExtras(
                 if (role) {
                     const tn = node.typeName
                     const idTok = ts.isQualifiedName(tn) ? tn.right : tn
-                    const ref = resolveToken(checker, declMap, idTok)
+                    const ref = resolveToken(idTok)
                     if (ref && ref.symbol_id !== null && ref.member_id === null) {
                         const pos = sf.getLineAndCharacterOfPosition(idTok.getStart(sf))
                         const enc = enclosingDecl(node, declMap)
@@ -198,7 +207,7 @@ export function extractExtras(
                 const expr = node.expression
                 const tok = ts.isIdentifier(expr) ? expr : (ts.isPropertyAccessExpression(expr) ? expr.name : null)
                 if (tok) {
-                    const ref = resolveToken(checker, declMap, tok)
+                    const ref = resolveToken(tok)
                     if (ref && ref.symbol_id !== null && ref.member_id === null) {
                         const pos = sf.getLineAndCharacterOfPosition(tok.getStart(sf))
                         const enc = enclosingDecl(node, declMap)
@@ -214,7 +223,7 @@ export function extractExtras(
             // reference role='property': an indexed MEMBER read/written via `x.member` that is NOT
             // a call callee (calls are the `invocation` dimension) — a property access, not a call.
             if (ts.isPropertyAccessExpression(node) && !(ts.isCallExpression(node.parent) && node.parent.expression === node)) {
-                const ref = resolveToken(checker, declMap, node.name)
+                const ref = resolveToken(node.name)
                 if (ref && ref.member_id !== null) {
                     const pos = sf.getLineAndCharacterOfPosition(node.name.getStart(sf))
                     const enc = enclosingDecl(node, declMap)
@@ -233,7 +242,7 @@ export function extractExtras(
             // every type carrying the brand (and `--location-target brand` resolves the line → the marker).
             if (ts.isComputedPropertyName(node) && ts.isIdentifier(node.expression)) {
                 const idTok = node.expression
-                const ref = resolveToken(checker, declMap, idTok)
+                const ref = resolveToken(idTok)
                 if (ref && ref.symbol_id !== null && ref.member_id === null) {
                     const pos = sf.getLineAndCharacterOfPosition(idTok.getStart(sf))
                     const enc = enclosingDecl(node, declMap)
@@ -248,15 +257,26 @@ export function extractExtras(
         })
     }
 
-    // producer: member declarations with a return type that resolves to an indexed symbol.
+    // producer: member declarations with a return type that resolves to an indexed symbol
+    // (the interface/class the caller gets back). Unresolved, `this`/primitive and self-returns are skipped.
+    const typed: { row: RowRef, typeNode: ts.TypeNode }[] = []
     for (const [node, row] of declMap) {
         if (row.member_id === null) continue
         const typeNode = (node as { type?: ts.TypeNode }).type
         if (!typeNode || !ts.isTypeNode(typeNode)) continue
-        if (!(ts.isMethodDeclaration(node) || ts.isMethodSignature(node) || ts.isGetAccessor(node) || ts.isPropertyDeclaration(node) || ts.isPropertySignature(node))) continue
-        const produced = producedSymbolId(checker, declMap, typeNode)
-        if (produced === null || produced === row.symbol_id) continue   // skip unresolved + self-returns
-        producers.push({ member_id: row.member_id, produces_symbol_id: produced })
+        if (!(ts.isMethodDeclaration(node) || ts.isMethodSignatureDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isPropertyDeclaration(node) || ts.isPropertySignatureDeclaration(node))) continue
+        typed.push({ row, typeNode })
+    }
+    const types = await resolver.checker.getTypeAtLocation(typed.map(t => t.typeNode))
+    const produced = await Promise.all(types.map(async type => {
+        const sym = (await type.getAliasSymbol()) ?? (await type.getSymbol())
+        return sym ? resolver.symbolRowOf(sym) : null
+    }))
+    for (let i = 0; i < typed.length; i++) {
+        const { row } = typed[i]!
+        const p = produced[i]
+        if (p === null || p === undefined || p === row.symbol_id) continue
+        producers.push({ member_id: row.member_id!, produces_symbol_id: p })
     }
 
     return { versionGates, sqlEmits, producers, references }
@@ -272,13 +292,11 @@ function sqlFromSnapshot(arg: ts.Node): string | null {
     const cleaned = arg.text.replace(/^\s*"/, '').replace(/"\s*$/, '').trim()
     return SQL_START.test(cleaned) ? cleaned : null
 }
-export function extractEmittedSql(program: ts.Program, ids: Ids): EmittedSqlRow[] {
+export async function extractEmittedSql(ip: IndexProgram, ids: Ids): Promise<EmittedSqlRow[]> {
     const out: EmittedSqlRow[] = []
-    for (const sf of program.getSourceFiles()) {
-        if (!sf.fileName.endsWith('.test.ts')) continue
-        const rel = relative(process.cwd(), sf.fileName)
-        const cell = cellOf(rel)
-        if (!cell) continue
+    const files = ip.relFiles.filter(rel => rel.endsWith('.test.ts') && cellOf(rel) !== null)
+    for (const { rel, sf } of await sourceFilesOf(ip, files)) {
+        const cell = cellOf(rel)!
         const source: EmittedSqlRow['source'] = cell.connector === 'documentation' ? 'doc' : 'test'
         const visit = (node: ts.Node): void => {
             if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
@@ -289,7 +307,7 @@ export function extractEmittedSql(program: ts.Program, ids: Ids): EmittedSqlRow[
                     out.push({ id: ids.next(), source, file: rel, line, sql })
                 }
             }
-            ts.forEachChild(node, visit)
+            node.forEachChild(visit)
         }
         visit(sf)
     }
@@ -304,7 +322,7 @@ export function extractEmittedSql(program: ts.Program, ids: Ids): EmittedSqlRow[
 // scenario needs the mock as its input device). --bugs filters to tag='BUG',
 // --not-applicable / --not-supported / --mock-only to theirs; the remaining TODO tags are
 // indexed for completeness.
-export function extractTodoMarkers(program: ts.Program, ids: Ids): TodoMarkerRow[] {
+export function extractTodoMarkers(ip: IndexProgram, ids: Ids): TodoMarkerRow[] {
     const out: TodoMarkerRow[] = []
     const TODO_RE = /\/\/\s*TODO(?:\s*\[([^\]]*)\])?\s*:?\s*(.*)$/
     // `// NOT-APPLICABLE: <reason>` — a permanent DIALECT BOUNDARY (this cell never runs this test, by
@@ -329,9 +347,7 @@ export function extractTodoMarkers(program: ts.Program, ids: Ids): TodoMarkerRow
     // construction as per-dialect debt. Matches the audit's MOCK_ONLY_REASON
     // (test/lib/audit/reasons.ts).
     const MOCK_ONLY_RE = /\/\/\s*MOCK-ONLY\s*:\s*(.*)$/
-    for (const sf of program.getSourceFiles()) {
-        if (sf.fileName.endsWith('.d.ts')) continue
-        const rel = relative(process.cwd(), sf.fileName)
+    for (const rel of ip.relFiles) {
         // CELLS ONLY. A reason marker means something about a TEST, so it is only ever real
         // under test/db/. Scanning all of test/ swept up the tooling's own prose — the audit
         // checks that DOCUMENT these markers quote them verbatim (`// TODO[BUG]: <reason>`),
@@ -340,7 +356,7 @@ export function extractTodoMarkers(program: ts.Program, ids: Ids): TodoMarkerRow
         // when the matrix had none, and `--bugs` / `--not-applicable` listed audit source
         // files instead of tests.
         if (!rel.startsWith('test/db/')) continue
-        const lines = sf.text.split('\n')
+        const lines = readFileSync(rel, 'utf8').split('\n')
         // A reason often does not fit on one line. The marker's text therefore continues into the
         // following `//` lines, up to the first line that is not a comment or that starts another
         // marker — so the indexed `text` is the WHOLE reason. Line-scoped capture used to truncate

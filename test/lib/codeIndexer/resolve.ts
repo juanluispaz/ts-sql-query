@@ -1,24 +1,34 @@
 // The unified TypeScript build + the declaration→row resolver.
 //
-// ONE ts.Program covers src/ + test/ at once (test/tsconfig.json includes both:
+// ONE program covers src/ + test/ at once (test/tsconfig.json includes both:
 // `["**/*.ts", "../src/**/*.ts"]`), so every file — the real source, the simplified
 // master, the hand-written matrix tests, and the generated doc cells — is compiled
-// together and references resolve ACROSS the whole tree. There is no per-file
-// createSourceFile and no second program: whatever ts compiles is the complete file.
+// together and references resolve ACROSS the whole tree. The program lives in the
+// server of the TypeScript 7 API (test/lib/tsApi.ts); the extractors read its source
+// files and ask its checker, by batches (one request per file, never one per token).
 //
-// resolveToken turns a name-match into a precise link. `getSymbolAtLocation` binds a
+// A Resolver turns a name-match into a precise link. `getSymbolAtLocation` binds a
 // reference token to its declaration; declMap maps that declaration NODE back to the
-// symbol/member row we indexed for it. Node identity is stable within one Program, so
-// the mapping is exact — no position-key arithmetic. The ~0.1% of tokens that don't
-// resolve (or resolve outside the indexed surface — test helpers, locals, Bun globals)
-// keep only the name-based fallback the ref tables still carry.
+// symbol/member row we indexed for it. Node identity is stable within one program (a
+// declaration handle resolves to the very node the extractors walked), so the mapping
+// is exact — no position-key arithmetic. Tokens that don't resolve, or resolve outside
+// the indexed surface (test helpers, locals, Bun globals), keep only the name-based
+// fallback the ref tables still carry.
 
-import ts from 'typescript6'
-import { resolve as resolvePath } from 'node:path'
+import { relative, resolve as resolvePath } from 'node:path'
+import { SymbolFlags } from 'typescript/async'
+import type { API, Symbol as TsSymbol } from 'typescript/async'
+import type * as ts from 'typescript/ast'
+import { mapConcurrent, openProgram, type Checker, type Program } from '../tsApi.js'
 
-export interface BuiltProgram {
-    program: ts.Program
-    checker: ts.TypeChecker
+/** The program the index is built from: its checker, and its files of the repository by path relative to it. */
+export interface IndexProgram {
+    program: Program
+    checker: Checker
+    /** The files of the program under the repository (src/ and test/, no `.d.ts`), relative paths, in program order. */
+    relFiles: string[]
+    /** The source file of a relative path, or undefined when the program doesn't hold it. */
+    sourceFile(rel: string): Promise<ts.SourceFile | undefined>
 }
 
 export interface BuildProgramOptions {
@@ -26,7 +36,7 @@ export interface BuildProgramOptions {
      * Newest-only build: drop the older version-tier and domain cells from the
      * program, keeping `<db>/newest/` + `<db>/types.negative/` (mirrors the
      * runner's `--run-versions newest`), plus every shared/src file. Since the
-     * checker is ~70% of this build's peak and grows with the matrix, indexing
+     * checker is most of this build's peak and grows with the matrix, indexing
      * only the newest set is the low-RAM variant the agent uses day-to-day
      * (`tests:index:newest`). See `isOlderTierTestFile`.
      */
@@ -40,10 +50,9 @@ export interface BuildProgramOptions {
  * `test/db/<db>/` (e.g. `runners.ts`) and everything outside `test/db/` (src,
  * lib, templates, db/general, docs) are NOT older-tier, so they stay.
  *
- * Path-shape check on the fileNames tsconfig produces (absolute, forward-slash
- * normalised on every platform ts targets). Auto-adapts to new tiers: any newly
- * added `<db>/<version>/` folder that isn't newest/types.negative is dropped
- * with no edit here.
+ * Path-shape check on the fileNames the tsconfig produces (absolute, forward-slash
+ * normalised). Auto-adapts to new tiers: any newly added `<db>/<version>/` folder
+ * that isn't newest/types.negative is dropped with no edit here.
  */
 export function isOlderTierTestFile(fileName: string): boolean {
     const norm = fileName.replace(/\\/g, '/')
@@ -59,16 +68,30 @@ export function isOlderTierTestFile(fileName: string): boolean {
     return version !== 'newest' && version !== 'types.negative'
 }
 
-/** Build the single Program over src/ + test/ from test/tsconfig.json. */
-export function buildProgram(opts: BuildProgramOptions = {}): BuiltProgram {
-    const cfgPath = resolvePath('test/tsconfig.json')
-    const cfg = ts.readConfigFile(cfgPath, ts.sys.readFile)
-    const parsed = ts.parseJsonConfigFileContent(cfg.config, ts.sys, resolvePath('test'))
-    const fileNames = opts.newestOnly
-        ? parsed.fileNames.filter(f => !isOlderTierTestFile(f))
-        : parsed.fileNames
-    const program = ts.createProgram(fileNames, { ...parsed.options, skipLibCheck: true, noEmit: true })
-    return { program, checker: program.getTypeChecker() }
+/** Build the single program over src/ + test/ from test/tsconfig.json. */
+export async function buildProgram(api: API, opts: BuildProgramOptions = {}): Promise<IndexProgram> {
+    const { program, checker } = await openProgram(api, 'test/tsconfig.json', opts.newestOnly ? f => !isOlderTierTestFile(f) : undefined)
+    const relFiles: string[] = []
+    const absByRel = new Map<string, string>()
+    for (const abs of await program.getSourceFileNames()) {
+        if (abs.endsWith('.d.ts')) continue
+        const rel = relative(process.cwd(), abs)
+        if (rel.startsWith('..') || rel.startsWith('node_modules/')) continue
+        relFiles.push(rel)
+        absByRel.set(rel, abs)
+    }
+    return {
+        program, checker, relFiles,
+        sourceFile: rel => program.getSourceFile(absByRel.get(rel) ?? resolvePath(rel)),
+    }
+}
+
+/** The source files of `rels` (those the program holds), fetched a few at a time, in the order given. */
+export async function sourceFilesOf(ip: IndexProgram, rels: readonly string[]): Promise<{ rel: string, sf: ts.SourceFile }[]> {
+    const sfs = await mapConcurrent(rels, 16, rel => ip.sourceFile(rel))
+    const out: { rel: string, sf: ts.SourceFile }[] = []
+    for (let i = 0; i < rels.length; i++) if (sfs[i]) out.push({ rel: rels[i]!, sf: sfs[i]! })
+    return out
 }
 
 // A resolved reference points at the row(s) indexed for the declaration it binds to:
@@ -79,34 +102,84 @@ export interface RowRef {
 }
 
 // Declaration NODE → the row(s) emitted for it. extractSrc populates this while it
-// walks (every symbol and member registers its declaration node here). Keyed by
-// ts.Node (declarations are Nodes) so set/get stay identity-based without casts.
+// walks (every symbol and member registers its declaration node here).
 export type DeclMap = Map<ts.Node, RowRef>
 
-// Master switch for type resolution. When off (the `--no-resolve` build), resolveToken
+// Master switch for type resolution. When off (the `--no-resolve` build), the resolver
 // short-circuits BEFORE touching the checker, so `getSymbolAtLocation` is never called and
-// the checker's type cache never grows — a low-memory / fast build (~3.6 GB vs ~12 GB) whose
-// only cost is that every `resolved_*_id` FK is NULL (name-based search still works). The
-// Program is still built (extractors read its compiled files; is_public still uses the
-// checker on the ~50 export modules). Set once in build.ts before extraction.
+// the checker's type cache never grows — a low-memory / fast build whose only cost is that
+// every `resolved_*_id` FK is NULL (name-based search still works). Set once in build.ts
+// before extraction.
 let resolveEnabled = true
 export function setResolveEnabled(on: boolean): void { resolveEnabled = on }
+export function isResolveEnabled(): boolean { return resolveEnabled }
 
 /**
- * Resolve a reference token to the row(s) of the declaration it binds to, or null when
- * it binds outside the indexed surface. Aliases (re-exports / imports) are followed to
- * the real declaration before lookup.
+ * Resolves reference tokens to the row(s) of the declarations they bind to, a batch at a
+ * time. Aliases (re-exports / imports) are followed to the real declaration before lookup.
+ * What a symbol maps to is computed once per symbol.
  */
-export function resolveToken(checker: ts.TypeChecker, declMap: DeclMap, token: ts.Node): RowRef | null {
-    if (!resolveEnabled) return null   // --no-resolve: never touch the checker (keeps it cold)
-    let sym = checker.getSymbolAtLocation(token)
-    if (!sym) return null
-    if (sym.flags & ts.SymbolFlags.Alias) {
-        try { sym = checker.getAliasedSymbol(sym) } catch { /* not aliased after all — keep */ }
+export class Resolver {
+    readonly checker: Checker
+    readonly declMap: DeclMap
+    private readonly indexedPaths: Set<string>
+    private readonly aliasOf = new Map<number, Promise<TsSymbol>>()
+    private readonly rowOf = new Map<number, Promise<RowRef | null>>()
+
+    /** `indexedPaths`: the `path` of each source file whose declarations are in the declMap. */
+    constructor(checker: Checker, declMap: DeclMap, indexedPaths: Set<string>) {
+        this.checker = checker
+        this.declMap = declMap
+        this.indexedPaths = indexedPaths
     }
-    for (const d of sym.declarations ?? []) {
-        const r = declMap.get(d)
-        if (r) return r
+
+    async resolveMany(tokens: readonly ts.Node[]): Promise<(RowRef | null)[]> {
+        if (!resolveEnabled || tokens.length === 0) return tokens.map(() => null)
+        const syms = await this.checker.getSymbolAtLocation(tokens)
+        return Promise.all(syms.map(s => s ? this.rowOfSymbol(s) : null))
     }
-    return null
+
+    async resolveOne(token: ts.Node): Promise<RowRef | null> {
+        return (await this.resolveMany([token]))[0] ?? null
+    }
+
+    /** The row of the declaration of a symbol the checker gave (following an alias). */
+    async rowOfSymbol(sym: TsSymbol): Promise<RowRef | null> {
+        let target = sym
+        if (sym.flags & SymbolFlags.Alias) {
+            let p = this.aliasOf.get(sym.id)
+            if (!p) {
+                p = this.checker.getAliasedSymbol(sym).catch(() => sym)
+                this.aliasOf.set(sym.id, p)
+            }
+            target = await p
+        }
+        let r = this.rowOf.get(target.id)
+        if (!r) {
+            r = this.lookUp(target)
+            this.rowOf.set(target.id, r)
+        }
+        return r
+    }
+
+    /** The id of the symbol row (not a member) a symbol is declared by, as a type's symbol is. */
+    async symbolRowOf(sym: TsSymbol): Promise<number | null> {
+        for (const d of sym.declarations) {
+            if (!this.indexedPaths.has(d.path)) continue
+            const node = await d.resolve()
+            const r = node ? this.declMap.get(node) : undefined
+            if (r && r.member_id === null) return r.symbol_id
+        }
+        return null
+    }
+
+    private async lookUp(sym: TsSymbol): Promise<RowRef | null> {
+        for (const d of sym.declarations) {
+            if (!this.indexedPaths.has(d.path)) continue
+            const node = await d.resolve()
+            const r = node ? this.declMap.get(node) : undefined
+            if (r) return r
+        }
+        return null
+    }
 }

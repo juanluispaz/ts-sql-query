@@ -12,17 +12,17 @@
 //                          indexed; the trailing `makeCompilerHappy` ValueSource merge
 //                          and noop type aliases (compiler scaffolding) fall outside.
 //
-// The Program is the UNIFIED src+test build (see resolve.ts) — owned by build.ts and
+// The program is the UNIFIED src+test build (see resolve.ts) — owned by build.ts and
 // passed in. This module only READS its source files; it does NOT parse anything in
 // isolation. While walking it builds the declMap (declaration node → emitted row),
 // which the resolver uses to turn name-matches into exact links — here for the
 // invocation callees, and in the test/doc extractors for their refs.
 
-import ts from 'typescript6'
+import * as ts from 'typescript/ast'
+import { SymbolFlags } from 'typescript/async'
 import { readFileSync } from 'node:fs'
-import { resolve, relative } from 'node:path'
-import { resolveToken } from './resolve.js'
-import type { DeclMap } from './resolve.js'
+import { Resolver, sourceFilesOf } from './resolve.js'
+import type { DeclMap, IndexProgram } from './resolve.js'
 import type { HeritageRow, Ids, InvocationRow, MemberRow, ModuleRow, SymbolRow } from './model.js'
 
 export interface SrcExtract {
@@ -32,6 +32,7 @@ export interface SrcExtract {
     heritage: HeritageRow[]
     invocations: InvocationRow[]
     declMap: DeclMap   // declaration node → row, for the ref resolvers downstream
+    resolver: Resolver // resolves the refs of the other extractors against declMap
 }
 
 // The hand-maintained simplified query API map (a valid .ts). Indexed as its own
@@ -40,8 +41,8 @@ const SIMPLIFIED = 'src/undistributed/simplifiedQueryDefinition.ts'
 
 // ── public surface: (declaring file, name) pairs reachable through exports ───
 interface PublicInfo {
-    publicKeys: Set<string>                 // `${fileAbs} ${name}`
-    moduleSubpath: Map<string, string>      // fileAbs → export subpath ('.' etc.)
+    publicKeys: Set<string>                 // `${file path key} ${name}`
+    moduleSubpath: Map<string, string>      // relative path → export subpath ('.' etc.)
 }
 
 function zoneOf(subpath: string): string {
@@ -50,28 +51,27 @@ function zoneOf(subpath: string): string {
     return p.split('/')[0]!
 }
 
-function computePublic(program: ts.Program, checker: ts.TypeChecker, entries: { subpath: string, src: string }[]): PublicInfo {
+async function computePublic(ip: IndexProgram, entries: { subpath: string, src: string }[]): Promise<PublicInfo> {
     const publicKeys = new Set<string>()
     const moduleSubpath = new Map<string, string>()
+    const { checker } = ip
 
     for (const entry of entries) {
-        const abs = resolve(entry.src)
-        const sf = program.getSourceFile(abs)
+        const sf = await ip.sourceFile(entry.src)
         if (!sf) continue
-        moduleSubpath.set(abs, entry.subpath)
-        const moduleSym = checker.getSymbolAtLocation(sf)
+        moduleSubpath.set(entry.src, entry.subpath)
+        const moduleSym = await checker.getSymbolAtLocation(sf)
         if (!moduleSym) continue
-        for (const exp of checker.getExportsOfModule(moduleSym)) {
-            if (exp.getName() === 'default') continue
+        for (const exp of await checker.getExportsOfModule(moduleSym)) {
+            if (exp.name === 'default') continue
             let target = exp
-            if (exp.flags & ts.SymbolFlags.Alias) {
-                try { target = checker.getAliasedSymbol(exp) } catch { /* keep alias */ }
+            if (exp.flags & SymbolFlags.Alias) {
+                try { target = await checker.getAliasedSymbol(exp) } catch { /* keep alias */ }
             }
-            for (const decl of target.declarations ?? []) {
-                const declFile = decl.getSourceFile().fileName
-                publicKeys.add(`${declFile} ${target.getName()}`)
+            for (const decl of target.declarations) {
+                publicKeys.add(`${decl.path} ${target.name}`)
                 // also record under the originally-exported name (re-export rename)
-                publicKeys.add(`${declFile} ${exp.getName()}`)
+                publicKeys.add(`${decl.path} ${exp.name}`)
             }
         }
     }
@@ -95,10 +95,10 @@ function span(node: ts.Node, sf: ts.SourceFile) {
 }
 
 function memberKind(m: ts.ClassElement | ts.TypeElement): string {
-    if (ts.isMethodSignature(m) || ts.isMethodDeclaration(m)) return 'method'
-    if (ts.isPropertySignature(m) || ts.isPropertyDeclaration(m)) return 'property'
-    if (ts.isGetAccessor(m)) return 'getter'
-    if (ts.isSetAccessor(m)) return 'setter'
+    if (ts.isMethodSignatureDeclaration(m) || ts.isMethodDeclaration(m)) return 'method'
+    if (ts.isPropertySignatureDeclaration(m) || ts.isPropertyDeclaration(m)) return 'property'
+    if (ts.isGetAccessorDeclaration(m)) return 'getter'
+    if (ts.isSetAccessorDeclaration(m)) return 'setter'
     if (ts.isIndexSignatureDeclaration(m)) return 'index'
     if (ts.isCallSignatureDeclaration(m)) return 'call'
     if (ts.isConstructSignatureDeclaration(m) || ts.isConstructorDeclaration(m)) return 'construct'
@@ -121,7 +121,7 @@ function memberName(m: ts.ClassElement | ts.TypeElement): string | null {
 }
 
 function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
-    return ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some(m => m.kind === kind) ?? false)
+    return ts.canHaveModifiers(node) && (node.getModifiers()?.some(m => m.kind === kind) ?? false)
 }
 
 function isExported(node: ts.Node): boolean {
@@ -154,7 +154,7 @@ function emitMembers(
         const id = ids.next()
         out.push({
             id, symbol_id: symbolId, name, kind: memberKind(m),
-            is_optional: (m as { questionToken?: unknown }).questionToken ? 1 : 0,
+            is_optional: (m as { postfixToken?: ts.Node }).postfixToken?.kind === ts.SyntaxKind.QuestionToken ? 1 : 0,
             is_static: hasModifier(m, ts.SyntaxKind.StaticKeyword) ? 1 : 0,
             // The IMPLEMENTATION declaration (has a body) vs an overload/interface SIGNATURE (none).
             // Lets a search treat the impl's `: any` catch-all as "the whole function", not an overload.
@@ -171,9 +171,11 @@ function emitHeritage(node: ts.InterfaceDeclaration | ts.ClassDeclaration, symbo
     for (const clause of node.heritageClauses ?? []) {
         const relation = clause.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements'
         for (const t of clause.types) {
-            const expr = t.expression
+            // `implements X` is a TypeReference in the AST of TypeScript 7, `extends X` an ExpressionWithTypeArguments.
+            const expr: ts.Node = ts.isTypeReferenceNode(t) ? t.typeName : t.expression
             const base = ts.isIdentifier(expr) ? expr.text
-                : ts.isPropertyAccessExpression(expr) ? expr.name.text : null
+                : ts.isPropertyAccessExpression(expr) ? expr.name.text
+                : ts.isQualifiedName(expr) ? expr.right.text : null
             if (base) out.push({ symbol_id: symbolId, base_name: base, relation, commented: 0, simplified: 0 })
         }
         // Commented-out implements live INSIDE the clause text as /*Name<…>, …*/ —
@@ -245,7 +247,7 @@ function emitAliasComposition(
 // module top-level when none. callee_name is the literal identifier/member name (the
 // name-based fallback); the callee token is also checker-resolved to its declaration
 // row (resolved_*_id) so the call edge is exact, not just a name match.
-function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: InvocationRow[], checker: ts.TypeChecker, declMap: DeclMap): void {
+async function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: InvocationRow[], resolver: Resolver): Promise<void> {
     interface Scope { name: string | null, kind: string, startLine: number | null, endLine: number | null }
     const stack: Scope[] = []
 
@@ -265,16 +267,21 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
         return null
     }
 
+    // The rows of the file, their callee tokens resolved in one batch once the walk is done.
+    const rows: InvocationRow[] = []
+    const tokens: ts.Node[] = []
+    const tokenRows: InvocationRow[] = []
     const push = (name: string, kind: InvocationRow['kind'], at: ts.Node, resolveTok: ts.Node | null): void => {
         const sc = nearestNamed()
         const pos = sf.getLineAndCharacterOfPosition(at.getStart(sf))
-        const r = resolveTok ? resolveToken(checker, declMap, resolveTok) : null
-        out.push({
+        const row: InvocationRow = {
             id: ids.next(), module_id: moduleId, caller_name: sc.name, caller_kind: sc.kind,
             caller_start_line: sc.startLine, caller_end_line: sc.endLine,
             callee_name: name, kind, line: pos.line + 1, col: pos.character + 1,
-            resolved_symbol_id: r?.symbol_id ?? null, resolved_member_id: r?.member_id ?? null,
-        })
+            resolved_symbol_id: null, resolved_member_id: null,
+        }
+        rows.push(row)
+        if (resolveTok) { tokens.push(resolveTok); tokenRows.push(row) }
     }
 
     const record = (callee: { token: ts.Node, name: string } | null, kind: InvocationRow['kind'], node: ts.Node): void => {
@@ -322,7 +329,7 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
                 : /^(new\w*ValueSource(IfValueOr(Ignore|Noop))?|createStaticBoolean)$/.test(callee.name) ? node.arguments[0]
                 : callee.name === 'newTableOrViewRawFragment' ? node.arguments[2]
                 : undefined
-            if (opArg && ts.isStringLiteralLike(opArg) && opArg.text.startsWith('_')) {
+            if (opArg && ts.isStringLiteralLikeNode(opArg) && opArg.text.startsWith('_')) {
                 push(opArg.text, 'operation', node, null)
             }
         } else if (ts.isNewExpression(node)) {
@@ -330,10 +337,17 @@ function walkInvocations(sf: ts.SourceFile, moduleId: number, ids: Ids, out: Inv
         }
         const sc = scopeFor(node)
         if (sc) stack.push(sc)
-        ts.forEachChild(node, visit)
+        node.forEachChild(visit)
         if (sc) stack.pop()
     }
     visit(sf)
+    const resolved = await resolver.resolveMany(tokens)
+    for (let i = 0; i < tokenRows.length; i++) {
+        const r = resolved[i]
+        tokenRows[i]!.resolved_symbol_id = r?.symbol_id ?? null
+        tokenRows[i]!.resolved_member_id = r?.member_id ?? null
+    }
+    out.push(...rows)
 }
 
 // Walk one source file's top-level (and namespace) declarations. `inRange`, when
@@ -343,8 +357,8 @@ function walkModule(
     ids: Ids, symbols: SymbolRow[], members: MemberRow[], heritage: HeritageRow[], declMap: DeclMap,
     inRange?: (line: number) => boolean,
 ): void {
-    const fileName = sf.fileName
-    const isPublicName = (name: string): boolean => pub.publicKeys.has(`${fileName} ${name}`)
+    const filePath = sf.path
+    const isPublicName = (name: string): boolean => pub.publicKeys.has(`${filePath} ${name}`)
     const accept = (node: ts.Node): boolean => !inRange || inRange(sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1)
 
     const visit = (node: ts.Node): void => {
@@ -417,7 +431,7 @@ function masterRange(sf: ts.SourceFile): (line: number) => boolean {
     return (line: number) => line > begin && line < end
 }
 
-export function extractSrc(program: ts.Program, checker: ts.TypeChecker, ids: Ids): SrcExtract {
+export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract> {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
         exports: Record<string, { types?: string } | string>
     }
@@ -428,7 +442,7 @@ export function extractSrc(program: ts.Program, checker: ts.TypeChecker, ids: Id
         if (!types) continue
         entries.push({ subpath, src: 'src/' + types.replace(/^\.\//, '').replace(/\.d\.ts$/, '.ts') })
     }
-    const pub = computePublic(program, checker, entries)
+    const pub = await computePublic(ip, entries)
 
     const modules: ModuleRow[] = []
     const symbols: SymbolRow[] = []
@@ -442,15 +456,13 @@ export function extractSrc(program: ts.Program, checker: ts.TypeChecker, ids: Id
     const srcFiles: SrcFile[] = []
 
     // Pass 1 — modules + symbols/members/heritage + declMap, over every src/ file.
-    for (const sf of program.getSourceFiles()) {
-        const abs = sf.fileName
-        if (abs.endsWith('.d.ts')) continue
-        const rel = relative(process.cwd(), abs)
-        if (!rel.startsWith('src/')) continue
+    const indexedPaths = new Set<string>()
+    for (const { rel, sf } of await sourceFilesOf(ip, ip.relFiles.filter(r => r.startsWith('src/')))) {
+        indexedPaths.add(sf.path)
         const isMaster = rel === SIMPLIFIED
         const after = rel.slice('src/'.length)
         const area = isMaster ? 'simplified' : (after.includes('/') ? after.split('/')[0]! : 'root')
-        const subpath = isMaster ? null : (pub.moduleSubpath.get(abs) ?? null)
+        const subpath = isMaster ? null : (pub.moduleSubpath.get(rel) ?? null)
         const moduleId = ids.next()
         modules.push({
             id: moduleId, path: rel, area,
@@ -471,9 +483,10 @@ export function extractSrc(program: ts.Program, checker: ts.TypeChecker, ids: Id
     // Pass 2 — the LIBRARY-INTERNAL call graph (for the private→public chain), now
     // that declMap is complete so callees resolve. The simplified master has no runtime,
     // so it is excluded to keep the graph to real library code.
+    const resolver = new Resolver(ip.checker, declMap, indexedPaths)
     for (const { sf, area, moduleId } of srcFiles) {
         if (area === 'simplified') continue
-        walkInvocations(sf, moduleId, ids, invocations, checker, declMap)
+        await walkInvocations(sf, moduleId, ids, invocations, resolver)
     }
 
     // ── publics-marking phase ────────────────────────────────────────────────
@@ -510,5 +523,5 @@ export function extractSrc(program: ts.Program, checker: ts.TypeChecker, ids: Id
                 : 'internal'
     }
 
-    return { modules, symbols, members, heritage, invocations, declMap }
+    return { modules, symbols, members, heritage, invocations, declMap, resolver }
 }

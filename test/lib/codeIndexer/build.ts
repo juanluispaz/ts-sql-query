@@ -20,6 +20,8 @@ import { openIndexDb, BatchedRows } from './db.js'
 import { SCHEMA, SCHEMA_VERSION } from './schema.js'
 import { Ids, INSERTS } from './model.js'
 import { buildProgram, setResolveEnabled } from './resolve.js'
+import { openTsApi, tsServerFromArgs } from '../tsApi.js'
+import type { API } from 'typescript/async'
 import { extractSrc } from './extractSrc.js'
 import { extractExtras, extractTodoMarkers, extractEmittedSql } from './extractExtras.js'
 import { reconcileSimplified } from './reconcileSimplified.js'
@@ -90,7 +92,6 @@ function gitInfo(): { rev: string | null, dirty: boolean } {
 async function main(): Promise<void> {
     const { out, resolve, batch, newestOnly } = parseArgs(process.argv.slice(2))
     setResolveEnabled(resolve)   // --no-resolve → name-based, low-memory build (resolved_*_id NULL)
-    const pct = (rows: Resolvable[]): string => resolve ? resolvedPct(rows) : 'name-based'
     const t0 = performance.now()
     const ids = new Ids()
 
@@ -99,7 +100,17 @@ async function main(): Promise<void> {
     // resolves references through its checker — nothing is parsed in isolation.
     // --newest narrows the program to the newest set (drops older version tiers + domain),
     // a lower-RAM/faster index; the older-tier test cells are simply absent from it.
-    const { program, checker } = buildProgram({ newestOnly })
+    const api = await openTsApi(tsServerFromArgs(process.argv.slice(2)))
+    try {
+        await build(api, out, resolve, batch, newestOnly, t0, ids)
+    } finally {
+        await api.close()
+    }
+}
+
+async function build(api: API, out: string, resolve: boolean, batch: number, newestOnly: boolean, t0: number, ids: Ids): Promise<void> {
+    const pct = (rows: Resolvable[]): string => resolve ? resolvedPct(rows) : 'name-based'
+    const ip = await buildProgram(api, { newestOnly })
     const tProgram = performance.now()
 
     mkdirSync(dirname(out), { recursive: true })
@@ -131,11 +142,11 @@ async function main(): Promise<void> {
 
     // src + reconcile: inserted together (reconcile needs the full src rows). Only the declMap
     // is returned — the src/recon row arrays become unreachable here and can be reclaimed.
-    const declMap = (() => {
-        const src = extractSrc(program, checker, ids)
+    const resolver = await (async () => {
+        const src = await extractSrc(ip, ids)
         // Reconcile the simplified query definitions with the real implementing classes:
         // synthesised heritage edges (so they're discoverable) + the member-coverage diff.
-        const recon = reconcileSimplified(src, program)
+        const recon = await reconcileSimplified(src, ip)
         src.heritage.push(...recon.heritage)
         db.insertMany(INSERTS.module.sql, src.modules, INSERTS.module.row)
         db.insertMany(INSERTS.symbol.sql, src.symbols, INSERTS.symbol.row)
@@ -145,9 +156,9 @@ async function main(): Promise<void> {
         db.insertMany(INSERTS.reconcileGap.sql, recon.gaps, INSERTS.reconcileGap.row)
         db.insertMany(INSERTS.invocation.sql, src.invocations, INSERTS.invocation.row)
         // schema-v4 extras: version gates + emitted-SQL literals + producer edges + bug markers.
-        const extras = extractExtras(program, checker, src.declMap, src.modules, ids)
-        const todos = extractTodoMarkers(program, ids)
-        const emittedSql = extractEmittedSql(program, ids)
+        const extras = await extractExtras(ip, src.resolver, src.declMap, src.modules, ids)
+        const todos = extractTodoMarkers(ip, ids)
+        const emittedSql = await extractEmittedSql(ip, ids)
         db.insertMany(INSERTS.versionGate.sql, extras.versionGates, INSERTS.versionGate.row)
         db.insertMany(INSERTS.sqlEmit.sql, extras.sqlEmits, INSERTS.sqlEmit.row)
         db.insertMany(INSERTS.producer.sql, extras.producers, INSERTS.producer.row)
@@ -164,7 +175,7 @@ async function main(): Promise<void> {
             `  version gates:${extras.versionGates.length}  ·  sql emits: ${extras.sqlEmits.length}  ·  producers: ${extras.producers.length}  ·  todo markers: ${todos.length} (BUG: ${todos.filter(t => t.tag === 'BUG').length})  ·  emitted sql: ${emittedSql.length}`,
             `  references:  ${extras.references.length}  (${['type-arg', 'param', 'field', 'new', 'property', 'brand'].map(role => `${role}: ${extras.references.filter(r => r.role === role).length}`).join('  ·  ')})`,
         )
-        return src.declMap
+        return src.resolver
     })()
 
     {
@@ -174,18 +185,18 @@ async function main(): Promise<void> {
         // and node:sqlite enforces it (bun:sqlite / better-sqlite3 do not).
         const testBlocks = new BatchedRows(db, INSERTS.testBlock.sql, INSERTS.testBlock.row, batch)
         const testRefs = new BatchedRows(db, INSERTS.testRef.sql, INSERTS.testRef.row, batch, () => testBlocks.flush())
-        extractTests(program, checker, declMap, ids, testBlocks, testRefs)
+        await extractTests(ip, resolver, ids, testBlocks, testRefs)
         testRefs.flush()
         lines.push(`  test blocks: ${testBlocks.total}`, `  test refs:   ${testRefs.total}  (${resolve ? batchedPct(testRefs) : 'name-based'})`)
     }
     {
-        const d = extractDocTests(program, checker, declMap, ids)
+        const d = await extractDocTests(ip, resolver, ids)
         db.insertMany(INSERTS.docTestBlock.sql, d.docTestBlocks, INSERTS.docTestBlock.row)
         db.insertMany(INSERTS.docTestRef.sql, d.docTestRefs, INSERTS.docTestRef.row)
         lines.push(`  doc-test blk:${d.docTestBlocks.length}`, `  doc-test ref:${d.docTestRefs.length}  (${pct(d.docTestRefs)})`)
     }
     {
-        const n = extractNegTypeTests(program, checker, declMap, ids)
+        const n = await extractNegTypeTests(ip, resolver, ids)
         db.insertMany(INSERTS.negType.sql, n.negTypes, INSERTS.negType.row)
         db.insertMany(INSERTS.negTypeRef.sql, n.negTypeRefs, INSERTS.negTypeRef.row)
         lines.push(`  neg-type:    ${n.negTypes.length}  (refs: ${n.negTypeRefs.length}, ${pct(n.negTypeRefs)})`)

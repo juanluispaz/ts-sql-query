@@ -136,6 +136,9 @@ class LibraryObjectPart extends QueryPart {
  * `[impl]` of an object of the library, or undefined for a value of the user, which reaches nothing
  */
 export function queryPartOf(value: unknown): QueryPart | undefined {
+    if (value instanceof QueryPart) {
+        return value
+    }
     if (value instanceof LibraryObject) {
         return ownPartOf(value) ?? new LibraryObjectPart(value as SqlPart)
     }
@@ -161,7 +164,8 @@ export function operationOf(value: unknown): keyof SqlOperation | null {
 }
 
 // The walks of the discovery over anything a query keeps: an object of the library answers through its part (never
-// through a name on the object: a table can have a column with that name), a value reaches nothing
+// through a name on the object: a table can have a column with that name), a part answers itself (the data of a
+// query a compound select or a `with` keeps), a value reaches nothing
 
 export function __addWiths(value: unknown, discovery: Discovery, withs: Array<IWithView<any>>): void {
     if (value instanceof LibraryObject) {
@@ -171,6 +175,8 @@ export function __addWiths(value: unknown, discovery: Discovery, withs: Array<IW
         } else {
             (value as SqlPart).__addWiths(discovery, withs)
         }
+    } else if (value instanceof QueryPart) {
+        value.addWiths(discovery, withs)
     }
 }
 
@@ -182,6 +188,8 @@ export function __registerTableOrView(value: unknown, discovery: Discovery, requ
         } else {
             (value as SqlPart).__registerTableOrView(discovery, requiredTablesOrViews)
         }
+    } else if (value instanceof QueryPart) {
+        value.registerTableOrView(discovery, requiredTablesOrViews)
     }
 }
 
@@ -193,6 +201,8 @@ export function __registerRequiredColumn(value: unknown, discovery: Discovery, r
         } else {
             (value as SqlPart).__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
         }
+    } else if (value instanceof QueryPart) {
+        value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
 }
 
@@ -200,6 +210,9 @@ export function __getOldValues(value: unknown, discovery: Discovery): AnyTableOr
     if (value instanceof LibraryObject) {
         const part = ownPartOf(value)
         return part ? part.getOldValues(discovery) : (value as SqlPart).__getOldValues(discovery)
+    }
+    if (value instanceof QueryPart) {
+        return value.getOldValues(discovery)
     }
     return undefined
 }
@@ -209,6 +222,9 @@ export function __getValuesForInsert(value: unknown, discovery: Discovery): AnyT
         const part = ownPartOf(value)
         return part ? part.getValuesForInsert(discovery) : (value as SqlPart).__getValuesForInsert(discovery)
     }
+    if (value instanceof QueryPart) {
+        return value.getValuesForInsert(discovery)
+    }
     return undefined
 }
 
@@ -217,6 +233,9 @@ export function __isAllowed(value: unknown, discovery: Discovery): boolean {
         const part = ownPartOf(value)
         return part ? part.isAllowed(discovery) : (value as SqlPart).__isAllowed(discovery)
     }
+    if (value instanceof QueryPart) {
+        return value.isAllowed(discovery)
+    }
     return true
 }
 
@@ -224,6 +243,9 @@ export function __hasAggregation(value: unknown, discovery: Discovery): boolean 
     if (value instanceof LibraryObject) {
         const part = ownPartOf(value)
         return part ? part.hasAggregation(discovery) : (value as SqlPart).__hasAggregation(discovery)
+    }
+    if (value instanceof QueryPart) {
+        return value.hasAggregation(discovery)
     }
     return false
 }

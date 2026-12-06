@@ -173,7 +173,7 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   `OrderByEntryOperand`) extend it too, without being anything the user holds.
 - **The questions that decide** look at the class, never at a property of the value: `hasToSql(value)` is
   `value instanceof SqlPart`, `operationOf(value)` asks `__operationName()` only of a `SqlPart`, `isSelectQuery(value)`
-  ([`inlineSelect.ts`](./inlineSelect.ts)) reads the mark of a select only on a `SqlPart`, and the walks of the
+  ([`inlineSelect.ts`](./inlineSelect.ts)) reads the mark of a select only on a `QueryPart` (the data of a query, or the `[impl]` of the query the user holds), and the walks of the
   discovery over anything a query keeps (`__addWiths(value, discovery, withs)`, ...) ask only a `LibraryObject`,
   through its part: its `[impl]` when it keeps one, never a name on the object, which can be a column of the user; any
   other value reaches nothing. A value of the user is never taken for an object of the library,
@@ -297,6 +297,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`aggregateFunctions.ts`](./aggregateFunctions.ts) | the aggregate functions (`count`, `sum`, `max`, `stringConcat`, ...) |
 | [`aggregatedArrays.ts`](./aggregatedArrays.ts) | the aggregates as array (a select used as an aggregated array, `aggregateAsArray`, ...), guarded or not, and the null that replaces them |
 | [`inlineSelect.ts`](./inlineSelect.ts) | a select used as a value |
+| [`QueryData.ts`](./QueryData.ts) | `QueryData`, the base of the data of a query (the part a query keeps under `[impl]`, which its SQL builder reads): the SQL kept once written, the execution of a query that returns rows, the reading of the result, the check of the count of rows, and `parseJsonPreservingNumbers`. It lives here, and not with the query builders, because the questions about a select (`selectDataOf`) are asked in this layer |
 | [`selectColumnReference.ts`](./selectColumnReference.ts) | the reference to a column of a select, used in its having |
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`__asPrimaryKey`, ...) |
 | [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |

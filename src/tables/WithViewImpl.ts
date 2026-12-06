@@ -1,6 +1,7 @@
 import type { IWithView } from './ITableOrView.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { QueryPart } from '../nodes/queryPart.js'
 import { createColumnsFrom } from './columnsFrom.js'
 import type { source, type } from '../vocabulary/symbols.js'
 import { __setColumnsForLeftJoin } from './leftJoinColumns.js'
@@ -15,9 +16,9 @@ export class WithViewImpl extends TableOrViewRoot implements IWithView<any> {
     declare [type]: 'with'
     declare readonly [impl]: WithSelectImpl
 
-    constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData) {
+    constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData & QueryPart) {
         super(new WithSelectImpl(sqlBuilder, name, selectData))
-        createColumnsFrom(sqlBuilder.discovery, selectData.__columns, this as any, this, true)
+        createColumnsFrom(sqlBuilder.discovery, selectData.columns, this as any, this, true)
     }
 
     /** A copy of a with view under another alias; the query writes the with of the original */

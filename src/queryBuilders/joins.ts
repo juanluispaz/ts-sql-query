@@ -10,11 +10,11 @@ import { type Discovery, __addWiths } from '../nodes/queryPart.js'
 // See README.md, "The joins (`joins.ts`)"
 interface QueryWithJoins {
     __joins?: Array<JoinData> | undefined
-    __derive(): this
+    derive(): this
 }
 
 export function __addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['__joinType'], tableOrView: AnyTableOrView, optional?: boolean): T {
-    const result = query.__derive()
+    const result = query.derive()
     const join: JoinData = {
         __joinType: joinType,
         __tableOrView: tableOrView
@@ -35,7 +35,7 @@ export function __addOnToLastJoin<T extends QueryWithJoins>(query: T, condition:
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
     }
     const on = asAlwaysIfValueSource(condition)
-    const result = query.__derive()
+    const result = query.derive()
     const joinWithOn: JoinData = {
         __joinType: join.__joinType,
         __tableOrView: join.__tableOrView,

@@ -804,7 +804,7 @@ export abstract class AbstractSqlBuilderCore {
      * order like the value (`_isOrderByAliasNeedingTheValue`); any other conversion is written in the query itself.
      */
     _needsResultConversionWrap(query: SelectData, context: SqlBuildContext): boolean {
-        const queryColumns = query.__columns
+        const queryColumns = query.columns
         if (!queryColumns) {
             return false
         }
@@ -924,7 +924,7 @@ export abstract class AbstractSqlBuilderCore {
      */
     _appendResultConversionWrapperColumns(query: SelectData, context: SqlBuildContext, wrapperAlias: string): string {
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
+        flattenQueryColumns(query.columns, columns, '')
         const withAllColumns = context.resultConversionWithAllColumns
         let result = ''
         for (const property in columns) {
@@ -966,7 +966,7 @@ export abstract class AbstractSqlBuilderCore {
         if (typeof expression !== 'string') {
             return false
         }
-        const column = getQueryColumn(query.__columns, expression)
+        const column = getQueryColumn(query.columns, expression)
         return !!column && this._needsTheValueOfResultColumnToOrder(column, context)
     }
 }

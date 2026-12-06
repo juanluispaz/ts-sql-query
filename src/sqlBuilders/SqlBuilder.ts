@@ -68,7 +68,7 @@ export interface PlainSelectData extends WithQueryData {
     [isSelectQueryObject]: true
     __type: 'plain'
     __distinct: boolean
-    __columns: QueryColumns
+    columns: QueryColumns
     __oneColumn: boolean
     __tablesOrViews: Array<AnyTableOrView>
     __joins: Array<JoinData>
@@ -98,7 +98,7 @@ export interface CompoundSelectData extends WithQueryData {
     __firstQuery: SelectData
     __compoundOperator: CompoundOperator
     __secondQuery: SelectData
-    __columns: QueryColumns
+    columns: QueryColumns
     __oneColumn: boolean
     __orderBy?: OrderByEntry[] | undefined
     __orderingSiblingsOnly?: boolean | undefined // Oracle
@@ -115,7 +115,7 @@ export interface InsertData extends WithQueryData {
     __idColumn?: DBColumn | undefined
     __from?: SelectData | undefined
     __customization?: InsertCustomization<any, any> | undefined
-    __columns?: QueryColumns | undefined
+    columns?: QueryColumns | undefined
     __onConflictOnConstraint?: RawFragment<any> | undefined
     __onConflictOnColumns?: AnyValueSource[] | undefined
     __onConflictOnColumnsWhere?: AlwaysIfValueSource<any, any> | undefined
@@ -134,7 +134,7 @@ export interface UpdateData extends WithQueryData {
     __where?: AlwaysIfValueSource<any, any> | undefined
     __allowNoWhere: boolean
     __customization?: UpdateCustomization<any, any> | undefined
-    __columns?: QueryColumns | undefined
+    columns?: QueryColumns | undefined
     // The `oldValues()` table the update reads: never one of the other tables of its from
     __oldValues?: AnyTableOrView | undefined
     __froms?: Array<AnyTableOrView> | undefined
@@ -146,7 +146,7 @@ export interface DeleteData extends WithQueryData {
     __where?: AlwaysIfValueSource<any, any> | undefined
     __allowNoWhere: boolean
     __customization?: DeleteCustomization<any, any> | undefined
-    __columns?: QueryColumns | undefined
+    columns?: QueryColumns | undefined
     __using?: Array<AnyTableOrView> | undefined
     __joins?: Array<JoinData> | undefined
 }

@@ -329,7 +329,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if ((offset !== null && offset !== undefined) || (limit !== null && limit !== undefined)) {
             // Add fake order by to allow a limit and offset without order by
             const columns: FlatQueryColumns = {}
-            flattenQueryColumns(query.__columns, columns, '')
+            flattenQueryColumns(query.columns, columns, '')
 
             let index = 0
             for (const property in columns) {
@@ -364,7 +364,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         // name, emit the underlying column expression instead.
         const expression = entry.expression
         if (typeof expression === 'string') {
-            const column = getQueryColumn(query.__columns, expression)
+            const column = getQueryColumn(query.columns, expression)
             if (!column) {
                 return this._appendOrderByColumnAlias(entry, query, context)
             }
@@ -422,7 +422,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return ' output inserted.' + this._appendSql(idColumn, context, false)
         }
 
-        const result = this._buildQueryOutput(query.__columns, query.__table, 'inserted', context)
+        const result = this._buildQueryOutput(query.columns, query.__table, 'inserted', context)
         this._setContainsInsertReturningClause(context, !!result)
         return result
     }
@@ -433,7 +433,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return false
     }
     override _buildUpdateOutput(query: UpdateData, context: SqlBuildContext): string {
-        return this._buildQueryOutput(query.__columns, query.__table, 'inserted', context)
+        return this._buildQueryOutput(query.columns, query.__table, 'inserted', context)
     }
     override _buildUpdateReturning(_query: UpdateData, _context: SqlBuildContext): string {
         return ''
@@ -446,7 +446,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _buildDeleteOutput(query: DeleteData, context: SqlBuildContext): string {
-        return this._buildQueryOutput(query.__columns, query.__table, 'deleted', context)
+        return this._buildQueryOutput(query.columns, query.__table, 'deleted', context)
     }
     _buildQueryOutput(queryColumns: QueryColumns | undefined, table: ITable<any>, alias: string, context: SqlBuildContext): string {
         if (!queryColumns) {
@@ -851,7 +851,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     _isUuidOrderByColumn(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
         if (typeof expression === 'string') {
-            const column = getQueryColumn(query.__columns, expression)
+            const column = getQueryColumn(query.columns, expression)
             if (!column) {
                 return false
             }
@@ -1598,7 +1598,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     _hasAggregatedArrayValueNeedingTheValue(query: SelectData): boolean {
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
+        flattenQueryColumns(query.columns, columns, '')
         for (const property in columns) {
             if (this._needsTheValueOfAggregatedArrayValueToCompare(columns[property]!)) {
                 return true
@@ -1643,7 +1643,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         if (query.__type === 'compound' && !query.__oneColumn) {
-            const columns = query.__columns
+            const columns = query.columns
             let requireComma = false
             let result = ''
             for (const property in columns) {

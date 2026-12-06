@@ -9,10 +9,11 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, __keepAggregatedArrayShape, newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type IQueryDataDiscovery, type Discovery, SqlPart } from './queryPart.js'
+import { type Discovery, LibraryObject, QueryPart } from './queryPart.js'
+import { impl } from './impl.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
-export type InlineSelectData = SelectData & IQueryDataDiscovery
+export type InlineSelectData = SelectData & QueryPart
 
 /** A select of one column used as a value */
 export class InlineSelectNode extends ValueSourceNode {
@@ -35,25 +36,25 @@ export class InlineSelectNode extends ValueSourceNode {
         __addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.selectData.__registerTableOrView(discovery, requiredTablesOrViews)
+        this.selectData.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.selectData.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.selectData.__getOldValues(discovery)
+        return this.selectData.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.selectData.__getValuesForInsert(discovery)
+        return this.selectData.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.selectData.__isAllowed(discovery)
+        return this.selectData.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
         if (discovery.thisQueryOnly) {
             return false // it aggregates its own rows
         }
-        return this.selectData.__hasAggregation(discovery)
+        return this.selectData.hasAggregation(discovery)
     }
 }
 
@@ -74,7 +75,7 @@ export function __newInlineSelectValueSource(selectData: InlineSelectData, requi
 export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any>[], selectData: InlineSelectData): void {
     const withViews: IWithView<any>[] = []
     const subSelectUsing = selectData.__subSelectUsing || []
-    selectData.__addWiths(discovery, withViews)
+    selectData.addWiths(discovery, withViews)
     for (let i = 0, length = withViews.length; i < length; i++) {
         const withView = withViews[i]!
         if (subSelectUsing.includes(withView)) {
@@ -92,18 +93,23 @@ export function __addInlineQueryWiths(discovery: Discovery, withs: IWithView<any
 }
 
 /**
- * Whether a value is a select (the data of one): the operand of an `in` can be one. Only an object of the library is
- * asked for its mark: SqlPart and not the class of the queries, whose module loads the data types, which load this one
+ * The data of a select, when the value is a select (the query the user holds, or its data): the operand of an `in` can
+ * be one. Only a part of the library is asked for its mark: QueryPart and not the class of the queries, whose module
+ * loads the data types, which load this one
  */
-export function isSelectQuery(value: unknown): value is InlineSelectData {
-    return value instanceof SqlPart && (value as { readonly [isSelectQueryObject]?: true })[isSelectQueryObject] === true
+export function selectDataOf(value: unknown): InlineSelectData | undefined {
+    const part = value instanceof LibraryObject ? (value as { readonly [impl]?: unknown })[impl] : value
+    if (part instanceof QueryPart && (part as { readonly [isSelectQueryObject]?: true })[isSelectQueryObject] === true) {
+        return part as InlineSelectData
+    }
+    return undefined
 }
 
 function resultColumnOfInlineSelect(selectData: SelectData): NodeValueSource {
     if (selectData.__asInlineAggregatedArrayValue) {
         throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unexpected inline aggregated array value')
     } else if (selectData.__oneColumn) {
-        const result = selectData.__columns['result']
+        const result = selectData.columns['result']
         if (!isValueSource(result)) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')
         }

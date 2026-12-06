@@ -36,7 +36,7 @@ its own (`union`, the recursive select).
 
 | File | What it has |
 |---|---|
-| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every statement: `__derive`, the cache of the SQL, the execution of a query that returns rows, the reading of the result, the check of the count of rows; the context of an execution (`__setQueryMetadata`, `__resultColumnsOf`) and `parseJsonPreservingNumbers` |
+| [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) | The base of every query the user holds, a facade over its data (`QueryData` of [`../nodes/QueryData.ts`](../nodes/QueryData.ts), with the cache of the SQL, the execution and the reading of the result); `facadeConstructorOf`, the only way a query is created; the context of an execution (`__setQueryMetadata`, `__resultColumnsOf`) |
 | [`AbstractMutationQueryBuilder.ts`](./AbstractMutationQueryBuilder.ts) | What the insert, the update and the delete share (`returning`, `customizeQuery`, `params`), and `AbstractSetsQueryBuilder`, the `*When` forms of the methods about the values to set |
 | [`SelectQueryBuilder.ts`](./SelectQueryBuilder.ts) | `SelectQueryBuilder` (a plain select, also recursive) and `CompoundSelectQueryBuilder` (`union`, `intersect`, ...), with what they share in `AbstractSelect` |
 | [`InsertQueryBuilder.ts`](./InsertQueryBuilder.ts) | The insert: of one row, of several, from a select, of the default values, with on conflict, returning |

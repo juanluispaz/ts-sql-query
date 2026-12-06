@@ -7,7 +7,7 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, newValueSource, __asNodeValueSource } from './NodeStrategy.js'
 import { __typeClassOf } from './dataTypeClassOf.js'
 import { impl } from './impl.js'
-import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
+import { __addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
@@ -182,8 +182,9 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
                 __addWiths(values[i], discovery, withs)
             }
         } else {
-            if (isSelectQuery(values)) {
-                __addInlineQueryWiths(discovery, withs, values)
+            const selectData = selectDataOf(values)
+            if (selectData) {
+                __addInlineQueryWiths(discovery, withs, selectData)
             } else {
                 __addWiths(values, discovery, withs)
             }

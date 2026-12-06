@@ -56,8 +56,10 @@
  * etc. from inside `test/db/**`.
  */
 
-// Every concrete query builder inherits `__sqlBuilder` from
-// `AbstractQueryBuilder`, and both walkers take its `discovery` as their
+import { impl } from '#testing'
+
+// Every concrete query builder keeps its data, with its `sqlBuilder`, under
+// `[impl]`, and both walkers take its `discovery` as their
 // single argument. Cast to `any` deliberately — the signatures are not part
 // of the public surface yet, and pinning a type here would invite
 // consumers (and other test files) to copy it.
@@ -69,7 +71,7 @@
  */
 export function isQueryAllowed(query: unknown): boolean {
     const q = query as any
-    return q.__isAllowed(q.__sqlBuilder.discovery)
+    return q.__isAllowed(q[impl].sqlBuilder.discovery)
 }
 
 /**
@@ -87,7 +89,7 @@ export function isQueryAllowed(query: unknown): boolean {
  */
 export function queryHasAggregation(query: unknown): boolean {
     const q = query as any
-    return q.__hasAggregation(q.__sqlBuilder.discovery)
+    return q.__hasAggregation(q[impl].sqlBuilder.discovery)
 }
 
 // --- old-values / values-for-insert discovery: two visibilities ---
@@ -134,7 +136,7 @@ export function queryHasAggregation(query: unknown): boolean {
  * ```
  */
 export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
-    return (mutation as any).__oldValues
+    return (mutation as any)[impl].__oldValues
 }
 
 /**
@@ -164,5 +166,5 @@ export function oldValuesTableDiscoveredBy(mutation: unknown): unknown {
  * ```
  */
 export function valuesForInsertTableDiscoveredBy(mutation: unknown): unknown {
-    return (mutation as any).__valuesForInsert
+    return (mutation as any)[impl].__valuesForInsert
 }

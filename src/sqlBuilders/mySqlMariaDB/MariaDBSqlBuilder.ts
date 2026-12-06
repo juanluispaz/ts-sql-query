@@ -128,7 +128,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         return 'lastval(' + this._escape(sequenceName, false) + ')'
     }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 10_005_000 || query.__from || query.__multiple || query.__columns || query.__onConflictUpdateSets) {
+        if (this._connectionConfiguration.compatibilityVersion >= 10_005_000 || query.__from || query.__multiple || query.columns || query.__onConflictUpdateSets) {
             return super._buildInsertReturning(query, context)
         }
         this._setContainsInsertReturningClause(context, false)

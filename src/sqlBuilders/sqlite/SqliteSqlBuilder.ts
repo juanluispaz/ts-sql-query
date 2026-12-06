@@ -497,7 +497,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     _isDecimalOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
-        const column = typeof expression === 'string' ? getQueryColumn(query.__columns, expression) : expression
+        const column = typeof expression === 'string' ? getQueryColumn(query.columns, expression) : expression
         return this._isCustomDecimal(column)
     }
     /** With the decimal strategy 'decimal-functions', an exact decimal is ordered by its key, whose text orders as the number does */
@@ -612,11 +612,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
             // In a canonical text variant each select list gives the canonical texts, which the operator compares
             return super._buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
         }
-        if (!this._hasCustomDecimalColumn(query.__columns)) {
+        if (!this._hasCustomDecimalColumn(query.columns)) {
             return super._buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
         }
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
+        flattenQueryColumns(query.columns, columns, '')
         const firstAlias = 'c_' + context.generateUnique() + '_'
         let selectColumns = ''
         let groupBy = ''
@@ -1029,7 +1029,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
         return ''
     }
     override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
-        if (this._connectionConfiguration.compatibilityVersion >= 3_035_000 || query.__from || query.__multiple || query.__columns || query.__onConflictUpdateSets) {
+        if (this._connectionConfiguration.compatibilityVersion >= 3_035_000 || query.__from || query.__multiple || query.columns || query.__onConflictUpdateSets) {
             return super._buildInsertReturning(query, context)
         }
         this._setContainsInsertReturningClause(context, false)

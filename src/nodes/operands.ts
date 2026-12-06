@@ -1,5 +1,5 @@
 import { type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
-import { isSelectQuery } from './inlineSelect.js'
+import { selectDataOf } from './inlineSelect.js'
 import { type NodeValueSource, __asNodeValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { AnyType } from '../typeSystem/base.js'
@@ -49,12 +49,13 @@ export function getOptionalType2(a: AnyType | NodeValueSource, b: any): Optional
 export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: any): OptionalType {
     // A subquery on an optional column can return a NULL, and `<x> in (1, NULL)` is NULL, not false, when no
     // element matches, as the declared type says.
-    if (isSelectQuery(b)) {
-        let select: any = b
+    const selectData = selectDataOf(b)
+    if (selectData) {
+        let select: any = selectData
         while (select.__type === 'compound') {
             select = select.__firstQuery
         }
-        const column = select.__columns?.['result']
+        const column = select.columns?.['result']
         if (isValueSource(column)) {
             return __mergeOptional((a as NodeValueSource)[impl].optionalType, __asNodeValueSource(column)[impl].optionalType)
         }

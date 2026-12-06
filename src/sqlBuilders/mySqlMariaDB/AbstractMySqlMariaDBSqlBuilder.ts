@@ -257,7 +257,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         const stringColumn = this._isStringOrderByColumn(entry, query)
         if (stringColumn && collation) {
             if (typeof expression === 'string') {
-                const column = getQueryColumn(query.__columns, expression)
+                const column = getQueryColumn(query.columns, expression)
                 if (!column) {
                     throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
                 }
@@ -365,7 +365,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             }
             return properties
         }
-        if (query.__columns) {
+        if (query.columns) {
             // MariaDB answers an update with returning whose set reads the table through a derived table without the
             // rows of the returning (measured on 13.0.2)
             throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'MariaDB gives to a value of the set of an update the value an earlier assignment wrote, and the value before the update can only be read without returning: set useSimultaneousAssignment on the connection when the sql_mode of the session has SIMULTANEOUS_ASSIGNMENT')

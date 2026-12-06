@@ -4,42 +4,20 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
 import type { Discovery } from '../nodes/queryPart.js'
+import { QueryData } from '../nodes/QueryData.js'
+import { impl } from '../nodes/impl.js'
 
-export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder {
+/** The data of an insert, an update or a delete */
+export abstract class MutationData extends QueryData {
     abstract __withs: Array<IWithView<any>>
     abstract __customization?: object | undefined
     abstract __oneColumn?: boolean | undefined
 
-    abstract query(): string
+    /** Writes the SQL once and keeps it in `query`, with its params */
+    abstract buildQuery(): string
     protected abstract __generateWiths(): void
 
-    params(): any[] {
-        if (!this.__query) {
-            this.query()
-        }
-        return this.__params
-    }
-
-    customizeQuery(customization: any): any {
-        const result = this.__derive()
-        result.__customization = customization
-        return result
-    }
-
-    returning(columns: any): any {
-        const result = this.__derive()
-        result.__columns = columns as QueryColumns
-        return result
-    }
-
-    returningOneColumn(column: AnyValueSource): any {
-        const result = this.__derive()
-        result.__oneColumn = true
-        result.__columns = { 'result': column }
-        return result
-    }
-
-    override __addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
         this.__generateWiths()
         const withViews = this.__withs
         for (let i = 0, length = withViews.length; i < length; i++) {
@@ -49,7 +27,39 @@ export abstract class AbstractMutationQueryBuilder extends AbstractQueryBuilder 
     }
 }
 
-export abstract class AbstractSetsQueryBuilder extends AbstractMutationQueryBuilder {
+export abstract class AbstractMutationQueryBuilder<DATA extends MutationData = MutationData> extends AbstractQueryBuilder<DATA> {
+    query(): string {
+        return this[impl].buildQuery()
+    }
+
+    params(): any[] {
+        const data = this[impl]
+        if (!data.query) {
+            data.buildQuery()
+        }
+        return data.params!
+    }
+
+    customizeQuery(customization: any): any {
+        const result = this[impl].derive()
+        result.__customization = customization
+        return this.facadeOf(result)
+    }
+
+    returning(columns: any): any {
+        const result = this[impl].derive()
+        result.columns = columns as QueryColumns
+        return this.facadeOf(result)
+    }
+
+    returningOneColumn(column: AnyValueSource): any {
+        const result = this[impl].derive()
+        result.__oneColumn = true
+        result.columns = { 'result': column }
+        return this.facadeOf(result)
+    }
+}
+export abstract class AbstractSetsQueryBuilder<DATA extends MutationData = MutationData> extends AbstractMutationQueryBuilder<DATA> {
     abstract set(columns: any): any
     abstract setIfValue(columns: any): any
     abstract setIfSet(columns: any): any

@@ -80,14 +80,14 @@ export function tableOrViewImplOf(tableOrView: AnyTableOrView | object): TableOr
 /** The state of a `with` of a select (`WithViewImpl`): the select it writes */
 export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
     readonly sqlBuilder: SqlBuilder
-    readonly selectData: SelectData
+    readonly selectData: SelectData & QueryPart
     /** The `with` a copy (`as`, `forUseInLeftJoinAs`) was made from: the one the query writes */
     originalWith: WithSelectImpl | undefined
     /** The view of a recursive select used inside its own recursive member: it writes no `with` of its own */
     ignoreWith: boolean
     recursive: boolean
 
-    constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData) {
+    constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData & QueryPart) {
         super(name)
         this.sqlBuilder = sqlBuilder
         this.selectData = selectData
@@ -116,14 +116,12 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
         super.addWiths(discovery, withs)
     }
     override isAllowed(discovery: Discovery): boolean {
-        // The with writes its select, so a gate inside it applies to the with. SelectData doesn't declare this method:
-        // the select of a with is a select query builder, except the with of the count of executeSelectPage, which
-        // gets a copy of the data, without methods, and that nothing asks this.
-        return (this.selectData as unknown as { __isAllowed(discovery: Discovery): boolean }).__isAllowed(discovery)
+        // The with writes its select, so a gate inside it applies to the with
+        return this.selectData.isAllowed(discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
         // As isAllowed: an aggregate inside the select of the with is one of the with.
-        return (this.selectData as unknown as { __hasAggregation(discovery: Discovery): boolean }).__hasAggregation(discovery)
+        return this.selectData.hasAggregation(discovery)
     }
 }
 

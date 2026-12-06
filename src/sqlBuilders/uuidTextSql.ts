@@ -6,7 +6,7 @@ import { __classOf } from '../nodes/adaptedTypeClass.js'
 import { __isUuidTextClass } from '../typeSystem/familyQuestions.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SelectData, SqlBuilder } from './SqlBuilder.js'
-import { isSelectQuery } from '../nodes/inlineSelect.js'
+import { selectDataOf } from '../nodes/inlineSelect.js'
 import { type ToSql, SqlPart } from '../nodes/queryPart.js'
 
 /** The text of a uuid written as a text, as an operand of a comparison (see _uuidTextComparedAsText) */
@@ -41,8 +41,9 @@ export function __isUuidOperand(value: unknown): boolean {
     if (typeof value === 'string') {
         return uuidText.test(value)
     }
-    if (isSelectQuery(value)) {
-        return isSelectOfUuid(value)
+    const selectData = selectDataOf(value)
+    if (selectData) {
+        return isSelectOfUuid(selectData)
     }
     if (Array.isArray(value)) {
         for (let i = 0, length = value.length; i < length; i++) {
@@ -63,7 +64,7 @@ function isSelectOfUuid(select: SelectData): boolean {
     if (select.__type === 'compound') {
         return isSelectOfUuid(select.__firstQuery) && isSelectOfUuid(select.__secondQuery)
     }
-    const column = select.__columns['result']
+    const column = select.columns['result']
     return select.__oneColumn && isValueSource(column) && __isUuidOperand(column)
 }
 

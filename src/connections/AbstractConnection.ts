@@ -11,9 +11,9 @@ import type { ProjectionOutput, TypeAdapter, DefaultTypeAdapter, TypeAdapterPlac
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { FragmentBuilder0, FragmentBuilder1, FragmentBuilder2, FragmentBuilder3, FragmentBuilder4, FragmentBuilder5, FragmentBuilder0IfValue, FragmentBuilder1IfValue, FragmentBuilder2IfValue, FragmentBuilder3IfValue, FragmentBuilder4IfValue, FragmentBuilder5IfValue, FragmentBuilderMaybeOptional0, FragmentBuilderMaybeOptional1, FragmentBuilderMaybeOptional2, FragmentBuilderMaybeOptional3, FragmentBuilderMaybeOptional4, FragmentBuilderMaybeOptional5 } from '../expressions/fragment.js'
-import { InsertQueryBuilder } from '../queryBuilders/InsertQueryBuilder.js'
-import { UpdateQueryBuilder } from '../queryBuilders/UpdateQueryBuilder.js'
-import { DeleteQueryBuilder } from '../queryBuilders/DeleteQueryBuilder.js'
+import { InsertData, InsertQueryBuilderOf } from '../queryBuilders/InsertQueryBuilder.js'
+import { UpdateData, UpdateQueryBuilderOf } from '../queryBuilders/UpdateQueryBuilder.js'
+import { DeleteData, DeleteQueryBuilderOf } from '../queryBuilders/DeleteQueryBuilder.js'
 import { __newAggregateFunctions0ValueSource, __newAggregateFunctions1ValueSource, __newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
 import { __newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
 import { __newSqlOperationConstValueSource, __newSqlOperationStatic0ValueSource, __newSqlOperationStatic1ValueSource, __createStaticBoolean } from '../nodes/constants.js'
@@ -23,7 +23,7 @@ import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import { __createTableOrViewRawFragment, isValueSource } from '../nodes/valueSourceRoot.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { __typeClassOf, __computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { SelectQueryBuilder } from '../queryBuilders/SelectQueryBuilder.js'
+import { PlainSelectData, SelectQueryBuilderOf } from '../queryBuilders/SelectQueryBuilder.js'
 import { TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
 import { FragmentQueryBuilder, FragmentFunctionBuilder, FragmentFunctionBuilderIfValue, FragmentFunctionBuilderMaybeOptional } from '../nodes/fragmentBuilders.js'
 import { connection, source, valueType } from '../vocabulary/symbols.js'
@@ -32,7 +32,8 @@ import type { DynamicConditionExtension, DynamicConditionExpression, Filterable 
 import { DynamicConditionBuilder } from '../queryBuilders/DynamicConditionBuilder.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { CustomizedTableOrView } from '../tables/tableOrViewTypes.js'
-import { __rejectedExecution, __setQueryMetadata, __unnamedResultColumn } from '../queryBuilders/AbstractQueryBuilder.js'
+import { __setQueryMetadata, __unnamedResultColumn } from '../queryBuilders/AbstractQueryBuilder.js'
+import { rejectedExecution } from '../nodes/QueryData.js'
 import type { NAggregate, NDB, NNoTableOrViewRequired, NNotNestedAggregate, NSource, NWithDB } from '../vocabulary/sourceName.js'
 import type { DataToProject, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesForAggregatedArray } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -311,7 +312,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
 
     /** Starts an insert into the table. Each method of the query returns a new query */
     insertInto<T extends ITable<any>>(table: T & SameDB<DB>): InsertExpression<T, NoTableOrViewRequired<DB> | T> {
-        return new InsertQueryBuilder(this.__sqlBuilder, table) as any
+        return new InsertQueryBuilderOf(new InsertData(this.__sqlBuilder, table)) as any
     }
     /**
      * Starts an update of the table. It needs a `where`: without one it doesn't compile, and a `where` that ends up
@@ -319,14 +320,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * every row. Each method of the query returns a new query
      */
     update<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where required', 'no sets', 'no from or join'> {
-        return new UpdateQueryBuilder(this.__sqlBuilder, table, false) as any
+        return new UpdateQueryBuilderOf(new UpdateData(this.__sqlBuilder, table, false)) as any
     }
     /**
      * Starts an update of the table that may have no `where`: without one, it changes every row. Each method of the
      * query returns a new query
      */
     updateAllowingNoWhere<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where optional', 'no sets', 'no from or join'> {
-        return new UpdateQueryBuilder(this.__sqlBuilder, table, true) as any
+        return new UpdateQueryBuilderOf(new UpdateData(this.__sqlBuilder, table, true)) as any
     }
     /**
      * Starts a delete from the table. It needs a `where`: without one it doesn't compile, and a `where` that ends up
@@ -334,32 +335,32 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * every row. Each method of the query returns a new query
      */
     deleteFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {
-        return new DeleteQueryBuilder(this.__sqlBuilder, table, false) as any
+        return new DeleteQueryBuilderOf(new DeleteData(this.__sqlBuilder, table, false)) as any
     }
     /**
      * Starts a delete from the table that may have no `where`: without one, it deletes every row. Each method of the
      * query returns a new query
      */
     deleteAllowingNoWhereFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where optional', 'no using or join'> {
-        return new DeleteQueryBuilder(this.__sqlBuilder, table, true) as any
+        return new DeleteQueryBuilderOf(new DeleteData(this.__sqlBuilder, table, true)) as any
     }
     /** Starts a select from the table or view; the joins add more. Each method of the query returns a new query */
     selectFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {
-        return new SelectQueryBuilder(this.__sqlBuilder, [table], false) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(this.__sqlBuilder, [table], false)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a `select distinct` from the table or view: the rows of the result without duplicates. Each method of the
      * query returns a new query
      */
     selectDistinctFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, 'distinct', undefined, undefined> {
-        return new SelectQueryBuilder(this.__sqlBuilder, [table], true) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(this.__sqlBuilder, [table], true)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a select without a table, of values that need none, like `currentDate()`. Each method of the query returns
      * a new query
      */
     selectFromNoTable(): SelectExpressionFromNoTable<NoTableOrViewRequired<DB>> {
-        return new SelectQueryBuilder(this.__sqlBuilder, [], false) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(this.__sqlBuilder, [], false)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
@@ -392,9 +393,9 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
     subSelectUsing(...tables: any[]): SubSelectExpression<any, never> {
-        const result = new SelectQueryBuilder(this.__sqlBuilder, [], false)
-        result.__subSelectUsing = tables
-        return result as any // cast to any to improve typescript performace
+        const data = new PlainSelectData(this.__sqlBuilder, [], false)
+        data.__subSelectUsing = tables
+        return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
     }
     /**
      * As `subSelectUsing`, with `select distinct`: a select used inside another query that refers to the tables or
@@ -422,9 +423,9 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
     subSelectDistinctUsing(...tables: any[]): SubSelectExpression<any, 'distinct'> {
-        const result = new SelectQueryBuilder(this.__sqlBuilder, [], true)
-        result.__subSelectUsing = tables
-        return result as any // cast to any to improve typescript performace
+        const data = new PlainSelectData(this.__sqlBuilder, [], true)
+        data.__subSelectUsing = tables
+        return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
     }
 
     // `default`: see README.md, "The members only some databases offer"
@@ -608,7 +609,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return __rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
+            return rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
         }
     }
 
@@ -673,7 +674,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return __rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
+            return rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
         }
     }
 

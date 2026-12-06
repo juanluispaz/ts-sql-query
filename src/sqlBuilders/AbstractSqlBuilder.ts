@@ -332,7 +332,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
         context.fakeNamesOf = undefined
 
         const table = query.__table
-        const selectColumns = from.__columns
+        const selectColumns = from.columns
 
         this._setSafeTableOrView(context, table)
 
@@ -412,7 +412,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
 
 
         const isOutermostQuery = this._isCurrentRootQuery(query, context)
-        const result = this._buildQueryReturning(query.__columns, context, isOutermostQuery)
+        const result = this._buildQueryReturning(query.columns, context, isOutermostQuery)
         this._setContainsInsertReturningClause(context, !!result)
         return result
     }
@@ -732,7 +732,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             __registerTableOrView(sets[property], this.discovery, result)
         }
 
-        const columns = query.__columns
+        const columns = query.columns
         if (columns) {
             // Flatten first: a table referenced only through a nested object of the projection is found too
             const flatColumns: FlatQueryColumns = {}
@@ -761,7 +761,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
             __registerRequiredColumn(sets[property], this.discovery, result, requiredTables)
         }
 
-        const columns = query.__columns
+        const columns = query.columns
         if (columns) {
             // Flatten first: a column of another table in a nested object of the projection goes into the `_old_` subquery too
             const flatColumns: FlatQueryColumns = {}
@@ -922,7 +922,7 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
     }
     _buildUpdateReturning(query: UpdateData, context: SqlBuildContext): string {
         const isOutermostQuery = this._isCurrentRootQuery(query, context)
-        return this._buildQueryReturning(query.__columns, context, isOutermostQuery)
+        return this._buildQueryReturning(query.columns, context, isOutermostQuery)
     }
     _buildDelete(query: DeleteData, context: SqlBuildContext): string {
         this._ensureRootQuery(query, context)
@@ -991,6 +991,6 @@ export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlB
     }
     _buildDeleteReturning(query: DeleteData, context: SqlBuildContext): string {
         const isOutermostQuery = this._isCurrentRootQuery(query, context)
-        return this._buildQueryReturning(query.__columns, context, isOutermostQuery)
+        return this._buildQueryReturning(query.columns, context, isOutermostQuery)
     }
 }

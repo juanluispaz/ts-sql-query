@@ -74,7 +74,7 @@ function isUuidTextInEveryArm(select: SelectData, name: string): boolean {
     if (select.__type === 'compound') {
         return isUuidTextInEveryArm(select.__firstQuery, name) && isUuidTextInEveryArm(select.__secondQuery, name)
     }
-    return __isUuidText(getQueryColumn(select.__columns, name))
+    return __isUuidText(getQueryColumn(select.columns, name))
 }
 
 /** The flattened columns of each arm of a compound query, in order */
@@ -84,7 +84,7 @@ function collectFlatColumnsOfArms(select: SelectData, arms: FlatQueryColumns[]):
         collectFlatColumnsOfArms(select.__secondQuery, arms)
     } else {
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(select.__columns, columns, '')
+        flattenQueryColumns(select.columns, columns, '')
         arms.push(columns)
     }
 }
@@ -640,7 +640,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
 
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(query.__columns, columns, '')
+        flattenQueryColumns(query.columns, columns, '')
 
         // The distinct of an aggregated array whose values are converted, applied to the values: see
         // `_getDistinctAggregatedArrayToWrap`
@@ -703,12 +703,12 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         } else {
             let aggregatedArrayColumns
             if (query.__oneColumn) {
-                aggregatedArrayColumns = query.__columns['result']
+                aggregatedArrayColumns = query.columns['result']
                 if (!aggregatedArrayColumns) {
                     throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')
                 }
             } else {
-                aggregatedArrayColumns = query.__columns
+                aggregatedArrayColumns = query.columns
             }
             selectQuery += this._appendAggregateArrayColumns(aggregatedArrayColumns, false, context, query)
         }
@@ -903,7 +903,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         const entryExpression = entry.expression
         if (context.orderByOnWrapper && query.__type === 'plain' && isValueSource(entryExpression)) {
             // Over the query that wraps the select only its columns are visible: a value source of the select is its column
-            const name = selectColumnNameOf(query.__columns, entryExpression, '')
+            const name = selectColumnNameOf(query.columns, entryExpression, '')
             if (name !== undefined) {
                 entry = { expression: name, order: entry.order }
             }
@@ -1028,7 +1028,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (typeof expression !== 'string') {
             return false
         }
-        const column = getQueryColumn(query.__columns, expression)
+        const column = getQueryColumn(query.columns, expression)
         return !!column && this._isConvertedResultColumn(column, context)
     }
     _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
@@ -1069,7 +1069,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             }
         }
         const expression = entry.expression
-        const columns = query.__columns
+        const columns = query.columns
         if (typeof expression === 'string') {
             const column = getQueryColumn(columns, expression)
             if (!column) {
@@ -1138,7 +1138,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (typeof expression !== 'string') {
             return undefined
         }
-        const column = getQueryColumn(query.__columns, expression)
+        const column = getQueryColumn(query.columns, expression)
         if (!column) {
             return undefined
         }
@@ -1188,10 +1188,10 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             const expression = entry.expression
             let column: AnyValueSource | undefined
             if (typeof expression === 'string') {
-                column = getQueryColumn(query.__columns, expression)
+                column = getQueryColumn(query.columns, expression)
             } else if (isValueSource(expression)) {
-                const name = selectColumnNameOf(query.__columns, expression, '')
-                column = name === undefined ? undefined : getQueryColumn(query.__columns, name)
+                const name = selectColumnNameOf(query.columns, expression, '')
+                column = name === undefined ? undefined : getQueryColumn(query.columns, name)
             }
             if (!column) {
                 // A raw fragment or an expression that isn't a column of the select refers to the tables
@@ -1241,7 +1241,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         const expression = entry.expression
         if (typeof expression === 'string') {
-            const column = getQueryColumn(query.__columns, expression)
+            const column = getQueryColumn(query.columns, expression)
             if (!column) {
                 throw new TsSqlProcessingError({ reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column: expression }, 'Column ' + expression + ' included in the order by not found in the select clause')
             }
@@ -1254,7 +1254,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     _isStringOrderByColumn(entry: OrderByEntry, query: SelectData): boolean {
         const expression = entry.expression
-        const columns = query.__columns
+        const columns = query.columns
         if (typeof expression === 'string') {
             const column = getQueryColumn(columns, expression)
             if (!column) {
@@ -1368,7 +1368,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (query.__type === 'compound') {
             return isUuidTextInEveryArm(query, expression)
         }
-        const column = getQueryColumn(query.__columns, expression)
+        const column = getQueryColumn(query.columns, expression)
         return column !== undefined && __isUuidText(column) && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
@@ -1390,7 +1390,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
             return false
         }
         const expression = entry.expression
-        const column = typeof expression === 'string' ? getQueryColumn(query.__columns, expression) : expression
+        const column = typeof expression === 'string' ? getQueryColumn(query.columns, expression) : expression
         return isValueSource(column) && __isZonedDateTimeClass(__classOf(__asNodeValueSource(column as AnyValueSource)))
     }
     _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
@@ -1574,7 +1574,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         if (this._hasOrderBy(query) || query.__limit !== undefined || query.__offset !== undefined) {
             return false
         }
-        return hasAggregationQueryColumns(query.__columns, this.discoveryOfThisQueryOnly)
+        return hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)
     }
     /** The function that builds the array of an inline select: the aggregate, or the array of the values given for a select of one row */
     _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
@@ -1599,7 +1599,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         // A select of aggregates without group by: written inside the aggregate of the array, its aggregates would be
         // nested, which no database accepts. When it gives its one row as it is, the array is built from that row
         // without the wrapping select (see _isAggregateArrayOfOneRow)
-        if (hasAggregationQueryColumns(query.__columns, this.discoveryOfThisQueryOnly)) {
+        if (hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)) {
             return !this._isAggregateArrayOfOneRow(query, _context)
         }
         if (!this._supportOrderByWhenAggregateArray()) {
@@ -1623,12 +1623,12 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         let aggregatedArrayColumns
         if (query.__oneColumn) {
-            aggregatedArrayColumns = query.__columns['result']
+            aggregatedArrayColumns = query.columns['result']
             if (!aggregatedArrayColumns) {
                 throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'Result column for a select one column not found')
             }
         } else {
-            aggregatedArrayColumns = query.__columns
+            aggregatedArrayColumns = query.columns
         }
         return 'select ' +  this._appendAggregateArrayWrappedColumns(aggregatedArrayColumns, context, aggregateId) + ' from ('
     }

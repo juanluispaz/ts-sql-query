@@ -1,11 +1,13 @@
-// Each method of a query returns a copy of it, so the same query can be the starting point of several. Each class of
-// query writes its copy field by field: the copy must have the same fields, in the same order, as the query it comes
-// from: the fields of a query just created. A field missing from the copy would be lost on the next method called. And
-// each value is the same one: a method changes only its own field, and the copy starts its SQL and its params again.
+// Each method of a query returns a copy of it, so the same query can be the starting point of several. The query the
+// user holds is a facade with only its data under [impl]; each class of data writes its copy field by field: the copy
+// must have the same fields, in the same order, as the data it comes from: the fields of the data of a query just
+// created. A field missing from the copy would be lost on the next method called. And each value is the same one: a
+// method changes only its own field, and the copy starts its SQL and its withs again.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
+import { impl } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> { }
 
@@ -20,7 +22,13 @@ const tItem = new class TItem extends Table<DBConnection, 'TItem'> {
 
 const conn = new DBConnection(new MockQueryRunner(() => undefined))
 
-/** The fields of a query, as the copy must reproduce them */
+/** The data of a query, which the copy reproduces: the only own key of the query */
+function dataOf(query: object): object {
+    expect(Reflect.ownKeys(query)).toEqual([impl])
+    return (query as { [impl]: object })[impl]
+}
+
+/** The fields of the data of a query, as the copy must reproduce them */
 function fieldsOf(query: object): string[] {
     const keys = Reflect.ownKeys(query)
     const result: string[] = []
@@ -31,17 +39,20 @@ function fieldsOf(query: object): string[] {
 }
 
 /** Copies made from a query just created, which has every field: each copy must have the same ones */
-function expectCopiesWithTheFieldsOf(created: object, ...copies: object[]) {
+function expectCopiesWithTheFieldsOf(createdQuery: object, ...copies: object[]) {
+    const created = dataOf(createdQuery)
     for (let i = 0, length = copies.length; i < length; i++) {
-        const copy = copies[i]!
+        const copy = dataOf(copies[i]!)
         expect(copy).not.toBe(created)
         expect(Object.getPrototypeOf(copy)).toBe(Object.getPrototypeOf(created))
         expect(fieldsOf(copy)).toEqual(fieldsOf(created))
     }
 }
 
-/** The fields whose value the copy doesn't share with the query it comes from */
-function changedFieldsOf(original: object, copy: object): string[] {
+/** The fields whose value the data of the copy doesn't share with the data of the query it comes from */
+function changedFieldsOf(originalQuery: object, copyQuery: object): string[] {
+    const original = dataOf(originalQuery)
+    const copy = dataOf(copyQuery)
     const keys = Reflect.ownKeys(original)
     const result: string[] = []
     for (let i = 0, length = keys.length; i < length; i++) {
@@ -88,16 +99,16 @@ describe('QueryBuilderCopies', () => {
 
     test('a-copy-shares-every-value-but-the-one-its-method-changes', () => {
         // From a query just created, so that a value taken from another field isn't already in the query copied too;
-        // __params and __withs start again as new arrays in every copy
+        // the withs start again as a new array in every copy, and the params are created only when the SQL is written
         const select = conn.selectFrom(tItem)
-        expect(changedFieldsOf(select, select.where(tItem.id.greaterThan(0)))).toEqual(['__params', '__withs', '__where'])
+        expect(changedFieldsOf(select, select.where(tItem.id.greaterThan(0)))).toEqual(['__withs', '__where'])
         const compound = conn.selectFrom(tItem).select({ id: tItem.id }).union(conn.selectFrom(tItem).select({ id: tItem.id }))
-        expect(changedFieldsOf(compound, compound.orderBy('id'))).toEqual(['__params', '__orderBy', '__withs'])
+        expect(changedFieldsOf(compound, compound.orderBy('id'))).toEqual(['__orderBy', '__withs'])
         const insert = conn.insertInto(tItem)
-        expect(changedFieldsOf(insert, insert.set({ name: 'a' }))).toEqual(['__params', '__sets', '__withs'])
+        expect(changedFieldsOf(insert, insert.set({ name: 'a' }))).toEqual(['__sets', '__withs'])
         const update = conn.update(tItem)
-        expect(changedFieldsOf(update, update.set({ name: 'a' }))).toEqual(['__params', '__sets', '__withs'])
+        expect(changedFieldsOf(update, update.set({ name: 'a' }))).toEqual(['__sets', '__withs'])
         const deleteQuery = conn.deleteFrom(tItem)
-        expect(changedFieldsOf(deleteQuery, deleteQuery.where(tItem.id.equals(1)))).toEqual(['__params', '__where', '__withs'])
+        expect(changedFieldsOf(deleteQuery, deleteQuery.where(tItem.id.equals(1)))).toEqual(['__where', '__withs'])
     })
 })

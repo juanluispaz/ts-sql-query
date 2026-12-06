@@ -542,7 +542,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return super._inlineSelectAsValueForCondition(query, context)
         }
         if (query.__oneColumn) {
-            const columns = query.__columns
+            const columns = query.columns
             for (const prop in columns) {
                 const column = columns[prop]
                 if (isValueSource(column) && __isBooleanValueSource(__asNodeValueSource(column))) {
@@ -607,7 +607,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         
         const columns: FlatQueryColumns = {}
-        flattenQueryColumns(withData.selectData.__columns, columns, '')
+        flattenQueryColumns(withData.selectData.columns, columns, '')
 
         let result = ''
         for (const property in columns) {
@@ -661,7 +661,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (query.__type === 'compound' && !context.orderByOnWrapper && typeof expression === 'string' && !this._hasCustomizedColumns(query)) {
             // A compound query is ordered by the position of the column; the columns a customization adds come
             // before, and move the position of every column
-            const position = queryColumnPosition(query.__columns, expression)
+            const position = queryColumnPosition(query.columns, expression)
             if (position > 0) {
                 return position + ''
             }
@@ -784,7 +784,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return ' returning ' + idColumnSql + ' into ' + placeholder
         }
 
-        const result = this._buildQueryReturning(query.__columns, context)
+        const result = this._buildQueryReturning(query.columns, context)
         this._setContainsInsertReturningClause(context, !!result)
         return result
     }

@@ -102,19 +102,19 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
         __addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.selectData.__registerTableOrView(discovery, requiredTablesOrViews)
+        this.selectData.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.selectData.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.selectData.__getOldValues(discovery)
+        return this.selectData.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.selectData.__getValuesForInsert(discovery)
+        return this.selectData.getValuesForInsert(discovery)
     }
     protected override isAllowedWhenAllowed(discovery: Discovery): boolean {
-        return this.selectData.__isAllowed(discovery)
+        return this.selectData.isAllowed(discovery)
     }
     override asNull(): NodeValueSource {
         return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_inlineSelectAsValue'))

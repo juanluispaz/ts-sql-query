@@ -201,7 +201,7 @@ See [Operations of your own in a dynamic filter](../advanced/data-types/methods-
 | `OptionalityOf<X>` | Whether the value can be missing: `'required'`, `'optional'`… |
 | `DataTypeOf<X>` | The class of the data type of the value |
 | `CombinedOptionality<A, B>` | The optionality of a value computed from two: optional when one of them is |
-| `OperandOf<DataType>` | A value the data type works with: its own, or of the group it belongs to (an `int` and a `double`); `OperandOf<this>` in its class |
+| `OperandOf<DataType>` | A value the data type works with: its own, or of the group it belongs to (an `int` and a `double`); `OperandOf<this>` in its class; in a method of that class, the value source the method is called on (`this`) is an operand too, as in `this.add(this)` |
 | `IfValueSource<Source, Optionality>` | A condition, like the one `equals` gives |
 
 The result of a method keeps the source of every value it takes: `ValueSource<SourceOf<this> | SourceOf<VALUE>, ...>`. That is what makes a query reject a value of a table it doesn't have, or of another database. An example is in [Combining your type with other values](../advanced/data-types/branded-and-opaque-types.md#combining-your-type-with-other-values).

@@ -239,7 +239,7 @@ abstract class UnitsType extends IntegersType<Units, 'Units'> {
 | `OptionalityOf<X>` | Whether the value can be missing: `'required'`, `'optional'`… |
 | `DataTypeOf<X>` | The class of the data type of the value |
 | `CombinedOptionality<A, B>` | The optionality of a value computed from two: optional when one of them is |
-| `OperandOf<DataType>` | A value the data type works with: its own, or of the group it belongs to (an int and a double); `OperandOf<this>` in its class |
+| `OperandOf<DataType>` | A value the data type works with: its own, or of the group it belongs to (an int and a double); `OperandOf<this>` in its class; in a method of that class, the value source the method is called on (`this`) is an operand too, as in `this.add(this)` |
 
 A value given to the method, like `3`, is sent as a value of the type of the receiver: an integer for `UnitsType`. Keep `SourceOf<VALUE>` in the source of the result: it's what makes a query reject a value of a table it doesn't have. A method of its own can do the same with another name, like `times(factor: number)`, and write its SQL: see [Methods of your own](methods-of-your-own.md).
 

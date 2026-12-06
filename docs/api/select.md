@@ -104,11 +104,14 @@ interface SelectExpression {
     orderByFromStringIfValue(orderBy: string | null | undefined): this
     /** Specifies an order by dynamically, parsed from the provided array of clauses (each element is one order by clause) */
 
-    /** Specifies the maximum number of rows returned by the query; once */
-    limit(limit: number): this
+    /**
+     * Specifies the maximum number of rows returned by the query; once. A number, or an integer of the query (int,
+     * bigint or an integer of the user) of no table, never null; MySQL and MariaDB take only a number
+     */
+    limit(limit: number | NumberValueSource | BigintValueSource): this
     limitIfValue(limit: number | null | undefined): this
-    /** Specifies the number of first rows ignored by the query; once, also without limit */
-    offset(offset: number): this
+    /** Specifies the number of first rows ignored by the query; once, also without limit. Takes what limit takes */
+    offset(offset: number | NumberValueSource | BigintValueSource): this
     offsetIfValue(offset: number | null | undefined): this
 
     // Oracle's connect by syntax, only available on Oracle

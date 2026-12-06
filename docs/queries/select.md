@@ -812,6 +812,71 @@ const customerWithId: Promise<{
 
 `limitIfValue` and `offsetIfValue` do the same but they ignore `null` and `undefined`.
 
+Instead of a number, `limit` and `offset` also take a value of the query: an integer (`int`, `bigint` or an integer data type of yours) that refers to no table and is never null. That is a `const`, an operation of them, or a subquery that doesn't refer to the query, like the count of another table. For example, as many customers as there are companies:
+
+```ts
+const firstCustomers = await connection.selectFrom(tCustomer)
+    .select({
+        id: tCustomer.id,
+        firstName: tCustomer.firstName
+    })
+    .orderBy('id')
+    .limit(connection.selectFrom(tCompany).selectCountAll().forUseAsInlineQueryValue())
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    -- Not available on MariaDB
+    ```
+=== "MySQL"
+    ```mysql
+    -- Not available on MySQL
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        id as "id", 
+        first_name as "firstName" 
+    from customer 
+    order by "id" 
+    fetch next (select count(*) as "result" from company) rows only
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        id as id, 
+        first_name as "firstName" 
+    from customer 
+    order by id 
+    limit (select count(*) as result from company)
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        id as id, 
+        first_name as firstName 
+    from customer 
+    order by id 
+    limit (select count(*) as result from company)
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        id as id, 
+        first_name as firstName 
+    from customer 
+    order by id 
+    offset 0 rows 
+    fetch next (select count(*) as result from company) rows only
+    ```
+
+The parameters are: `[]`
+
+MySQL and MariaDB take only a number there: their `limit` and `offset` accept a number or a parameter, but not an expression nor a subquery, so a value of the query doesn't compile on them. A value that can be null, a column of a table of the query or a `double` doesn't compile on any database. `limitIfValue` and `offsetIfValue` take only a number.
+
 [Select page](select-page.md#limit-and-offset) explains how to use them to read a list page by page, together with the total of rows.
 
 ## Executing a select

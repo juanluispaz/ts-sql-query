@@ -10,6 +10,7 @@ import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { __asDBColumnValueSource } from '../../nodes/column.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { ToSql } from '../../nodes/queryPart.js'
+import { impl } from '../../nodes/impl.js'
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of
@@ -111,7 +112,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
         // MariaDB 13.0.1 reads the value before the update with OLD_VALUE(col) in the returning (MDEV-5092)
         if (this._connectionConfiguration.compatibilityVersion >= 13_000_001) {
             const nodeColumn = __asDBColumnValueSource(column)
-            const tableOrView = nodeColumn.__tableOrView
+            const tableOrView = nodeColumn[impl].tableOrView
             if (tableOrViewImplOf(tableOrView).oldValues) {
                 return 'old_value(' + this._escapedColumnName(nodeColumn) + ')'
             }

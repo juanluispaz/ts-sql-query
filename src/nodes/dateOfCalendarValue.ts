@@ -1,4 +1,6 @@
 import { isValueSource } from './valueSourceRoot.js'
+import { type NodeValueSource, ReceiverNode } from './NodeStrategy.js'
+import { impl } from './impl.js'
 
 /**
  * The date a month of a year or a day of a month was taken from with toPlainYearMonth or toPlainMonthDay, which has the
@@ -8,9 +10,10 @@ export function __dateOfCalendarValue<T>(valueSource: T): T {
     if (!isValueSource(valueSource)) {
         return valueSource
     }
-    const operation = (valueSource as { __operation?: unknown }).__operation
-    if (operation === '_toPlainYearMonth' || operation === '_toPlainMonthDay') {
-        return (valueSource as unknown as { __valueSource: T }).__valueSource
+    const node = (valueSource as unknown as NodeValueSource)[impl]
+    const operation = node.operationName()
+    if ((operation === '_toPlainYearMonth' || operation === '_toPlainMonthDay') && node instanceof ReceiverNode) {
+        return node.receiver as unknown as T
     }
     return valueSource
 }

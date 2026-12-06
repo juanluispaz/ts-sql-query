@@ -1,32 +1,33 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation1, SqlOperation2, SqlFunction0, SqlComparator0, SqlBoolean0 } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation, SqlOperation1, SqlOperation2, SqlFunction0, SqlComparator0, SqlBoolean0 } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { valueSourceNode, receiverValueSourceNode, type NodeValueSource, __newValueSource, __asNodeValueSource } from './NodeStrategy.js'
+import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, newValueSource, __asNodeValueSource } from './NodeStrategy.js'
 import { __typeClassOf } from './dataTypeClassOf.js'
+import { impl } from './impl.js'
 import { __addInlineQueryWiths, isSelectQuery } from './inlineSelect.js'
 import { getOptionalType2 } from './operands.js'
 import { __classOf, __isComputedTextClass, __keptClassOf, __unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { type HasOperation, type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
+import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from './queryPart.js'
 
 /**
  * The class the values given to an operation are converted with: the one of its result when it is of the data type of
  * the receiver (a value computed from it, or one of its values: the result says whether it keeps the type adapter and
  * its SQL data type), and the one of the receiver otherwise (a value compared with a column takes the column's)
  */
-function argumentClassOf(vs: NodeValueSource & { __valueSource: NodeValueSource, __operation: string }): DataTypeClass {
-    if (scalarOperations.has(vs.__operation)) {
+function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, operation: string): DataTypeClass {
+    if (scalarOperations.has(operation)) {
         // A number without a unit (a factor, a divisor, a number of decimals, an exponent, a base): the data type of
         // the receiver (the SQL builder decides by it), without its type adapter
-        return __unadaptedClassOf(__classOf(vs.__valueSource))
+        return __unadaptedClassOf(__classOf(receiver))
     }
-    const result = __classOf(vs)
-    const receiver = __classOf(vs.__valueSource)
-    if (__unadaptedClassOf(result) !== __unadaptedClassOf(receiver)) {
-        return receiver
+    const result = __classOf(node.valueSource)
+    const receiverClass = __classOf(receiver)
+    if (__unadaptedClassOf(result) !== __unadaptedClassOf(receiverClass)) {
+        return receiverClass
     }
     // A text given to an operation that gives a large object or a national text is a plain text
     return __isComputedTextClass(result) ? __unadaptedClassOf(result) : result
@@ -38,136 +39,142 @@ const scalarOperations = new Set(['_multiply', '_divide', '_roundn', '_power', '
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
 export function __priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): any {
     const vs = __asNodeValueSource(valueSource)
-    return __newSqlOperation0ValueSource('_prior', vs, __keptClassOf(vs, __typeClassOf(vs)), vs.__optionalType)
+    return __newSqlOperation0ValueSource('_prior', vs, __keptClassOf(vs, __typeClassOf(vs)), vs[impl].optionalType)
 }
 
 /** A function or an operator of the receiver alone (abs, length, negate, ...) */
-export interface SqlOperation0ValueSource extends NodeValueSource, HasOperation {
-    readonly __valueSource: NodeValueSource
-    readonly __operation: keyof SqlFunction0 | keyof SqlBoolean0
+export class SqlOperation0Node extends ReceiverNode {
+    readonly operation: keyof SqlFunction0 | keyof SqlBoolean0
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlFunction0 | keyof SqlBoolean0) {
+        super(optionalType, receiver)
+        this.operation = operation
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](context, this.receiver)
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
 }
 
-const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
-    ...receiverValueSourceNode,
-    __toSql(vs: SqlOperation0ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, vs.__valueSource)
-    },
-}
+export type SqlOperation0ValueSource = ValueSourceOf<SqlOperation0Node>
 
 function __newSqlOperation0ValueSource(operation: keyof SqlFunction0 | keyof SqlBoolean0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation0ValueSource {
-    const vs = __newValueSource<SqlOperation0ValueSource>(typeClass, optionalType, sqlOperation0ValueSourceNode)
-
-    vs.__valueSource = valueSource as NodeValueSource
-    vs.__operation = operation
-    return vs
+    return newValueSource(typeClass, new SqlOperation0Node(optionalType, valueSource as NodeValueSource, operation))
 }
 
 /** The receiver with a collation */
-interface SqlOperationCollateValueSource extends NodeValueSource, HasOperation {
-    readonly __valueSource: NodeValueSource
-    readonly __operation: '_collate'
-    readonly __collation: string
+class SqlOperationCollateNode extends ReceiverNode {
+    readonly collation: string
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, collation: string) {
+        super(optionalType, receiver)
+        this.collation = collation
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder._collate(context, this.receiver, this.collation)
+    }
+    override operationName(): keyof SqlOperation {
+        return '_collate'
+    }
 }
 
-const sqlOperationCollateValueSourceNode: NodeStrategy<SqlOperationCollateValueSource> = {
-    ...receiverValueSourceNode,
-    __toSql(vs: SqlOperationCollateValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._collate(context, vs.__valueSource, vs.__collation)
-    },
-}
-
-export function __newSqlOperationCollateValueSource(valueSource: AnyType | NodeValueSource, collation: string, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationCollateValueSource {
-    const vs = __newValueSource<SqlOperationCollateValueSource>(typeClass, optionalType, sqlOperationCollateValueSourceNode)
-    vs.__operation = '_collate'
-
-    vs.__valueSource = valueSource as NodeValueSource
-    vs.__collation = collation
-    return vs
+export function __newSqlOperationCollateValueSource(valueSource: AnyType | NodeValueSource, collation: string, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+    return newValueSource(typeClass, new SqlOperationCollateNode(optionalType, valueSource as NodeValueSource, collation))
 }
 
 /** `isNull` / `isNotNull` of the receiver */
-interface SqlOperationIsNullValueSource extends NodeValueSource, HasOperation {
-    readonly __valueSource: NodeValueSource
-    readonly __operation: keyof SqlComparator0
+class SqlOperationIsNullNode extends ReceiverNode {
+    readonly operation: keyof SqlComparator0
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlComparator0) {
+        super(optionalType, receiver)
+        this.operation = operation
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](context, this.receiver)
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
 }
 
-const sqlOperationIsNullValueSourceNode: NodeStrategy<SqlOperationIsNullValueSource> = {
-    ...receiverValueSourceNode,
-    __toSql(vs: SqlOperationIsNullValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, vs.__valueSource)
-    },
+export function __newSqlOperationIsNullValueSource(operation: keyof SqlComparator0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+    return newValueSource(typeClass, new SqlOperationIsNullNode(optionalType, valueSource as NodeValueSource, operation))
 }
 
-export function __newSqlOperationIsNullValueSource(operation: keyof SqlComparator0, valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationIsNullValueSource {
-    const vs = __newValueSource<SqlOperationIsNullValueSource>(typeClass, optionalType, sqlOperationIsNullValueSourceNode)
+/** What an operation of the receiver with one operand is and reaches, applied always or only when the operand has a value */
+export abstract class SqlOperation1BaseNode extends ReceiverNode {
+    readonly operation: keyof SqlOperation1
+    readonly value: any
 
-    vs.__valueSource = valueSource as NodeValueSource
-    vs.__operation = operation
-    return vs
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: any) {
+        super(optionalType, receiver)
+        this.operation = operation
+        this.value = value
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver, this.operation))
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        this.receiver.__addWiths(discovery, withs)
+        __addWiths(this.value, discovery, withs)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.receiver.__getOldValues(discovery) || __getOldValues(this.value, discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.receiver.__getValuesForInsert(discovery) || __getValuesForInsert(this.value, discovery)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        return this.receiver.__isAllowed(discovery) && __isAllowed(this.value, discovery)
+    }
+    override hasAggregation(discovery: Discovery): boolean {
+        return this.receiver.__hasAggregation(discovery) || __hasAggregation(this.value, discovery)
+    }
 }
 
 /** A function or an operator of the receiver with one operand (equals, add, concat, valueWhenNull, is, ...); the flattening of a concat recognises it (`__isOperation1`) */
-export interface SqlOperation1ValueSource extends NodeValueSource, HasOperation {
-    readonly __valueSource: NodeValueSource
-    readonly __operation: keyof SqlOperation1
-    readonly __value: any
+export class SqlOperation1Node extends SqlOperation1BaseNode {
 }
 
-export const sqlOperation1ValueSourceNode: NodeStrategy<SqlOperation1ValueSource> = {
-    ...valueSourceNode,
-    __toSql(vs: SqlOperation1ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, vs.__operation, vs.__value), vs.__value, argumentClassOf(vs))
-    },
-    __addWiths(vs: SqlOperation1ValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(discovery, withs)
-        __addWiths(vs.__value, discovery, withs)
-    },
-    __registerTableOrView(vs: SqlOperation1ValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
-        __registerTableOrView(vs.__value, discovery, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: SqlOperation1ValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(vs.__value, discovery, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: SqlOperation1ValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(discovery) || __getOldValues(vs.__value, discovery)
-    },
-    __getValuesForInsert(vs: SqlOperation1ValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(discovery) || __getValuesForInsert(vs.__value, discovery)
-    },
-    __isAllowed(vs: SqlOperation1ValueSource, discovery: Discovery): boolean {
-        return vs.__valueSource.__isAllowed(discovery) && __isAllowed(vs.__value, discovery)
-    },
-    __hasAggregation(vs: SqlOperation1ValueSource, discovery: Discovery): boolean {
-        return vs.__valueSource.__hasAggregation(discovery) || __hasAggregation(vs.__value, discovery)
-    },
-}
+export type SqlOperation1ValueSource = ValueSourceOf<SqlOperation1Node>
 
 export function __newSqlOperation1ValueSource(operation: keyof SqlOperation1, valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation1ValueSource {
-    const vs = __newValueSource<SqlOperation1ValueSource>(typeClass, optionalType, sqlOperation1ValueSourceNode)
-
-    vs.__valueSource = valueSource as NodeValueSource
-    vs.__operation = operation
-    vs.__value = value
-    return vs
+    return newValueSource(typeClass, new SqlOperation1Node(optionalType, valueSource as NodeValueSource, operation, value))
 }
 
-/** `in` / `notIn` with a list, a value source or a select */
-interface SqlOperationInValueSource extends NodeValueSource, HasOperation {
-    readonly __valueSource: NodeValueSource
-    readonly __operation: '_in' | '_notIn'
-    readonly __value: any
-}
+/** What `in` / `notIn` with a list, a value source or a select is and reaches, applied always or only with a value */
+export abstract class SqlOperationInBaseNode extends ReceiverNode {
+    readonly operation: '_in' | '_notIn'
+    readonly value: any
 
-export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSource> = {
-    ...valueSourceNode,
-    __toSql(vs: SqlOperationInValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, vs.__operation, vs.__value), vs.__value, argumentClassOf(vs))
-    },
-    __addWiths(vs: SqlOperationInValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(discovery, withs)
-        const values = vs.__value
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: '_in' | '_notIn', value: any) {
+        super(optionalType, receiver)
+        this.operation = operation
+        this.value = value
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value), this.value, argumentClassOf(this, this.receiver, this.operation))
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        this.receiver.__addWiths(discovery, withs)
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 __addWiths(values[i], discovery, withs)
@@ -179,10 +186,10 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
                 __addWiths(values, discovery, withs)
             }
         }
-    },
-    __registerTableOrView(vs: SqlOperationInValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
-        const values = vs.__value
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 __registerTableOrView(values[i], discovery, requiredTablesOrViews)
@@ -190,10 +197,10 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
         } else {
             __registerTableOrView(values, discovery, requiredTablesOrViews)
         }
-    },
-    __registerRequiredColumn(vs: SqlOperationInValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        const values = vs.__value
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 __registerRequiredColumn(values[i], discovery, requiredColumns, onlyForTablesOrViews)
@@ -201,13 +208,13 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
         } else {
             __registerRequiredColumn(values, discovery, requiredColumns, onlyForTablesOrViews)
         }
-    },
-    __getOldValues(vs: SqlOperationInValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        let result = vs.__valueSource.__getOldValues(discovery)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        let result = this.receiver.__getOldValues(discovery)
         if (result) {
             return result
         }
-        const values = vs.__value
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 result = __getOldValues(values[i], discovery)
@@ -219,13 +226,13 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
             return __getOldValues(values, discovery)
         }
         return undefined
-    },
-    __getValuesForInsert(vs: SqlOperationInValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        let result = vs.__valueSource.__getValuesForInsert(discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        let result = this.receiver.__getValuesForInsert(discovery)
         if (result) {
             return result
         }
-        const values = vs.__value
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 result = __getValuesForInsert(values[i], discovery)
@@ -237,13 +244,13 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
             return __getValuesForInsert(values, discovery)
         }
         return undefined
-    },
-    __isAllowed(vs: SqlOperationInValueSource, discovery: Discovery): boolean {
-        let result = vs.__valueSource.__isAllowed(discovery)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        let result = this.receiver.__isAllowed(discovery)
         if (!result) {
             return false
         }
-        const values = vs.__value
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 result = __isAllowed(values[i], discovery)
@@ -255,12 +262,12 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
             return __isAllowed(values, discovery)
         }
         return true
-    },
-    __hasAggregation(vs: SqlOperationInValueSource, discovery: Discovery): boolean {
-        if (vs.__valueSource.__hasAggregation(discovery)) {
+    }
+    override hasAggregation(discovery: Discovery): boolean {
+        if (this.receiver.__hasAggregation(discovery)) {
             return true
         }
-        const values = vs.__value
+        const values = this.value
         if (Array.isArray(values)) {
             for (let i = 0, length = values.length; i < length; i++) {
                 if (__hasAggregation(values[i], discovery)) {
@@ -270,93 +277,89 @@ export const sqlOperationInValueSourceNode: NodeStrategy<SqlOperationInValueSour
             return false
         }
         return __hasAggregation(values, discovery)
-    },
+    }
 }
 
-export function __newSqlOperationInValueSource(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationInValueSource {
-    const vs = __newValueSource<SqlOperationInValueSource>(typeClass, optionalType, sqlOperationInValueSourceNode)
+/** `in` / `notIn` with a list, a value source or a select */
+class SqlOperationInNode extends SqlOperationInBaseNode {
+}
 
-    vs.__valueSource = valueSource as NodeValueSource
-    vs.__operation = operation
-    vs.__value = value
-    return vs
+export function __newSqlOperationInValueSource(operation: '_in' | '_notIn', valueSource: AnyType | NodeValueSource, value: any, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+    return newValueSource(typeClass, new SqlOperationInNode(optionalType, valueSource as NodeValueSource, operation, value))
+}
+
+/** What a function of the receiver with two operands is and reaches, applied always or only when the operands have a value */
+export abstract class SqlOperation2BaseNode extends ReceiverNode {
+    readonly operation: keyof SqlOperation2
+    readonly value: any
+    readonly value2: any
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: any, value2: any) {
+        super(optionalType, receiver)
+        this.operation = operation
+        this.value = value
+        this.value2 = value2
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2), this.value, this.value2, argumentClassOf(this, this.receiver, this.operation))
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation
+    }
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        this.receiver.__addWiths(discovery, withs)
+        __addWiths(this.value, discovery, withs)
+        __addWiths(this.value2, discovery, withs)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+        __registerTableOrView(this.value, discovery, requiredTablesOrViews)
+        __registerTableOrView(this.value2, discovery, requiredTablesOrViews)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.value, discovery, requiredColumns, onlyForTablesOrViews)
+        __registerRequiredColumn(this.value2, discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.receiver.__getOldValues(discovery) || __getOldValues(this.value, discovery) || __getOldValues(this.value2, discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.receiver.__getValuesForInsert(discovery) || __getValuesForInsert(this.value, discovery) || __getValuesForInsert(this.value2, discovery)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        return this.receiver.__isAllowed(discovery) && __isAllowed(this.value, discovery) && __isAllowed(this.value2, discovery)
+    }
+    override hasAggregation(discovery: Discovery): boolean {
+        return this.receiver.__hasAggregation(discovery) || __hasAggregation(this.value, discovery) || __hasAggregation(this.value2, discovery)
+    }
 }
 
 /** A function of the receiver with two operands (between, substr, replaceAll, ...) */
-export interface SqlOperation2ValueSource extends NodeValueSource, HasOperation {
-    readonly __valueSource: NodeValueSource
-    readonly __operation: keyof SqlOperation2
-    readonly __value: any
-    readonly __value2: any
+export class SqlOperation2Node extends SqlOperation2BaseNode {
 }
 
-export const sqlOperation2ValueSourceNode: NodeStrategy<SqlOperation2ValueSource> = {
-    ...valueSourceNode,
-    __toSql(vs: SqlOperation2ValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[vs.__operation](context, sqlBuilder._typedOperand(vs.__valueSource, vs.__operation, vs.__value, vs.__value2), vs.__value, vs.__value2, argumentClassOf(vs))
-    },
-    __addWiths(vs: SqlOperation2ValueSource, discovery: Discovery, withs: Array<IWithView<any>>): void {
-        vs.__valueSource.__addWiths(discovery, withs)
-        __addWiths(vs.__value, discovery, withs)
-        __addWiths(vs.__value2, discovery, withs)
-    },
-    __registerTableOrView(vs: SqlOperation2ValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
-        __registerTableOrView(vs.__value, discovery, requiredTablesOrViews)
-        __registerTableOrView(vs.__value2, discovery, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: SqlOperation2ValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(vs.__value, discovery, requiredColumns, onlyForTablesOrViews)
-        __registerRequiredColumn(vs.__value2, discovery, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: SqlOperation2ValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        return vs.__valueSource.__getOldValues(discovery) || __getOldValues(vs.__value, discovery) || __getOldValues(vs.__value2, discovery)
-    },
-    __getValuesForInsert(vs: SqlOperation2ValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        return vs.__valueSource.__getValuesForInsert(discovery) || __getValuesForInsert(vs.__value, discovery) || __getValuesForInsert(vs.__value2, discovery)
-    },
-    __isAllowed(vs: SqlOperation2ValueSource, discovery: Discovery): boolean {
-        return vs.__valueSource.__isAllowed(discovery) && __isAllowed(vs.__value, discovery) && __isAllowed(vs.__value2, discovery)
-    },
-    __hasAggregation(vs: SqlOperation2ValueSource, discovery: Discovery): boolean {
-        return vs.__valueSource.__hasAggregation(discovery) || __hasAggregation(vs.__value, discovery) || __hasAggregation(vs.__value2, discovery)
-    },
-}
+export type SqlOperation2ValueSource = ValueSourceOf<SqlOperation2Node>
 
 export function __newSqlOperation2ValueSource(operation: keyof SqlOperation2, valueSource: AnyType | NodeValueSource, value: any, value2: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperation2ValueSource {
-    const vs = __newValueSource<SqlOperation2ValueSource>(typeClass, optionalType, sqlOperation2ValueSourceNode)
-
-    vs.__valueSource = valueSource as NodeValueSource
-    vs.__operation = operation
-    vs.__value = value
-    vs.__value2 = value2
-    return vs
+    return newValueSource(typeClass, new SqlOperation2Node(optionalType, valueSource as NodeValueSource, operation, value, value2))
 }
 
 /** The SQL of the receiver as it is, with another optionality or class */
-interface NoopValueSource extends NodeValueSource {
-    readonly __valueSource: NodeValueSource
+export class NoopNode extends ReceiverNode {
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return this.receiver.__toSql(sqlBuilder, context, forceTypeCast)
+    }
 }
 
-export const noopValueSourceNode: NodeStrategy<NoopValueSource> = {
-    ...receiverValueSourceNode,
-    __toSql(vs: NoopValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        return vs.__valueSource.__toSql(sqlBuilder, context, forceTypeCast)
-    },
-}
-
-export function __newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NoopValueSource {
-    const vs = __newValueSource<NoopValueSource>(typeClass, optionalType, noopValueSourceNode)
-
-    vs.__valueSource = valueSource as NodeValueSource
-    return vs
+export function __newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
+    return newValueSource(typeClass, new NoopNode(optionalType, valueSource as NodeValueSource))
 }
 
 /** An operation of the value source alone, whose result has the class given (with its type adapter, if any) */
 export function __operation0(valueSource: AnyType | AnyValueSource, operation: keyof SqlFunction0 | keyof SqlBoolean0, typeClass: DataTypeClass): any {
     const vs = __asNodeValueSource(valueSource)
-    return __newSqlOperation0ValueSource(operation, vs, typeClass, vs.__optionalType)
+    return __newSqlOperation0ValueSource(operation, vs, typeClass, vs[impl].optionalType)
 }
 
 /** An operation of the value source with a value, whose result has the class given (with its type adapter, if any) */

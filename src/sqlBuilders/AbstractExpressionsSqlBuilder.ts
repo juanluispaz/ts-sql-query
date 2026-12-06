@@ -19,6 +19,7 @@ import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { ZonedTextInstantOperand, __zonedTextInstantValue } from './temporalSql.js'
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
 import type { ToSql } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 // The characters of the names of collations written without quotes on MariaDB and MySQL (`utf8mb4_bin`): `#` would
 // start a comment there
@@ -131,7 +132,7 @@ export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCo
         if (!isValueSource(value)) {
             return false
         }
-        return __asNodeValueSource(value).__optionalType !== 'required'
+        return __asNodeValueSource(value)[impl].optionalType !== 'required'
     }
     _hasSameBooleanTypeAdapter(valueSource: DBColumn, value: DBColumn): valueSource is DBColumn  {
         if (__isColumn(valueSource) && __isColumn(value)) {

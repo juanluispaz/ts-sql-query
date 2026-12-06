@@ -9,8 +9,8 @@ import type { DBColumn } from '../tables/Column.js'
 import { type DefaultTypeAdapter, type ProjectionComparison, type ProjectionOutput, CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { type DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { ConnectionConfiguration, QueryRunner } from '../queryRunners/QueryRunner.js'
-import { __isAggregateValueAsArray, __isAllowWhenAggregateValueAsArray } from '../nodes/nodeQuestions.js'
-import { __asDBColumnValueSource } from '../nodes/column.js'
+import { __isAggregateValueAsArray } from '../nodes/nodeQuestions.js'
+import { __asDBColumnValueSource, type DBColumnValueSource } from '../nodes/column.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
@@ -21,6 +21,7 @@ import type { ILogicalValueSource } from '../typeSystem/base.js'
 import { __classOf, __unadaptedClassOf, __sqlDataTypeOf } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { type ToSql, Discovery, hasToSql, operationOf } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 // The text of an identifier that needs no quotes, when the escape is strict
 const plainIdentifier = /^[a-zA-Z_][a-zA-Z0-9_]*$/
@@ -47,29 +48,6 @@ export function __endOfQuotedNamePart(identifier: string, i: number, open: strin
     return end + 1
 }
 
-// Where a column keeps its escaped name, per class of connection: see README.md, "Invariants and traps"
-const escapedNameKey: unique symbol = Symbol('escapedName')
-type EscapedNames = { [escapedNameKey]?: (string | undefined)[] }
-
-function keptEscapedName(owner: object, key: typeof escapedNameKey, connectionClassId: number): string | undefined {
-    if (!Object.hasOwn(owner, key)) {
-        return undefined
-    }
-    return (owner as EscapedNames)[key]![connectionClassId]
-}
-
-function keepEscapedName(owner: object, key: typeof escapedNameKey, connectionClassId: number, escaped: string): void {
-    if (Object.hasOwn(owner, key)) {
-        (owner as EscapedNames)[key]![connectionClassId] = escaped
-        return
-    }
-    if (!Object.isExtensible(owner)) {
-        return
-    }
-    const kept: (string | undefined)[] = []
-    kept[connectionClassId] = escaped
-    Object.defineProperty(owner, key, { value: kept })
-}
 
 export abstract class AbstractSqlBuilderCore {
     _defaultTypeAdapter!: DefaultTypeAdapter
@@ -281,15 +259,21 @@ export abstract class AbstractSqlBuilderCore {
         return this._connectionConfiguration.escape(identifier, strict, allowReservedKeyword)
     }
     /** The name of the column escaped (strict), kept on the column */
-    _escapedColumnName(nodeColumn: { __name: string }): string {
+    _escapedColumnName(column: DBColumnValueSource): string {
+        const node = column[impl]
         if (!this._keepsEscapedNames) {
-            return this._escape(nodeColumn.__name, true)
+            return this._escape(node.name, true)
         }
         const connectionClassId = this._connectionClassId
-        let escaped = keptEscapedName(nodeColumn, escapedNameKey, connectionClassId)
+        let kept = node.escapedNames
+        let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(nodeColumn.__name, true)
-            keepEscapedName(nodeColumn, escapedNameKey, connectionClassId, escaped)
+            escaped = this._escape(node.name, true)
+            if (kept === undefined) {
+                kept = []
+                node.escapedNames = kept
+            }
+            kept[connectionClassId] = escaped
         }
         return escaped
     }
@@ -376,7 +360,7 @@ export abstract class AbstractSqlBuilderCore {
     }
     _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const tableOrView = nodeColumn.__tableOrView
+        const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
 
         const forceAliasFor = context.forceAliasFor
@@ -393,9 +377,9 @@ export abstract class AbstractSqlBuilderCore {
 
         if (fakeNamesOf && fakeNamesOf.has(tableOrView)) {
             if (tableOrViewImpl.as) {
-                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn.__name), true)
+                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)
             } else {
-                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn.__name), true)
+                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
             }
         }
 
@@ -897,13 +881,14 @@ export abstract class AbstractSqlBuilderCore {
             return undefined
         }
         const column = columns[property]
-        if (!__isAggregateValueAsArray(column) || !column.__aggregatedArrayDistinct) {
+        if (!__isAggregateValueAsArray(column)) {
             return undefined
         }
-        if (__isAllowWhenAggregateValueAsArray(column) && !column.__allowed) {
+        const node = column[impl]
+        if (!node.distinct || !node.allowed) {
             return undefined
         }
-        const aggregatedArrayColumns = column.__aggregatedArrayColumns
+        const aggregatedArrayColumns = node.aggregatedArray!.columns
         const values: FlatQueryColumns = {}
         if (isValueSource(aggregatedArrayColumns)) {
             values['result'] = aggregatedArrayColumns

@@ -8,6 +8,7 @@ import { __newNoopValueSource } from '../nodes/operations.js'
 import { __asRequiredInOptionalObjectOf, __ignoreWhenAsNullOf, __onlyWhenOrNullOf } from '../nodes/valueSourceRoot.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
+import { impl } from '../nodes/impl.js'
 
 /** The type in the database of an aggregated array: a JSON document */
 const aggregatedArraySqlDataType: SqlDataType = { family: 'document', format: 'json' }
@@ -23,9 +24,9 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
     useEmptyArrayForNoValue(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'required'>
     useEmptyArrayForNoValue(): any {
         const vs = __asNodeValueSource(this)
-        const nodeWithOptionalType = vs.__node.withOptionalType
-        if (nodeWithOptionalType) {
-            return nodeWithOptionalType(vs, 'required')
+        const nodeResult = vs[impl].withOptionalType('required')
+        if (nodeResult) {
+            return nodeResult
         }
         const result = __newNoopValueSource(vs, __keptClassOf(vs, __sameTypeClassOf(vs)), 'required')
         __keepAggregatedArrayShape(result, vs)
@@ -38,9 +39,9 @@ export abstract class AggregatedArraysType<VALUE_TYPE> extends ValueSourceBaseTy
     asOptionalNonEmptyArray(): ValueSource<SourceOf<this>, DataTypeOf<this>, 'optional'>
     asOptionalNonEmptyArray(): any {
         const vs = __asNodeValueSource(this)
-        const nodeWithOptionalType = vs.__node.withOptionalType
-        if (nodeWithOptionalType) {
-            return nodeWithOptionalType(vs, 'optional')
+        const nodeResult = vs[impl].withOptionalType('optional')
+        if (nodeResult) {
+            return nodeResult
         }
         const result = __newNoopValueSource(vs, __keptClassOf(vs, __sameTypeClassOf(vs)), 'optional')
         __keepAggregatedArrayShape(result, vs)
@@ -90,7 +91,6 @@ export abstract class AggregatedArrayProjectableAsNullableType<VALUE_TYPE, STRIC
     projectingOptionalValuesAsNullable(): ValueSource<SourceOf<this>, AggregatedArrayType<STRICT_VALUE_TYPE>, OptionalityOf<this>>
     projectingOptionalValuesAsNullable(): any {
         const vs = __asNodeValueSource(this)
-        const nodeProjectingOptionalValuesAsNullable = vs.__node.projectingOptionalValuesAsNullable
-        return nodeProjectingOptionalValuesAsNullable ? nodeProjectingOptionalValuesAsNullable(vs) : vs
+        return vs[impl].projectingOptionalValuesAsNullable() ?? vs
     }
 }

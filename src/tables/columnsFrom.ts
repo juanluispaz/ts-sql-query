@@ -7,11 +7,11 @@ import type { OptionalType } from '../typeSystem/valueSource.js'
 import { __newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape } from '../nodes/NodeStrategy.js'
-import { type InCreation, __inCreation } from '../nodes/inCreation.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { tableOrViewImplOf } from './TableOrViewImpl.js'
 import { isUsableValue } from './queryColumns.js'
 import { type Discovery, __registerTableOrView } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 /**
  * The class of a column of a with or of a compound select: the value of the expression of the select, with its type
@@ -24,8 +24,8 @@ export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeCl
 }
 
 // See src/complexProjections/README.md, "The run-time twins"
-function withColumnOptionalType(withColumn: InCreation<DBColumnValueSource>, optionalType: OptionalType): void {
-    withColumn.__optionalType = optionalType === 'required' ? 'required' : 'optional'
+function withColumnOptionalType(withColumn: DBColumnValueSource, optionalType: OptionalType): void {
+    withColumn[impl].optionalType = optionalType === 'required' ? 'required' : 'optional'
 }
 
 export function createColumnsFrom(discovery: Discovery, columns: QueryColumns, target: QueryColumns, table: AnyTableOrView, forWithView: boolean) {
@@ -40,11 +40,11 @@ function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, targ
         }
         if (isValueSource(column)) {
             const nodeColumn = __asNodeValueSource(column)
-            const withColumn = __inCreation(__newDBColumn(projectedColumnClassOf(nodeColumn), table, prefix + property))
+            const withColumn = __newDBColumn(projectedColumnClassOf(nodeColumn), table, prefix + property)
             if (forWithView) {
-                withColumnOptionalType(withColumn, nodeColumn.__optionalType)
+                withColumnOptionalType(withColumn, nodeColumn[impl].optionalType)
             } else {
-                let optionalType = nodeColumn.__optionalType
+                let optionalType = nodeColumn[impl].optionalType
                 switch(rule) {
                     case 1:
                         if (optionalType === 'originallyRequired') {
@@ -63,7 +63,7 @@ function createColumnsOfObject(discovery: Discovery, columns: QueryColumns, targ
                         }
                         break
                 }
-                withColumn.__optionalType = optionalType
+                withColumn[impl].optionalType = optionalType
             }
             __keepAggregatedArrayShape(withColumn, nodeColumn)
             target[property] = withColumn
@@ -87,7 +87,7 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
         }
         if (isValueSource(column)) {
             const nodeColumn = __asNodeValueSource(column)
-            const optionalType = nodeColumn.__optionalType
+            const optionalType = nodeColumn[impl].optionalType
 
             switch (optionalType) {
             case 'requiredInOptionalObject':

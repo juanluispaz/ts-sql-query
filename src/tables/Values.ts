@@ -7,7 +7,6 @@ import type { Column } from './Column.js'
 import { __flattenSets } from './columnPaths.js'
 import { __asColumn, __asOptionalColumn, __asDBColumnValueSource } from '../nodes/column.js'
 import { __isColumn } from '../nodes/nodeQuestions.js'
-import { __inCreation } from '../nodes/inCreation.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { connection, dontCallConstructor, isTableOrViewObject, source, type } from '../vocabulary/symbols.js'
 import type { MandatoryInsertSets } from '../expressions/insert.js'
@@ -56,7 +55,7 @@ function setColumnsName(columns: QueryColumns, prefix: string): void {
         if (__isColumn(column)) {
             const nodeColumn = __asDBColumnValueSource(column)
             // The columns of the values being created
-            __inCreation(nodeColumn).__name = prefix + prop
+            nodeColumn[impl].name = prefix + prop
         } else if (isValueSource(column)) {
             continue // Computed value
         } else {

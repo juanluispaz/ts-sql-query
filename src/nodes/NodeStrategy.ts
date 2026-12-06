@@ -1,112 +1,161 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
+import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
+import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
 import type { AnyType, ILogicalValue } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
-import type { InCreation } from './inCreation.js'
-import type { ToSql, IQueryDataDiscovery, NodeStrategy } from './queryPart.js'
+import { impl } from './impl.js'
+import { type ToSql, type IQueryDataDiscovery, type Discovery, QueryPart } from './queryPart.js'
 
 /** A value source at run time: see README.md, "A value source for TypeScript and at run time" */
 export interface NodeValueSource extends AnyValueSource, IQueryDataDiscovery, ToSql {
-    readonly __node: NodeStrategy<any>
-    readonly __optionalType: OptionalType
+    readonly [impl]: ValueSourceNode
     readonly __typeAdapter: TypeAdapter | undefined
-    /**
-     * Only on a value source the user declared an aggregate (an aggregate fragment, the result of a function of
-     * aggregate fragments): the aggregates of the library say it in their node (`__hasAggregation`)
-     */
-    readonly __isAggregate?: boolean | undefined
-    /**
-     * Only on an aggregated array (and on what keeps one: `allowWhen`, the column of a `with`, ...): the shape of its
-     * elements, which the result reads
-     */
-    readonly __aggregatedArrayColumns?: __AggregatedArrayColumns | AnyValueSource | undefined
-    readonly __aggregatedArrayMode?: __AggregatedArrayMode | undefined
-    readonly __aggregatedProjectingOptionalValuesAsNullable?: boolean | undefined
-    /** Only on an aggregate function that gives an array (`aggregateAsArray`, ...) */
-    readonly __aggregatedArrayDistinct?: boolean | undefined
-
     isConstValue(): boolean
     getConstValue(): any
+}
+
+/** A value source whose node is of the class given */
+export type ValueSourceOf<NODE extends ValueSourceNode> = NodeValueSource & { readonly [impl]: NODE }
+
+/** The shape of the elements of an aggregated array, which the result reads */
+export class AggregatedArrayShape {
+    readonly columns: __AggregatedArrayColumns | AnyValueSource
+    readonly mode: __AggregatedArrayMode
+    readonly projectingOptionalValuesAsNullable: boolean | undefined
+    /** Whether a number of its elements is read from its text: computed the first time the result reads it */
+    needsTheTextOfItsNumbers: boolean | undefined
+
+    constructor(columns: __AggregatedArrayColumns | AnyValueSource, mode: __AggregatedArrayMode, projectingOptionalValuesAsNullable: boolean | undefined) {
+        this.columns = columns
+        this.mode = mode
+        this.projectingOptionalValuesAsNullable = projectingOptionalValuesAsNullable
+        this.needsTheTextOfItsNumbers = undefined
+    }
+}
+
+/**
+ * The state of a value source and how it is written and what it reaches: the `[impl]` of the value source, see
+ * README.md, "The node is the state of a value source"
+ */
+export abstract class ValueSourceNode extends QueryPart {
+    /** The value source of this node: the value source sets it when it is created with it */
+    valueSource: NodeValueSource = undefined!
+    optionalType: OptionalType
+    /** Only on a value source the user declared an aggregate (an aggregate fragment, the result of a function of aggregate fragments) */
+    isAggregate: boolean = false
+    /** Only on an aggregated array (and on what keeps one: `allowWhen`, the column of a `with`, ...) */
+    aggregatedArray: AggregatedArrayShape | undefined = undefined
+
+    constructor(optionalType: OptionalType) {
+        super()
+        this.optionalType = optionalType
+    }
+
+    abstract toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
+    toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return this.toSql(sqlBuilder, context, forceTypeCast)
+    }
+    /** The operation it writes, which decides its parentheses; none by default */
+    operationName(): keyof SqlOperation | undefined {
+        return undefined
+    }
+    override hasAggregation(_discovery: Discovery): boolean {
+        return this.isAggregate
+    }
+    isConstValue(): boolean {
+        return false
+    }
+    getConstValue(): any {
+        throw new TsSqlProcessingError({ reason: 'EXPRESSION_IS_NOT_CONST' }, 'You are trying to access to the const value when the expression is not const')
+    }
+
+    // The hooks of the methods of a value source that depend on its node: undefined is the general form, which the
+    // method makes (see README.md, "What a node does")
+
+    valueWhenNoValue(_value: unknown): unknown {
+        return undefined
+    }
+    asRequiredInOptionalObject(): NodeValueSource | undefined {
+        return undefined
+    }
+    withOptionalType(_optionalType: OptionalType): NodeValueSource | undefined {
+        return undefined
+    }
+    asNull(): NodeValueSource | undefined {
+        return undefined
+    }
+    allowWhen(_allowed: boolean, _error: Error): NodeValueSource | undefined {
+        return undefined
+    }
+    projectingOptionalValuesAsNullable(): NodeValueSource | undefined {
+        return undefined
+    }
+}
+
+/** A node that wraps another value source, its receiver: it reaches what its receiver reaches */
+export abstract class ReceiverNode extends ValueSourceNode {
+    readonly receiver: NodeValueSource
+
+    constructor(optionalType: OptionalType, receiver: NodeValueSource) {
+        super(optionalType)
+        this.receiver = receiver
+    }
+
+    override addWiths(discovery: Discovery, withs: Array<IWithView<any>>): void {
+        this.receiver.__addWiths(discovery, withs)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerTableOrView(discovery, requiredTablesOrViews)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.receiver.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.receiver.__getOldValues(discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.receiver.__getValuesForInsert(discovery)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        return this.receiver.__isAllowed(discovery)
+    }
+    override hasAggregation(discovery: Discovery): boolean {
+        return this.receiver.__hasAggregation(discovery)
+    }
 }
 
 export function __asNodeValueSource(valueSource: AnyValueSource | ILogicalValue | AnyType): NodeValueSource {
     return valueSource as unknown as NodeValueSource
 }
 
-export function __newValueSource<VS extends NodeValueSource>(typeClass: DataTypeClass, optionalType: OptionalType, node: NodeStrategy<VS>): InCreation<VS> {
-    const vs = new (typeClass as unknown as ValueSourceConstructor)(optionalType) as InCreation<VS>
-    vs.__node = node
-    return vs
+/** The node of a value source of the public types, of a condition or of `this` in a method of a class */
+export function nodeOf(valueSource: AnyValueSource | ILogicalValue | AnyType | NodeValueSource): ValueSourceNode {
+    return (valueSource as unknown as NodeValueSource)[impl]
 }
 
-export function __copyOfValueSource<VS extends NodeValueSource>(valueSource: VS): InCreation<VS> {
-    const copy = Object.create(Object.getPrototypeOf(valueSource))
-    Object.assign(copy, valueSource)
-    return copy
+/** The value source of the class given (with its type adapter, if any) with the node given */
+export function newValueSource<NODE extends ValueSourceNode>(typeClass: DataTypeClass, node: NODE): ValueSourceOf<NODE> {
+    return new (typeClass as unknown as ValueSourceConstructor)(node) as ValueSourceOf<NODE>
 }
 
-export function __keepAggregatedArrayShape(valueSource: InCreation<NodeValueSource>, source: NodeValueSource): void {
-    if (source.__aggregatedArrayColumns) {
-        valueSource.__aggregatedArrayColumns = source.__aggregatedArrayColumns
-        valueSource.__aggregatedArrayMode = source.__aggregatedArrayMode
-        valueSource.__aggregatedProjectingOptionalValuesAsNullable = source.__aggregatedProjectingOptionalValuesAsNullable
+/** A copy of the node, for a value source of the same class that changes one of its fields */
+export function copyOfNode<NODE extends ValueSourceNode>(node: NODE): NODE {
+    return Object.assign(Object.create(Object.getPrototypeOf(node)) as NODE, node)
+}
+
+/** A value source of the same class as the one given, with the node given */
+export function newValueSourceLike<NODE extends ValueSourceNode>(valueSource: NodeValueSource, node: NODE): ValueSourceOf<NODE> {
+    return new (valueSource.constructor as ValueSourceConstructor)(node) as ValueSourceOf<NODE>
+}
+
+export function __keepAggregatedArrayShape(valueSource: NodeValueSource, source: NodeValueSource): void {
+    const aggregatedArray = source[impl].aggregatedArray
+    if (aggregatedArray) {
+        valueSource[impl].aggregatedArray = aggregatedArray
     }
-}
-
-export const valueSourceNode: Omit<NodeStrategy<NodeValueSource>, '__toSql'> = {
-    __toSqlForCondition(vs, sqlBuilder, context, forceTypeCast) {
-        return vs.__node.__toSql(vs, sqlBuilder, context, forceTypeCast)
-    },
-    __addWiths() {},
-    __registerTableOrView() {},
-    __registerRequiredColumn() {},
-    __getOldValues() {
-        return undefined
-    },
-    __getValuesForInsert() {
-        return undefined
-    },
-    __isAllowed() {
-        return true
-    },
-    __hasAggregation(vs) {
-        return vs.__isAggregate === true
-    },
-    isConstValue() {
-        return false
-    },
-    getConstValue() {
-        throw new TsSqlProcessingError({ reason: 'EXPRESSION_IS_NOT_CONST' }, 'You are trying to access to the const value when the expression is not const')
-    },
-}
-
-interface ReceiverValueSource extends NodeValueSource {
-    readonly __valueSource: NodeValueSource
-}
-
-export const receiverValueSourceNode: Omit<NodeStrategy<ReceiverValueSource>, '__toSql'> = {
-    ...valueSourceNode,
-    __addWiths(vs, discovery, withs) {
-        vs.__valueSource.__addWiths(discovery, withs)
-    },
-    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
-        vs.__valueSource.__registerTableOrView(discovery, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
-        vs.__valueSource.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs, discovery) {
-        return vs.__valueSource.__getOldValues(discovery)
-    },
-    __getValuesForInsert(vs, discovery) {
-        return vs.__valueSource.__getValuesForInsert(discovery)
-    },
-    __isAllowed(vs, discovery) {
-        return vs.__valueSource.__isAllowed(discovery)
-    },
-    __hasAggregation(vs, discovery) {
-        return vs.__valueSource.__hasAggregation(discovery)
-    },
 }

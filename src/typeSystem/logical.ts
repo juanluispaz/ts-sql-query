@@ -10,6 +10,7 @@ import { getOptionalType2 } from '../nodes/operands.js'
 import { __newSqlOperation1ValueSource, __operation0 } from '../nodes/operations.js'
 import { __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { impl } from '../nodes/impl.js'
 
 /** What a position that takes a boolean value accepts */
 export type IBooleanValue = IValueWithType<'type:boolean:logical:'>
@@ -67,7 +68,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
         if (condition) {
             return vs
         } else {
-            return __newSqlOperationValueSourceIfValueAlwaysNoop(BooleanConditionType, vs.__optionalType)
+            return __newSqlOperationValueSourceIfValueAlwaysNoop(BooleanConditionType, vs[impl].optionalType)
         }
     }
     /**
@@ -78,7 +79,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
     ignoreWhen(condition: boolean): any {
         const vs = __asNodeValueSource(this)
         if (condition) {
-            return __newSqlOperationValueSourceIfValueAlwaysNoop(BooleanConditionType, vs.__optionalType)
+            return __newSqlOperationValueSourceIfValueAlwaysNoop(BooleanConditionType, vs[impl].optionalType)
         } else {
             return vs
         }
@@ -100,19 +101,19 @@ export abstract class BooleanConditionType extends BooleanType {
     /** The implementation of `trueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     trueWhenNoValue(): any {
         const vs = __asNodeValueSource(this)
-        return __newBooleanValueWhenNoValueValueSource('_true', vs, __keptClassOf(vs, __sameTypeClassOf(vs)), vs.__optionalType)
+        return __newBooleanValueWhenNoValueValueSource('_true', vs, __keptClassOf(vs, __sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `falseWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     falseWhenNoValue(): any {
         const vs = __asNodeValueSource(this)
-        return __newBooleanValueWhenNoValueValueSource('_false', vs, __keptClassOf(vs, __sameTypeClassOf(vs)), vs.__optionalType)
+        return __newBooleanValueWhenNoValueValueSource('_false', vs, __keptClassOf(vs, __sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `valueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     valueWhenNoValue(value: any): any {
         const vs = __asNodeValueSource(this)
-        const nodeValueWhenNoValue = vs.__node.valueWhenNoValue
-        if (nodeValueWhenNoValue) {
-            return nodeValueWhenNoValue(vs, value)
+        const nodeResult = vs[impl].valueWhenNoValue(value)
+        if (nodeResult !== undefined) {
+            return nodeResult
         }
         if (value === true) {
             return this.trueWhenNoValue()
@@ -121,7 +122,7 @@ export abstract class BooleanConditionType extends BooleanType {
             return this.falseWhenNoValue()
         }
 
-        return __newValueWhenNoValueValueSource(value, vs, __keptClassOf(vs, __sameTypeClassOf(vs)), __mergeOptional(vs.__optionalType, __asNodeValueSource(value).__optionalType))
+        return __newValueWhenNoValueValueSource(value, vs, __keptClassOf(vs, __sameTypeClassOf(vs)), __mergeOptional(vs[impl].optionalType, __asNodeValueSource(value)[impl].optionalType))
     }
 }
 

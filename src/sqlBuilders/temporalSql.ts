@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { SqlOperation0ValueSource } from '../nodes/operations.js'
+import { SqlOperation0Node } from '../nodes/operations.js'
 import type { DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import type { TemporalDuration } from '../values/temporal/temporal.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
@@ -10,6 +10,7 @@ import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTem
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import type { SqlBuilder } from './SqlBuilder.js'
 import { type ToSql, SqlPart } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
 export class ZonedTextInstantOperand extends SqlPart {
@@ -144,7 +145,7 @@ export function __isDurationSum(valueSource: ToSql): boolean {
     if (!isValueSource(valueSource)) {
         return false
     }
-    const operation = (__asNodeValueSource(valueSource) as Partial<SqlOperation0ValueSource>).__operation as string | undefined
+    const operation = __asNodeValueSource(valueSource)[impl].operationName() as string | undefined
     return operation === '_durationAdd' || operation === '_durationSubtract'
 }
 
@@ -202,9 +203,9 @@ export function __durationComputedFrom(valueSource: ToSql): ToSql | undefined {
     if (!isValueSource(valueSource)) {
         return undefined
     }
-    const operation = __asNodeValueSource(valueSource) as Partial<SqlOperation0ValueSource>
-    if (operation.__operation === '_durationNegated' || operation.__operation === '_durationAbs') {
-        return operation.__valueSource as ToSql
+    const node = __asNodeValueSource(valueSource)[impl]
+    if (node instanceof SqlOperation0Node && (node.operation === '_durationNegated' || node.operation === '_durationAbs')) {
+        return node.receiver
     }
     return undefined
 }

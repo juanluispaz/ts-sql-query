@@ -8,7 +8,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isUtcTimeZoneName } from '../queryRunners/processTimeZone.js'
 import { __durationSqlDataTypeOf, __temporalFieldsOf } from '../typeSystem/sqlFamilyQuestions.js'
 import type { DurationTotalDate, DurationTotalUnit } from '../typeSystem/temporalOptions/durationTotal.js'
-import type { SqlOperation2ValueSource } from '../nodes/operations.js'
+import { SqlOperation2Node } from '../nodes/operations.js'
 import { __temporalIfAvailable } from '../values/temporal/temporal.js'
 import { __dateOfCalendarValue } from '../nodes/dateOfCalendarValue.js'
 import { durationIsoText, durationOfArgument, durationOfParts, durationPartsFor, isZeroDuration, type DurationParts, type DurationPartsSql } from '../values/temporal/durationValues.js'
@@ -26,6 +26,7 @@ import { __registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { __durationComputedFrom, __isDurationSum, __withChangesOnlyWholeTime, durationFieldNamesInOrder, durationOfFieldsHasPart, groupedSql, isFieldGivenBefore, largestFieldOf, nanosecondsOfNumberFields, nanosecondsOfUnit, negatedSql, secondsOfNanosecondsText, secondsOfNumberFields, secondsWithFraction, timeOfDurationFieldsIsOfTheQuery, unitIndex, type DurationField, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from './temporalSql.js'
 import { AbstractExpressionsSqlBuilder } from './AbstractExpressionsSqlBuilder.js'
 import type { ToSql } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlBuilder {
     // The date-part family. PostgreSQL is the dialect that reaches it — it declares no
@@ -1633,10 +1634,10 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
      */
     _differenceConstParts(valueSource: ToSql): { year: number, month: number, day: number, nanoseconds: bigint } | undefined {
         // A const, also one whose placeholder is repeated (its operation is the one of the const)
-        if (!isValueSource(valueSource) || (valueSource as { __operation?: unknown }).__operation !== '_const') {
+        if (!isValueSource(valueSource) || !__asNodeValueSource(valueSource)[impl].isConstValue()) {
             return undefined
         }
-        const value = (valueSource as { __value?: unknown }).__value
+        const value: unknown = __asNodeValueSource(valueSource)[impl].getConstValue()
         const temporal = __temporalIfAvailable()
         if (!temporal || !(value instanceof temporal.PlainDate || value instanceof temporal.PlainDateTime || value instanceof temporal.PlainYearMonth) || value.year < 1) {
             return undefined
@@ -1985,11 +1986,11 @@ export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlB
      * fields as the difference computes them, not the duration made of them
      */
     _differenceGivingItsFields(valueSource: ToSql): PlainTemporalDifferenceSql | undefined {
-        const operation = isValueSource(valueSource) ? (__asNodeValueSource(valueSource) as Partial<SqlOperation2ValueSource>) : undefined
-        if (!operation || (operation.__operation !== '_until' && operation.__operation !== '_since')) {
+        const operation = isValueSource(valueSource) ? __asNodeValueSource(valueSource)[impl] : undefined
+        if (!(operation instanceof SqlOperation2Node) || (operation.operation !== '_until' && operation.operation !== '_since')) {
             return undefined
         }
-        const d = this._differenceSqlOf(operation.__valueSource as ToSql, operation.__value, operation.__value2, operation.__operation === '_since')
+        const d = this._differenceSqlOf(operation.receiver, operation.value, operation.value2, operation.operation === '_since')
         return this._differenceIsRoundedToTheCalendar(d) ? undefined : d
     }
     /**

@@ -1,8 +1,8 @@
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue } from './queryColumns.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
-import { __inCreation } from '../nodes/inCreation.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
+import { impl } from '../nodes/impl.js'
 
 export function __setColumnsForLeftJoin(columns: QueryColumns): void {
   for (const prop in columns) {
@@ -12,9 +12,9 @@ export function __setColumnsForLeftJoin(columns: QueryColumns): void {
       }
       if (isValueSource(column)) {
           const nodeColumn = __asNodeValueSource(column)
-          if (nodeColumn.__optionalType === 'required') {
+          if (nodeColumn[impl].optionalType === 'required') {
               // The columns of a copy of the table being created
-              __inCreation(nodeColumn).__optionalType = 'originallyRequired'
+              nodeColumn[impl].optionalType = 'originallyRequired'
           }
       } else {
           __setColumnsForLeftJoin(column)

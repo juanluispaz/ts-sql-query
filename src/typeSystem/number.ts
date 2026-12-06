@@ -12,6 +12,7 @@ import { __newNoopValueSource, __newSqlOperation1ValueSource, __operation0, __op
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
 import { __computedClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { impl } from '../nodes/impl.js'
 
 /**
  * The data type of an operation of a number with another one, the way the library decides it: a double if any of them
@@ -58,7 +59,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
     asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     asDouble(): any {
         const vs = __asNodeValueSource(this)
-        return __newNoopValueSource(vs, DoubleType, vs.__optionalType)
+        return __newNoopValueSource(vs, DoubleType, vs[impl].optionalType)
     }
     /**
      * The number as a bigint: rounded to the nearest integer and cast to an integer type of the database; ties go away
@@ -321,7 +322,7 @@ export abstract class IntType extends NumberType {
     override asInt(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     override asInt(): any {
         const vs = __asNodeValueSource(this)
-        return __newNoopValueSource(vs, IntType, vs.__optionalType)
+        return __newNoopValueSource(vs, IntType, vs[impl].optionalType)
     }
     /** An int is converted to a double */
     override asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
@@ -332,7 +333,7 @@ export abstract class IntType extends NumberType {
     override asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
     override asBigint(): any {
         const vs = __asNodeValueSource(this)
-        return __newNoopValueSource(vs, BigintType, vs.__optionalType)
+        return __newNoopValueSource(vs, BigintType, vs[impl].optionalType)
     }
 }
 

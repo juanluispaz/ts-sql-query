@@ -19,10 +19,11 @@ import { InstantType } from '../typeSystem/instants.js'
 import { ZonedDateTimeType } from '../typeSystem/zonedDateTimes.js'
 import { libraryConversionFromDB } from '../vocabulary/symbols.js'
 import { __valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
-import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { __asNodeValueSource, type AggregatedArrayShape } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { allValuesFromSameLeftJoin } from '../tables/columnsFrom.js'
 import { SqlPart, __registerRequiredColumn } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 // See README.md, "`__derive` and the copy constructors"
 export interface QueryCopyConstructor<T> {
@@ -175,7 +176,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
         if (result !== null && result !== undefined) {
             return result
         }
-        if (nodeValueSource.__optionalType === 'required') {
+        if (nodeValueSource[impl].optionalType === 'required') {
             const columnPath = column === undefined ? undefined : columnPrefix + column
             let errorMessage = 'Expected a value as result'
             if (columnPath !== undefined) {
@@ -205,8 +206,8 @@ export abstract class AbstractQueryBuilder extends SqlPart {
      */
     private __transformOneColumnValue(valueSource: AnyValueSource, value: any, read: number, index?: number): any {
         const nodeValueSource = __asNodeValueSource(valueSource)
-        if (nodeValueSource.__aggregatedArrayColumns) {
-            return this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, '', valueSource, value, read, index)
+        if (nodeValueSource[impl].aggregatedArray?.columns) {
+            return this.__transformAggregatedArray(!!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, '', valueSource, value, read, index)
         }
         return this.__transformValueFromDB(valueSource, value, 'resultColumn', '', undefined, index)
     }
@@ -219,8 +220,8 @@ export abstract class AbstractQueryBuilder extends SqlPart {
             if (isUsableValueSource(valueSource)) {
                 const value = prop in row ? row[prop] : row[this.__sqlBuilder._resultColumnKey(prop)]
                 const nodeValueSource = __asNodeValueSource(valueSource)
-                if (nodeValueSource.__aggregatedArrayColumns) {
-                    transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, read, index)
+                if (nodeValueSource[impl].aggregatedArray?.columns) {
+                    transformed = this.__transformAggregatedArray(!!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, errorPrefix + prop, valueSource, value, read, index)
                 } else {
                     transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix, prop, index)
                 }
@@ -241,7 +242,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
     private __transformAggregatedArray(projectOptionalValuesAsNullable: boolean, errorPrefix: string, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
         const nodeValueSource = __asNodeValueSource(valueSource)
         if (value === null || value === undefined) {
-            if (nodeValueSource.__optionalType === 'required') {
+            if (nodeValueSource[impl].optionalType === 'required') {
                 return []
             } else {
                 return null
@@ -251,7 +252,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
         let json = value
         if (typeof value === 'string') {
             try {
-                json = connectionConvertsFromDB(this.__sqlBuilder) || needsTheTextOfItsNumbers(nodeValueSource) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
+                json = connectionConvertsFromDB(this.__sqlBuilder) || needsTheTextOfItsNumbers(nodeValueSource[impl].aggregatedArray!) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
             } catch (e) {
                 let errorMessage = 'Invalid JSON string coming from the database for the column `' + errorPrefix + '`'
                 if (index !== undefined) {
@@ -263,7 +264,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
         }
 
         if (json === null || json === undefined) {
-            if (nodeValueSource.__optionalType === 'required') {
+            if (nodeValueSource[impl].optionalType === 'required') {
                 return []
             } else {
                 return null
@@ -278,14 +279,14 @@ export abstract class AbstractQueryBuilder extends SqlPart {
             throw new TsSqlProcessingError({ reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE', value: value, typeName: __valueSourceTypeNameOf(nodeValueSource), rowIndex: index, columnPath: errorPrefix }, errorMessage)
         }
 
-        const columns = nodeValueSource.__aggregatedArrayColumns!
+        const columns = nodeValueSource[impl].aggregatedArray!.columns
         const result: any[] = []
 
         if (isValueSource(columns)) {
             const nodeColumn = __asNodeValueSource(columns)
-            if (nodeColumn.__aggregatedArrayColumns) {
+            if (nodeColumn[impl].aggregatedArray?.columns) {
                 for (let i = 0, length = json.length; i < length; i++) {
-                    const resultValue = this.__transformAggregatedArray(!!nodeColumn.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + ']', columns, json[i], read, index)
+                    const resultValue = this.__transformAggregatedArray(!!nodeColumn[impl].aggregatedArray?.projectingOptionalValuesAsNullable, errorPrefix + '[' + i + ']', columns, json[i], read, index)
                     if (resultValue === null || resultValue === undefined) {
                         continue
                     }
@@ -300,10 +301,10 @@ export abstract class AbstractQueryBuilder extends SqlPart {
                     result.push(resultValue)
                 }
             }
-        } else if (nodeValueSource.__aggregatedArrayMode === 'ResultObject') {
+        } else if (nodeValueSource[impl].aggregatedArray?.mode === 'ResultObject') {
             for (let i = 0, length = json.length; i < length; i++) {
                 let row = json[i]
-                const resultObject = this.__transformRootObject(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, errorPrefix + '[' + i + '].', columns, row, 'aggregatedArrayValue', read, index)
+                const resultObject = this.__transformRootObject(!!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, errorPrefix + '[' + i + '].', columns, row, 'aggregatedArrayValue', read, index)
                 if (resultObject === null || resultObject === undefined) {
                     continue
                 }
@@ -321,7 +322,7 @@ export abstract class AbstractQueryBuilder extends SqlPart {
         }
 
         if (result.length <= 0) {
-            if (nodeValueSource.__optionalType === 'required') {
+            if (nodeValueSource[impl].optionalType === 'required') {
                 return []
             } else {
                 return null
@@ -366,18 +367,18 @@ export abstract class AbstractQueryBuilder extends SqlPart {
                     }
                 }
                 const nodeValueSource = __asNodeValueSource(valueSource)
-                if (nodeValueSource.__aggregatedArrayColumns) {
-                    transformed = this.__transformAggregatedArray(!!nodeValueSource.__aggregatedProjectingOptionalValuesAsNullable, propName, valueSource, value, read, index)
+                if (nodeValueSource[impl].aggregatedArray?.columns) {
+                    transformed = this.__transformAggregatedArray(!!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, propName, valueSource, value, read, index)
                 } else {
                     transformed = this.__transformValueFromDB(valueSource, value, output, errorPrefix, propName, index)
                 }
 
-                if (nodeValueSource.__optionalType === 'requiredInOptionalObject') {
+                if (nodeValueSource[impl].optionalType === 'requiredInOptionalObject') {
                     containsRequiredInOptionalObject = true
                     if (transformed === undefined || transformed === null) {
                         requiredInOptionalObjectHaveValue = false
                     }
-                } else if (nodeValueSource.__optionalType === 'originallyRequired') {
+                } else if (nodeValueSource[impl].optionalType === 'originallyRequired') {
                     if (transformed === undefined || transformed === null) {
                         originallyRequiredHaveValue = false
                     }
@@ -624,16 +625,12 @@ function numberAsItsSource(_key: string, value: unknown, context?: { source?: st
 }
 
 // Whether an aggregated array is parsed keeping the text of its numbers: see README.md, "parseJsonPreservingNumbers"
-const needsTheTextOfItsNumbersKey: unique symbol = Symbol('needsTheTextOfItsNumbers')
-
-function needsTheTextOfItsNumbers(aggregatedArray: object): boolean {
-    if (Object.hasOwn(aggregatedArray, needsTheTextOfItsNumbersKey)) {
-        return (aggregatedArray as { [needsTheTextOfItsNumbersKey]: boolean })[needsTheTextOfItsNumbersKey]
-    }
-    const columns = __asNodeValueSource(aggregatedArray as AnyValueSource).__aggregatedArrayColumns!
-    const result = isValueSource(columns) ? valueNeedsTheTextOfItsNumber(columns) : objectNeedsTheTextOfItsNumbers(columns)
-    if (Object.isExtensible(aggregatedArray)) {
-        Object.defineProperty(aggregatedArray, needsTheTextOfItsNumbersKey, { value: result })
+function needsTheTextOfItsNumbers(aggregatedArray: AggregatedArrayShape): boolean {
+    let result = aggregatedArray.needsTheTextOfItsNumbers
+    if (result === undefined) {
+        const columns = aggregatedArray.columns
+        result = isValueSource(columns) ? valueNeedsTheTextOfItsNumber(columns) : objectNeedsTheTextOfItsNumbers(columns)
+        aggregatedArray.needsTheTextOfItsNumbers = result
     }
     return result
 }
@@ -653,8 +650,9 @@ function objectNeedsTheTextOfItsNumbers(columns: QueryColumns): boolean {
 
 function valueNeedsTheTextOfItsNumber(valueSource: AnyValueSource): boolean {
     const nodeValueSource = __asNodeValueSource(valueSource)
-    if (nodeValueSource.__aggregatedArrayColumns) {
-        return needsTheTextOfItsNumbers(nodeValueSource)
+    const aggregatedArray = nodeValueSource[impl].aggregatedArray
+    if (aggregatedArray) {
+        return needsTheTextOfItsNumbers(aggregatedArray)
     }
     const typeClass = __classOf(nodeValueSource)
     if (__typeAdapterOf(typeClass)?.transformValueFromDB !== undefined) {

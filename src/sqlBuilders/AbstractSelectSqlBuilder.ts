@@ -15,7 +15,8 @@ import { __asDBColumnValueSource } from '../nodes/column.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { SqlOperation0ValueSource } from '../nodes/operations.js'
+import { SqlOperation0Node } from '../nodes/operations.js'
+import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import { type AnyValueSource, type __AggregatedArrayColumns } from '../typeSystem/valueSource.js'
 import { __isBooleanValueSource, __isStringValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AggregatedArrayType } from '../typeSystem/aggregatedArrays.js'
@@ -28,6 +29,7 @@ import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import type { AbstractSqlBuilder } from './AbstractSqlBuilder.js'
 import { type ToSql, SqlPart, hasToSql } from '../nodes/queryPart.js'
+import { impl } from '../nodes/impl.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -62,9 +64,9 @@ function isTextOfTheSameUuid(a: AnyValueSource, b: AnyValueSource): boolean {
     if (!__isUuidTextClass(__classOf(a)) || !__isUuidTextClass(__classOf(b))) {
         return false
     }
-    const nodeA = __asNodeValueSource(a) as Partial<SqlOperation0ValueSource>
-    const nodeB = __asNodeValueSource(b) as Partial<SqlOperation0ValueSource>
-    return nodeA.__operation === '_asString' && nodeB.__operation === '_asString' && nodeA.__valueSource === nodeB.__valueSource
+    const nodeA = __asNodeValueSource(a)[impl]
+    const nodeB = __asNodeValueSource(b)[impl]
+    return nodeA instanceof SqlOperation0Node && nodeB instanceof SqlOperation0Node && nodeA.operation === '_asString' && nodeB.operation === '_asString' && nodeA.receiver === nodeB.receiver
 }
 
 /** The column of that name is the text of a uuid in every arm of the query */
@@ -176,7 +178,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 columns += ', '
             }
             const nodeColumn = __asDBColumnValueSource(column)
-            columns += this._appendColumnAlias(nodeColumn.__name, context)
+            columns += this._appendColumnAlias(nodeColumn[impl].name, context)
         }
         result += '(' + columns + ')'
         result += ' as (values '
@@ -1443,28 +1445,28 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                         return this._appendRawColumnName(value, context) // same boolean as column
                     }
 
-                    if (nodeColumn.__optionalType === 'required') {
+                    if (nodeColumn[impl].optionalType === 'required') {
                         return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
                         // A value that is neither its true nor its false value is false, as a where sees it; null stays null
                         return 'case when ' + this._appendRawColumnName(value, context) + ' = ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._appendRawColumnName(value, context) + ' <> ' + this._appendLiteralValue(valueTypeAdapter.trueValue, context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     }
                 } else {
-                    if (nodeColumn.__optionalType === 'required') {
+                    if (nodeColumn[impl].optionalType === 'required') {
                         return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                     } else {
                         return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                     }
                 }
             } else if (isValueSource(value)) {
-                if (nodeColumn.__optionalType === 'required') {
+                if (nodeColumn[impl].optionalType === 'required') {
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                 } else {
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when not ' + this._appendConditionValueParenthesis(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), forceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
                 }
             } else {
                 const literalForceTypeCast = forceTypeCast || this._forceTypeCastOfCustomBooleanLiteral()
-                if (nodeColumn.__optionalType === 'required') {
+                if (nodeColumn[impl].optionalType === 'required') {
                     return 'case when ' + this._appendConditionValue(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' else ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' end'
                 } else {
                     return 'case ' + this._appendCustomBooleanCaseOperand(value, context, __adaptedTypeClassOf(__classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) + ' when ' + this._true(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.trueValue, context) + ' when ' + this._false(context) + ' then ' + this._appendLiteralValue(columnTypeAdapter.falseValue, context) + ' else null end'
@@ -1494,7 +1496,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
                 e.errorReason.columnPath = columnPath
                 e.errorReason.rowIndex = rowIndex
                 // The name in the database of the table, view or values the value goes to, as a database error names it
-                e.errorReason.tableName = tableOrViewImplOf(__asDBColumnValueSource(column).__tableOrView).name
+                e.errorReason.tableName = tableOrViewImplOf(__asDBColumnValueSource(column)[impl].tableOrView).name
             }
             throw e
         }
@@ -1515,7 +1517,7 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
         }
         // A value given for a column of a table takes the type of the column, not the one of its parameter: its parameter
         // is marked so (isValueForColumn in the context of the parameter), which a query runner may use not to cast it
-        if (hasToSql(value) || tableOrViewImplOf(nodeColumn.__tableOrView) instanceof ValuesImpl) {
+        if (hasToSql(value) || tableOrViewImplOf(nodeColumn[impl].tableOrView) instanceof ValuesImpl) {
             return this._appendValue(value, context, __classOf(nodeColumn), forceTypeCast)
         }
         const oldAssigningValueToColumn = context.assigningValueToColumn
@@ -1528,8 +1530,9 @@ export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilde
     }
     _aggregateValueAsArray(valueSource: IValueSource<any, AggregatedArrayType<any>, any>, context: SqlBuildContext): string {
         const nodeValueSource = __asNodeValueSource(valueSource)
-        const aggregatedArrayColumns = nodeValueSource.__aggregatedArrayColumns!
-        const aggregatedArrayDistinct = nodeValueSource.__aggregatedArrayDistinct!
+        const node = nodeValueSource[impl] as AggregateValueAsArrayNode
+        const aggregatedArrayColumns = node.aggregatedArray!.columns
+        const aggregatedArrayDistinct = node.distinct
         return this._appendAggregateArrayColumns(aggregatedArrayColumns, aggregatedArrayDistinct, context, undefined)
     }
     /**

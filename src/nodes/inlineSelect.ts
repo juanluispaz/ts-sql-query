@@ -1,65 +1,68 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation, SelectData } from '../sqlBuilders/SqlBuilder.js'
+import type { OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import { isSelectQueryObject } from '../vocabulary/symbols.js'
 import type { DBColumn } from '../tables/Column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __keepAggregatedArrayShape, __newValueSource } from './NodeStrategy.js'
+import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, __keepAggregatedArrayShape, newValueSource } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type HasOperation, type IQueryDataDiscovery, type Discovery, SqlPart, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
+import { type IQueryDataDiscovery, type Discovery, SqlPart } from './queryPart.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
 export type InlineSelectData = SelectData & IQueryDataDiscovery
 
 /** A select of one column used as a value */
-export interface InlineSelectValueSource extends NodeValueSource, HasOperation {
-    readonly __operation: '_inlineSelectAsValue'
-    readonly __selectData: InlineSelectData
-}
+export class InlineSelectNode extends ValueSourceNode {
+    readonly selectData: InlineSelectData
 
-export const inlineSelectValueSourceNode: NodeStrategy<InlineSelectValueSource> = {
-    ...valueSourceNode,
-    __toSql(vs: InlineSelectValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._inlineSelectAsValue(vs.__selectData, context)
-    },
-    __toSqlForCondition(vs: InlineSelectValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._inlineSelectAsValueForCondition(vs.__selectData, context)
-    },
-    __addWiths(vs: InlineSelectValueSource, discovery: Discovery, withs: IWithView<any>[]): void {
-        __addInlineQueryWiths(discovery, withs, vs.__selectData)
-    },
-    __registerTableOrView(vs: InlineSelectValueSource, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__selectData.__registerTableOrView(discovery, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs: InlineSelectValueSource, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        vs.__selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs: InlineSelectValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        return vs.__selectData.__getOldValues(discovery)
-    },
-    __getValuesForInsert(vs: InlineSelectValueSource, discovery: Discovery): AnyTableOrView | undefined {
-        return vs.__selectData.__getValuesForInsert(discovery)
-    },
-    __isAllowed(vs: InlineSelectValueSource, discovery: Discovery): boolean {
-        return vs.__selectData.__isAllowed(discovery)
-    },
-    __hasAggregation(vs: InlineSelectValueSource, discovery: Discovery): boolean {
+    constructor(optionalType: OptionalType, selectData: InlineSelectData) {
+        super(optionalType)
+        this.selectData = selectData
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder._inlineSelectAsValue(this.selectData, context)
+    }
+    override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder._inlineSelectAsValueForCondition(this.selectData, context)
+    }
+    override operationName(): keyof SqlOperation {
+        return '_inlineSelectAsValue'
+    }
+    override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
+        __addInlineQueryWiths(discovery, withs, this.selectData)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.selectData.__registerTableOrView(discovery, requiredTablesOrViews)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.selectData.__getOldValues(discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.selectData.__getValuesForInsert(discovery)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        return this.selectData.__isAllowed(discovery)
+    }
+    override hasAggregation(discovery: Discovery): boolean {
         if (discovery.thisQueryOnly) {
             return false // it aggregates its own rows
         }
-        return vs.__selectData.__hasAggregation(discovery)
-    },
+        return this.selectData.__hasAggregation(discovery)
+    }
 }
 
+export type InlineSelectValueSource = ValueSourceOf<InlineSelectNode>
+
 export function __newInlineSelectValueSource(selectData: InlineSelectData, required: boolean, typeClass: DataTypeClass): any {
-    const vs = __newValueSource<InlineSelectValueSource>(typeClass, required ? 'required' : 'optional', inlineSelectValueSourceNode)
+    const vs = newValueSource(typeClass, new InlineSelectNode(required ? 'required' : 'optional', selectData))
     // A select of one column used as a value is that column: an aggregated array keeps its shape
     __keepAggregatedArrayShape(vs, resultColumnOfInlineSelect(selectData))
-    vs.__operation = '_inlineSelectAsValue'
-
-    vs.__selectData = selectData
     return vs
 }
 

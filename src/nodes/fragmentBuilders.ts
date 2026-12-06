@@ -3,12 +3,13 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { __newSqlOperationConstValueSource } from './constants.js'
 import { __createFragment } from './fragments.js'
 import { __createIfValueAlwaysNoop } from './ifValue.js'
-import { __asNodeValueSource, __copyOfValueSource } from './NodeStrategy.js'
+import { __asNodeValueSource, copyOfNode, newValueSourceLike } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, __mergeOptional } from '../typeSystem/valueSource.js'
 import { Argument } from '../typeSystem/arguments.js'
 import { __adaptedTypeClassOf } from './adaptedTypeClass.js'
+import { impl } from './impl.js'
 
 export class FragmentQueryBuilder {
     private __typeClass: DataTypeClass
@@ -37,7 +38,7 @@ export class FragmentFunctionBuilder {
         this.isAggregate = isAggregate
     }
 
-    as(impl: (...vs: AnyValueSource[]) => AnyValueSource): ((...args: any[]) => AnyValueSource) {
+    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): ((...args: any[]) => AnyValueSource) {
         return (...args: any[]): AnyValueSource => {
             const newArgs: AnyValueSource[] = []
             for (let i = 0, length = args.length; i < length; i++) {
@@ -50,7 +51,7 @@ export class FragmentFunctionBuilder {
                     newArgs.push(newArg)
                 }
             }
-            const result = impl(...newArgs)
+            const result = implementation(...newArgs)
             return this.isAggregate ? asAggregate(result) : result
         }
     }
@@ -71,7 +72,7 @@ export class FragmentFunctionBuilderIfValue {
         this.isAggregate = isAggregate
     }
 
-    as(impl: (...vs: AnyValueSource[]) => AnyValueSource): ((...args: any[]) => AnyValueSource) {
+    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): ((...args: any[]) => AnyValueSource) {
         return (...args: any[]): AnyValueSource => {
             const newArgs: AnyValueSource[] = []
             let noValue = false
@@ -92,13 +93,13 @@ export class FragmentFunctionBuilderIfValue {
                     newArgs.push(newArg)
                 }
             }
-            const result = impl(...newArgs)
+            const result = implementation(...newArgs)
             if (noValue) {
                 // The fragment is ignored, but the neutral boolean that takes its place keeps the optional type of the
                 // boolean expression the fragment builds, the same one returned when the value is provided. The
                 // expression is built and discarded here only to get it: it is not stored anywhere else, it lives in
                 // the value returned by the implementation function.
-                return __createIfValueAlwaysNoop(__asNodeValueSource(result).__optionalType)
+                return __createIfValueAlwaysNoop(__asNodeValueSource(result)[impl].optionalType)
             }
             return this.isAggregate ? asAggregate(result) : result
         }
@@ -116,7 +117,7 @@ export class FragmentFunctionBuilderMaybeOptional {
         this.isAggregate = isAggregate
     }
 
-    as(impl: (...vs: AnyValueSource[]) => AnyValueSource): ((...args: any[]) => AnyValueSource) {
+    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): ((...args: any[]) => AnyValueSource) {
         return (...args: any[]): AnyValueSource => {
             let optionalType: OptionalType = 'required'
             const newArgs: AnyValueSource[] = []
@@ -124,7 +125,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                 const arg = args[i]
                 let argOptionalType: OptionalType
                 if (isValueSource(arg)) {
-                    argOptionalType = __asNodeValueSource(arg).__optionalType
+                    argOptionalType = __asNodeValueSource(arg)[impl].optionalType
                     newArgs.push(arg)
                 } else {
                     if (this.sqlBuilderSource.__sqlBuilder._isValue(arg)) {
@@ -138,7 +139,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                 }
                 optionalType = __mergeOptional(optionalType, argOptionalType)
             }
-            const result = impl(...newArgs)
+            const result = implementation(...newArgs)
             const resultWithOptionalType = withOptionalType(result, optionalType)
             return this.isAggregate ? asAggregate(resultWithOptionalType) : resultWithOptionalType
         }
@@ -148,20 +149,20 @@ export class FragmentFunctionBuilderMaybeOptional {
 // See README.md, "The other builders"
 function withOptionalType(valueSource: AnyValueSource, optionalType: OptionalType): AnyValueSource {
     const nodeValueSource = __asNodeValueSource(valueSource)
-    if (nodeValueSource.__optionalType === optionalType) {
+    if (nodeValueSource[impl].optionalType === optionalType) {
         return valueSource
     }
-    const copy = __copyOfValueSource(nodeValueSource)
-    copy.__optionalType = optionalType
-    return copy
+    const copy = copyOfNode(nodeValueSource[impl])
+    copy.optionalType = optionalType
+    return newValueSourceLike(nodeValueSource, copy)
 }
 
 function asAggregate(valueSource: AnyValueSource): AnyValueSource {
     const nodeValueSource = __asNodeValueSource(valueSource)
-    if (nodeValueSource.__isAggregate) {
+    if (nodeValueSource[impl].isAggregate) {
         return valueSource
     }
-    const copy = __copyOfValueSource(nodeValueSource)
-    copy.__isAggregate = true
-    return copy
+    const copy = copyOfNode(nodeValueSource[impl])
+    copy.isAggregate = true
+    return newValueSourceLike(nodeValueSource, copy)
 }

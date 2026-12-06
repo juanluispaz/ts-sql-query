@@ -27,6 +27,7 @@ import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { impl } from '../nodes/impl.js'
 import { __addJoin, __addOnToLastJoin, __joinsAreAllowed, __joinsHaveAggregation } from './joins.js'
 import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths } from '../nodes/queryPart.js'
+import { __newSelectColumnReference } from '../nodes/selectColumnReference.js'
 
 abstract class AbstractSelect extends AbstractQueryBuilder implements IExecutableSelectQuery<any, any, any> {
     declare [source]: any
@@ -731,12 +732,7 @@ export class SelectQueryBuilder extends AbstractSelect implements PlainSelectDat
         for (const property in columns) {
             const column = columns[property]
             if (isValueSource(column)) {
-                const reference = Object.create(column)
-                reference.__toSql = (sqlBuilder: SqlBuilder, context: SqlBuildContext) => sqlBuilder._appendSelectColumnReference(column, context)
-                reference.__toSqlForCondition = (sqlBuilder: SqlBuilder, context: SqlBuildContext) => sqlBuilder._appendSelectColumnReferenceForCondition(column, context)
-                // Written as the select list writes it: a value, also when the column is a condition (__isCondition)
-                reference.__selectColumnReference = column
-                result[property] = reference
+                result[property] = __newSelectColumnReference(__asNodeValueSource(column))
                 if (!this.__havingColumnNames) {
                     this.__havingColumnNames = new Set()
                 }

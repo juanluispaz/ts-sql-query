@@ -24,6 +24,8 @@ import { hasFieldOfTheQuery, plainTemporalFieldsOf, type PlainTemporalFields } f
 import { __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { type ToSql, LibraryObject, __registerRequiredColumn } from '../../nodes/queryPart.js'
+import { impl } from '../../nodes/impl.js'
+import { __isSelectColumnReference } from '../../nodes/selectColumnReference.js'
 
 interface UpdateAssignment {
     readonly property: string
@@ -69,14 +71,14 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
                     continue
                 }
                 const nodeEntry = __asDBColumnValueSource(entry)
-                const entryName = nodeEntry.__name.toLowerCase()
+                const entryName = nodeEntry[impl].name.toLowerCase()
                 for (const [column, selectColumn] of selectColumnsSql) {
                     if (selectColumn.name.toLowerCase() !== entryName) {
                         continue
                     }
                     if (__isColumn(column)) {
                         const nodeColumn = __asDBColumnValueSource(column)
-                        if (nodeColumn.__name === nodeEntry.__name && nodeColumn.__tableOrView === nodeEntry.__tableOrView) {
+                        if (nodeColumn[impl].name === nodeEntry[impl].name && nodeColumn[impl].tableOrView === nodeEntry[impl].tableOrView) {
                             // The column of the select is that same column
                             continue
                         }
@@ -110,14 +112,14 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return this._appendSelectColumnReferenceSql(selectColumn, context)
     }
     override _needParenthesis(value: any): boolean {
-        if (isValueSource(value) && (value as { __selectColumnReference?: unknown }).__selectColumnReference) {
+        if (__isSelectColumnReference(value)) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
         return super._needParenthesis(value)
     }
     override _needParenthesisExcluding(value: any, excluding: keyof SqlOperation): boolean {
-        if (isValueSource(value) && (value as { __selectColumnReference?: unknown }).__selectColumnReference) {
+        if (__isSelectColumnReference(value)) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
@@ -555,7 +557,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
      */
     _appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const tableOrView = nodeColumn.__tableOrView
+        const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
         const tableName = this._escapedTableOrViewName(tableOrViewImpl, context)
         const outer = tableOrViewImpl.as ? this._escape(tableOrViewImpl.as, true) : tableName
@@ -567,17 +569,17 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const key = __getColumnOfObject(tableOrView, property)
-            if (!key || !__asDBColumnValueSource(key).__isPrimaryKey) {
+            if (!key || !__asDBColumnValueSource(key)[impl].isPrimaryKey) {
                 continue
             }
-            const keyName = this._escape(__asDBColumnValueSource(key).__name, true)
+            const keyName = this._escape(__asDBColumnValueSource(key)[impl].name, true)
             if (keyName === name) {
                 continue
             }
             keys += keyName + ', '
             where += (where ? ' and ' : '') + oldAlias + '.' + keyName + ' = ' + outer + '.' + keyName
         }
-        if (__asDBColumnValueSource(column).__isPrimaryKey) {
+        if (__asDBColumnValueSource(column)[impl].isPrimaryKey) {
             where += (where ? ' and ' : '') + oldAlias + '.' + name + ' = ' + outer + '.' + name
         }
         return '(select ' + oldAlias + '.' + name + ' from (select ' + keys + name + ' from ' + tableName + ') ' + (this._supportTableAliasWithAs() ? 'as ' : '') + oldAlias + ' where ' + where + ')'
@@ -604,7 +606,7 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const column = __getColumnOfObject(table, property)
-            if (column && __asDBColumnValueSource(column).__isPrimaryKey) {
+            if (column && __asDBColumnValueSource(column)[impl].isPrimaryKey) {
                 return true
             }
         }
@@ -845,9 +847,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
         return result
     }
     _appendMaybeInnerConcat(valueSource: AnyValueSource, context: SqlBuildContext): string {
-        if (__isOperation1(valueSource) && valueSource.__operation === '_concat') {
-            let result = this._appendMaybeInnerConcat(valueSource.__valueSource, context)
-            const value = valueSource.__value
+        if (__isOperation1(valueSource) && valueSource[impl].operation === '_concat') {
+            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver, context)
+            const value = valueSource[impl].value
             result += ', '
             if (isValueSource(value)) {
                 result += this._appendMaybeInnerConcat(value, context)
@@ -858,9 +860,9 @@ export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
             }
             return result
         }
-        if (__isOperation1IfValueOrIgnore(valueSource) && valueSource.__operation === '_concat') {
-            let result = this._appendMaybeInnerConcat(valueSource.__valueSource, context)
-            const value = valueSource.__value
+        if (__isOperation1IfValueOrIgnore(valueSource) && valueSource[impl].operation === '_concat') {
+            let result = this._appendMaybeInnerConcat(valueSource[impl].receiver, context)
+            const value = valueSource[impl].value
             if (this._isValue(value)) {
                 result += ', '
                 if (isValueSource(value)) {

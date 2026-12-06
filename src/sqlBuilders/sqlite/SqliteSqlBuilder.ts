@@ -24,6 +24,7 @@ import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { type ToSql, hasToSql } from '../../nodes/queryPart.js'
+import { impl } from '../../nodes/impl.js'
 
 /**
  * The canonical text of a decimal: no zeros before the integer part ('0' when it is zero), none at the end of the
@@ -147,7 +148,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder {
     }
     _canBeNull(value: unknown): boolean {
         if (isValueSource(value)) {
-            return __asNodeValueSource(value).__optionalType !== 'required'
+            return __asNodeValueSource(value)[impl].optionalType !== 'required'
         }
         return value === null || value === undefined
     }

@@ -1,191 +1,122 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, __AggregatedArrayColumns, __AggregatedArrayMode } from '../typeSystem/valueSource.js'
-import { valueSourceNode, type NodeValueSource, __asNodeValueSource, __newValueSource } from './NodeStrategy.js'
+import { ValueSourceNode, AggregatedArrayShape, type NodeValueSource, type ValueSourceOf, __asNodeValueSource, newValueSource, copyOfNode } from './NodeStrategy.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { __sameTypeClassOf } from './dataTypeClassOf.js'
 import { __addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { __classOf } from './adaptedTypeClass.js'
-import { type Discovery, __getOldValues, __getValuesForInsert, __hasAggregation, __isAllowed, __registerRequiredColumn, __registerTableOrView, __addWiths, type NodeStrategy } from './queryPart.js'
+import type { Discovery } from './queryPart.js'
+import { impl } from './impl.js'
 
-interface AggregatedArrayValueSource extends NodeValueSource {
-    readonly __aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource
-    readonly __aggregatedArrayMode: __AggregatedArrayMode
-    /** Set by `allowWhen` / `disallowWhen` */
-    readonly __allowed?: boolean | undefined
-    readonly __error?: Error | undefined
+/**
+ * What an aggregate as array and its null have: the shape of its elements, and its guard of `allowWhen` /
+ * `disallowWhen`, which throws its error when it is not allowed. As for any other value, the guard stays when its
+ * optionality changes, and another `allowWhen` that allows doesn't lift it; one that doesn't allow is checked first
+ */
+abstract class AggregatedArrayBaseNode extends ValueSourceNode {
+    allowed: boolean = true
+    error: Error | undefined = undefined
+
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape) {
+        super(optionalType)
+        this.aggregatedArray = aggregatedArray
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        if (!this.allowed) {
+            return false
+        }
+        return this.isAllowedWhenAllowed(discovery)
+    }
+    protected isAllowedWhenAllowed(_discovery: Discovery): boolean {
+        return true
+    }
+    /** A value source of the class given with a copy of this node, of the optionality given */
+    protected derived(typeClass: DataTypeClass, optionalType: OptionalType, projectingOptionalValuesAsNullable: boolean | undefined): NodeValueSource {
+        const copy = copyOfNode(this)
+        copy.optionalType = optionalType
+        const aggregatedArray = this.aggregatedArray!
+        if (aggregatedArray.projectingOptionalValuesAsNullable !== projectingOptionalValuesAsNullable) {
+            copy.aggregatedArray = new AggregatedArrayShape(aggregatedArray.columns, aggregatedArray.mode, projectingOptionalValuesAsNullable)
+        }
+        return newValueSource(typeClass, copy)
+    }
+    override withOptionalType(optionalType: OptionalType): NodeValueSource {
+        return this.derived(__sameTypeClassOf(this.valueSource), optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
+    }
+    override asRequiredInOptionalObject(): NodeValueSource {
+        return this.derived(__sameTypeClassOf(this.valueSource), 'requiredInOptionalObject', this.aggregatedArray!.projectingOptionalValuesAsNullable)
+    }
+    override allowWhen(allowed: boolean, error: Error): NodeValueSource {
+        const result = this.derived(__sameTypeClassOf(this.valueSource), this.optionalType, this.aggregatedArray!.projectingOptionalValuesAsNullable)
+        const node = result[impl] as AggregatedArrayBaseNode
+        if (this.error === undefined || !allowed) {
+            node.allowed = allowed
+            node.error = error
+        }
+        return result
+    }
+    override projectingOptionalValuesAsNullable(): NodeValueSource {
+        if (this.aggregatedArray!.projectingOptionalValuesAsNullable) {
+            return this.valueSource
+        }
+        return this.derived(__classOf(this.valueSource), this.optionalType, true)
+    }
 }
 
 /** A select used as an aggregated array */
-interface AggregateSelectValueSource extends AggregatedArrayValueSource {
-    readonly __operation: '_inlineSelectAsValue'
-    readonly __selectData: InlineSelectData
-}
+class AggregateSelectNode extends AggregatedArrayBaseNode {
+    readonly selectData: InlineSelectData
 
-/** An aggregate function of the database that gives an array */
-export interface AggregateValueAsArrayValueSource extends AggregatedArrayValueSource {
-    readonly __operation: '_aggregateValueAsArray'
-    readonly __aggregatedArrayDistinct: boolean
-}
-
-/** An aggregate function that gives an array, guarded by `allowWhen` / `disallowWhen` */
-export interface AllowWhenAggregateValueAsArrayValueSource extends AggregateValueAsArrayValueSource {
-    readonly __allowed: boolean
-    readonly __error: Error
-}
-
-/**
- * The node of an aggregate as array guarded by `allowWhen`: the one of the aggregate, which throws its error when it is
- * not allowed. As for any other value, the gate stays when its optionality changes, and another `allowWhen` that
- * allows doesn't lift it; one that doesn't allow is checked first
- */
-function allowWhenAggregateNode<VS extends AggregatedArrayValueSource>(node: NodeStrategy<VS>): NodeStrategy<VS> {
-    return {
-        ...node,
-        withOptionalType(vs, optionalType) {
-            return node.allowWhen!(node.withOptionalType!(vs, optionalType), vs.__allowed!, vs.__error!)
-        },
-        asRequiredInOptionalObject(vs) {
-            return node.allowWhen!(node.asRequiredInOptionalObject!(vs), vs.__allowed!, vs.__error!)
-        },
-        projectingOptionalValuesAsNullable(vs) {
-            if (vs.__aggregatedProjectingOptionalValuesAsNullable) {
-                return vs
-            }
-            return node.allowWhen!(node.projectingOptionalValuesAsNullable!(vs), vs.__allowed!, vs.__error!)
-        },
-        allowWhen(vs, allowed, error) {
-            return allowed ? node.allowWhen!(vs, vs.__allowed!, vs.__error!) : node.allowWhen!(vs, false, error)
-        },
-        __toSql(vs, sqlBuilder, context, forceTypeCast) {
-            if (!vs.__allowed) {
-                throw vs.__error
-            }
-            return node.__toSql(vs, sqlBuilder, context, forceTypeCast)
-        },
-        __isAllowed(vs, discovery) {
-            if (!vs.__allowed) {
-                return false
-            }
-            return node.__isAllowed(vs, discovery)
-        },
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, selectData: InlineSelectData) {
+        super(optionalType, aggregatedArray)
+        this.selectData = selectData
     }
-}
-
-/** The null of an aggregate as array: it reaches nothing */
-function nullAggregateToSql(vs: AggregatedArrayValueSource, sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-    return sqlBuilder._asNullValue(context, __classOf(vs))
-}
-
-function newAggregateSelect(node: NodeStrategy<AggregateSelectValueSource>, typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, projectingOptionalValuesAsNullable: boolean | undefined, allowed?: boolean, error?: Error): AggregateSelectValueSource {
-    const vs = __newValueSource<AggregateSelectValueSource>(typeClass, optionalType, node)
-    vs.__operation = '_inlineSelectAsValue'
-    vs.__selectData = selectData
-    vs.__aggregatedArrayColumns = aggregatedArrayColumns
-    vs.__aggregatedArrayMode = aggregatedArrayMode
-    vs.__aggregatedProjectingOptionalValuesAsNullable = projectingOptionalValuesAsNullable
-    if (error) {
-        vs.__allowed = allowed
-        vs.__error = error
-    }
-    return vs
-}
-
-const aggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
-    ...valueSourceNode,
     // An aggregate (its null, below, is not), of the rows of its own select
-    __hasAggregation(_vs, discovery) {
+    override hasAggregation(discovery: Discovery): boolean {
         return !discovery.thisQueryOnly
-    },
-    __toSql(vs, sqlBuilder, context) {
-        return sqlBuilder._inlineSelectAsValue(vs.__selectData, context)
-    },
-    __toSqlForCondition(vs, sqlBuilder, context) {
-        return sqlBuilder._inlineSelectAsValueForCondition(vs.__selectData, context)
-    },
-    __addWiths(vs, discovery, withs) {
-        __addInlineQueryWiths(discovery, withs, vs.__selectData)
-    },
-    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
-        vs.__selectData.__registerTableOrView(discovery, requiredTablesOrViews)
-    },
-    __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
-        vs.__selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    },
-    __getOldValues(vs, discovery) {
-        return vs.__selectData.__getOldValues(discovery)
-    },
-    __getValuesForInsert(vs, discovery) {
-        return vs.__selectData.__getValuesForInsert(discovery)
-    },
-    __isAllowed(vs, discovery) {
-        return vs.__selectData.__isAllowed(discovery)
-    },
-    withOptionalType(vs, optionalType) {
-        return newAggregateSelect(aggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, optionalType, vs.__aggregatedProjectingOptionalValuesAsNullable)
-    },
-    asRequiredInOptionalObject(vs) {
-        return newAggregateSelect(aggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'requiredInOptionalObject', vs.__aggregatedProjectingOptionalValuesAsNullable)
-    },
-    asNull(vs) {
-        return newAggregateSelect(nullAggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'optional', undefined)
-    },
-    allowWhen(vs, allowed, error) {
-        return newAggregateSelect(allowWhenAggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, vs.__optionalType, vs.__aggregatedProjectingOptionalValuesAsNullable, allowed, error)
-    },
-    projectingOptionalValuesAsNullable(vs) {
-        if (vs.__aggregatedProjectingOptionalValuesAsNullable) {
-            return vs
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        if (!this.allowed) {
+            throw this.error
         }
-        return newAggregateSelect(aggregateSelectNode, __classOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, vs.__optionalType, true)
-    },
+        return sqlBuilder._inlineSelectAsValue(this.selectData, context)
+    }
+    override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        return sqlBuilder._inlineSelectAsValueForCondition(this.selectData, context)
+    }
+    override operationName(): keyof SqlOperation {
+        return '_inlineSelectAsValue'
+    }
+    override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
+        __addInlineQueryWiths(discovery, withs, this.selectData)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        this.selectData.__registerTableOrView(discovery, requiredTablesOrViews)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        this.selectData.__registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return this.selectData.__getOldValues(discovery)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return this.selectData.__getValuesForInsert(discovery)
+    }
+    protected override isAllowedWhenAllowed(discovery: Discovery): boolean {
+        return this.selectData.__isAllowed(discovery)
+    }
+    override asNull(): NodeValueSource {
+        return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_inlineSelectAsValue'))
+    }
 }
-
-const allowWhenAggregateSelectNode = allowWhenAggregateNode(aggregateSelectNode)
-
-/** The null that replaces a select used as an aggregated array */
-const nullAggregateSelectNode: NodeStrategy<AggregateSelectValueSource> = {
-    ...valueSourceNode,
-    __toSql: nullAggregateToSql,
-    withOptionalType(vs, optionalType) {
-        return newAggregateSelect(nullAggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, optionalType, undefined)
-    },
-    asRequiredInOptionalObject(vs) {
-        return newAggregateSelect(nullAggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'requiredInOptionalObject', undefined)
-    },
-    asNull(vs) {
-        return newAggregateSelect(nullAggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'optional', undefined)
-    },
-    allowWhen(vs, allowed, error) {
-        return newAggregateSelect(nullAllowWhenAggregateSelectNode, __sameTypeClassOf(vs), vs.__selectData, vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, vs.__optionalType, undefined, allowed, error)
-    },
-    projectingOptionalValuesAsNullable(vs) {
-        return vs
-    },
-}
-
-const nullAllowWhenAggregateSelectNode = allowWhenAggregateNode(nullAggregateSelectNode)
 
 /** A select used as an aggregated array, of the class of its data type */
 export function __newAggregateSelectValueSource(typeClass: DataTypeClass, selectData: InlineSelectData, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType): any {
-    return newAggregateSelect(aggregateSelectNode, typeClass, selectData, aggregatedArrayColumns, aggregatedArrayMode, optionalType, undefined)
-}
-
-function newAggregateValueAsArray(node: NodeStrategy<AggregateValueAsArrayValueSource>, typeClass: DataTypeClass, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, distinct: boolean, projectingOptionalValuesAsNullable: boolean | undefined, allowed?: boolean, error?: Error): AggregateValueAsArrayValueSource {
-    const vs = __newValueSource<AggregateValueAsArrayValueSource>(typeClass, optionalType, node)
-    vs.__operation = '_aggregateValueAsArray'
-    vs.__aggregatedArrayColumns = aggregatedArrayColumns
-    vs.__aggregatedArrayMode = aggregatedArrayMode
-    vs.__aggregatedProjectingOptionalValuesAsNullable = projectingOptionalValuesAsNullable
-    vs.__aggregatedArrayDistinct = distinct
-    if (error) {
-        vs.__allowed = allowed
-        vs.__error = error
-    }
-    return vs
+    return newValueSource(typeClass, new AggregateSelectNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), selectData))
 }
 
 /** What the aggregated columns of an aggregate function reach, each of them */
@@ -272,92 +203,90 @@ function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns
     }
 }
 
-const aggregateValueAsArrayNode: NodeStrategy<AggregateValueAsArrayValueSource> = {
-    ...valueSourceNode,
+/** An aggregate function of the database that gives an array */
+export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
+    readonly distinct: boolean
+
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, distinct: boolean) {
+        super(optionalType, aggregatedArray)
+        this.distinct = distinct
+    }
     // An aggregate function (its null, below, is not)
-    __hasAggregation() {
+    override hasAggregation(_discovery: Discovery): boolean {
         return true
-    },
-    __toSql(vs, sqlBuilder, context) {
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        if (!this.allowed) {
+            throw this.error
+        }
         // The SQL builder types it as the value source its users see
-        return sqlBuilder._aggregateValueAsArray(vs as any, context)
-    },
-    __addWiths(vs, discovery, withs) {
-        aggregatedColumnsAddWiths(discovery, withs, vs.__aggregatedArrayColumns)
-    },
-    __registerTableOrView(vs, discovery, requiredTablesOrViews) {
-        aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, vs.__aggregatedArrayColumns)
-    },
-    __registerRequiredColumn(vs, discovery, requiredColumns, onlyForTablesOrViews) {
+        return sqlBuilder._aggregateValueAsArray(this.valueSource as any, context)
+    }
+    override operationName(): keyof SqlOperation {
+        return '_aggregateValueAsArray' as keyof SqlOperation
+    }
+    override addWiths(discovery: Discovery, withs: IWithView<any>[]): void {
+        aggregatedColumnsAddWiths(discovery, withs, this.aggregatedArray!.columns)
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, this.aggregatedArray!.columns)
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, vs.__aggregatedArrayColumns)
-    },
-    __getOldValues(vs, discovery) {
-        return aggregatedColumnsGetOldValues(discovery, vs.__aggregatedArrayColumns)
-    },
-    __getValuesForInsert(vs, discovery) {
-        return aggregatedColumnsGetValuesForInsert(discovery, vs.__aggregatedArrayColumns)
-    },
-    __isAllowed(vs, discovery) {
-        return aggregatedColumnsIsAllowed(discovery, vs.__aggregatedArrayColumns)
-    },
-    withOptionalType(vs, optionalType) {
-        return newAggregateValueAsArray(aggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, optionalType, vs.__aggregatedArrayDistinct, vs.__aggregatedProjectingOptionalValuesAsNullable)
-    },
-    asRequiredInOptionalObject(vs) {
-        return newAggregateValueAsArray(aggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'requiredInOptionalObject', vs.__aggregatedArrayDistinct, vs.__aggregatedProjectingOptionalValuesAsNullable)
-    },
-    asNull(vs) {
-        return newAggregateValueAsArray(nullAggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'optional', vs.__aggregatedArrayDistinct, undefined)
-    },
-    allowWhen(vs, allowed, error) {
-        return newAggregateValueAsArray(allowWhenAggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, vs.__optionalType, vs.__aggregatedArrayDistinct, vs.__aggregatedProjectingOptionalValuesAsNullable, allowed, error)
-    },
-    projectingOptionalValuesAsNullable(vs) {
-        if (vs.__aggregatedProjectingOptionalValuesAsNullable) {
-            return vs
-        }
-        return newAggregateValueAsArray(aggregateValueAsArrayNode, __classOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, vs.__optionalType, vs.__aggregatedArrayDistinct, true)
-    },
+        aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, this.aggregatedArray!.columns)
+    }
+    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+        return aggregatedColumnsGetOldValues(discovery, this.aggregatedArray!.columns)
+    }
+    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+        return aggregatedColumnsGetValuesForInsert(discovery, this.aggregatedArray!.columns)
+    }
+    protected override isAllowedWhenAllowed(discovery: Discovery): boolean {
+        return aggregatedColumnsIsAllowed(discovery, this.aggregatedArray!.columns)
+    }
+    override asNull(): NodeValueSource {
+        return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray!), '_aggregateValueAsArray'))
+    }
 }
 
-const allowWhenAggregateValueAsArrayNode = allowWhenAggregateNode(aggregateValueAsArrayNode)
-
-/** The null that replaces an aggregate function that gives an array */
-const nullAggregateValueAsArrayNode: NodeStrategy<AggregateValueAsArrayValueSource> = {
-    ...valueSourceNode,
-    __toSql: nullAggregateToSql,
-    withOptionalType(vs, optionalType) {
-        return newAggregateValueAsArray(nullAggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, optionalType, vs.__aggregatedArrayDistinct, undefined)
-    },
-    asRequiredInOptionalObject(vs) {
-        return newAggregateValueAsArray(nullAggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'requiredInOptionalObject', vs.__aggregatedArrayDistinct, undefined)
-    },
-    asNull(vs) {
-        return newAggregateValueAsArray(nullAggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, 'optional', vs.__aggregatedArrayDistinct, undefined)
-    },
-    allowWhen(vs, allowed, error) {
-        return newAggregateValueAsArray(nullAllowWhenAggregateValueAsArrayNode, __sameTypeClassOf(vs), vs.__aggregatedArrayColumns, vs.__aggregatedArrayMode, vs.__optionalType, vs.__aggregatedArrayDistinct, undefined, allowed, error)
-    },
-    projectingOptionalValuesAsNullable(vs) {
-        return vs
-    },
-}
-
-const nullAllowWhenAggregateValueAsArrayNode = allowWhenAggregateNode(nullAggregateValueAsArrayNode)
+export type AggregateValueAsArrayValueSource = ValueSourceOf<AggregateValueAsArrayNode>
 
 /** An aggregate function of the database that gives an array, of the class of its data type */
 export function __newAggregateValueAsArrayValueSource(typeClass: DataTypeClass, aggregatedArrayColumns: __AggregatedArrayColumns | AnyValueSource, aggregatedArrayMode: __AggregatedArrayMode, optionalType: OptionalType, distinct: boolean): any {
-    return newAggregateValueAsArray(aggregateValueAsArrayNode, typeClass, aggregatedArrayColumns, aggregatedArrayMode, optionalType, distinct, undefined)
+    return newValueSource(typeClass, new AggregateValueAsArrayNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), distinct))
 }
 
-/** Whether the value source is an aggregate function that gives an array, guarded or not by `allowWhen` */
-export function __isAggregateValueAsArrayNode(vs: NodeValueSource): boolean {
-    return vs.__node === aggregateValueAsArrayNode || vs.__node === allowWhenAggregateValueAsArrayNode
+/** The null that replaces an aggregate as array: it reaches nothing */
+class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
+    /** The operation of the aggregate it replaces */
+    readonly operation: '_inlineSelectAsValue' | '_aggregateValueAsArray'
+
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, operation: '_inlineSelectAsValue' | '_aggregateValueAsArray') {
+        super(optionalType, aggregatedArray)
+        this.operation = operation
+    }
+    toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        if (!this.allowed) {
+            throw this.error
+        }
+        return sqlBuilder._asNullValue(context, __classOf(this.valueSource))
+    }
+    override operationName(): keyof SqlOperation {
+        return this.operation as keyof SqlOperation
+    }
+    protected override derived(typeClass: DataTypeClass, optionalType: OptionalType, _projectingOptionalValuesAsNullable: boolean | undefined): NodeValueSource {
+        return super.derived(typeClass, optionalType, undefined)
+    }
+    override asNull(): NodeValueSource {
+        return newValueSource(__sameTypeClassOf(this.valueSource), new NullAggregatedArrayNode('optional', this.aggregatedArray!, this.operation))
+    }
+    override projectingOptionalValuesAsNullable(): NodeValueSource {
+        return this.valueSource
+    }
 }
 
-export function __isAllowWhenAggregateValueAsArrayNode(vs: NodeValueSource): boolean {
-    return vs.__node === allowWhenAggregateValueAsArrayNode
+function nullShapeOf(aggregatedArray: AggregatedArrayShape): AggregatedArrayShape {
+    return new AggregatedArrayShape(aggregatedArray.columns, aggregatedArray.mode, undefined)
 }

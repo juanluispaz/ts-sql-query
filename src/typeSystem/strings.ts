@@ -12,6 +12,7 @@ import { getOptionalType2, getOptionalType3, getRequiredType2 } from '../nodes/o
 import { __newSqlOperation1ValueSource, __newSqlOperation2ValueSource, __newSqlOperationCollateValueSource, __operation0 } from '../nodes/operations.js'
 import { __keptClassOf, __computedTextClassOf } from '../nodes/adaptedTypeClass.js'
 import { __asNodeValueSource } from '../nodes/NodeStrategy.js'
+import { impl } from '../nodes/impl.js'
 
 
 /** What a position that takes a text accepts */
@@ -539,7 +540,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     collate(collation: string): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     collate(collation: any): any {
         const vs = __asNodeValueSource(this)
-        return __newSqlOperationCollateValueSource(vs, collation, __keptClassOf(vs, __typeClassOf(vs)), vs.__optionalType)
+        return __newSqlOperationCollateValueSource(vs, collation, __keptClassOf(vs, __typeClassOf(vs)), vs[impl].optionalType)
     }
     /**
      * The text in lower case: `lower(<this>)`.

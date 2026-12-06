@@ -33,7 +33,8 @@ import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import { type ToSql, type HasOperation, operationOf } from '../../nodes/queryPart.js'
+import { type ToSql, operationOf } from '../../nodes/queryPart.js'
+import { impl } from '../../nodes/impl.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -72,7 +73,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     override _appendColumnNameForUpdate(column: DBColumn, context: SqlBuildContext) {
         const nodeColumn = __asDBColumnValueSource(column)
         if (context.safeTableOrView === undefined) {
-            const tableOrView = nodeColumn.__tableOrView
+            const tableOrView = nodeColumn[impl].tableOrView
             const tableOrViewImpl = tableOrViewImplOf(tableOrView)
             const qualifier = tableOrViewImpl.as
                 ? this._escape(tableOrViewImpl.as, true)
@@ -148,7 +149,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     }
     private _concatChainIsNull(valueSource: any, value: any, dropValue: boolean): boolean {
         if (this._isConcatChainNode(valueSource)) {
-            if (this._concatChainIsNull(valueSource.__valueSource, valueSource.__value, this._concatChainDropsValue(valueSource))) {
+            if (this._concatChainIsNull(valueSource[impl].receiver, valueSource[impl].value, this._concatChainDropsValue(valueSource))) {
                 return true
             }
         } else if (this._isNullValue(valueSource)) {
@@ -158,14 +159,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             return false
         }
         if (this._isConcatChainNode(value)) {
-            return this._concatChainIsNull(value.__valueSource, value.__value, this._concatChainDropsValue(value))
+            return this._concatChainIsNull(value[impl].receiver, value[impl].value, this._concatChainDropsValue(value))
         }
         return this._isNullValue(value)
     }
     private _appendConcatNullCheck(context: SqlBuildContext, valueSource: any, value: any, dropValue: boolean): string {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
-            left = this._appendConcatNullCheck(context, valueSource.__valueSource, valueSource.__value, this._concatChainDropsValue(valueSource))
+            left = this._appendConcatNullCheck(context, valueSource[impl].receiver, valueSource[impl].value, this._concatChainDropsValue(valueSource))
         } else if (this._canBeNullWhenTheQueryRuns(valueSource)) {
             left = this._isNull(context, valueSource)
         } else {
@@ -176,7 +177,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         let right: string
         if (this._isConcatChainNode(value)) {
-            right = this._appendConcatNullCheck(context, value.__valueSource, value.__value, this._concatChainDropsValue(value))
+            right = this._appendConcatNullCheck(context, value[impl].receiver, value[impl].value, this._concatChainDropsValue(value))
         } else if (this._canBeNullWhenTheQueryRuns(value)) {
             right = this._isNull(context, value)
         } else {
@@ -193,7 +194,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     private _concatChainSql(context: SqlBuildContext, valueSource: ToSql, value: any, dropValue: boolean): string {
         let left: string
         if (this._isConcatChainNode(valueSource)) {
-            left = this._concatChainSql(context, valueSource.__valueSource, valueSource.__value, this._concatChainDropsValue(valueSource))
+            left = this._concatChainSql(context, valueSource[impl].receiver, valueSource[impl].value, this._concatChainDropsValue(valueSource))
         } else if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
             left = ''
         } else {
@@ -204,7 +205,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         }
         let right: string
         if (this._isConcatChainNode(value)) {
-            right = this._concatChainSql(context, value.__valueSource, value.__value, this._concatChainDropsValue(value))
+            right = this._concatChainSql(context, value[impl].receiver, value[impl].value, this._concatChainDropsValue(value))
         } else {
             const nodeLeft = (valueSource as NodeValueSource)
             right = this._appendValueParenthesisExcluding(value, context, __classOf(nodeLeft), '_concat', false)
@@ -221,11 +222,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!__isOperation1(node) && !__isOperation1IfValueOrIgnore(node)) {
             return false
         }
-        return node.__operation === '_concat'
+        return node[impl].operation === '_concat'
     }
     // A `.concatIfValue()` without a value is its receiver: its operand would push a param for the ignored value
     private _concatChainDropsValue(node: __Operation1ValueSource): boolean {
-        return (__isOperation1IfValueOrIgnore(node) && !this._isValue(node.__value)) || this._isEmptyTextKnownWhenTheQueryIsBuilt(node.__value)
+        return (__isOperation1IfValueOrIgnore(node) && !this._isValue(node[impl].value)) || this._isEmptyTextKnownWhenTheQueryIsBuilt(node[impl].value)
     }
     /**
      * Oracle's `||` already ignores a null operand: the base form without its `coalesce` ('' is null here anyway)
@@ -403,7 +404,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         if (!this._nativeBoolean() && isValueSource(value) && !__isColumn(value)) {
             const nodeValueSource = __asNodeValueSource(value)
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource.__optionalType === 'required') {
+                if (nodeValueSource[impl].optionalType === 'required') {
                     return 'case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end'
                 } else {
                     return 'case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 when not ' + super._appendConditionSqlParenthesis(value, context, forceTypeCast) + ' then 0 else null end'
@@ -509,7 +510,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         const typeAdapter = nodeColumn.__typeAdapter
         if (__isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
-                if (nodeColumn.__optionalType === 'required') {
+                if (nodeColumn[impl].optionalType === 'required') {
                     return 'case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 else 0 end'
                 } else {
                     // A value that is neither its true nor its false value is false, as a where sees it; null stays null
@@ -572,7 +573,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
                 columns += ', '
             }
             const nodeColumn = __asDBColumnValueSource(column)
-            columns += this._appendColumnAlias(nodeColumn.__name, context)
+            columns += this._appendColumnAlias(nodeColumn[impl].name, context)
         }
 
         const values = withValues.values
@@ -759,8 +760,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
             }
 
             const nodeColumn = __asDBColumnValueSource(column)
-            if (nodeColumn.__sequenceName) {
-                values += this._nextSequenceValue(context, nodeColumn.__sequenceName, __classOf(nodeColumn))
+            if (nodeColumn[impl].sequenceName) {
+                values += this._nextSequenceValue(context, nodeColumn[impl].sequenceName, __classOf(nodeColumn))
             } else {
                 values += 'default'
             }
@@ -834,7 +835,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } else if (isValueSource(valueSource)) {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource) && !this._nativeBoolean()) {
-                if (nodeValueSource.__optionalType === 'required') {
+                if (nodeValueSource[impl].optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -850,7 +851,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
         } else if (isValueSource(valueSource)) {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource) && !this._nativeBoolean()) {
-                if (nodeValueSource.__optionalType === 'required') {
+                if (nodeValueSource[impl].optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -1335,7 +1336,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
      * its text, the name Temporal checked; a value source as it is
      */
     _oracleTimeZoneSql(context: SqlBuildContext, value: unknown): string {
-        const zone: unknown = __isConst(value) ? value.__value : value
+        const zone: unknown = __isConst(value) ? value[impl].value : value
         if (typeof zone === 'string') {
             return "'" + zone.replaceAll("'", "''") + "'"
         }
@@ -1924,7 +1925,7 @@ function isDifference(valueSource: ToSql): boolean {
     if (!isValueSource(valueSource)) {
         return false
     }
-    const operation = (__asNodeValueSource(valueSource) as Partial<HasOperation>).__operation
+    const operation = __asNodeValueSource(valueSource)[impl].operationName()
     return operation === '_until' || operation === '_since' || operation === '_zonedUntil' || operation === '_zonedSince'
 }
 

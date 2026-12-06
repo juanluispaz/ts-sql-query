@@ -2,16 +2,10 @@ import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView, IWithView } from '../tables/ITableOrView.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { OptionalType } from '../typeSystem/valueSource.js'
-import type { NodeValueSource } from './NodeStrategy.js'
 
 export interface ToSql {
     __toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
     __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-}
-
-export interface HasOperation {
-    readonly __operation: keyof SqlOperation
 }
 
 /** What a walk of the discovery receives: see README.md, "The protocol of the parts of a query" */
@@ -91,27 +85,10 @@ export abstract class SqlPart extends LibraryObject implements ToSql {
     __toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return this.__toSql(sqlBuilder, context, forceTypeCast)
     }
-}
-
-/** One object for each kind of node, without state: see README.md, "A node is a strategy" */
-export interface NodeStrategy<VS extends NodeValueSource> {
-    __toSql(vs: VS, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __toSqlForCondition(vs: VS, sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string
-    __addWiths(vs: VS, discovery: Discovery, withs: Array<IWithView<any>>): void
-    __registerTableOrView(vs: VS, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void
-    __registerRequiredColumn(vs: VS, discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
-    __getOldValues(vs: VS, discovery: Discovery): AnyTableOrView | undefined
-    __getValuesForInsert(vs: VS, discovery: Discovery): AnyTableOrView | undefined
-    __isAllowed(vs: VS, discovery: Discovery): boolean
-    __hasAggregation(vs: VS, discovery: Discovery): boolean
-    isConstValue(vs: VS): boolean
-    getConstValue(vs: VS): any
-    valueWhenNoValue?(vs: VS, value: any): any
-    asRequiredInOptionalObject?(vs: VS): any
-    withOptionalType?(vs: VS, optionalType: OptionalType): any
-    asNull?(vs: VS): any
-    allowWhen?(vs: VS, allowed: boolean, error: Error): any
-    projectingOptionalValuesAsNullable?(vs: VS): any
+    /** The operation it writes, which decides its parentheses; none by default */
+    __operationName(): keyof SqlOperation | undefined {
+        return undefined
+    }
 }
 
 /** The value is an object of the library that writes its own SQL; anything else is a value, sent as a parameter */
@@ -122,10 +99,7 @@ export function hasToSql(value: unknown): value is SqlPart {
 /** The operation an object of the library writes, which decides its parentheses; null for anything else */
 export function operationOf(value: unknown): keyof SqlOperation | null {
     if (value instanceof SqlPart) {
-        const operation = (value as Partial<HasOperation>).__operation
-        if (typeof operation === 'string') {
-            return operation
-        }
+        return value.__operationName() ?? null
     }
     return null
 }

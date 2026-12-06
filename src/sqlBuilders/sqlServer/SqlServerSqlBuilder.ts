@@ -26,7 +26,8 @@ import { __registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { __isCondition, __isUuidTextClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { __arithmeticOperandClassOf, __valueOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import { type ToSql, type HasOperation, hasToSql } from '../../nodes/queryPart.js'
+import { type ToSql, hasToSql } from '../../nodes/queryPart.js'
+import { impl } from '../../nodes/impl.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$`, the `#` of a
 // temporary table (`#tmp`, `##global`) and the `@` of a variable (`@table`)
@@ -44,7 +45,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     }
     override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = __asDBColumnValueSource(column)
-        const tableOrView = nodeColumn.__tableOrView
+        const tableOrView = nodeColumn[impl].tableOrView
         if (tableOrViewImplOf(tableOrView).oldValues) {
             return 'deleted.' + this._escapedColumnName(nodeColumn)
         }
@@ -111,7 +112,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (isValueSource(value) && !__isColumn(value)) {
             const nodeValueSource = __asNodeValueSource(value)
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource.__optionalType === 'required') {
+                if (nodeValueSource[impl].optionalType === 'required') {
                     return 'cast(case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end as bit)'
                 } else {
                     return 'cast(case when ' + super._appendConditionSql(value, context, forceTypeCast) + ' then 1 when not ' + super._appendConditionSqlParenthesis(value, context, forceTypeCast) + ' then 0 else null end as bit)'
@@ -235,7 +236,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const typeAdapter = nodeColumn.__typeAdapter
         if (__isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
-                if (nodeColumn.__optionalType === 'required') {
+                if (nodeColumn[impl].optionalType === 'required') {
                     return 'cast(case when ' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ' then 1 else 0 end as bit)'
                 } else {
                     // A value that is neither its true nor its false value is false, as a where sees it; null stays null
@@ -307,7 +308,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 columns += ', '
             }
             const nodeColumn = __asDBColumnValueSource(column)
-            columns += this._appendColumnAlias(nodeColumn.__name, context)
+            columns += this._appendColumnAlias(nodeColumn[impl].name, context)
         }
         result += '(' + columns + ')'
         result += ')'
@@ -335,7 +336,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 index++
                 const column = columns[property]
                 if (__isColumn(column)) {
-                    if (__asDBColumnValueSource(column).__isPrimaryKey) {
+                    if (__asDBColumnValueSource(column)[impl].isPrimaryKey) {
                         return ' order by ' + index
                     }
                 }
@@ -492,7 +493,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else if (isValueSource(valueSource)) {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource.__optionalType === 'required') {
+                if (nodeValueSource[impl].optionalType === 'required') {
                     return this._falseValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -514,7 +515,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else if (isValueSource(valueSource)) {
             const nodeValueSource = __asNodeValueSource(valueSource)
             if (__isCondition(nodeValueSource)) {
-                if (nodeValueSource.__optionalType === 'required') {
+                if (nodeValueSource[impl].optionalType === 'required') {
                     return this._trueValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -1066,7 +1067,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (!isValueSource(valueSource)) {
             return false
         }
-        switch ((__asNodeValueSource(valueSource) as Partial<HasOperation>).__operation) {
+        switch (__asNodeValueSource(valueSource)[impl].operationName()) {
             case '_instantToPlainDateTime':
             case '_instantInUtc':
             case '_roundInstant':
@@ -1788,7 +1789,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             result = `'"' + ` + result + ` + '"'`
         }
 
-        if (nodeValueSource.__optionalType !== 'required') {
+        if (nodeValueSource[impl].optionalType !== 'required') {
             result = `isnull(` + result + `, 'null')`
         }
 

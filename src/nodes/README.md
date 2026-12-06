@@ -39,47 +39,43 @@ import a file of this folder for something else:
   Temporal (`__durationFieldsOf`, `__withFieldsOf`), and `AbstractConnection` (`durationFieldNames`);
 - the SQL builders, for what they write from the node of a value source: `__dateOfCalendarValue`
   ([`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts)), `__reusedConstOf` ([`constants.ts`](./constants.ts)), the
-  fields of an operation (the types `SqlOperation0ValueSource` and `SqlOperation2ValueSource` of
-  [`operations.ts`](./operations.ts)) and, on PostgreSQL, the node of the no-op of `asOptional` (`noopValueSourceNode`).
+  fields of an operation (the classes `SqlOperation0Node`, `SqlOperation2Node` and the bases of the operations of
+  [`operations.ts`](./operations.ts)) and, on PostgreSQL, the node of the no-op of `asOptional` (`NoopNode`).
 
-## A node is a strategy
+## The node is the state of a value source
 
 ```ts
-interface NodeStrategy<VS extends NodeValueSource> {
-    __toSql(vs: VS, sqlBuilder, context, forceTypeCast): string
-    __addWiths(vs: VS, sqlBuilder, withs): void
+abstract class ValueSourceNode extends QueryPart {
+    valueSource: NodeValueSource          // the value source of this node
+    optionalType: OptionalType
+    abstract toSql(sqlBuilder, context, forceTypeCast): string
     ...
 }
 ```
 
-A node is a `NodeStrategy` ([`queryPart.ts`](./queryPart.ts)): **one object for each kind of node, shared by
-every value source of that kind and without state.** Each of its methods receives the value source, which has the
-fields of its node (`__operation`, `__valueSource`, `__value`, ...) and its node in `__node`. A value source asks its
-node for everything: `vs.__toSql(sqlBuilder, context)` is `vs.__node.__toSql(vs, sqlBuilder, context)`.
-
-One value source writes itself without its node: the reference to a column of a select, used in the `having`
-(`__createSelectColumnReferences` of the select). It is an object whose prototype is the column, with its own `__toSql`
-and `__toSqlForCondition`, which write the column of the select, and `__selectColumnReference`, the column it refers
-to: it is written as the select list writes it, a value also when the column is a condition (`__isCondition`).
+A value source keeps everything the library knows of it under one key, `[impl]` ([`impl.ts`](./impl.ts)): its node,
+an instance of a class of node ([`NodeStrategy.ts`](./NodeStrategy.ts)) with the fields of that kind of node
+(`operation`, `receiver`, `value`, ...), its optionality, and the protocol of the parts of a query with plain names
+(`toSql`, `addWiths`, ...). A value source asks its node for everything: `vs.__toSql(sqlBuilder, context)` is
+`vs[impl].toSql(sqlBuilder, context)`. The node knows its value source (`valueSource`, which the value source sets
+when it is created with it), for what needs its class or the value source itself (a column registers itself in the
+required columns). A method of a class of the user, whatever its name, never collides with what the library keeps.
 
 So the data type and the node can be combined freely without a class for each pair: the class of the value source is
-the one of its data type, and its node is a field. A strategy is created once, when its module is loaded (a constant of
-its own module, as the rule of the modules without side effects allows), and costs nothing per value source.
+the one of its data type, and its node is the object under its `[impl]`. Which node a value source has is a question
+to the class of its node (`vs[impl] instanceof ColumnNode`), asked through [`nodeQuestions.ts`](./nodeQuestions.ts).
 
-Each kind of node has three things, side by side in its file:
+The reference to a column of a select, used in the `having` (`__createSelectColumnReferences` of the select), is a
+value source of the class of the column with a node of its own ([`selectColumnReference.ts`](./selectColumnReference.ts)):
+it is written as the select list writes the column, a value also when the column is a condition (`__isCondition`), and
+reaches what the column reaches.
+
+Each kind of node has two things, side by side in its file:
 
 | What | Example | What it is |
 |---|---|---|
-| Its interface | `SqlOperation0ValueSource` | the fields of the node, on a `NodeValueSource` |
-| Its strategy | `sqlOperation0ValueSourceNode` | how it is written and what it reaches |
-| Its creation | `__newSqlOperation0ValueSource(operation, valueSource, typeClass, optionalType)` | creates the value source with `__newValueSource(typeClass, optionalType, node)` of [`NodeStrategy.ts`](./NodeStrategy.ts) (`new` of `typeClass`, the class of the result with its type adapter, see below, and its node), and sets the fields of its node |
-
-A creation receives **the class of the data type** of the value source it creates, never a name: the method of the
-class that calls it decides it (its own class, the boolean of a comparison, the int of `length`, ...), and
-[`dataTypeClassOf.ts`](./dataTypeClassOf.ts) has the two questions it asks to another value source:
-`__typeClassOf` (the class of a value computed from it, which its data type can change with `static [computedType]`:
-the text of a uuid gives a text) and `__sameTypeClassOf` (the class itself, for a value source that keeps its SQL, like
-`allowWhen` or `asOptional`).
+| Its class | `SqlOperation0Node` | its fields, written in its constructor, how it is written and what it reaches; `SqlOperation0ValueSource` (`ValueSourceOf<SqlOperation0Node>`) is a value source with that node |
+| Its creation | `__newSqlOperation0ValueSource(operation, valueSource, typeClass, optionalType)` | creates the value source with `newValueSource(typeClass, new SqlOperation0Node(...))` of [`NodeStrategy.ts`](./NodeStrategy.ts) (`new` of `typeClass`, the class of the result with its type adapter, see below, with its node) |
 
 ## What a node does
 
@@ -93,25 +89,26 @@ the text of a uuid gives a text) and `__sameTypeClassOf` (the class itself, for 
 | `__hasAggregation` | whether it has an aggregate (the group by, the having, an aggregate inside an aggregate) |
 | `isConstValue`, `getConstValue` | whether it is a constant, and which |
 
-`valueSourceNode` is what a node does when it doesn't say otherwise: it reaches nothing, it is written for a condition
-as for a value, it is not a constant, and it has an aggregate only when the user declared it one (`__isAggregate`, an
-aggregate fragment). It has no `__toSql`: every node writes its own. `receiverValueSourceNode` is the same for a node that wraps another value source,
-its receiver (`__valueSource`): it reaches what its receiver reaches. A node spreads one of them and writes what it
-changes:
+`ValueSourceNode` is what a node does when it doesn't say otherwise: it reaches nothing, it is written for a condition
+as for a value, it is not a constant, and it has an aggregate only when the user declared it one (`isAggregate`, an
+aggregate fragment). Its `toSql` is abstract: every node writes its own. `ReceiverNode` is the same for a node that
+wraps another value source, its receiver (`receiver`): it reaches what its receiver reaches. A node extends one of them
+and overrides what it changes:
 
 ```ts
-const sqlOperation0ValueSourceNode: NodeStrategy<SqlOperation0ValueSource> = {
-    ...receiverValueSourceNode,
-    __toSql(vs, sqlBuilder, context) { return sqlBuilder[vs.__operation](context, vs.__valueSource) },
+class SqlOperation0Node extends ReceiverNode {
+    toSql(sqlBuilder, context) { return sqlBuilder[this.operation](context, this.receiver) }
 }
 ```
 
-An operation of the receiver alone, `collate`, `isNull`, the no-op, `trueWhenNoValue` / `falseWhenNoValue` and
-`allowWhen` (which changes `__isAllowed` too) spread `receiverValueSourceNode`; a node with operands besides its
-receiver spreads `valueSourceNode` and writes how it reaches both.
+Every node with a receiver extends `ReceiverNode`; a node with operands besides its receiver (the operations of one or
+two operands, `in`, `valueWhenNoValue`) overrides how it reaches both. The operations that disappear without a value
+(`*IfValue`) extend the base of their operation (`SqlOperation1BaseNode`, ...) and not its class, so a question for the
+class of the operation doesn't take them for it.
 
-A few methods of a value source depend on its node and not only on its data type. The node says it in an optional
-**hook**, which the method asks first:
+A few methods of a value source depend on its node and not only on its data type. The node says it in a **hook**, a
+method of `ValueSourceNode` whose answer `undefined` is the general form, which the method of the value source makes (it
+creates another node, which `NodeStrategy.ts` can't import); the method asks the hook first:
 
 | Hook | Who has it | Method that asks it |
 |---|---|---|
@@ -125,11 +122,11 @@ A few methods of a value source depend on its node and not only on its data type
 [`valueSourceRoot.ts`](./valueSourceRoot.ts) has the class every value source is an instance of at run time, a
 `SqlPart` (see [the protocol of the parts of a query](#the-protocol-of-the-parts-of-a-query)):
 
-- its fields: its optionality and `__node` (its data type is its class). Every other field belongs to a node, and only
-  the value sources of that node have it: the shape of the elements of an aggregated array is on the aggregated arrays
-  and on what keeps one (`__keepAggregatedArrayShape`: `allowWhen`, the column of a `with`, ...), and `__isAggregate`
-  only on what the user declared an aggregate (an aggregate fragment); the aggregates of the library say it in their
-  node (`__hasAggregation`);
+- its only field, `[impl]`, its node, written by assignment in its constructor (its data type is its class). The
+  optionality, the shape of the elements of an aggregated array (on the aggregated arrays and on what keeps one,
+  `__keepAggregatedArrayShape`: `allowWhen`, the column of a `with`, ...) and `isAggregate` (only what the user
+  declared an aggregate, an aggregate fragment; the aggregates of the library say it in their node, `hasAggregation`)
+  are fields of every node;
 - its type adapter, `__typeAdapter`, read from its class: a value source with a type adapter is an instance of a
   subclass of the class of its data type that carries the adapter, created once for each class and adapter
   ([`adaptedTypeClass.ts`](./adaptedTypeClass.ts)). A creation receives only that class, already carrying its
@@ -138,7 +135,7 @@ A few methods of a value source depend on its node and not only on its data type
   value (the type adapter, then the statics of the class of its data type, `transformValueToDB`, ..., in `BaseType`,
   then the type adapter of a requested type, then the connection) are the chain of `NextTypeAdapter`
   (`src/sqlBuilders/TypeAdapterContextImpl.ts`), where the SQL builder and the query builders start them;
-- the delegation of each method of the node to `__node`;
+- the delegation of each method of the protocol to its node;
 - `isConstValue`, `getConstValue`, `allowWhen` and `disallowWhen`, which every value source has;
 - the functions of the methods two families of data types declare (`__asRequiredInOptionalObjectOf`,
   `__onlyWhenOrNullOf`, `__ignoreWhenAsNullOf`), which the classes call.
@@ -274,8 +271,8 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | File | What it has |
 |---|---|
 | [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
-| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `LibraryObject`, `SqlPart`, `Discovery`, `NodeStrategy`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
-| [`NodeStrategy.ts`](./NodeStrategy.ts) | `NodeValueSource` (a value source at run time), `__asNodeValueSource`, `valueSourceNode`, `ReceiverValueSource` and `receiverValueSourceNode`; `__newValueSource` (the start of every creation), `__copyOfValueSource`, `__keepAggregatedArrayShape` |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `LibraryObject`, `SqlPart`, `Discovery`, the interfaces `ToSql`, `HasOperation` and `IQueryDataDiscovery`, `hasToSql`, `operationOf` and the walks of the discovery over any value (`__addWiths`, `__isAllowed`, ...) |
+| [`NodeStrategy.ts`](./NodeStrategy.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `__asNodeValueSource`, `__keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |
 | [`adaptedTypeClass.ts`](./adaptedTypeClass.ts) | the subclass of the class of a data type that carries a type adapter (`__adaptedTypeClassOf`), kept in the adapter, and what is read of a class (`__classOf`, `__unadaptedClassOf`, `__typeAdapterOf`, `__sqlDataTypeOf`); the class of a result that keeps the adapter of its receiver (`__keptClassOf`) or only its conversions (`__computedClassOf`), of a text computed from a large object or a national text (`__computedTextClassOf`), and of a date and time declared without a zone given as another data type (`__wallClockClassOf`) |
@@ -288,13 +285,13 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`aggregateFunctions.ts`](./aggregateFunctions.ts) | the aggregate functions (`count`, `sum`, `max`, `stringConcat`, ...) |
 | [`aggregatedArrays.ts`](./aggregatedArrays.ts) | the aggregates as array (a select used as an aggregated array, `aggregateAsArray`, ...), guarded or not, and the null that replaces them |
 | [`inlineSelect.ts`](./inlineSelect.ts) | a select used as a value |
+| [`selectColumnReference.ts`](./selectColumnReference.ts) | the reference to a column of a select, used in its having |
 | [`column.ts`](./column.ts) | a column of a table, a view or values, and its marks (`__asPrimaryKey`, ...) |
 | [`durationOfFields.ts`](./durationOfFields.ts) | the fields given to an operation of Temporal, some of them values of the query: a duration that an operation adds (`add({ days: tInvoice.graceDays })`), or the fields that `with` puts in place of the ones of a value |
 | [`dateOfCalendarValue.ts`](./dateOfCalendarValue.ts) | the date a month of a year or a day of a month was taken from (`toPlainYearMonth`, `toPlainMonthDay`), which the SQL builder uses in its place |
 | [`nodeQuestions.ts`](./nodeQuestions.ts) | whether a value is a value source of one node (`__isColumn`, `__isConst`, `__isFragment`, `__isInlineSelect`, `__isOperation1`, ...), for the rest of the library |
 | [`fragmentBuilders.ts`](./fragmentBuilders.ts) | the builders of the fragments of the connection (`FragmentQueryBuilder`, `FragmentFunctionBuilder` and their forms with `IfValue` and optional arguments): they create value sources from SQL |
 | [`Default.ts`](./Default.ts) | `Default`, `default` as the value of a column in an insert or an update, and `DefaultImpl`, which writes it |
-| [`inCreation.ts`](./inCreation.ts) | `InCreation<T>` and `__inCreation`: the writable view of an object whose fields are `readonly`, for its creation (see [Rules](#rules)); the tables, the connections and the select use it too |
 | [`RawFragment.ts`](./RawFragment.ts) | `RawFragment<SOURCE>`, the type of a fragment of SQL without a data type (`connection.rawFragment`) |
 | [`RawFragmentImpl.ts`](./RawFragmentImpl.ts) | `RawFragmentImpl`, its implementation (see [Raw fragments](#raw-fragments)) |
 | [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts) | the name or the alias of a table in a raw fragment, guarded or not: the only value source without a data type, an instance of `ValueSourceRoot` itself |
@@ -320,47 +317,48 @@ inside a raw fragment is a value source of its own, in [`tableOrViewRawFragment.
 their `Argument`. `FragmentFunctionBuilderIfValue` (`buildFragmentWithArgsIfValue`) returns the neutral condition of
 the `*IfValue` operations when an optional argument in value mode has no value, with the optionality of the condition
 the function builds. `FragmentFunctionBuilderMaybeOptional` (`buildFragmentWithMaybeOptionalArgs`) gives the result the optionality its arguments give. The
-aggregate forms mark the result `__isAggregate`. The function of the user can return one of its arguments, so what the
-builder changes on the result goes on a copy (`__copyOfValueSource`).
+aggregate forms mark the result `isAggregate`. The function of the user can return one of its arguments, so what the
+builder changes on the result goes on a copy of its node, in a new value source of its class (`copyOfNode`,
+`newValueSourceLike`).
 
 ## Rules
 
-- **A value source doesn't change once created.** Its creation writes its fields, and whoever creates it finishes it
-  (the marks of a column, the columns of a copy of a table, the columns of a `with`); after that, what gives another
-  optionality, another mark or another shape gives a new value source, and the original stays as it was: the hooks of
-  a node create one (`projectingOptionalValuesAsNullable` of an aggregated array), and what must say something else of
-  a value source it didn't create, like the result of the function of a fragment, which can be one of its arguments,
-  changes a copy (`__copyOfValueSource`). The compiler keeps it: the fields of `NodeValueSource` and of every node are
-  `readonly`, a creation writes them through the `InCreation<VS>` that `__newValueSource` gives, and what finishes a
-  creation made elsewhere says it with `__inCreation(vs)` (the marks of a column, the columns of a copy of a table or of
-  a `with`). Two exceptions: a virtual column made with a fragment (`ValueSourceFromBuilder`), whose builder runs the
-  first time the column is written, not when it is created, so it can use the columns declared after it in the table,
-  and keeps what it gives in `__builderOutput`; and the constant the SQL builder writes once and repeats
-  (`__reusedConstOf`, an object whose prototype is the constant), which keeps its SQL, written the first time, in an
-  object it shares with its copies.
-- **`InCreation` is the only writer of a `readonly` field.** Its use is limited to the creation of the object and to
-  whoever finishes it (the marks of a column, the copy of a table with its alias, the name a recursive select gives
-  its view).
+- **A value source doesn't change once created.** The constructor of its node writes its fields, and whoever creates
+  it finishes it (the marks of a column, the columns of a copy of a table, the columns of a `with`); after that, what
+  gives another optionality, another mark or another shape gives a new value source, and the original stays as it
+  was: the hooks of a node create one (`projectingOptionalValuesAsNullable` of an aggregated array), and what must say
+  something else of a value source it didn't create, like the result of the function of a fragment, which can be one
+  of its arguments, changes a copy of its node (`copyOfNode`) in a new value source of the same class
+  (`newValueSourceLike`). The fields a node never changes are `readonly`. Three exceptions: a virtual column made with
+  a fragment (`ValueSourceFromBuilderNode`), whose builder runs the first time the column is written, not when it is
+  created, so it can use the columns declared after it in the table, and keeps what it gives in `builderOutput`; the
+  constant the SQL builder writes once and repeats (`__reusedConstOf`, a node of its own), which keeps its SQL,
+  written the first time, in an object it shares with its copies; and the name of a column escaped for each class of
+  connection, which its node keeps (`escapedNames`).
+- **A field whose initial value is a constant is initialised in its declaration** (`isAggregate = false`), and the
+  others in the constructor: measured, it creates a node faster than writing them all in the constructor, and a
+  `declare` field written in the constructor is slower still.
 - **A node never imports a class of a data type, nor `ValueSourceRoot`.** It types a value source as a
   `NodeValueSource` and creates it with the class it receives. `ValueSourceRoot` and the classes of the data types
-  import the nodes, never the other way round, and the files of this folder don't import each other in a cycle.
+  import the nodes, never the other way round, and the files of this folder don't import each other in a cycle. The
+  questions that recognise a value source of the user's hands (`nodeQuestions.ts`, `selectColumnReference.ts`) import
+  `ValueSourceRoot`, and no node imports them.
 - **A value source is created only through the creation of its node**, called by the methods of the classes,
   `src/tables/columnsFrom.ts` or the code that gives the class of its data type; the SQL builder makes from a constant the one it writes once and
   repeats (`__reusedConstOf`).
 - **The code of a node runs on each query**: no closure, copy or temporary object per call, no cache of what is cheap
-  (the rule of the hot path of `CLAUDE.md`). A strategy is made once; `ifValueNode` and `allowWhenAggregateNode`, which
-  make one from another, run when their module is loaded.
+  (the rule of the hot path of `CLAUDE.md`).
 - **Without a value, an operation reaches only what it writes**, and the neutral is written as an empty SQL: see
   "The operations that disappear without a value" in the README of the type system.
 
 ## Adding a kind of node
 
-1. Its interface (the fields it needs, on a `NodeValueSource`), its strategy (`...valueSourceNode`, or
-   `...receiverValueSourceNode` when it wraps a receiver, its `__toSql` and what it changes) and its creation
-   (`__newValueSource`, then its fields), in the file of its group, or in a new file when it is a group of its own. A creation that a method of a class calls takes the value
-   source it applies to as `AnyType | NodeValueSource`, so the method passes `this`.
+1. Its class (`extends ValueSourceNode`, or `ReceiverNode` when it wraps a receiver), with its fields written in its
+   constructor, its `toSql` and what it changes, and its creation (`newValueSource(typeClass, new XNode(...))`), in the
+   file of its group, or in a new file when it is a group of its own. A creation that a method of a class calls takes
+   the value source it applies to as `AnyType | NodeValueSource`, so the method passes `this`.
 2. If something outside the classes creates it, its creation returns `any`; if something else must recognise it, a
-   question in `nodeQuestions.ts` (`__isX(value)`, comparing `value.__node`).
+   question in `nodeQuestions.ts` (`__isX(value)`, `value[impl] instanceof XNode`).
 3. Its method in the SQL builder (`SqlBuilder.ts` and the file of its topic in the chain of `AbstractSqlBuilder`) if it writes an operation of its own.
 4. Its tests in the matrix: the SQL it writes, and what it reaches (an optional join used only by it, a `with` inside
    it, an aggregate inside it).
@@ -369,4 +367,4 @@ builder changes on the result goes on a copy (`__copyOfValueSource`).
 
 The casts left in this folder are where the types and the run time differ on purpose:
 
-- The casts between the public types and the run time live in a few functions: `__asNodeValueSource`, `__asDBColumnValueSource`, `__newValueSource`, `__classOf` and `createAdaptedClass` (a class extending one TypeScript only knows as `DataTypeClass`). Besides them: a column node registers itself in a `Set<DBColumn>`, the neutral calls `trueWhenNoValue`/`falseWhenNoValue` that only its class (`BooleanConditionType`) has, an aggregated array is given to the SQL builder as its public type, and `__dateOfCalendarValue` reads the receiver of the operation, generic over `T`.
+- The casts between the public types and the run time live in a few functions: `__asNodeValueSource`, `__asDBColumnValueSource`, `newValueSource`, `newValueSourceLike`, `__classOf` and `createAdaptedClass` (a class extending one TypeScript only knows as `DataTypeClass`). Besides them: a column node registers itself in a `Set<DBColumn>`, the neutral calls `trueWhenNoValue`/`falseWhenNoValue` that only its class (`BooleanConditionType`) has, an aggregated array is given to the SQL builder as its public type, and `__dateOfCalendarValue` reads the receiver of the operation, generic over `T`.

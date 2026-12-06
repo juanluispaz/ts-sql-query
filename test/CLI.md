@@ -60,11 +60,11 @@ once. The heavy set:
 |---|---|
 | `bun run tests` (whole matrix; `--docker` / `--wasm` on top) | ~4 GB, plus the engines under `--docker` |
 | `npm run tests` (whole matrix under vitest) | ~16 GB with real WASM in one process; ~9 GB under `--docker` |
-| `bun run validate:tests` (per-connector tsc split, each with half the cores as checkers, at least 4) | ~8 GB (largest slice) |
+| `bun run validate:tests` (per-connector split with tsrs, each with half the cores as checkers, at least 4) | ~2.1 GB (largest slice); ~4.7 GB with `--compiler tsgo` |
 | `bun run validate:tests <coord>` (narrowed to the cells a coord selects) | smaller — one cell takes seconds |
-| `bun run validate:tests:newest` (single tsc program, the default 4 checkers) | ~19 GB: it doesn't fit on a 16 GB box |
-| `bun run validate` / `build` | multi-GB |
-| `bun run measure:compiler` (one tsc program at a time, one checker) | ~2.2 GB per cell |
+| `bun run validate:tests:newest` (single tsrs program, the default 4 checkers) | ~6.1 GB |
+| `bun run validate` (tsrs) / `build` (tsgo) | ~0.2 GB / ~0.35 GB |
+| `bun run measure:compiler` (one tsgo program at a time, one checker) | ~1.2 GB per cell |
 | `bun run tests:audit`, `npm run tests:index` / `tests:index:newest` | multi-GB |
 
 Two of those together can exceed the RAM of a 16 GB box, and then the OS
@@ -936,11 +936,13 @@ For the html test-execution SPA pass `--use-vitest`.
 
 `measure:compiler` measures what a change of types costs the compiler: how many
 types and instantiations tsc builds, the memory it uses and the time it spends
-checking. It runs `tsc --noEmit --extendedDiagnostics --checkers 1` (TypeScript
-7, from `node_modules/.bin`) once per program and prints one line for each.
+checking. It runs `tsc --noEmit --extendedDiagnostics --checkers 1` (tsgo, the
+TypeScript 7 of the `typescript` package, from `node_modules/.bin`; never tsrs,
+which writes no trace and counts other Types) once per program and prints one
+line for each.
 
 ```bash
-bun run measure:compiler                          # the default set, ~40 s
+bun run measure:compiler                          # the default set, ~16 s
 bun run measure:compiler postgres/types.negative  # only the programs named
 bun run measure:compiler --save-baseline          # save the figures as the baseline
 bun run measure:compiler --label before           # also keep this run in .measure/before.txt
@@ -948,7 +950,7 @@ bun run measure:compiler --trace postgres/newest/pg
 npm run measure:compiler -- postgres/newest/pg    # under npm, behind `--`
 ```
 
-It is a **heavy job**: one tsc program after another, ~2.2 GB each for a cell.
+It is a **heavy job**: one tsc program after another, ~1.2 GB each for a cell.
 Run it alone ([One heavy job at a time](#one-heavy-job-at-a-time)), and never
 next to anything that takes CPU, or the times mean nothing.
 
@@ -976,7 +978,9 @@ the exit code is then 1. A normal run compares each program with its line of
 the baseline (`.measure/baseline.txt`, git-ignored), when there is one, and adds
 the difference in % of Types, Instantiations and Memory used.
 `--save-baseline` replaces the lines of the programs it measured and keeps the
-others.
+others, and saves the version of the compiler in `.measure/baseline.compiler`:
+the lines of another version are dropped, and a normal run against a baseline of
+another version warns that its Δ compares two compilers.
 
 **Which figures decide.** Types and Instantiations: they are exact, and they
 are what a change of types moves. Memory used follows them and moves little.

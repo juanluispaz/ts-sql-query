@@ -39,9 +39,9 @@
 # connector), so the memory profile of a narrowed run can only be smaller.
 #
 # Narrowing matters because the matrix is SYMMETRIC: the same test names exist
-# in all 76 cells, so one type error appears 76 times. Fixing it against a
+# in all 77 cells, so one type error appears 77 times. Fixing it against a
 # single cell first, then one cell per database, then the remaining connectors
-# and version tiers, reads each error once instead of 76 times. A single cell
+# and version tiers, reads each error once instead of 77 times. A single cell
 # type-checks in under a second against ~16 s for the full split (tsrs).
 #
 # The compiler (tsrs by default, tsgo with --compiler tsgo) is a standalone

@@ -422,22 +422,23 @@ When the library gains an API, a database-specific member or a restriction:
 
 ## Type-checking the test matrix
 
-`bun run validate:tests` runs `bash scripts/validate-tests.sh` — one `tsc`
-program **per connector** (TypeScript 7, the Go-based compiler) — and is the
+`bun run validate:tests` runs `bash scripts/validate-tests.sh` — one program
+**per connector**, compiled with tsrs (the port of TypeScript 7 to Rust, the same
+diagnostics as tsgo; `--compiler tsgo` for the Go-based `tsc`) — and is the
 **authoritative** check for the `test/` matrix. CI gates on it.
 
-> **RAM.** A single tsc program over `test/tsconfig.json` + `src/` peaks
-> **past 17 GB** as the suite grows, OOM-killing 16 GB CI runners and most dev
+> **RAM.** A single tsc program over `test/tsconfig.json` + `src/` peaked
+> **past 17 GB** with tsgo 7.0, OOM-killing 16 GB CI runners and most dev
 > boxes — so there is no whole-matrix command. Two RAM-safe paths:
 > - **Full check → `bun run validate:tests`** — one tsc program per connector
 >   (sqlite grew too large to split merely per-db, so every db is split the
 >   same way; configs generated on the fly), so peak = the single largest
->   slice, not the sum (roughly 8 GB), which is what CI gates. Use it before pushing.
-> - **Inner edit loop → `bun run validate:tests:newest`** — a SINGLE tsc
+>   slice, not the sum (roughly 2 GB with tsrs), which is what CI gates. Use it before pushing.
+> - **Inner edit loop → `bun run validate:tests:newest`** — a SINGLE tsrs
 >   program (`test/tsconfig.newest.json`) narrowed to every db's `newest` +
 >   `types.negative` cells (drops the older version tiers + `domain/`, mirroring
->   `--run-versions newest`). It peaks roughly 19 GB — more than any slice of the full split —
->   so it doesn't fit on a 16 GB box, and elsewhere it runs alone; for a narrow change `validate:tests <coord>` is cheaper.
+>   `--run-versions newest`). It peaks roughly 6 GB — more than any slice of the full split —
+>   so it runs alone; for a narrow change `validate:tests <coord>` is cheaper.
 >   A green newest run says nothing about the older tiers, so run
 >   the full `validate:tests` before pushing.
 >

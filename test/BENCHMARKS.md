@@ -162,9 +162,25 @@ number that matters here, ~7 GB under the ~15.9 GB single-process peak. Shard 1 
 sequential (the WASM module bootstrap is per-worker; running it parallel is
 catastrophic) and gets `--max-old-space-size=8192` on node.
 
+## `validate*`: the compiler
+
+`validate`, `validate:tests` and `validate:tests:newest` compile with tsrs, the port of TypeScript 7 to Rust; `build` and `measure:compiler` with tsgo, the `tsc` of the `typescript` package, which the users of the library compile with (`validate:tests --compiler tsgo` checks the matrix with it, as the release flow does). tsrs 7.1.0-rc.1 and tsgo 7.1.1-rc gave the same diagnostics byte for byte: no error on the repo, and the six `types.negative` cells with their `@ts-expect-error` directives disabled (891 to 947 errors each, with `--pretty false` and `--pretty true`) and a copy of `postgres/newest/pg` with two columns of its domain changed (829 errors). Wall time and peak RSS (`/usr/bin/time -l`) on 12 cores and 24 GB, with the engines of the tests up in Docker, half the cores as checkers where the script sets them:
+
+| Command | tsgo 7.0.2 | tsgo 7.1.1-rc | tsrs 7.1.0-rc.1 |
+|---|---|---|---|
+| `validate` (`src/`) | 0.3 s / 0.6 GB | 0.2 s / 0.3 GB | 0.1 s / 0.16 GB |
+| `validate:tests postgres/newest/pg` | — | 1.0 s / 1.4 GB | 0.4 s / 0.67 GB |
+| `validate:tests <db>/types.negative` | — | 0.3 s / 0.46–0.49 GB | 0.16 s / 0.23–0.24 GB |
+| `validate:tests` (the whole split) | 96 s / 8.1 GB | 46 s / 4.7 GB | 16 s / 2.1 GB |
+| `validate:tests:newest` (one program) | ~19 GB (not run next to the engines) | 33 s / 9.1 GB | 4 s / 6.1 GB |
+| The whole matrix as one program (`test/tsconfig.json`) | past 17 GB | stopped at 12.9 GB after 7 min swapping | 19 s / 7.2 GB |
+| `build` | 0.4 s / 0.6 GB | 0.3 s / 0.34 GB | — |
+
+With tsrs, the whole matrix in one program fits in 16 GB; the split stays as it is, which is a decision of its own. The `measure:compiler` programs with tsgo 7.1.1-rc against 7.0.2 (one checker): Types between −0.64 % and +0.05 % and Instantiations between −0.09 % and +0.14 %, Memory used −40 % on `src`, −45 % on `postgres/types.negative` and −52 % on each newest cell, and about half the check time. tsrs counts about 0.1 % fewer Types for the same program and writes no trace, so a baseline of `measure:compiler` is of tsgo and of one version, which `.measure/baseline.compiler` keeps.
+
 ## `validate:tests`: the checkers of tsc
 
-TypeScript 7 checks the files of a program in parallel (`--checkers`, 4 by default), each checker building the types its files reach, so more checkers repeat more types. [`scripts/validate-tests.sh`](../scripts/validate-tests.sh) gives each slice half the cores, at least 4. The whole split on 12 cores, two runs each where there are two (wall time, peak):
+TypeScript 7 checks the files of a program in parallel (`--checkers`, 4 by default), each checker building the types its files reach, so more checkers repeat more types. [`scripts/validate-tests.sh`](../scripts/validate-tests.sh) gives each slice half the cores, at least 4. The whole split on 12 cores with tsgo 7.0, two runs each where there are two (wall time, peak):
 
 | Checkers | Wall time | Peak |
 |---|---|---|
@@ -181,7 +197,7 @@ The number of types tsc reports in parallel depends on how the files fall among 
 > **Every number in this file assumes the machine is otherwise idle, and that is
 > a requirement, not a caveat.** Never run two heavy jobs at once (whole matrix,
 > any `tsc`, `tests:audit`, `tests:index*`, the example suites): the whole-matrix
-> vitest run peaks ~15.9 GB and the per-connector tsc split ~8 GB, so together
+> vitest run peaks ~15.9 GB and the per-connector split ~5 GB with tsgo, so together
 > they exceed a 16 GB box and the OOM-killer takes one out (`EXIT=137`, usually
 > with no summary printed). The survivor is worse than useless — CPU starvation
 > pushes tests past the 60 s per-test timeout, and a contention timeout looks

@@ -7,6 +7,7 @@ import { OracleSqlBuilder, oracleZonedValueSql } from '../../sqlBuilders/oracle/
 import { oracleUtcOfInstantOfUtc } from '../../sqlBuilders/oracle/oracleInstantSql.js'
 import { oracleSqlMacrosInstalled } from './oracleSqlMacros.js'
 import { AbstractConnection } from '../AbstractConnection.js'
+import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import type { source } from '../../vocabulary/symbols.js'
 import { __anyValue, __isolationLevel, __stringConcatDistinct, __sequence } from '../connectionMembers.js'
@@ -50,12 +51,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * sent'`, a text column whose uuids are sent and read in the case they have
      */
     protected uuidStrategy: 'string' | 'string as sent' | 'custom-functions' | 'built-in' = 'built-in'
-
-    protected override __normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.uuidStrategy === 'string' ? value.toLowerCase() : value
-    }
 
     /**
      * How a boolean is stored: `'number'` (the default), a `NUMBER(1)` with 1 / 0, the form every version of Oracle
@@ -176,10 +171,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      */
     protected replaceInsensitiveCollation: string = 'BINARY_CI'
 
-    /** Durations are kept in the intervals of the database */
-    protected override hasNativeDurations(): boolean {
-        return true
-    }
     /**
      * Minimum Oracle Database version the generated SQL must support, encoded as
      * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `23_009_000` for Oracle
@@ -199,7 +190,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
 
     /** A connection to Oracle that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new OracleSqlBuilder()) {
-        super(queryRunner, sqlBuilder)
+        super(queryRunner, sqlBuilder, OracleConnectionImpl)
         queryRunner.useDatabase('oracle')
     }
 
@@ -268,15 +259,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
     }
 
     /**
-     * Oracle writes the text of a number without the zeros at the end of its decimals. A column of the result is read
-     * by the query runner, which gives it the decimals the database says (the scale of a NUMBER(10, 2) column) or, when
-     * it doesn't say them (a computed value, a returning), the ones of its SQL data type; a value inside an aggregated
-     * array is the text Oracle writes in the JSON, which the decimals of its SQL data type complete
-     */
-    protected override __exactDecimalTextLacksTheDecimalsOfTheDatabase(output: ProjectionOutput): boolean {
-        return output === 'aggregatedArrayValue'
-    }
-    /**
      * Converts a value sent to the database as the type requested for it in the context, as the connection of every
      * database does. On Oracle, a boolean is sent as 1 or 0 unless `booleanStorage` is `'boolean'`; a duration that
      * doesn't fit the interval of its column (years and months, or days to seconds) throws
@@ -285,11 +267,11 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
      * the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if ((__isLocalDateTimeClass(context.requestedType) || __isLocalTimeClass(context.requestedType) || __isInstantClass(context.requestedType)) && this.isDatabaseOutsideUtc()) {
+        if ((__isLocalDateTimeClass(context.requestedType) || __isLocalTimeClass(context.requestedType) || __isInstantClass(context.requestedType)) && connectionImplOf(this).isDatabaseOutsideUtc()) {
             context.setMetadata(oracleZonedParam, true)
         }
         const durationSqlDataType = __isDurationClass(context.requestedType) ? __durationSqlDataTypeOf(context.requestedSqlDataType, context.requestedType) : undefined
-        if (__isDurationClass(context.requestedType) && isDurationValue(value) && this.isDurationKeptAsInterval(durationSqlDataType)) {
+        if (__isDurationClass(context.requestedType) && isDurationValue(value) && connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataType)) {
             // An interval of Oracle holds years and months, or days to seconds, never both: a duration that doesn't fit
             // the one of its column (days to seconds unless it says years to month) would lose a part
             const yearToMonth = durationSqlDataType?.family === 'interval' && durationSqlDataType.fields === 'year to month'
@@ -304,7 +286,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             return Number(value);
         }
         const result = super.transformValueToDB(value, context)
-        if (__isLocalTimeClass(context.requestedType) && result instanceof Date && !this.isDatabaseOutsideUtc()) {
+        if (__isLocalTimeClass(context.requestedType) && result instanceof Date && !connectionImplOf(this).isDatabaseOutsideUtc()) {
             // A time of the day is stored on dateOfStoredTimes (its placeholder takes it there outside UTC)
             const date = dateOfStoredTimesOf(this.dateOfStoredTimes)
             return new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), result.getUTCHours(), result.getUTCMinutes(), result.getUTCSeconds(), result.getUTCMilliseconds()))
@@ -346,7 +328,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             const utc = ofUtc ?? 'sys_extract_utc(cast(' + sql + ' as timestamp(9) with time zone))'
             return "to_char(" + utc + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9\"Z\" BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
         }
-        if (this.isDatabaseOutsideUtc()) {
+        if (connectionImplOf(this).isDatabaseOutsideUtc()) {
             const zoned = oracleZonedValueSql(sql, context.requestedType, this.dateToConvertTimesBetweenZones)
             if (zoned) {
                 return zoned
@@ -375,6 +357,27 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             }
         }
         return super.transformProjection(sql, context)
+    }
+}
+
+/** The state of a connection to Oracle: durations are kept in the intervals of the database */
+class OracleConnectionImpl extends ConnectionImpl {
+    override normalizeUuidText(value: string): string {
+        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
+        // 'string as sent' keeps the text as it is
+        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
+    }
+    override hasNativeDurations(): boolean {
+        return true
+    }
+    /**
+     * Oracle writes the text of a number without the zeros at the end of its decimals. A column of the result is read
+     * by the query runner, which gives it the decimals the database says (the scale of a NUMBER(10, 2) column) or, when
+     * it doesn't say them (a computed value, a returning), the ones of its SQL data type; a value inside an aggregated
+     * array is the text Oracle writes in the JSON, which the decimals of its SQL data type complete
+     */
+    override exactDecimalTextLacksTheDecimalsOfTheDatabase(output: ProjectionOutput): boolean {
+        return output === 'aggregatedArrayValue'
     }
 }
 

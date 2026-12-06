@@ -7,7 +7,7 @@ import type { DeleteExpression } from '../expressions/delete.js'
 import type { NoTableOrViewRequired, ITableOrView, ITable, ForUseInLeftJoin, AnyTableOrView, IConnection } from '../tables/ITableOrView.js'
 import type { SameDB, HasSource } from '../vocabulary/sources.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectGroupByCheck, SubSelectExpression } from '../expressions/select.js'
-import type { ProjectionOutput, TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
+import type { TypeAdapter, DefaultTypeAdapter, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext } from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { FragmentBuilder0, FragmentBuilder1, FragmentBuilder2, FragmentBuilder3, FragmentBuilder4, FragmentBuilder5, FragmentBuilder0IfValue, FragmentBuilder1IfValue, FragmentBuilder2IfValue, FragmentBuilder3IfValue, FragmentBuilder4IfValue, FragmentBuilder5IfValue, FragmentBuilderMaybeOptional0, FragmentBuilderMaybeOptional1, FragmentBuilderMaybeOptional2, FragmentBuilderMaybeOptional3, FragmentBuilderMaybeOptional4, FragmentBuilderMaybeOptional5 } from '../expressions/fragment.js'
@@ -66,31 +66,20 @@ import '../typeSystem/registerDataTypes.js'
 import { __adaptedTypeClassOf, __keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { NextTypeAdapter } from '../sqlBuilders/TypeAdapterContextImpl.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { TransactionState } from './transactionState.js'
+import { ConnectionImpl, type ConnectionImplClass, connectionImplOf } from './ConnectionImpl.js'
+import { impl } from '../nodes/impl.js'
 import { bigintFromDB, booleanFromDB, doubleFromDB, durationFromDB, enumValueReceived, exactDecimalFromDB, instantFromDB, intFromDB, localDateFromDB, localDateTimeFromDB, localTimeFromDB, plainDateFromDB, plainDateTimeFromDB, plainTimeFromDB, plainYearMonthOrMonthDayFromDB, scaledBigIntFromDB, scaleOfScaledBigInt, stringFromDB, zonedDateTimeFromDB } from './valuesFromDB.js'
 import { bigintToDB, booleanToDB, dnumDecimalToDB, doubleToDB, enumToDB, exactDecimalToDB, instantToDB, intToDB, localDateTimeToDB, localDateToDB, localTimeToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB, scaledBigIntToDB, stringToDB, zonedDateTimeToDB } from './valuesToDB.js'
 
 export abstract class AbstractConnection<DB extends NDB> implements IConnection<DB> {
     declare [connection]: DB
 
-    protected __sqlBuilder: SqlBuilder
     /**
      * Whether an empty string is a value. By default (`false`) it is treated as no value: a `''` sent goes as null, a
      * `''` read is no value, and the methods ending in `IfValue` leave out their condition or column for it. Oracle
      * stores null for `''` whatever this property says
      */
     protected allowEmptyString: boolean = false
-    /** Whether the database keeps a duration in an interval of its own (PostgreSQL, Oracle) */
-    protected hasNativeDurations(): boolean {
-        return false
-    }
-    /**
-     * Whether a duration is kept in an interval of the database: on PostgreSQL and Oracle, unless the SQL data type of
-     * its column is a text. Otherwise it is kept as its ISO 8601 text, the text of Temporal
-     */
-    protected isDurationKeptAsInterval(sqlDataType: SqlDataType | undefined): boolean {
-        return this.hasNativeDurations() && sqlDataType?.family !== 'character string'
-    }
     /**
      * The collation of the insensitive operations (`equalsInsensitive`, `containsInsensitive`, the `insensitive` order,
      * ...). Unset (the default), they compare with `lower(...)` on both sides (on PostgreSQL, the ones of `like`, as
@@ -168,10 +157,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * default, the one of Temporal. A date read is accepted in any year
      */
     protected yearOfStoredMonthDays: number = 1972
-    /** Whether the databaseTimeZone isn't UTC */
-    protected isDatabaseOutsideUtc(): boolean {
-        return this.__sqlBuilder._isDatabaseOutsideUtc()
-    }
     /** The query runner the connection was created with: the one that sends every query of the connection to the database */
     readonly queryRunner: QueryRunner
     /**
@@ -180,12 +165,16 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     readonly defaultTypeAdapter: DefaultTypeAdapter
 
-    /** A connection that sends its queries through the query runner given, written by the SQL builder given */
-    constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder) {
+    /**
+     * A connection that sends its queries through the query runner given, written by the SQL builder given; its state is
+     * an instance of the class of impl given (see README.md, "The state of a connection")
+     */
+    constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder, implClass: ConnectionImplClass = ConnectionImpl) {
         this.defaultTypeAdapter = this as any
         sqlBuilder._defaultTypeAdapter = this.defaultTypeAdapter
         sqlBuilder._nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)
-        this.__sqlBuilder = sqlBuilder
+        // Not enumerable: a connection of the user shows only its own properties
+        Object.defineProperty(this, impl, { value: new implClass(this as any, queryRunner, sqlBuilder) })
         this.queryRunner = queryRunner
         sqlBuilder._queryRunner = queryRunner
         sqlBuilder._connectionConfiguration = this as any
@@ -194,10 +183,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         sqlBuilder._keepsEscapedNames = this.escape === AbstractConnection.prototype.escape
             && this.isReservedKeyword === AbstractConnection.prototype.isReservedKeyword
             && this.forceAsIdentifier === AbstractConnection.prototype.forceAsIdentifier
-        this.__transaction = new TransactionState(this, queryRunner, sqlBuilder)
     }
-
-    private readonly __transaction: TransactionState
 
     /**
      * Runs the function just before the commit of the transaction that is running, inside it: its queries are committed
@@ -216,7 +202,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     executeBeforeNextCommit(fn: ()=> Promise<void>): void
     executeBeforeNextCommit(fn: ()=> void | Promise<void>): void {
-        this.__transaction.executeBeforeNextCommit(fn)
+        connectionImplOf(this).transaction.executeBeforeNextCommit(fn)
     }
 
     /**
@@ -236,7 +222,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     executeAfterNextCommit(fn: ()=> Promise<void>): void
     executeAfterNextCommit(fn: ()=> void | Promise<void>): void {
-        this.__transaction.executeAfterNextCommit(fn)
+        connectionImplOf(this).transaction.executeAfterNextCommit(fn)
     }
 
     /**
@@ -256,7 +242,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     executeAfterNextRollback(fn: ()=> Promise<void>): void
     executeAfterNextRollback(fn: ()=> void | Promise<void>): void {
-        this.__transaction.executeAfterNextRollback(fn)
+        connectionImplOf(this).transaction.executeAfterNextRollback(fn)
     }
 
     /**
@@ -265,7 +251,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * open (`NOT_IN_TRANSACTION`)
      */
     getTransactionMetadata(): Map<unknown, unknown> {
-        return this.__transaction.getTransactionMetadata()
+        return connectionImplOf(this).transaction.getTransactionMetadata()
     }
 
     /**
@@ -276,7 +262,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * (`NESTED_TRANSACTION_NOT_SUPPORTED`), unless the query runner allows nested transactions
      */
     transaction<T>(fn: () => T | Promise<T>, isolationLevel?: TransactionIsolationLevel<DB>): Promise<T> {
-        return this.__transaction.transaction(new QueryExecutionSource('Transaction executed at'), fn, isolationLevel)
+        return connectionImplOf(this).transaction.transaction(new QueryExecutionSource('Transaction executed at'), fn, isolationLevel)
     }
 
     /**
@@ -286,7 +272,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * that only manages a transaction with `transaction(fn)` (`LOW_LEVEL_TRANSACTION_NOT_SUPPORTED`)
      */
     beginTransaction(isolationLevel?: TransactionIsolationLevel<DB>): Promise<void> {
-        return this.__transaction.beginTransaction(new QueryExecutionSource('Query executed at'), isolationLevel)
+        return connectionImplOf(this).transaction.beginTransaction(new QueryExecutionSource('Query executed at'), isolationLevel)
     }
     /**
      * Commits the open transaction: the functions of `executeBeforeNextCommit` run first (when one fails, the
@@ -295,14 +281,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * (`NOT_IN_TRANSACTION`)
      */
     commit(): Promise<void> {
-        return this.__transaction.commit(new QueryExecutionSource('Query executed at'))
+        return connectionImplOf(this).transaction.commit(new QueryExecutionSource('Query executed at'))
     }
     /**
      * Rolls back the open transaction, and then runs the functions of `executeAfterNextRollback`. It rejects when there
      * is no transaction open (`NOT_IN_TRANSACTION`)
      */
     rollback(): Promise<void> {
-        return this.__transaction.rollback(new QueryExecutionSource('Query executed at'))
+        return connectionImplOf(this).transaction.rollback(new QueryExecutionSource('Query executed at'))
     }
     /** Whether a transaction is open in this connection, as its query runner says */
     isTransactionActive(): boolean {
@@ -311,7 +297,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
 
     /** Starts an insert into the table. Each method of the query returns a new query */
     insertInto<T extends ITable<any>>(table: T & SameDB<DB>): InsertExpression<T, NoTableOrViewRequired<DB> | T> {
-        return new InsertQueryBuilderOf(new InsertData(this.__sqlBuilder, table)) as any
+        return new InsertQueryBuilderOf(new InsertData(connectionImplOf(this).sqlBuilder, table)) as any
     }
     /**
      * Starts an update of the table. It needs a `where`: without one it doesn't compile, and a `where` that ends up
@@ -319,14 +305,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * every row. Each method of the query returns a new query
      */
     update<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where required', 'no sets', 'no from or join'> {
-        return new UpdateQueryBuilderOf(new UpdateData(this.__sqlBuilder, table, false)) as any
+        return new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, false)) as any
     }
     /**
      * Starts an update of the table that may have no `where`: without one, it changes every row. Each method of the
      * query returns a new query
      */
     updateAllowingNoWhere<T extends ITable<any>>(table: T & SameDB<DB>): UpdateExpression<T, NoTableOrViewRequired<DB> | T, undefined, 'where optional', 'no sets', 'no from or join'> {
-        return new UpdateQueryBuilderOf(new UpdateData(this.__sqlBuilder, table, true)) as any
+        return new UpdateQueryBuilderOf(new UpdateData(connectionImplOf(this).sqlBuilder, table, true)) as any
     }
     /**
      * Starts a delete from the table. It needs a `where`: without one it doesn't compile, and a `where` that ends up
@@ -334,32 +320,32 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * every row. Each method of the query returns a new query
      */
     deleteFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where required', 'no using or join'> {
-        return new DeleteQueryBuilderOf(new DeleteData(this.__sqlBuilder, table, false)) as any
+        return new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, false)) as any
     }
     /**
      * Starts a delete from the table that may have no `where`: without one, it deletes every row. Each method of the
      * query returns a new query
      */
     deleteAllowingNoWhereFrom<T extends ITable<any>>(table: T & SameDB<DB>): DeleteExpression<T, NoTableOrViewRequired<DB> | T, 'where optional', 'no using or join'> {
-        return new DeleteQueryBuilderOf(new DeleteData(this.__sqlBuilder, table, true)) as any
+        return new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, true)) as any
     }
     /** Starts a select from the table or view; the joins add more. Each method of the query returns a new query */
     selectFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {
-        return new SelectQueryBuilderOf(new PlainSelectData(this.__sqlBuilder, [table], false)) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], false)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a `select distinct` from the table or view: the rows of the result without duplicates. Each method of the
      * query returns a new query
      */
     selectDistinctFrom<T extends ITableOrView<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, 'distinct', undefined, undefined> {
-        return new SelectQueryBuilderOf(new PlainSelectData(this.__sqlBuilder, [table], true)) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], true)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a select without a table, of values that need none, like `currentDate()`. Each method of the query returns
      * a new query
      */
     selectFromNoTable(): SelectExpressionFromNoTable<NoTableOrViewRequired<DB>> {
-        return new SelectQueryBuilderOf(new PlainSelectData(this.__sqlBuilder, [], false)) as any // cast to any to improve typescript performace
+        return new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)) as any // cast to any to improve typescript performace
     }
     /**
      * Starts a select used inside another query that refers to the tables or views of the outer query given (up to
@@ -392,7 +378,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     subSelectUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
     subSelectUsing(...tables: any[]): SubSelectExpression<any, never> {
-        const data = new PlainSelectData(this.__sqlBuilder, [], false)
+        const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)
         data.subSelectUsing = tables
         return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
     }
@@ -422,7 +408,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     subSelectDistinctUsing<T1 extends ITableOrView<any> | ForUseInLeftJoin<any>, T2 extends ITableOrView<any> | ForUseInLeftJoin<any>, T3 extends ITableOrView<any> | ForUseInLeftJoin<any>, T4 extends ITableOrView<any> | ForUseInLeftJoin<any>, T5 extends ITableOrView<any> | ForUseInLeftJoin<any>>(table1: T1 & SameDB<DB>, table2: T2 & SameDB<DB>, table3: T3 & SameDB<DB>, table4: T4 & SameDB<DB>, table5: T5 & SameDB<DB>): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
     subSelectDistinctUsing(...tables: any[]): SubSelectExpression<any, 'distinct'> {
-        const data = new PlainSelectData(this.__sqlBuilder, [], true)
+        const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], true)
         data.subSelectUsing = tables
         return new SelectQueryBuilderOf(data) as any // cast to any to improve typescript performace
     }
@@ -598,17 +584,18 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * stored procedures: the database rejects the statement
      */
     protected executeProcedure(procedureName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[]): Promise<void> {
+        const sqlBuilder = connectionImplOf(this).sqlBuilder
         const source = new QueryExecutionSource('Query executed at')
         let query: string | undefined
         try {
             const queryParams: any[] = []
-            query = this.__sqlBuilder._buildCallProcedure(new SqlBuildContext(queryParams), procedureName, params)
-            const executionParams = __setQueryMetadata(source, queryParams, this.__sqlBuilder, [])
-            return this.__sqlBuilder._queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e) => {
-                throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+            query = sqlBuilder._buildCallProcedure(new SqlBuildContext(queryParams), procedureName, params)
+            const executionParams = __setQueryMetadata(source, queryParams, sqlBuilder, [])
+            return sqlBuilder._queryRunner.executeQuery('executeProcedure', query, executionParams).catch((e) => {
+                throw new TsSqlQueryExecutionError(source, sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
+            return rejectedExecution(sqlBuilder._queryRunner, source, e, query)
         }
     }
 
@@ -641,6 +628,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected executeFunction<TYPE extends AnyNullableType>(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: TypeClass<TYPE>, required: 'optional', adapter?: TypeAdapter): Promise<ValueTypeOf<TYPE> | null>
     protected executeFunction(functionName: string, params: readonly ValueSourceOf<NNoTableOrViewRequired<DB>>[], returnType: string | AnyTypeClass, required: string, adapter?: TypeAdapter): Promise<any> {
+        const sqlBuilder = connectionImplOf(this).sqlBuilder
         const source = new QueryExecutionSource('Query executed at')
         let query: string | undefined
         try {
@@ -648,13 +636,13 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             const type = typeClass.type
             const functionCall = __newFunctionCallValueSource(functionName, params as readonly AnyValueSource[], __adaptedTypeClassOf(typeClass, adapter), required === 'optional' ? 'optional' : 'required')
             const queryParams: any[] = []
-            query = this.__sqlBuilder._buildCallFunction(new SqlBuildContext(queryParams), functionCall)
-            const executionParams = __setQueryMetadata(source, queryParams, this.__sqlBuilder, __unnamedResultColumn(functionCall, this.__sqlBuilder))
-            return this.__sqlBuilder._queryRunner.executeQuery('executeFunction', query, executionParams).then((value) => {
+            query = sqlBuilder._buildCallFunction(new SqlBuildContext(queryParams), functionCall)
+            const executionParams = __setQueryMetadata(source, queryParams, sqlBuilder, __unnamedResultColumn(functionCall, sqlBuilder))
+            return sqlBuilder._queryRunner.executeQuery('executeFunction', query, executionParams).then((value) => {
                 let result
                 try {
-                    const adapterContext = this.__sqlBuilder._prepareTypeAdapterReadContext(functionCall, 'resultColumn')
-                    result = this.__sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
+                    const adapterContext = sqlBuilder._prepareTypeAdapterReadContext(functionCall, 'resultColumn')
+                    result = sqlBuilder._nextTypeAdapter.transformValueFromDB(value, adapterContext)
                 } catch(e) {
                     if (e instanceof TsSqlError) {
                         throw e
@@ -670,10 +658,10 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
                 }
                 return result
             }).catch((e) => {
-                throw new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+                throw new TsSqlQueryExecutionError(source, sqlBuilder._queryRunner.getErrorReason(e), e)
             })
         } catch (e) {
-            return rejectedExecution(this.__sqlBuilder._queryRunner, source, e, query)
+            return rejectedExecution(sqlBuilder._queryRunner, source, e, query)
         }
     }
 
@@ -834,7 +822,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected buildFragmentWithArgsIfValue<A1 extends Argument<any, any, any>, A2 extends Argument<any, any, any>, A3 extends Argument<any, any, any>, A4 extends Argument<any, any, any>, A5 extends Argument<any, any, any>>(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilder5IfValue<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5>
     protected buildFragmentWithArgsIfValue(...args: Argument<any, any, any>[]): any {
-        return new FragmentFunctionBuilderIfValue(this as any, args) // make this protected fields as public
+        return new FragmentFunctionBuilderIfValue(connectionImplOf(this).sqlBuilder, args)
     }
 
     /**
@@ -874,7 +862,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected buildFragmentWithMaybeOptionalArgs<A1 extends Argument<any, any, any>, A2 extends Argument<any, any, any>, A3 extends Argument<any, any, any>, A4 extends Argument<any, any, any>, A5 extends Argument<any, any, any>>(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilderMaybeOptional5<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5>
     protected buildFragmentWithMaybeOptionalArgs(...args: Argument<any, any, any>[]): any {
-        return new FragmentFunctionBuilderMaybeOptional(this as any, args)
+        return new FragmentFunctionBuilderMaybeOptional(connectionImplOf(this).sqlBuilder, args)
     }
 
     // --- Aggregate fragment variants ---
@@ -939,7 +927,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
     /** As `buildFragmentWithArgsIfValue`, for a fragment that is an aggregate (see `aggregateFragmentWithType`) */
     protected buildAggregateFragmentWithArgsIfValue<A1 extends Argument<any, any, any>, A2 extends Argument<any, any, any>, A3 extends Argument<any, any, any>, A4 extends Argument<any, any, any>, A5 extends Argument<any, any, any>>(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilder5IfValue<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5, NAggregate<DB>>
     protected buildAggregateFragmentWithArgsIfValue(...args: Argument<any, any, any>[]): any {
-        return new FragmentFunctionBuilderIfValue(this as any, args, true) // make this protected fields as public
+        return new FragmentFunctionBuilderIfValue(connectionImplOf(this).sqlBuilder, args, true)
     }
 
     /**
@@ -967,7 +955,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected buildAggregateFragmentWithMaybeOptionalArgs<A1 extends Argument<any, any, any>, A2 extends Argument<any, any, any>, A3 extends Argument<any, any, any>, A4 extends Argument<any, any, any>, A5 extends Argument<any, any, any>>(a1: A1, a2: A2, a3: A3, a4: A4, a5: A5): FragmentBuilderMaybeOptional5<NNoTableOrViewRequired<DB>, A1, A2, A3, A4, A5, NAggregate<DB>>
     protected buildAggregateFragmentWithMaybeOptionalArgs(...args: Argument<any, any, any>[]): any {
-        return new FragmentFunctionBuilderMaybeOptional(this as any, args, true)
+        return new FragmentFunctionBuilderMaybeOptional(connectionImplOf(this).sqlBuilder, args, true)
     }
 
     /**
@@ -1319,24 +1307,9 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     dynamicConditionFor<DEFINITION extends Filterable, EXTENSION extends DynamicConditionExtension>(definition: DEFINITION, extension: EXTENSION): DynamicConditionExpression<DEFINITION, EXTENSION>
     dynamicConditionFor(definition: Filterable, extension?: any): any {
-        return new DynamicConditionBuilder(this.__sqlBuilder, definition, extension)
+        return new DynamicConditionBuilder(connectionImplOf(this).sqlBuilder, definition, extension)
     }
 
-    /**
-     * The text of a uuid sent to or received from the database. A database that keeps the text of a uuid as it is
-     * (a uuid strategy that stores it in a text column) writes it in lower case, as the others give it.
-     */
-    protected __normalizeUuidText(value: string): string {
-        return value
-    }
-    /**
-     * Whether the text of an exact decimal received from that output lacks the decimals the database gives the value,
-     * so the ones of its SQL data type complete it: the database writes them in the text (MariaDB, MySQL, PostgreSQL,
-     * SQL Server)
-     */
-    protected __exactDecimalTextLacksTheDecimalsOfTheDatabase(_output: ProjectionOutput): boolean {
-        return false
-    }
     /**
      * Converts a value received from the database as the type requested for it in the context (`requestedType`): null
      * and undefined give null, and so does an empty string unless `allowEmptyString`. An invalid value of a type the
@@ -1372,14 +1345,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return scaledBigIntFromDB(value, type, scaleOfScaledBigInt(requestedType))
         }
         if (__isExactDecimalClass(requestedType)) {
-            return exactDecimalFromDB(value, requestedType, type, context, this.__exactDecimalTextLacksTheDecimalsOfTheDatabase(context.output))
+            return exactDecimalFromDB(value, requestedType, type, context, connectionImplOf(this).exactDecimalTextLacksTheDecimalsOfTheDatabase(context.output))
         }
         if (__isStringClass(requestedType)) {
             return stringFromDB(value, type)
         }
         if (__isUuidClass(requestedType)) {
             if (typeof value === 'string') {
-                return this.__normalizeUuidText(value)
+                return connectionImplOf(this).normalizeUuidText(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, 'Invalid uuid value received from the db: ' + String(value))
         }
@@ -1387,7 +1360,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return localDateFromDB(value, type)
         }
         if (__isLocalTimeClass(requestedType)) {
-            return localTimeFromDB(value, type, this.isDatabaseOutsideUtc())
+            return localTimeFromDB(value, type, connectionImplOf(this).isDatabaseOutsideUtc())
         }
         if (__isLocalDateTimeClass(requestedType)) {
             return localDateTimeFromDB(value, type)
@@ -1408,7 +1381,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return instantFromDB(value, type, this.databaseTimeZone)
         }
         if (__isZonedDateTimeClass(requestedType)) {
-            return zonedDateTimeFromDB(value, type, this.__sqlBuilder)
+            return zonedDateTimeFromDB(value, type, connectionImplOf(this).sqlBuilder)
         }
         if (__isDurationClass(requestedType)) {
             return durationFromDB(value, type)
@@ -1464,7 +1437,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         }
         if (__isUuidClass(requestedType)) {
             if (typeof value === 'string') {
-                return this.__normalizeUuidText(value)
+                return connectionImplOf(this).normalizeUuidText(value)
             }
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid uuid value to send to the db: ' + String(value))
         }
@@ -1472,7 +1445,7 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return localDateToDB(value, type)
         }
         if (__isLocalTimeClass(requestedType)) {
-            return localTimeToDB(value, type, this.isDatabaseOutsideUtc())
+            return localTimeToDB(value, type, connectionImplOf(this).isDatabaseOutsideUtc())
         }
         if (__isLocalDateTimeClass(requestedType)) {
             return localDateTimeToDB(value, type)
@@ -1493,14 +1466,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
             return instantToDB(value, type)
         }
         if (__isZonedDateTimeClass(requestedType)) {
-            return zonedDateTimeToDB(value, type, this.__sqlBuilder)
+            return zonedDateTimeToDB(value, type, connectionImplOf(this).sqlBuilder)
         }
         if (__isDurationClass(requestedType)) {
             if (!isDurationValue(value)) {
                 throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type }, 'Invalid duration value to send to the db: ' + String(value))
             }
-            if (!this.isDurationKeptAsInterval(__durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {
-                return durationIsoText(value, this.durationFractionDigits())
+            if (!connectionImplOf(this).isDurationKeptAsInterval(__durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {
+                return durationIsoText(value, checkedDurationFractionDigits(this.getDurationFractionDigits()))
             }
             // An interval of the database: each query runner gives its driver the form it needs
             return value
@@ -1519,15 +1492,6 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      */
     protected getDurationFractionDigits(): number {
         return 9
-    }
-
-    /** The digits of getDurationFractionDigits, checked */
-    private durationFractionDigits(): number {
-        const digits = this.getDurationFractionDigits()
-        if (!Number.isInteger(digits) || digits < 0 || digits > 9) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'getDurationFractionDigits', value: digits }, 'getDurationFractionDigits must give an integer from 0 to 9, not ' + String(digits))
-        }
-        return digits
     }
 
     /**
@@ -1554,12 +1518,12 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * add the words of your version of the database or of an extension
      */
     protected isReservedKeyword(word: string): boolean {
-        return this.__sqlBuilder._isReservedKeyword(word)
+        return connectionImplOf(this).sqlBuilder._isReservedKeyword(word)
 
     }
     /** The identifier quoted the way the database quotes one (`"name"`, `` `name` `` or `[name]`) */
     protected forceAsIdentifier(identifier: string): string {
-        return this.__sqlBuilder._forceAsIdentifier(identifier)
+        return connectionImplOf(this).sqlBuilder._forceAsIdentifier(identifier)
     }
     /**
      * The identifier written in the SQL: as it is when it is already quoted the way the database quotes one (a table or a
@@ -1571,15 +1535,16 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
      * built-in one of that name (SQL Server reads `[upper](@0)` as a function of the user without its schema)
      */
     protected escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string {
-        if (this.__sqlBuilder._isQuotedIdentifier(identifier)) {
+        const sqlBuilder = connectionImplOf(this).sqlBuilder
+        if (sqlBuilder._isQuotedIdentifier(identifier)) {
             // Already quoted by the user, the way the database quotes one: written as it is
             return identifier
         }
         if (strict) {
-            if (!this.__sqlBuilder._isPlainIdentifier(identifier)) {
+            if (!sqlBuilder._isPlainIdentifier(identifier)) {
                 return this.forceAsIdentifier(identifier)
             }
-        } else if (!this.__sqlBuilder._isNameWrittenAsItIs(identifier)) {
+        } else if (!sqlBuilder._isNameWrittenAsItIs(identifier)) {
             return this.forceAsIdentifier(identifier)
         }
         if (!allowReservedKeyword && this.isReservedKeyword(identifier)) {
@@ -1588,6 +1553,14 @@ export abstract class AbstractConnection<DB extends NDB> implements IConnection<
         return identifier
     }
 
+}
+
+/** The digits of getDurationFractionDigits, checked */
+function checkedDurationFractionDigits(digits: number): number {
+    if (!Number.isInteger(digits) || digits < 0 || digits > 9) {
+        throw new TsSqlProcessingError({ reason: 'INVALID_CONFIGURATION', name: 'getDurationFractionDigits', value: digits }, 'getDurationFractionDigits must give an integer from 0 to 9, not ' + String(digits))
+    }
+    return digits
 }
 
 /** What a `${...}` of `rawFragment` takes: a value source, or a query, of the database of the connection */

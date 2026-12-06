@@ -6,6 +6,7 @@ import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { MariaDBSqlBuilder } from '../../sqlBuilders/mySqlMariaDB/MariaDBSqlBuilder.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from '../AbstractConnection.js'
+import { ConnectionImpl } from '../ConnectionImpl.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
 import { source, valueType } from '../../vocabulary/symbols.js'
@@ -45,12 +46,6 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
      * `UUID`; everywhere else it is written as it is
      */
     protected uuidStrategy: 'string' | 'string as sent' | 'uuid' = 'uuid'
-
-    protected override __normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.uuidStrategy === 'string' ? value.toLowerCase() : value
-    }
 
     /**
      * Minimum MariaDB version the generated SQL must support, encoded as
@@ -131,7 +126,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
 
     /** A connection to MariaDB that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new MariaDBSqlBuilder()) {
-        super(queryRunner, sqlBuilder)
+        super(queryRunner, sqlBuilder, MariaDBConnectionImpl)
         queryRunner.useDatabase('mariaDB')
     }
 
@@ -199,5 +194,14 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
         return __isolationLevel(level, accessMode)
+    }
+}
+
+/** The state of a connection to MariaDB */
+class MariaDBConnectionImpl extends ConnectionImpl {
+    override normalizeUuidText(value: string): string {
+        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
+        // 'string as sent' keeps the text as it is
+        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
     }
 }

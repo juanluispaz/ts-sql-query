@@ -3,6 +3,7 @@ import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../../sqlBuilders/sqlServer/SqlServerSqlBuilder.js'
 import { AbstractConnection } from '../AbstractConnection.js'
+import { ConnectionImpl } from '../ConnectionImpl.js'
 import { __isolationLevel, __sequence } from '../connectionMembers.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
@@ -131,10 +132,6 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      */
     protected useUpperCaseUuid: boolean = false
 
-    protected override __normalizeUuidText(value: string): string {
-        return this.useUpperCaseUuid ? value : value.toLowerCase()
-    }
-
     /**
      * Keep SQL Server's native NULL handling for `.minValue(x)` / `.maxValue(x)`.
      *
@@ -192,7 +189,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
 
     /** A connection to SQL Server that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new SqlServerSqlBuilder()) {
-        super(queryRunner, sqlBuilder)
+        super(queryRunner, sqlBuilder, SqlServerConnectionImpl)
         queryRunner.useDatabase('sqlServer')
     }
 
@@ -227,6 +224,13 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      */
     default(): Default {
         return defaultObject
+    }
+}
+
+/** The state of a connection to SQL Server */
+class SqlServerConnectionImpl extends ConnectionImpl {
+    override normalizeUuidText(value: string): string {
+        return this.configuration.useUpperCaseUuid ? value : value.toLowerCase()
     }
 }
 

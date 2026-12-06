@@ -5,6 +5,7 @@ import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { MySqlSqlBuilder } from '../../sqlBuilders/mySqlMariaDB/MySqlSqlBuilder.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import { AbstractConnection } from '../AbstractConnection.js'
+import { ConnectionImpl } from '../ConnectionImpl.js'
 import type { source } from '../../vocabulary/symbols.js'
 import { __anyValue, __isolationLevel, __stringConcatDistinct } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
@@ -35,12 +36,6 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
      * `'string as sent'`, a text column whose uuids are sent and read in the case they have
      */
     protected uuidStrategy: 'string' | 'string as sent' | 'binary' = 'binary'
-
-    protected override __normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.uuidStrategy === 'string' ? value.toLowerCase() : value
-    }
 
     /**
      * Minimum MySQL version the generated SQL must support, encoded as
@@ -98,7 +93,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
 
     /** A connection to MySQL that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder: MySqlSqlBuilder = new MySqlSqlBuilder()) {
-        super(queryRunner, sqlBuilder)
+        super(queryRunner, sqlBuilder, MySqlConnectionImpl)
         queryRunner.useDatabase('mySql')
     }
 
@@ -148,5 +143,14 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
     isolationLevel(accessMode: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>>
     isolationLevel(level: 'read uncommitted' | 'read committed' | 'snapshot' | 'serializable' | 'read write' | 'read only', accessMode?: 'read write' | 'read only'): TransactionIsolationLevel<NConnection<'mySql', NAME>> {
         return __isolationLevel(level, accessMode)
+    }
+}
+
+/** The state of a connection to MySQL */
+class MySqlConnectionImpl extends ConnectionImpl {
+    override normalizeUuidText(value: string): string {
+        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
+        // 'string as sent' keeps the text as it is
+        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
     }
 }

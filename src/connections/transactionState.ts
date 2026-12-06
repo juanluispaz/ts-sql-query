@@ -6,7 +6,7 @@ import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, isPromise 
 import { __setQueryMetadata } from '../queryBuilders/AbstractQueryBuilder.js'
 
 /** What the transactions call of their connection: public methods, which a connection of the user may override */
-interface ConnectionOfTheTransactions {
+export interface ConnectionOfTheTransactions {
     isTransactionActive(): boolean
     rollback(): Promise<void>
 }
@@ -18,12 +18,12 @@ interface ConnectionOfTheTransactions {
 export class TransactionState {
     private readonly connection: ConnectionOfTheTransactions
     private readonly queryRunner: QueryRunner
-    private readonly __sqlBuilder: SqlBuilder
+    private readonly sqlBuilder: SqlBuilder
 
     constructor(connection: ConnectionOfTheTransactions, queryRunner: QueryRunner, sqlBuilder: SqlBuilder) {
         this.connection = connection
         this.queryRunner = queryRunner
-        this.__sqlBuilder = sqlBuilder
+        this.sqlBuilder = sqlBuilder
     }
 
     // The states of the lists: see README.md, "The deferred functions"
@@ -131,7 +131,7 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
         }
         const opts: any = isolationLevel || []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
+        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
         try {
             return this.queryRunner.executeInTransaction<T>(() => {
                 this.pushTransactionStack()
@@ -142,11 +142,11 @@ export class TransactionState {
                         this.beforeCommit = null
                         return callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, fnResult, source)
                     }).catch( (e) => {
-                        throw this.__executionErrorOf(source, e, true)
+                        throw this.executionErrorOf(source, e, true)
                     })
                 } catch (e) {
                     // Rejects, never throws: see README.md, "`transaction(fn, isolationLevel?)`"
-                    return this.queryRunner.createRejectedPromise<T>(this.__executionErrorOf(source, e, true))
+                    return this.queryRunner.createRejectedPromise<T>(this.executionErrorOf(source, e, true))
                 }
             }, this.queryRunner, executionParams).then((result) => {
                 const onCommit = this.onCommit
@@ -158,7 +158,7 @@ export class TransactionState {
                     return this.queryRunner.createRejectedPromise<T>(e)
                 }
             }, (e) => {
-                const throwError = this.__executionErrorOf(source, e, true)
+                const throwError = this.executionErrorOf(source, e, true)
                 const onRollback = this.onRollback
                 this.onRollback = null
                 return callDeferredFunctions<any>('after next rollback', onRollback, undefined, source, e, throwError)
@@ -171,7 +171,7 @@ export class TransactionState {
                 throw e
             })
         } catch (e) {
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, true))
+            return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, true))
         }
     }
 
@@ -183,16 +183,16 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NESTED_TRANSACTION_NOT_SUPPORTED' }, 'Nested transactions not supported'))
         }
         const opts: any = isolationLevel || []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
+        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
         try {
             return this.queryRunner.executeBeginTransaction(executionParams).then((result) => {
                 this.pushTransactionStack()
                 return result
             }, (e) => {
-                throw this.__executionErrorOf(source, e, true)
+                throw this.executionErrorOf(source, e, true)
             })
         } catch (e) {
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, true))
+            return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, true))
         }
     }
 
@@ -201,7 +201,7 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
         }
         const opts: any = []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
+        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
         // See README.md, "`beginTransaction`, `commit`, `rollback`"
         let committed = false
         const popWhenCommitted = (e: unknown) => {
@@ -218,10 +218,10 @@ export class TransactionState {
                 try {
                     result = callDeferredFunctionsStoppingOnError('before next commit', beforeCommit, undefined, source)
                 } catch (e) {
-                    return this.__rollbackAfterFailedBeforeCommit(e)
+                    return this.rollbackAfterFailedBeforeCommit(e)
                 }
                 if (isPromise(result)) {
-                    return result.then(undefined, (e) => this.__rollbackAfterFailedBeforeCommit(e)).then(() => {
+                    return result.then(undefined, (e) => this.rollbackAfterFailedBeforeCommit(e)).then(() => {
                         try {
                             return this.queryRunner.executeCommit(executionParams).then(() => {
                                 committed = true
@@ -230,11 +230,11 @@ export class TransactionState {
                                 return callDeferredFunctions('after next commit', onCommit, undefined, source)
                             }, (e) => {
                                 this.beforeCommit = false
-                                throw this.__executionErrorOf(source, e, false)
+                                throw this.executionErrorOf(source, e, false)
                             })
                         } catch (e) {
                             this.beforeCommit = false
-                            throw this.__executionErrorOf(source, e, false)
+                            throw this.executionErrorOf(source, e, false)
                         }
                     }).then(() => {
                         this.popTransactionStack()
@@ -250,7 +250,7 @@ export class TransactionState {
                 if (beforeCommit) {
                     this.beforeCommit = false
                 }
-                throw this.__executionErrorOf(source, e, false)
+                throw this.executionErrorOf(source, e, false)
             }).then(() => {
                 this.popTransactionStack()
             }, popWhenCommitted)
@@ -258,7 +258,7 @@ export class TransactionState {
             if (beforeCommit) {
                 this.beforeCommit = false
             }
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
+            return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, false))
         }
     }
 
@@ -266,12 +266,12 @@ export class TransactionState {
      * The error a statement of a transaction rejects with: an error of the database becomes a query execution error
      * with the source given; `ofTransaction` marks it as one that leaves the transaction begun at that source
      */
-    private __executionErrorOf(source: QueryExecutionSource, e: unknown, ofTransaction: boolean): unknown {
+    private executionErrorOf(source: QueryExecutionSource, e: unknown, ofTransaction: boolean): unknown {
         if (e instanceof TsSqlQueryExecutionError) {
             return ofTransaction ? e.attachTransactionSource(source) : e
         }
         if (this.queryRunner.isSqlError(e)) {
-            const error = new TsSqlQueryExecutionError(source, this.__sqlBuilder._queryRunner.getErrorReason(e), e)
+            const error = new TsSqlQueryExecutionError(source, this.sqlBuilder._queryRunner.getErrorReason(e), e)
             return ofTransaction ? error.attachTransactionSource(source) : error
         }
         return e
@@ -281,7 +281,7 @@ export class TransactionState {
      * A function of before next commit is part of the transaction, so when it fails the
      * transaction is rolled back, as `transaction(fn)` does.
      */
-    private __rollbackAfterFailedBeforeCommit(error: unknown): Promise<void> {
+    private rollbackAfterFailedBeforeCommit(error: unknown): Promise<void> {
         return this.connection.rollback().then(() => {
             throw error
         }, (rollbackError) => {
@@ -302,14 +302,14 @@ export class TransactionState {
             return this.queryRunner.createRejectedPromise(new TsSqlQueryExecutionError(source, { reason: 'NOT_IN_TRANSACTION' }, 'There is no open transaction'))
         }
         const opts: any = []
-        const executionParams = __setQueryMetadata(source, opts, this.__sqlBuilder, [])
+        const executionParams = __setQueryMetadata(source, opts, this.sqlBuilder, [])
         try {
             return this.queryRunner.executeRollback(executionParams).then(() => {
                 const onRollback = this.onRollback
                 this.onRollback = null
                 return callDeferredFunctions('after next rollback', onRollback, undefined, source)
             }, (e) => {
-                const throwError = this.__executionErrorOf(source, e, false)
+                const throwError = this.executionErrorOf(source, e, false)
                 const onRollback = this.onRollback
                 this.onRollback = null
                 return callDeferredFunctions('after next rollback', onRollback, undefined, source, e, throwError)
@@ -322,7 +322,7 @@ export class TransactionState {
                 throw e
             })
         } catch (e) {
-            return this.queryRunner.createRejectedPromise(this.__executionErrorOf(source, e, false))
+            return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, false))
         }
     }
 }

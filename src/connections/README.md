@@ -22,12 +22,13 @@ this file links to it and doesn't repeat it.
 | File | What it has |
 |---|---|
 | [`AbstractConnection.ts`](./AbstractConnection.ts) | The base of every connection: the constructor, the transactions, the creation of queries, values, aggregates and fragments, `executeProcedure` / `executeFunction`, the conversions of the values, the options common to every database, the quoting of identifiers |
+| [`ConnectionImpl.ts`](./ConnectionImpl.ts) | `ConnectionImpl`, the state of a connection under its `[impl]`: its SQL builder, its `TransactionState`, and the hooks a connection of a database overrides in its own subclass (see [The state of a connection](#the-state-of-a-connection)); `connectionImplOf` |
 | [`transactionState.ts`](./transactionState.ts) | `TransactionState`: the lists of the functions deferred to the end of a transaction and the bodies of `transaction`, `beginTransaction`, `commit`, `rollback` and the `execute…Next…` registrations, which the connection calls (see [Transactions](#transactions)) |
 | [`valuesFromDB.ts`](./valuesFromDB.ts), [`valuesToDB.ts`](./valuesToDB.ts) | The conversion of each family of data types received from and sent to the database, which `transformValueFromDB` and `transformValueToDB` call (see [The base](#the-base)) |
 | [`connectionMembers.ts`](./connectionMembers.ts) | The bodies of the members only some connections have (`__sequence`, `__stringConcatDistinct`, `__aggregateAsArrayDistinct`, `__aggregateAsArrayOfOneColumnDistinct`, `__anyValue`, `__isolationLevel`) |
 | [`Connection.ts`](./Connection.ts) | The public types `Connection<DB>` (any connection of a database, an alias of `AbstractConnection<DB>`) and `TransactionIsolationLevel<DB>` |
 | [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) | How the functions deferred to the commit or the rollback run, and their errors; `isPromise` (see [`isPromise` and synchronous promises](#ispromise-and-synchronous-promises)) |
-| [`postgreSql/PostgreSqlConnection.ts`](./postgreSql/PostgreSqlConnection.ts), [`mySqlMariaDB/MariaDBConnection.ts`](./mySqlMariaDB/MariaDBConnection.ts), [`mySqlMariaDB/MySqlConnection.ts`](./mySqlMariaDB/MySqlConnection.ts), [`oracle/OracleConnection.ts`](./oracle/OracleConnection.ts), [`sqlServer/SqlServerConnection.ts`](./sqlServer/SqlServerConnection.ts), [`sqlite/SqliteConnection.ts`](./sqlite/SqliteConnection.ts) | The connection of each database, in the folder of its database: its options, the members only it offers, its overrides of the conversions, and the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class) |
+| [`postgreSql/PostgreSqlConnection.ts`](./postgreSql/PostgreSqlConnection.ts), [`mySqlMariaDB/MariaDBConnection.ts`](./mySqlMariaDB/MariaDBConnection.ts), [`mySqlMariaDB/MySqlConnection.ts`](./mySqlMariaDB/MySqlConnection.ts), [`oracle/OracleConnection.ts`](./oracle/OracleConnection.ts), [`sqlServer/SqlServerConnection.ts`](./sqlServer/SqlServerConnection.ts), [`sqlite/SqliteConnection.ts`](./sqlite/SqliteConnection.ts) | The connection of each database, in the folder of its database: its options, the members only it offers, its overrides of the conversions, the reading and writing of the names of its types (`sqlDataTypeFrom`, `buildNativeSqlDataTypeOf`, with the functions of the module below the class), and the subclass of `ConnectionImpl` of the database, not exported |
 | [`NoopDBConnection.ts`](./NoopDBConnection.ts) | A connection to no database, with `NoopDBSqlBuilder`, that keeps the last query and its params (`NoopInterceptQueryRunner`) |
 | [`mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts`](./mySqlMariaDB/mySqlMariaDBSqlDataTypes.ts) | The SQL data type of a name of a type, and the name of a SQL data type, for MariaDB and MySQL, which share them (the other databases read and write theirs in their connection) |
 | [`oracle/oracleSqlMacros.ts`](./oracle/oracleSqlMacros.ts) | Whether the SQL macros of the library are in the database |
@@ -100,6 +101,22 @@ once (`_queryRunner`, `_connectionConfiguration`, `_defaultTypeAdapter`, `_nextT
 describes, and exposes the protected conversions as the public `defaultTypeAdapter`. `_connectionConfiguration` and
 `defaultTypeAdapter` are the connection object itself, seen through a public interface: no value is copied.
 
+### The state of a connection
+
+A connection is a class the user extends, so what the library keeps on it goes under one key, `[impl]`
+([`CONVENTIONS.md` §2](../CONVENTIONS.md#2-internal-state)): an instance of `ConnectionImpl`, created by the
+constructor of `AbstractConnection` from the class the connection of each database gives it as its third argument
+(`PostgreSqlConnectionImpl`, ..., the base for `NoopDBConnection`), and set non-enumerable, so a log of the connection
+shows only its own properties. No name of a member of the user's connection collides with the library's, and the
+public types of the connections don't declare `[impl]`: the code of the library reads it with `connectionImplOf`.
+
+The impl has the SQL builder (`sqlBuilder`, which every query of the connection is created with), the
+`TransactionState` (`transaction`), the connection seen through its options (`configuration`, protected), and the
+hooks of the conversions a database overrides in its subclass (see [The base](#the-base)). The protected options and
+methods the user overrides (`insensitiveCollation`, `getDurationFractionDigits`, `transformValueToDB`, `escape`, ...)
+are API and stay members of the connection; the subclass of the impl of a database reads an option the user sets
+through `configuration`, when it is used, never copied.
+
 `NoopDBConnection` wraps the query runner given (a `NoopQueryRunner` by default) in `NoopInterceptQueryRunner`, a
 `ChainedQueryRunner` that keeps in `lastQuery` and `lastParams` the last query, or `'begin transaction'`, `'commit'`
 or `'rollback'` and their options.
@@ -133,11 +150,11 @@ no access mode, and Oracle's takes a level or an access mode, never both. What i
 ## Transactions
 
 The connection keeps the state of the functions deferred to the end of the transaction, in a `TransactionState` of
-its own ([`transactionState.ts`](./transactionState.ts)) created by its constructor; whether a transaction is
+its own ([`transactionState.ts`](./transactionState.ts)), the `transaction` of its impl; whether a transaction is
 open is the query runner's (`isTransactionActive()` asks it), and so is how it is begun, committed and rolled back
 (`executeInTransaction`, `executeBeginTransaction`, `executeCommit`, `executeRollback`). Each operation gives its
 options a context of the query (`__setQueryMetadata`), so a query runner reads it as it does for a query, and an error
-that goes out is a `TsSqlQueryExecutionError` with the source of the call (`__executionErrorOf`; an error that isn't of
+that goes out is a `TsSqlQueryExecutionError` with the source of the call (`executionErrorOf`; an error that isn't of
 the database, like one thrown by the code of the application, goes out as it is).
 
 The public methods of the connection (`transaction`, `beginTransaction`, `commit`, `rollback`, the `execute…Next…`
@@ -262,10 +279,11 @@ where the value comes from (`context.output`: a column of the result, a value in
 
 The two methods are the dispatchers: the checks of step 1 and the `if` of each family, which calls the function of that
 family in [`valuesFromDB.ts`](./valuesFromDB.ts) or [`valuesToDB.ts`](./valuesToDB.ts) with what it reads of the
-connection as arguments (`databaseTimeZone`, `isDatabaseOutsideUtc()`, the SQL builder, ...): no object nor closure
-per value. What calls a hook a dialect overrides at a point of its own stays in the method: the text of a uuid
-(`__normalizeUuidText`) and the duration sent (`isDurationKeptAsInterval`, `getDurationFractionDigits`, which may
-throw `INVALID_CONFIGURATION` only when it is used). The methods stay protected and overridable, as before.
+connection as arguments (`databaseTimeZone`, `isDatabaseOutsideUtc()` of the impl, the SQL builder, ...): no object
+nor closure per value. What calls a hook a dialect overrides at a point of its own stays in the method: the text of a
+uuid (`normalizeUuidText` of the impl) and the duration sent (`isDurationKeptAsInterval` of the impl,
+`getDurationFractionDigits`, which may throw `INVALID_CONFIGURATION` only when it is used). The methods stay protected
+and overridable, as before.
 
 What each family accepts, and what reaches the query runner, is the contract (§2.1, §3.3, §3.4 for the temporal texts,
 §7 for the zones); this folder implements it.
@@ -276,12 +294,14 @@ A localDate read is a `Date` at **10:00 UTC** of its day (`setTheHourOfALocalDat
 database outside UTC it keeps the instant the database gave, on `dateToConvertTimesBetweenZones`); a localDateTime
 read keeps the `Date` as it comes.
 
-Hooks of the base that a dialect overrides, instead of the whole method:
+Hooks of the base that a dialect overrides, instead of the whole method: methods of the impl, overridden by the
+subclass of the impl of the database, except `getDurationFractionDigits`, a protected method of the connection that the
+user overrides:
 
 | Hook | Base | Overridden by |
 |---|---|---|
-| `__normalizeUuidText` | the text as it is | MariaDB, MySQL, Oracle, SQLite: lower case with `uuidStrategy: 'string'`; SQL Server: lower case unless `useUpperCaseUuid` |
-| `__exactDecimalTextLacksTheDecimalsOfTheDatabase(output)` | `false`: the text keeps the decimals of the database | Oracle: inside an aggregated array; SQLite: always. The decimals of the SQL data type complete the text |
+| `normalizeUuidText` | the text as it is | MariaDB, MySQL, Oracle, SQLite: lower case with `uuidStrategy: 'string'`; SQL Server: lower case unless `useUpperCaseUuid` |
+| `exactDecimalTextLacksTheDecimalsOfTheDatabase(output)` | `false`: the text keeps the decimals of the database | Oracle: inside an aggregated array; SQLite: always. The decimals of the SQL data type complete the text |
 | `hasNativeDurations()` / `isDurationKeptAsInterval(sqlDataType)` | no interval: a duration is its ISO 8601 text | PostgreSQL and Oracle: an interval, unless the SQL data type of the column is a text |
 | `getDurationFractionDigits()` | 9 | the user |
 | `isDatabaseOutsideUtc()` | asks the SQL builder (`_isDatabaseOutsideUtc`) | — |
@@ -311,10 +331,10 @@ SQLite has no type for a date: the connection stores each one in the format `get
 number, a Julian day or a Unix time), `'localdate milliseconds as text'` by default. The format is a protected method,
 so a subclass can give one per type, and the SQL builder reads it through `ConnectionConfiguration` too.
 
-A value read is accepted in **any** format, not only the one configured: `__sqliteDateOfReceived` reads a `Date`, a
+A value read is accepted in **any** format, not only the one configured: `dateOfReceived` of the impl of SQLite reads a `Date`, a
 text, or a number (also the text of a number); a number is a Julian day or a Unix time by the format, and where the
 format is a text by `treatUnexpectedIntegerDateTimeAsJulian` and `unexpectedUnixDateTimeAreMilliseconds`
-(`__sqliteMillisecondsOfNumber`); a text without zone is in UTC or in the zone of the process by the format, and where
+(`millisecondsOfNumber`); a text without zone is in UTC or in the zone of the process by the format, and where
 the format is a number by `treatUnexpectedStringDateTimeAsUTC`. A text with an offset is that instant.
 `sqliteFormatFlagsOf` decodes a format into bits, and rejects a format that isn't one of SQLite (`INVALID_CONFIGURATION`).
 
@@ -347,11 +367,11 @@ of each field. What each one touches in the code:
 | `allowEmptyString` | every connection | the conversions (`''` is no value) and the SQL builder (`_isValue`, which the `*IfValue` methods ask) |
 | `insensitiveCollation` | every connection | the insensitive operations of the SQL builder |
 | `compatibilityVersion` | every connection, with the breakpoints of its database in its JSDoc | the SQL builder, and the native names of the types (see the [SQL builders](../sqlBuilders/README.md#compatibilityversion-one-dialect-several-versions)) |
-| `databaseTimeZone`, `dateToConvertTimesBetweenZones` | every connection | `isDatabaseOutsideUtc()`, the conversions of PostgreSQL and Oracle, the SQL builder, and the query runners of PostgreSQL and Oracle, which check that the session is in that zone; the SQL builder checks both for each query executed, and on MariaDB, MySQL, SQL Server and SQLite rejects a zone other than UTC before the query is sent (`_checkConnectionConfiguration`) |
+| `databaseTimeZone`, `dateToConvertTimesBetweenZones` | every connection | `isDatabaseOutsideUtc()` of the impl, the conversions of PostgreSQL and Oracle, the SQL builder, and the query runners of PostgreSQL and Oracle, which check that the session is in that zone; the SQL builder checks both for each query executed, and on MariaDB, MySQL, SQL Server and SQLite rejects a zone other than UTC before the query is sent (`_checkConnectionConfiguration`) |
 | `dayOfStoredYearMonths`, `yearOfStoredMonthDays` | every connection | the conversions of a plainYearMonth and a plainMonthDay, and the SQL builder, which checks them for each query executed |
 | `getDurationFractionDigits()` | every connection | the text of a duration sent |
-| `uuidStrategy` | MariaDB, MySQL, Oracle, SQLite | `__normalizeUuidText`, the SQL builder, the native name of a uuid |
-| `useUpperCaseUuid` | SQL Server | `__normalizeUuidText`, the SQL builder |
+| `uuidStrategy` | MariaDB, MySQL, Oracle, SQLite | `normalizeUuidText` of the impl, the SQL builder, the native name of a uuid |
+| `useUpperCaseUuid` | SQL Server | `normalizeUuidText` of the impl, the SQL builder |
 | `libraryFunctions` | every database but NoopDB | the SQL builder, and Oracle's `transformProjection`: whether they call the functions of the library (`tsq_...`) |
 | `usePlatformDependentRound` | every database but NoopDB | the SQL builder |
 | `ignoreNullInMinAndMaxValue` | PostgreSQL, SQL Server | the SQL builder |
@@ -382,7 +402,7 @@ at the top level beyond constants of their own (patterns, tables of names).
 
 ## Invariants and traps
 
-- **The options are read when used, never copied.** `_connectionConfiguration` is the connection itself, and the
+- **The options are read when used, never copied.** `_connectionConfiguration` and the `configuration` of the impl are the connection itself, and the
   fields of a subclass are set after the constructor of `AbstractConnection` runs: a value copied in a constructor
   would be the default, not the user's.
 - **A member a database doesn't offer is absent**, not narrowed: declare it on each connection that has it, its body in
@@ -448,7 +468,7 @@ that contain it) with its function in `valuesToDB.ts` and `valuesFromDB.ts`, the
 and in the overloads of `isolationLevel` of the connections that offer it, with `transaction.isolation-level.test.ts`.
 
 **A database.** A connection that extends `AbstractConnection` (declaring `sequence` when the database has sequences), whose
-constructor passes its SQL builder and calls `useDatabase`, in a folder of its database (`connections/<db>/`, with what
+constructor passes its SQL builder and the subclass of `ConnectionImpl` of its database (with the hooks it overrides) and calls `useDatabase`, in a folder of its database (`connections/<db>/`, with what
 only its connection uses: [`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)); its name in `NDBType` and `DatabaseType`; its row in the
 table of isolation levels; its options; `sqlDataTypeFrom` and `buildNativeSqlDataTypeOf`; the members it offers; its
 path in [`src/exports/v2/`](../exports/v2/). The SQL builder and the cells: see
@@ -458,6 +478,6 @@ path in [`src/exports/v2/`](../exports/v2/). The SQL builder and the cells: see
 
 The casts left in this folder are where the types and the run time differ on purpose:
 
-- `AbstractConnection` hands itself as the `DefaultTypeAdapter` and the `ConnectionConfiguration` of its SQL builder, and to the builders of fragments with arguments: those members are protected in the connection, so TypeScript doesn't take it for those interfaces.
+- `AbstractConnection` hands itself as the `DefaultTypeAdapter` and the `ConnectionConfiguration` of its SQL builder and of its impl: those members are protected in the connection, so TypeScript doesn't take it for those interfaces.
 - The public factories (`insertInto`, `selectFrom`, the `with`s, ...) return their query builder `as any`: it spares the compiler the comparison of the builder with the huge interfaces of `src/expressions/`; measure `validate:tests` before removing one.
 - `(tableOrView as any).as(as)` in `createTableOrViewCustomization`: the runtime type `ITableOrView` has no `as`, which only the public types of a table, a view or a values have.

@@ -57,17 +57,13 @@ export class FragmentFunctionBuilder {
     }
 }
 
-interface SqlBuilderSource {
-    __sqlBuilder: SqlBuilder
-}
-
 export class FragmentFunctionBuilderIfValue {
     definitions: Argument<any, any, any>[]
-    sqlBuilderSource: SqlBuilderSource
+    sqlBuilder: SqlBuilder
     isAggregate: boolean
 
-    constructor(sqlBuilderSource: SqlBuilderSource, definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
-        this.sqlBuilderSource = sqlBuilderSource
+    constructor(sqlBuilder: SqlBuilder, definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
+        this.sqlBuilder = sqlBuilder
         this.definitions = definitions
         this.isAggregate = isAggregate
     }
@@ -85,7 +81,7 @@ export class FragmentFunctionBuilderIfValue {
                     const optional = definition.optionalType !== 'required'
                     const valueMode = definition.mode === 'value'
                     if (optional && valueMode) {
-                        if (!this.sqlBuilderSource.__sqlBuilder._isValue(arg)) {
+                        if (!this.sqlBuilder._isValue(arg)) {
                             noValue = true
                         }
                     }
@@ -108,11 +104,11 @@ export class FragmentFunctionBuilderIfValue {
 
 export class FragmentFunctionBuilderMaybeOptional {
     definitions: Argument<any, any, any>[]
-    sqlBuilderSource: SqlBuilderSource
+    sqlBuilder: SqlBuilder
     isAggregate: boolean
 
-    constructor(sqlBuilderSource: SqlBuilderSource, definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
-        this.sqlBuilderSource = sqlBuilderSource
+    constructor(sqlBuilder: SqlBuilder, definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
+        this.sqlBuilder = sqlBuilder
         this.definitions = definitions
         this.isAggregate = isAggregate
     }
@@ -128,7 +124,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                     argOptionalType = __asNodeValueSource(arg)[impl].optionalType
                     newArgs.push(arg)
                 } else {
-                    if (this.sqlBuilderSource.__sqlBuilder._isValue(arg)) {
+                    if (this.sqlBuilder._isValue(arg)) {
                         argOptionalType = 'required'
                     } else {
                         argOptionalType = 'optional'

@@ -3,6 +3,7 @@ import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqliteSqlBuilder } from '../../sqlBuilders/sqlite/SqliteSqlBuilder.js'
 import { type AggregatedArrayColumns, type SourceOfAggregatedArray, AbstractConnection } from '../AbstractConnection.js'
+import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from './SqliteConfiguration.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -84,12 +85,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      */
     protected uuidStrategy: 'string' | 'string as sent' | 'uuid-extension' = 'uuid-extension'
 
-    protected override __normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.uuidStrategy === 'string' ? value.toLowerCase() : value
-    }
-
     /**
      * How an exact decimal is stored, computed, compared and ordered. SQLite has no exact decimal type: a
      * decimal lives in a `TEXT` column (of a `STRICT` table, so SQLite doesn't turn it into a floating point
@@ -152,7 +147,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
 
     /** A connection to SQLite that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new SqliteSqlBuilder()) {
-        super(queryRunner, sqlBuilder)
+        super(queryRunner, sqlBuilder, SqliteConnectionImpl)
         queryRunner.useDatabase('sqlite')
     }
 
@@ -237,13 +232,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     protected unexpectedUnixDateTimeAreMilliseconds: boolean = false
 
     /**
-     * SQLite has no exact decimal type: the text of an exact decimal is the one stored, and the decimals of its value are
-     * the ones its SQL data type says
-     */
-    protected override __exactDecimalTextLacksTheDecimalsOfTheDatabase(_output: ProjectionOutput): boolean {
-        return true
-    }
-    /**
      * The SQL of a value as it leaves the database, as the type requested for it in the context. On SQLite, a real
      * inside the JSON of an aggregated array is written with all its digits, and compares as `'columnEquality'`
      */
@@ -277,7 +265,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             const kind: SqliteDateTimeFormatType = isKeptInADateClass(context.requestedType) ? 'date' : __isPlainTimeClass(context.requestedType) ? 'time' : 'dateTime'
             const number = numberReceived(value)
             if (number !== undefined) {
-                return super.transformValueFromDB(new Date(this.__sqliteMillisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))), context)
+                return super.transformValueFromDB(new Date(connectionImplOf<SqliteConnectionImpl>(this).millisecondsOfNumber(number, kind, this.getDateTimeFormat(kind))), context)
             }
             return super.transformValueFromDB(value, context)
         }
@@ -290,7 +278,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             }
             const number = numberReceived(value)
             if (number !== undefined) {
-                const milliseconds = this.__sqliteMillisecondsOfNumber(number, 'dateTime', this.getDateTimeFormat('dateTime'))
+                const milliseconds = connectionImplOf<SqliteConnectionImpl>(this).millisecondsOfNumber(number, 'dateTime', this.getDateTimeFormat('dateTime'))
                 if (!isNaN(milliseconds)) {
                     return temporal.Instant.fromEpochMilliseconds(milliseconds)
                 }
@@ -305,109 +293,19 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type }, 'Invalid instant value received from the db: ' + String(value))
         }
         if (__isLocalDateClass(context.requestedType)) {
-            const result = this.__sqliteDateOfReceived(value, 'date', context.requestedType.type)
+            const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'date', context.requestedType.type, this.getDateTimeFormat('date'))
             setTheHourOfALocalDate(result)
             return result
         }
         if (__isLocalTimeClass(context.requestedType)) {
-            const result = this.__sqliteDateOfReceived(value, 'time', context.requestedType.type)
+            const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'time', context.requestedType.type, this.getDateTimeFormat('time'))
             result.setFullYear(1970, 0, 1)
             return result
         }
         if (__isLocalDateTimeClass(context.requestedType)) {
-            return this.__sqliteDateOfReceived(value, 'dateTime', context.requestedType.type)
+            return connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(value, 'dateTime', context.requestedType.type, this.getDateTimeFormat('dateTime'))
         }
         return super.transformValueFromDB(value, context)
-    }
-    /**
-     * The Date of a localDate, a localTime or a localDateTime (kind) received from the database, marked with its type,
-     * before the caller sets what the Date of its type keeps: a Date; a text, in the zone of its offset, or else the one the format of its type
-     * says (treatUnexpectedStringDateTimeAsUTC for a number format); or a number (see __sqliteMillisecondsOfNumber). A
-     * text of a number is that number
-     */
-    private __sqliteDateOfReceived(value: unknown, kind: SqliteDateTimeFormatType, typeName: string): Date {
-        const number = numberReceived(value)
-        if (number !== undefined && typeof value === 'string') {
-            value = number
-        }
-        const dateTimeFormat = this.getDateTimeFormat(kind)
-        let result: Date
-        if (value instanceof Date) {
-            if (kind === 'date') {
-                result = new Date(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()))
-            } else if (kind === 'time') {
-                result = new Date(value.getTime())
-            } else {
-                result = value
-            }
-        } else if (typeof value === 'string') {
-            if (isDateTimeTextOutOfCalendar(value)) {
-                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`)
-            }
-            const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
-            const match = sqliteDateTextPattern.exec(text.trim())
-            // An offset at its end (`Z`, `+09:00`): read with the pattern, so the day of a date without time
-            // (`2024-01-15`) isn't taken for an offset; a text of another form, by its end
-            if (match ? match[8] !== undefined : timezoneAtEnd.test(text)) {
-                result = kind === 'date' ? utcDateOnly(sqliteDateOfMatch(match, text, false)) : sqliteDateOfMatch(match, text, false)
-            } else if (this.__sqliteTextWithoutZoneIsUtc(dateTimeFormat)) {
-                result = kind === 'date' ? utcDateOnly(sqliteDateOfMatch(match, text, true)) : sqliteDateOfMatch(match, text, true)
-            } else if (kind === 'date') {
-                // A date without time is its 00:00 in the zone of the process, not in UTC as a Date reads it: the match
-                // of one without spaces at its end already gives that time, another short text gets ' 00:00'
-                let local: Date
-                if (value.length > 10 || (match && match[4] === undefined && !whitespaceAtEnd.test(value))) {
-                    local = sqliteDateOfMatch(match, value, false)
-                } else {
-                    const withTime = value + ' 00:00'
-                    local = sqliteDateOfMatch(sqliteDateTextPattern.exec(withTime.trim()), withTime, false)
-                }
-                result = new Date(utcDayOf(local.getFullYear(), local.getMonth(), local.getDate()))
-            } else {
-                result = sqliteDateOfMatch(match, text, false)
-            }
-        } else if (typeof value === 'number' || typeof value === 'bigint') {
-            result = new Date(this.__sqliteMillisecondsOfNumber(Number(value), kind, dateTimeFormat))
-            if (kind === 'date') {
-                result.setUTCHours(0, 0, 0, 0)
-            }
-        } else {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (type ${typeof value})`)
-        }
-        if (isNaN(result.getTime())) {
-            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (.getTime() returns NaN)`)
-        }
-        return result
-    }
-    /**
-     * Whether a text without zone of a date or a time is in UTC: as the format says, or, with a format that is a number,
-     * as treatUnexpectedStringDateTimeAsUTC says
-     */
-    private __sqliteTextWithoutZoneIsUtc(dateTimeFormat: SqliteDateTimeFormat): boolean {
-        const flags = sqliteFormatFlagsOf(dateTimeFormat)
-        return (flags & numberFormat) !== 0 ? this.treatUnexpectedStringDateTimeAsUTC : (flags & textInUtc) !== 0
-    }
-    /**
-     * The milliseconds since 1970-01-01 UTC of a date or a time kept as a number, as a localDate, a localTime or a
-     * localDateTime reads it: a Julian day (of a time, the fraction of a day since midnight, or a Julian day near
-     * 1970-01-01), or a Unix time in seconds or milliseconds, by the format of its type; with a format that isn't a
-     * number, a number with a fraction is a Julian day, and an integer a Unix time (treatUnexpectedIntegerDateTimeAsJulian,
-     * unexpectedUnixDateTimeAreMilliseconds)
-     */
-    private __sqliteMillisecondsOfNumber(number: number, kind: SqliteDateTimeFormatType, dateTimeFormat: SqliteDateTimeFormat): number {
-        if (dateTimeFormat === 'Julian day as real number') {
-            return julianToMilliseconds(kind === 'time' ? number + 2440587.5 /* 1970-01-01 */ : number)
-        }
-        if (dateTimeFormat === 'Unix time seconds as integer') {
-            return number * 1000
-        }
-        if (dateTimeFormat === 'Unix time milliseconds as integer') {
-            return number
-        }
-        if (this.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
-            return julianToMilliseconds(kind === 'time' && number >= -1 && number <= 1 ? number + 2440587.5 /* 1970-01-01 */ : number)
-        }
-        return this.unexpectedUnixDateTimeAreMilliseconds ? number : number * 1000
     }
     /**
      * Converts a value sent to the database as the type requested for it in the context, as the connection of every
@@ -489,6 +387,111 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type }, `Invalid localDateTime value to send to the db: ${value} (type ${typeof value})`)
         }
         return super.transformValueToDB(value, context)
+    }
+}
+
+/** The state of a connection to SQLite, with the reading of a date or a time received in any of its formats */
+class SqliteConnectionImpl extends ConnectionImpl {
+    override normalizeUuidText(value: string): string {
+        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
+        // 'string as sent' keeps the text as it is
+        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
+    }
+    /**
+     * SQLite has no exact decimal type: the text of an exact decimal is the one stored, and the decimals of its value are
+     * the ones its SQL data type says
+     */
+    override exactDecimalTextLacksTheDecimalsOfTheDatabase(_output: ProjectionOutput): boolean {
+        return true
+    }
+    /**
+     * The Date of a localDate, a localTime or a localDateTime (kind) received from the database, marked with its type,
+     * before the caller sets what the Date of its type keeps: a Date; a text, in the zone of its offset, or else the one the format of its type
+     * says (treatUnexpectedStringDateTimeAsUTC for a number format); or a number (see millisecondsOfNumber). A
+     * text of a number is that number
+     */
+    dateOfReceived(value: unknown, kind: SqliteDateTimeFormatType, typeName: string, dateTimeFormat: SqliteDateTimeFormat): Date {
+        const number = numberReceived(value)
+        if (number !== undefined && typeof value === 'string') {
+            value = number
+        }
+        let result: Date
+        if (value instanceof Date) {
+            if (kind === 'date') {
+                result = new Date(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()))
+            } else if (kind === 'time') {
+                result = new Date(value.getTime())
+            } else {
+                result = value
+            }
+        } else if (typeof value === 'string') {
+            if (isDateTimeTextOutOfCalendar(value)) {
+                throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (out of the calendar)`)
+            }
+            const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
+            const match = sqliteDateTextPattern.exec(text.trim())
+            // An offset at its end (`Z`, `+09:00`): read with the pattern, so the day of a date without time
+            // (`2024-01-15`) isn't taken for an offset; a text of another form, by its end
+            if (match ? match[8] !== undefined : timezoneAtEnd.test(text)) {
+                result = kind === 'date' ? utcDateOnly(sqliteDateOfMatch(match, text, false)) : sqliteDateOfMatch(match, text, false)
+            } else if (this.textWithoutZoneIsUtc(dateTimeFormat)) {
+                result = kind === 'date' ? utcDateOnly(sqliteDateOfMatch(match, text, true)) : sqliteDateOfMatch(match, text, true)
+            } else if (kind === 'date') {
+                // A date without time is its 00:00 in the zone of the process, not in UTC as a Date reads it: the match
+                // of one without spaces at its end already gives that time, another short text gets ' 00:00'
+                let local: Date
+                if (value.length > 10 || (match && match[4] === undefined && !whitespaceAtEnd.test(value))) {
+                    local = sqliteDateOfMatch(match, value, false)
+                } else {
+                    const withTime = value + ' 00:00'
+                    local = sqliteDateOfMatch(sqliteDateTextPattern.exec(withTime.trim()), withTime, false)
+                }
+                result = new Date(utcDayOf(local.getFullYear(), local.getMonth(), local.getDate()))
+            } else {
+                result = sqliteDateOfMatch(match, text, false)
+            }
+        } else if (typeof value === 'number' || typeof value === 'bigint') {
+            result = new Date(this.millisecondsOfNumber(Number(value), kind, dateTimeFormat))
+            if (kind === 'date') {
+                result.setUTCHours(0, 0, 0, 0)
+            }
+        } else {
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (type ${typeof value})`)
+        }
+        if (isNaN(result.getTime())) {
+            throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName }, `Invalid ${localTypeNameOf(kind)} value received from the db: ${value} (.getTime() returns NaN)`)
+        }
+        return result
+    }
+    /**
+     * Whether a text without zone of a date or a time is in UTC: as the format says, or, with a format that is a number,
+     * as treatUnexpectedStringDateTimeAsUTC says
+     */
+    textWithoutZoneIsUtc(dateTimeFormat: SqliteDateTimeFormat): boolean {
+        const flags = sqliteFormatFlagsOf(dateTimeFormat)
+        return (flags & numberFormat) !== 0 ? this.configuration.treatUnexpectedStringDateTimeAsUTC === true : (flags & textInUtc) !== 0
+    }
+    /**
+     * The milliseconds since 1970-01-01 UTC of a date or a time kept as a number, as a localDate, a localTime or a
+     * localDateTime reads it: a Julian day (of a time, the fraction of a day since midnight, or a Julian day near
+     * 1970-01-01), or a Unix time in seconds or milliseconds, by the format of its type; with a format that isn't a
+     * number, a number with a fraction is a Julian day, and an integer a Unix time (treatUnexpectedIntegerDateTimeAsJulian,
+     * unexpectedUnixDateTimeAreMilliseconds)
+     */
+    millisecondsOfNumber(number: number, kind: SqliteDateTimeFormatType, dateTimeFormat: SqliteDateTimeFormat): number {
+        if (dateTimeFormat === 'Julian day as real number') {
+            return julianToMilliseconds(kind === 'time' ? number + 2440587.5 /* 1970-01-01 */ : number)
+        }
+        if (dateTimeFormat === 'Unix time seconds as integer') {
+            return number * 1000
+        }
+        if (dateTimeFormat === 'Unix time milliseconds as integer') {
+            return number
+        }
+        if (this.configuration.treatUnexpectedIntegerDateTimeAsJulian || !Number.isInteger(number)) {
+            return julianToMilliseconds(kind === 'time' && number >= -1 && number <= 1 ? number + 2440587.5 /* 1970-01-01 */ : number)
+        }
+        return this.configuration.unexpectedUnixDateTimeAreMilliseconds ? number : number * 1000
     }
 }
 

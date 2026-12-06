@@ -6,6 +6,7 @@ import type { IntervalSqlDataTypeFields, SqlDataType } from '../../sqlDataTypes/
 import type { TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { __isInstantClass, __isLocalDateTimeClass, __isLocalTimeClass, __isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { AbstractConnection, type AggregatedArrayColumns, type SourceOfAggregatedArray } from '../AbstractConnection.js'
+import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import type { ResultObjectValuesForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullableForAggregatedArray } from '../../complexProjections/resultWithOptionalsAsNull.js'
@@ -39,10 +40,6 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
         return postgreSqlNativeSqlDataTypeOf(sqlDataType, this.compatibilityVersion)
     }
 
-    /** Durations are kept in the intervals of the database */
-    protected override hasNativeDurations(): boolean {
-        return true
-    }
     /**
      * Minimum PostgreSQL version the generated SQL must support, encoded as
      * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `18_000_000` for
@@ -66,7 +63,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
      * into the wall clock it stores or compares with
      */
     protected override transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
-        if (this.isDatabaseOutsideUtc()) {
+        if (connectionImplOf(this).isDatabaseOutsideUtc()) {
             if (__isLocalDateTimeClass(context.requestedType) || __isLocalTimeClass(context.requestedType) || __isInstantClass(context.requestedType)) {
                 context.setMetadata(postgreSqlZonedParam, true)
             }
@@ -93,7 +90,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
             context.comparison = 'equality'
             return sql
         }
-        if (this.isDatabaseOutsideUtc()) {
+        if (connectionImplOf(this).isDatabaseOutsideUtc()) {
             const zoned = postgreSqlZonedValueSql(sql, context.requestedType, this.dateToConvertTimesBetweenZones)
             if (zoned) {
                 return context.output === 'aggregatedArrayValue' ? zoned + '::text' : zoned
@@ -185,7 +182,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
 
     /** A connection to PostgreSQL that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new PostgreSqlSqlBuilder()) {
-        super(queryRunner, sqlBuilder)
+        super(queryRunner, sqlBuilder, PostgreSqlConnectionImpl)
         queryRunner.useDatabase('postgreSql')
     }
 
@@ -261,6 +258,13 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
         return __isolationLevel(level, accessMode)
     }
 
+}
+
+/** The state of a connection to PostgreSQL: durations are kept in the intervals of the database */
+class PostgreSqlConnectionImpl extends ConnectionImpl {
+    override hasNativeDurations(): boolean {
+        return true
+    }
 }
 
 const ranges: { readonly [name: string]: SqlDataType } = {

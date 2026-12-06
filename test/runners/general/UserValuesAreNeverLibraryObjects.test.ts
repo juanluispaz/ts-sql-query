@@ -1,6 +1,6 @@
 // A value of the user is never taken for an object of the library, whatever properties it has: the library recognises
-// its objects by their class and reads no property of a value to learn what it is. An object with a method `__toSql`
-// goes as a parameter and writes nothing in the SQL, a JSON with `__operation` doesn't change the parentheses, a Proxy
+// its objects by their class and reads no property of a value to learn what it is. An object with a method `toSql` or
+// `__toSql` goes as a parameter and writes nothing in the SQL, a JSON with `__operation` doesn't change the parentheses, a Proxy
 // that throws on an unknown key doesn't make a query fail, and a Proxy that records what is read sees none of the
 // names of the library. A spread of a value source is a plain object, the same for every question. A Proxy of a
 // column of the library keeps working: it is recognised through the prototype of its target.
@@ -43,7 +43,27 @@ class UserDocument {
     }
 }
 
-// A key of the library: a name that starts with `__`, or a symbol that is neither well-known nor registered
+// The same method the parts of a query write their SQL with
+class UserDocumentWithToSql {
+    toSql(): string {
+        return '1); drop table doc; --'
+    }
+}
+
+// A key of the library: a name of the protocol of the parts of a query, a name that starts with `__`, or a symbol that
+// is neither well-known nor registered
+const namesOfTheProtocol = new Set<string>([
+    'toSql',
+    'toSqlForCondition',
+    'operationName',
+    'addWiths',
+    'registerTableOrView',
+    'registerRequiredColumn',
+    'getOldValues',
+    'getValuesForInsert',
+    'isAllowed',
+    'hasAggregation',
+])
 const wellKnownSymbols = new Set<symbol>()
 for (const name of Object.getOwnPropertyNames(Symbol)) {
     const value: unknown = (Symbol as unknown as Record<string, unknown>)[name]
@@ -56,7 +76,7 @@ function isKeyOfTheLibrary(key: string | symbol): boolean {
     if (typeof key === 'symbol') {
         return !wellKnownSymbols.has(key) && Symbol.keyFor(key) === undefined
     }
-    return key.startsWith('__')
+    return key.startsWith('__') || namesOfTheProtocol.has(key)
 }
 
 interface Reads {
@@ -110,6 +130,20 @@ describe('A value of the user is never an object of the library', () => {
 
     test('an-object-with-a-method-__toSql-is-a-parameter-of-an-equals', async () => {
         const doc = new UserDocument()
+        await connection.selectFrom(tDoc).where(tDoc.doc.equals(doc)).select({ id: tDoc.id }).executeSelectMany()
+        expect(lastQuery).toBe('select id as id from doc where doc = $1')
+        expect(lastParams).toEqual([doc])
+    })
+
+    test('an-object-with-a-method-toSql-is-a-parameter-of-an-insert', async () => {
+        const doc = new UserDocumentWithToSql()
+        await connection.insertInto(tDoc).set({ id: 1, name: 'a', doc }).executeInsert()
+        expect(lastQuery).toBe('insert into doc (id, name, doc) values ($1, $2, $3)')
+        expect(lastParams).toEqual([1, 'a', doc])
+    })
+
+    test('an-object-with-a-method-toSql-is-a-parameter-of-an-equals', async () => {
+        const doc = new UserDocumentWithToSql()
         await connection.selectFrom(tDoc).where(tDoc.doc.equals(doc)).select({ id: tDoc.id }).executeSelectMany()
         expect(lastQuery).toBe('select id as id from doc where doc = $1')
         expect(lastParams).toEqual([doc])
@@ -190,7 +224,8 @@ describe('A value of the user is never an object of the library', () => {
 })
 // The same questions on every database, over a column of a data type of the user and over a uuid column and its text:
 // each operation receives a Proxy that records every key read while the query is built and executed (no key of the
-// library: a name that starts with `__` or a symbol that is neither well-known nor registered), and a Proxy that throws
+// library: a name of the protocol of the parts of a query, a name that starts with `__` or a symbol that is neither
+// well-known nor registered), and a Proxy that throws
 // on such a key, which must not make the query fail.
 
 type Operations<T> = { readonly [operation: string]: (value: T) => Promise<unknown> }

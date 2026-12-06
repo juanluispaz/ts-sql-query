@@ -901,6 +901,53 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('uuid-asString-of-a-const-in-nullIfValue-min-max-and-a-fragment', async () => {
+        // The text of a constant uuid is a text: not 'none', so nullIfValue keeps it; equal to REF1, so nullIfValue removes
+        // it; the min and the max of the same text over the rows of issue 1; upper case in a fragment
+        const ref = ctx.conn.const(REF1, 'uuid').asString()
+        const expectedValues = { kept: REF1, inFragment: REF1.toUpperCase() }
+        ctx.mockNext({ kept: REF1, removed: null, inFragment: REF1.toUpperCase() })
+        const values = await ctx.conn.selectFromNoTable()
+            .select({
+                kept: ref.nullIfValue('none'),
+                removed: ref.nullIfValue(REF1),
+                inFragment: ctx.conn.fragmentWithType('string', 'required').sql`upper(${ref})`,
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select nullif(?1, ?2) as kept, nullif(?3, ?4) as removed, upper(?5) as inFragment"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            "none",
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            "0a8f9c1e-1111-4222-8333-444455556666",
+          ]
+        `)
+        assertType<Exact<typeof values, { kept?: string; removed?: string; inFragment: string }>>()
+        expect(values).toEqual(expectedValues)
+
+        const expectedAggregates = { smallest: REF1, largest: REF1 }
+        ctx.mockNext(expectedAggregates)
+        const aggregates = await ctx.conn.selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                smallest: ctx.conn.min(ref),
+                largest: ctx.conn.max(ref),
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select min(?1) as smallest, max(?2) as largest from issue where id = ?3"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            "0a8f9c1e-1111-4222-8333-444455556666",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof aggregates, { smallest?: string; largest?: string }>>()
+        expect(aggregates).toEqual(expectedAggregates)
+    })
+
     test('uuid-asString-through-cte', async () => {
         // The uuid-derived `ref` column is projected into a CTE and then
         // operated on in the outer query, so the marker must survive the
